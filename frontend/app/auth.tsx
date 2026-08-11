@@ -1,0 +1,136 @@
+import React, { useState } from "react";
+import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { colors, spacing, radius, font } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
+
+export default function AuthScreen() {
+  const router = useRouter();
+  const { lang, login, register } = useAuth();
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [role, setRole] = useState<"tourist" | "promoter">("tourist");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      if (mode === "login") {
+        await login(email.trim(), password);
+      } else {
+        await register(email.trim(), password, name.trim() || email.split("@")[0], role);
+      }
+      router.back();
+    } catch (e: any) {
+      setError(e.message || "Errore");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container} testID="auth-screen">
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.closeBtn} testID="auth-close">
+            <Ionicons name="close" size={22} color={colors.onSurface} />
+          </Pressable>
+          <Text style={styles.brand}>LUMI</Text>
+          <View style={{ width: 40 }} />
+        </View>
+
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <Text style={styles.title}>{mode === "login" ? t(lang, "login") : t(lang, "register")}</Text>
+
+          <View style={styles.segRow}>
+            <Pressable onPress={() => setMode("login")} style={[styles.segBtn, mode === "login" && styles.segBtnActive]} testID="auth-mode-login">
+              <Text style={[styles.segText, mode === "login" && styles.segTextActive]}>{t(lang, "login")}</Text>
+            </Pressable>
+            <Pressable onPress={() => setMode("register")} style={[styles.segBtn, mode === "register" && styles.segBtnActive]} testID="auth-mode-register">
+              <Text style={[styles.segText, mode === "register" && styles.segTextActive]}>{t(lang, "register")}</Text>
+            </Pressable>
+          </View>
+
+          {mode === "register" && (
+            <>
+              <Field label={t(lang, "name")}>
+                <TextInput value={name} onChangeText={setName} style={styles.input} placeholder="Marco Rossi" placeholderTextColor={colors.muted} testID="input-name" />
+              </Field>
+              <Field label="">
+                <View style={styles.roleRow}>
+                  <Pressable onPress={() => setRole("tourist")} style={[styles.roleCard, role === "tourist" && styles.roleCardActive]} testID="role-tourist">
+                    <Ionicons name="airplane-outline" size={22} color={role === "tourist" ? colors.onBrandPrimary : colors.onSurface} />
+                    <Text style={[styles.roleText, role === "tourist" && styles.roleTextActive]}>{t(lang, "role_tourist")}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setRole("promoter")} style={[styles.roleCard, role === "promoter" && styles.roleCardActive]} testID="role-promoter">
+                    <Ionicons name="megaphone-outline" size={22} color={role === "promoter" ? colors.onBrandPrimary : colors.onSurface} />
+                    <Text style={[styles.roleText, role === "promoter" && styles.roleTextActive]}>{t(lang, "role_promoter")}</Text>
+                  </Pressable>
+                </View>
+              </Field>
+            </>
+          )}
+
+          <Field label={t(lang, "email")}>
+            <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} placeholder="you@example.com" placeholderTextColor={colors.muted} testID="input-email" />
+          </Field>
+
+          <Field label={t(lang, "password")}>
+            <TextInput value={password} onChangeText={setPassword} secureTextEntry style={styles.input} placeholder="••••••" placeholderTextColor={colors.muted} testID="input-password" />
+          </Field>
+
+          {error && <Text style={styles.errorText} testID="auth-error">{error}</Text>}
+
+          <Pressable onPress={submit} disabled={loading} style={[styles.submitBtn, loading && { opacity: 0.6 }]} testID="auth-submit">
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{mode === "login" ? t(lang, "login") : t(lang, "register")}</Text>}
+          </Pressable>
+
+          <View style={styles.hintBox}>
+            <Text style={styles.hintText}>Demo: admin@lumi.app / admin123</Text>
+            <Text style={styles.hintText}>Demo: turista@lumi.app / turista123</Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <View style={{ marginBottom: spacing.md }}>
+    {label ? <Text style={styles.label}>{label}</Text> : null}
+    {children}
+  </View>
+);
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: spacing.lg },
+  closeBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  brand: { fontFamily: font(500), fontSize: 20, color: colors.brandPrimary, letterSpacing: 2 },
+  scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  title: { fontFamily: font(500), fontSize: 26, color: colors.onSurface, marginBottom: spacing.lg },
+  segRow: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 4, marginBottom: spacing.xl },
+  segBtn: { flex: 1, paddingVertical: 10, borderRadius: radius.pill, alignItems: "center" },
+  segBtnActive: { backgroundColor: colors.surfaceSecondary },
+  segText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
+  segTextActive: { color: colors.onSurface },
+  label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
+  input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
+  roleRow: { flexDirection: "row", gap: spacing.md },
+  roleCard: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: spacing.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  roleCardActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
+  roleText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
+  roleTextActive: { color: colors.onBrandPrimary },
+  errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.sm },
+  submitBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center", marginTop: spacing.lg },
+  submitText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },
+  hintBox: { marginTop: spacing.xl, padding: spacing.md, backgroundColor: colors.surfaceTertiary, borderRadius: radius.md, gap: 4 },
+  hintText: { fontFamily: font(400), fontSize: 11, color: colors.onSurfaceTertiary, textAlign: "center" },
+});

@@ -1,0 +1,183 @@
+{
+  "app_name": "LUMI",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "A warm, content-forward experiential guide that frames the beauty of Sardinia with tactile iOS-native patterns and earthy, location-inspired tones.",
+  "color": {
+    "surface": "#FAFAF7",
+    "onSurface": "#1C1C1A",
+    "surfaceSecondary": "#FFFFFF",
+    "onSurfaceSecondary": "#1C1C1A",
+    "surfaceTertiary": "#F0F0EA",
+    "onSurfaceTertiary": "#4A4A46",
+    "surfaceInverse": "#1C1C1A",
+    "onSurfaceInverse": "#FAFAF7",
+    "brand": "#E05A47",
+    "brandPrimary": "#E05A47",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#F29C8B",
+    "onBrandSecondary": "#1C1C1A",
+    "brandTertiary": "#F9DED9",
+    "onBrandTertiary": "#8A2E1F",
+    "success": "#4A7A59",
+    "onSuccess": "#FFFFFF",
+    "warning": "#DDA74F",
+    "onWarning": "#1C1C1A",
+    "error": "#B03A2E",
+    "onError": "#FFFFFF",
+    "info": "#4A4A46",
+    "onInfo": "#FFFFFF",
+    "border": "#E6E6E1",
+    "borderStrong": "#CFCFC9",
+    "divider": "#E6E6E1",
+    "moodTradition": "#C65A41",
+    "moodWild": "#3A6B4E",
+    "moodFood": "#8A3A40",
+    "moodNightlife": "#DDA74F"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous iOS-native padding. No cramped rows. Use sticky bottoms for primary actions over scroll views. Avoid partial-width orphans in grids.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": "1",
+  "navigation": "bottom_tabs",
+  "icon_set": "Ionicons",
+  "glassmorphism": {
+    "enabled": "true",
+    "do's": [
+      "Use for bottom tab bar, floating map controls/chips, and sticky headers.",
+      "Apply translucent tinted base underneath blur for text readability (opacity >=70% surface)."
+    ],
+    "dont's": [
+      "Never apply glass to text-heavy scrolling content or form inputs.",
+      "Avoid on low-end Android (fallback to solid surfaceSecondary)."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home (Discover)",
+      "purpose": "Feed of last-minute nearby events based on mood, defaulting to 'tonight/now'.",
+      "states": {
+        "loading": "Centered spinner with 'Finding nearby experiences...'",
+        "empty": "Illustration of a map + 'No events found nearby right now. Expand your radius.'",
+        "error": "Readable error message + Retry button"
+      },
+      "layout": "Header with user location. Horizontal scroll of pill-shaped Mood filter chips (Tradizione, Wild, Enogastronomia, Nightlife). Vertical feed of Event Cards. Each Event Card features a full-width image with a gradient scrim, event title, time, distance, conditional price, and colored Mood tag. Bottom tab navigation."
+    },
+    {
+      "name": "Interactive Map",
+      "purpose": "Geolocation map showing event pins clustered by mood.",
+      "states": {
+        "loading": "Map skeleton or centered spinner over grey background.",
+        "empty": "Map centered on Sardinia with 'Zoom out to see events.'",
+        "error": "Error message overlay on map + Retry"
+      },
+      "layout": "Full-screen map. Floating glassmorphism search/radius slider at the top. Event pins colored matching their Mood. Persistent standard bottom sheet (@gorhom/bottom-sheet) showing the selected event details (peek state) or a list of nearby events. Sheet expands for more details without losing map context."
+    },
+    {
+      "name": "Event Detail",
+      "purpose": "Show comprehensive event information and Last-Minute itineraries.",
+      "states": {
+        "loading": "Skeleton of hero image and text blocks.",
+        "empty": "Not applicable for a direct detail fetch, but fallback if event deleted.",
+        "error": "Error fetching event details + Retry"
+      },
+      "layout": "Scrollable view. Hero image with vertical gradient scrim and Title overlay. Section for Time, Location, Distance, Mood Tags. Section for 'Nearby POIs' (horizontal list of small cards for beaches/restaurants). Sticky primary CTA 'Join / Get Tickets' fixed at the bottom outside the scroll view."
+    },
+    {
+      "name": "Submit Event",
+      "purpose": "Quick (<60s) form for promoters/tourists to add an experiential event.",
+      "states": {
+        "loading": "Submitting spinner overlay.",
+        "empty": "N/A",
+        "error": "Inline validation errors (red text) below fields."
+      },
+      "layout": "Single-page, single-column layout. Smart address autocomplete with a mini drag-and-drop map pin. Time presets as horizontal selectable pills (Mattina, Pomeriggio, Aperitivo, Sera, Tutto il giorno). Mood selection (max 2) using chips. Conditional price/ticket field that appears if 'Paid' is selected. Sticky 'Publish Event' CTA at bottom."
+    },
+    {
+      "name": "Profile & Auth",
+      "purpose": "Login/Register (Tourist vs Promoter) and language toggle.",
+      "states": {
+        "loading": "Auth processing spinner.",
+        "empty": "N/A",
+        "error": "Authentication error message banner."
+      },
+      "layout": "Clean, input-focused form. Segmented control for language toggle (IT / EN / DE). Promoter vs Tourist selector visually distinct (e.g., two large selectable cards side-by-side)."
+    },
+    {
+      "name": "Moderation Panel",
+      "purpose": "Admin view to approve/reject pending experiential events.",
+      "states": {
+        "loading": "Skeleton list rows.",
+        "empty": "Illustration + 'All caught up! No events pending.'",
+        "error": "Failed to load queue + Retry"
+      },
+      "layout": "Vertical list of pending events. Each row is a compact card showing event name, promoter, and two distinct icon buttons: Approve (success color) and Reject (error color)."
+    }
+  ],
+  "images": {
+    "hero_sardinia_coast": {
+      "url": "https://images.unsplash.com/photo-1620745272999-a22511077298?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwyfHxzYXJkaW5pYSUyMGNvYXN0bGluZSUyMGxhbmRzY2FwZXxlbnwwfHx8fDE3ODM2ODg0NTN8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Sardinia coastal landscape with rocks and blue water"
+    },
+    "mood_food_wine": {
+      "url": "https://images.unsplash.com/photo-1618597017017-7ce39f28eb41?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1ODR8MHwxfHNlYXJjaHwxfHxpdGFsaWFuJTIwd2luZSUyMHJlc3RhdXJhbnR8ZW58MHx8fHwxNzgzNTUxMDg0fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Italian wine and food table setting"
+    },
+    "mood_nightlife": {
+      "url": "https://images.unsplash.com/photo-1545128485-c400e7702796?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHw0fHxjbHViJTIwY3Jvd2QlMjBuZW9uJTIwbGlnaHRzfGVufDB8fHx8MTc4MzE0ODcxMXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Crowd in a club with red neon lights"
+    },
+    "mood_tradition": {
+      "url": "https://images.unsplash.com/photo-1714509068734-a2ece8da080e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2OTV8MHwxfHNlYXJjaHwzfHxhbmNpZW50JTIwcnVpbnMlMjBpdGFseXxlbnwwfHx8fDE3ODQyMzI0NTN8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Ancient stone columns ruins in Italy"
+    },
+    "mood_wild_active": {
+      "url": "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2",
+      "alt": "Hikers walking through dense green nature"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the color palette. Absolutely NO blue, purple, or indigo anywhere in the app. Use the defined warm, earthy Sardinia-inspired tones (Terracotta, Pine, Wine, Amber).",
+    "For typography, use Plus Jakarta Sans at weights 400 or 500 ONLY. Do not use 600, bold, or black weights. Hierarchy is established through size and color, not weight.",
+    "Map View implementation MUST use a persistent (non-modal) bottom sheet using @gorhom/bottom-sheet, so the user can interact with both the map and the list concurrently.",
+    "Form UX (Submit Event): Keep it to a single scrolling page to ensure <60s submission. Use tappable chips/pills for 'Time Presets' and 'Moods' instead of native pickers to reduce friction.",
+    "Text on images (e.g. Event cards, Detail Hero) MUST use a top-to-bottom expo-linear-gradient scrim (3 stops: transparent -> 20% surfaceInverse -> >=70% surfaceInverse).",
+    "Primary CTA buttons on scrollable screens (Event Detail, Submit Event) MUST be sticky at the bottom of the screen (inside a safe area container), independent of the scroll view.",
+    "Implement translation toggle efficiently, ensuring UI accommodates German compound words without breaking the layout (avoid hardcoded heights for text containers)."
+  ]
+}

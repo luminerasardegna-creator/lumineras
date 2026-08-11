@@ -1,0 +1,36 @@
+import React, { useEffect, useRef } from "react";
+// Web-only Leaflet embed via iframe.srcdoc. On native this file is not used.
+// react-native-web will pass through the raw DOM element.
+
+type Props = { html: string; onSelect: (id: string) => void };
+
+export default function LumiWebMap({ html, onSelect }: Props) {
+  const ref = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    const handler = (ev: MessageEvent) => {
+      try {
+        const data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+        if (data && data.type === "select" && data.id) onSelect(data.id);
+      } catch { /* ignore */ }
+    };
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
+  }, [onSelect]);
+
+  // Rewrite window.ReactNativeWebView.postMessage inside iframe to postMessage to parent
+  const patched = html.replace(
+    "window.ReactNativeWebView.postMessage",
+    "window.parent.postMessage"
+  );
+
+  // @ts-ignore - React Native Web renders unknown DOM tags
+  return (
+    // @ts-ignore
+    <iframe
+      ref={ref as any}
+      srcDoc={patched}
+      style={{ width: "100%", height: "100%", border: 0, background: "#F0F0EA" }}
+    />
+  );
+}

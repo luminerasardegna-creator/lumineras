@@ -1,0 +1,42 @@
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
+import { LogBox } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { useIconFonts } from "@/src/hooks/use-icon-fonts";
+import { useAppFonts } from "@/src/fonts";
+import { AuthProvider } from "@/src/auth";
+
+LogBox.ignoreAllLogs(true);
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [iconLoaded, iconErr] = useIconFonts();
+  const { loaded: appLoaded } = useAppFonts();
+
+  useEffect(() => {
+    if ((iconLoaded || iconErr) && appLoaded) {
+      SplashScreen.hideAsync();
+    }
+  }, [iconLoaded, iconErr, appLoaded]);
+
+  if ((!iconLoaded && !iconErr) || !appLoaded) return null;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <AuthProvider>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#FAFAF7" } }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="event/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
+            <Stack.Screen name="auth" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="admin" options={{ animation: "slide_from_right" }} />
+          </Stack>
+        </AuthProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

@@ -1,0 +1,114 @@
+import React from "react";
+import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { colors, spacing, radius, font } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t, Lang } from "@/src/i18n";
+
+export default function ProfileScreen() {
+  const router = useRouter();
+  const { user, lang, setLang, logout } = useAuth();
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="profile-screen">
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Text style={styles.headerTitle}>{t(lang, "tab_profile")}</Text>
+
+        {user ? (
+          <View style={styles.userCard} testID="profile-user-card">
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{(user.name || user.email || "?").charAt(0).toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.userName}>{user.name}</Text>
+              <Text style={styles.userEmail}>{user.email}</Text>
+              <View style={styles.roleBadge}>
+                <Text style={styles.roleText}>{user.role.toUpperCase()}</Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.userCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.userName}>{t(lang, "welcome")}</Text>
+              <Text style={styles.userEmail}>{t(lang, "guest_hint")}</Text>
+            </View>
+            <Pressable onPress={() => router.push("/auth")} style={styles.loginBtn} testID="profile-login-btn">
+              <Text style={styles.loginBtnText}>{t(lang, "login")}</Text>
+            </Pressable>
+          </View>
+        )}
+
+        <Text style={styles.sectionTitle}>{t(lang, "language")}</Text>
+        <View style={styles.langRow}>
+          {(["it", "en", "de"] as Lang[]).map((l) => (
+            <Pressable
+              key={l}
+              onPress={() => setLang(l)}
+              style={[styles.langBtn, lang === l && styles.langBtnActive]}
+              testID={`lang-${l}`}
+            >
+              <Text style={[styles.langText, lang === l && styles.langTextActive]}>{l.toUpperCase()}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {user?.role === "admin" && (
+          <>
+            <Text style={styles.sectionTitle}>Admin</Text>
+            <Pressable onPress={() => router.push("/admin")} style={styles.rowBtn} testID="admin-panel-btn">
+              <Ionicons name="shield-checkmark-outline" size={20} color={colors.onSurface} />
+              <Text style={styles.rowBtnText}>{t(lang, "admin_panel")}</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          </>
+        )}
+
+        {user && (
+          <Pressable onPress={logout} style={[styles.rowBtn, { marginTop: spacing.lg }]} testID="logout-btn">
+            <Ionicons name="log-out-outline" size={20} color={colors.error} />
+            <Text style={[styles.rowBtnText, { color: colors.error }]}>{t(lang, "logout")}</Text>
+            <View style={{ width: 18 }} />
+          </Pressable>
+        )}
+
+        <View style={{ height: 40 }} />
+        <Text style={styles.footer}>LUMI · Sardinia experiential tourism</Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  scroll: { padding: spacing.lg, paddingBottom: 120 },
+  headerTitle: { fontFamily: font(500), fontSize: 22, color: colors.onSurface, marginBottom: spacing.lg },
+  userCard: {
+    flexDirection: "row", alignItems: "center", gap: spacing.md,
+    backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,
+    padding: spacing.lg, borderWidth: 1, borderColor: colors.border,
+  },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.brandTertiary, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontFamily: font(500), fontSize: 20, color: colors.onBrandTertiary },
+  userName: { fontFamily: font(500), fontSize: 16, color: colors.onSurface },
+  userEmail: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
+  roleBadge: { alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.onSurface },
+  roleText: { color: colors.onSurfaceInverse, fontFamily: font(500), fontSize: 9, letterSpacing: 1 },
+  loginBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill },
+  loginBtnText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 13 },
+  sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: spacing.xl, marginBottom: spacing.sm, textTransform: "uppercase", letterSpacing: 1 },
+  langRow: { flexDirection: "row", gap: spacing.sm },
+  langBtn: { flex: 1, paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center" },
+  langBtnActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
+  langText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
+  langTextActive: { color: colors.onSurfaceInverse },
+  rowBtn: {
+    flexDirection: "row", alignItems: "center", gap: spacing.md,
+    backgroundColor: colors.surfaceSecondary, borderRadius: radius.md,
+    padding: spacing.md, borderWidth: 1, borderColor: colors.border,
+  },
+  rowBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  footer: { textAlign: "center", fontFamily: font(400), fontSize: 11, color: colors.muted, marginTop: spacing.xl },
+});

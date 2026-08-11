@@ -1,0 +1,35 @@
+# LUMI — Product Requirements Document
+
+## Overview
+**LUMI** is a mobile app (Expo React Native) that connects residents and tourists in Sardinia via **mood-based, last-minute experiential tourism** — replacing the traditional calendar model.
+
+## Core Features (MVP)
+1. **Mood-based Discovery** — Feed of last-minute events filtered by 4 moods: Tradizione & Cultura, Wild & Active, Enogastronomia, Nightlife.
+2. **Interactive Geolocated Map** — OpenStreetMap (Leaflet in WebView) with mood-colored pins, user location, radius selector (10/30/50/100 km).
+3. **Event Detail + Nearby POIs** — Beaches, coves, restaurants within 15km form a "Last-Minute Itinerary".
+4. **Quick Event Submission (<60s)** — Nominatim autocomplete address, day-of-week card row, time preset pills (Mattina / Pomeriggio / Aperitivo / Sera / Tutto il giorno), max-2 mood chips, conditional price/ticket fields.
+5. **Automatic Translation IT → EN / DE** — Background via Emergent LLM (Gemini 2.5 flash-lite).
+6. **Custom JWT Authentication** — bcrypt hashed passwords, roles: tourist / promoter / admin.
+7. **Admin Moderation Panel** — Approve or reject pending events.
+8. **Multilanguage UI** — IT / EN / DE toggle in profile.
+
+## Tech
+- **Backend:** FastAPI, MongoDB (motor), JWT + bcrypt, emergentintegrations (Gemini for translations), Haversine geo query, Nominatim proxy.
+- **Frontend:** Expo Router, expo-image, expo-linear-gradient, expo-location, react-native-webview (Leaflet map), Plus Jakarta Sans via expo-font.
+- **Storage:** SecureStore (mobile) / localStorage (web) for JWT and language.
+
+## Endpoints (`/api` prefix)
+- Auth: `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+- Moods: `GET /moods`
+- Events: `GET /events?lat&lon&radius_km&mood_id&when`, `GET /events/{id}`, `POST /events`, `GET /events/{id}/nearby-pois`
+- Geo: `GET /geo/search?q` (Nominatim proxy)
+- Admin: `GET /admin/events/pending`, `POST /admin/events/{id}/moderate`
+
+## Seeded Data
+- 4 moods
+- 8 POIs across Sardinia (Alghero, Stintino, Baunei)
+- 8 demo events in Alghero, Sassari, Cagliari, Olbia, Tempio, Torralba
+- Admin (`admin@lumi.app`) + demo tourist
+
+## Business Enhancement
+Ticket click-through (Linking) opens external ticketing URLs — a natural affiliate/commission entry point for LUMI monetization.

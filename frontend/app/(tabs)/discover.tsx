@@ -1,0 +1,277 @@
+import React, { useEffect, useMemo, useState, useCallback } from "react";
+import {
+  View, Text, StyleSheet, ScrollView, FlatList, Pressable,
+  ActivityIndicator, RefreshControl, Platform,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import * as Location from "expo-location";
+import { colors, spacing, radius, font, moodColor } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t, localizedTitle, localizedMood, Lang } from "@/src/i18n";
+
+const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
+const WHEN_OPTIONS = ["when_now", "when_today", "when_tonight", "when_tomorrow", "when_week"] as const;
+const WHEN_MAP: Record<string, string> = {
+  when_now: "week",
+  when_today: "today",
+  when_tonight: "tonight",
+  when_tomorrow: "tomorrow",
+  when_week: "week",
+};
+
+type Mood = { id: string; slug: string; name_it: string; name_en: string; name_de: string; icon: string; color: string };
+type EventT = {
+  id: string; title_it: string; title_en?: string; title_de?: string;
+  location_name: string; start_datetime: string; end_datetime?: string;
+  is_free: boolean; price?: number; image_url?: string;
+  mood_ids: string[]; distance_km?: number;
+  latitude: number; longitude: number;
+};
+
+export default function DiscoverScreen() {
+  const router = useRouter();
+  const { lang, apiFetch } = useAuth();
+  const [moods, setMoods] = useState<Mood[]>([]);
+  const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [whenKey, setWhenKey] = useState<string>("when_now");
+  const [events, setEvents] = useState<EventT[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [loc, setLoc] = useState<{ lat: number; lon: number; label: string }>(DEFAULT_LOC);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === "granted") {
+          const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: "" });
+        }
+      } catch { /* silent */ }
+    })();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const r = await apiFetch("/api/moods");
+      if (r.ok) setMoods(await r.json());
+    })();
+  }, [apiFetch]);
+
+  const loadEvents = useCallback(async () => {
+    const when = WHEN_MAP[whenKey] || "week";
+    const params = new URLSearchParams({
+      lat: String(loc.lat), lon: String(loc.lon),
+      radius_km: "80", when,
+    });
+    if (selectedMood) params.set("mood_id", selectedMood);
+    const r = await apiFetch(`/api/events?${params.toString()}`);
+    if (r.ok) setEvents(await r.json());
+    setLoading(false);
+    setRefreshing(false);
+  }, [loc, whenKey, selectedMood, apiFetch]);
+
+  useEffect(() => { setLoading(true); loadEvents(); }, [loadEvents]);
+
+  const onRefresh = () => { setRefreshing(true); loadEvents(); };
+
+  const moodChips = useMemo(() => [{ id: null, label: t(lang, "all_moods") }, ...moods.map(m => ({ id: m.id, label: localizedMood(lang as Lang, m) }))], [moods, lang]);
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.headerTitle}>LUMI</Text>
+          <Text style={styles.headerSubtitle}>{t(lang, "discover_subtitle")}</Text>
+        </View>
+        <Pressable
+          onPress={() => router.push("/(tabs)/map")}
+          style={styles.locBtn}
+          testID="header-location-btn"
+        >
+          <Ionicons name="location-outline" size={18} color={colors.onSurface} />
+        </Pressable>
+      </View>
+
+      <View style={styles.chipRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRowContent}
+        >
+          {moodChips.map((c) => {
+            const active = selectedMood === c.id;
+            const color = c.id ? moodColor(c.id) : colors.onSurface;
+            return (
+              <Pressable
+                key={String(c.id)}
+                onPress={() => setSelectedMood(c.id as any)}
+                style={[styles.chip, active && { borderColor: color, backgroundColor: color + "12" }]}
+                testID={`mood-chip-${c.id ?? "all"}`}
+              >
+                <Text style={[styles.chipText, active && { color }]}>{c.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      <View style={styles.whenRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.whenContent}>
+          {WHEN_OPTIONS.map((k) => {
+            const active = whenKey === k;
+            return (
+              <Pressable
+                key={k}
+                onPress={() => setWhenKey(k)}
+                style={[styles.whenPill, active && styles.whenPillActive]}
+                testID={`when-${k}`}
+              >
+                <Text style={[styles.whenText, active && styles.whenTextActive]}>{t(lang, k)}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {loading ? (
+        <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
+      ) : events.length === 0 ? (
+        <ScrollView
+          contentContainerStyle={styles.emptyWrap}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
+          <Ionicons name="compass-outline" size={56} color={colors.muted} />
+          <Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>
+        </ScrollView>
+      ) : (
+        <FlatList
+          data={events}
+          keyExtractor={(e) => e.id}
+          contentContainerStyle={styles.listContent}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          renderItem={({ item }) => (
+            <EventCard event={item} moods={moods} lang={lang as Lang} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
+          )}
+          ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+function EventCard({ event, moods, lang, onPress }: { event: EventT; moods: Mood[]; lang: Lang; onPress: () => void }) {
+  const start = new Date(event.start_datetime);
+  const timeLabel = start.toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", {
+    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+  });
+  const primaryMood = event.mood_ids?.[0];
+  const moodObj = moods.find(m => m.id === primaryMood);
+
+  return (
+    <Pressable onPress={onPress} style={styles.card} testID={`event-card-${event.id}`}>
+      <Image
+        source={{ uri: event.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=1200" }}
+        style={styles.cardImage}
+        contentFit="cover"
+        transition={200}
+      />
+      <LinearGradient
+        colors={["transparent", "rgba(28,28,26,0.15)", "rgba(28,28,26,0.85)"]}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      {moodObj && (
+        <View style={[styles.moodBadge, { backgroundColor: moodObj.color }]}>
+          <Text style={styles.moodBadgeText}>{localizedMood(lang, moodObj)}</Text>
+        </View>
+      )}
+      {event.is_free ? (
+        <View style={styles.freeBadge}><Text style={styles.freeBadgeText}>{lang === "de" ? "Gratis" : lang === "en" ? "Free" : "Gratis"}</Text></View>
+      ) : event.price ? (
+        <View style={styles.freeBadge}><Text style={styles.freeBadgeText}>€ {event.price}</Text></View>
+      ) : null}
+      <View style={styles.cardOverlay}>
+        <Text style={styles.cardTitle} numberOfLines={2}>{localizedTitle(lang, event)}</Text>
+        <View style={styles.cardMeta}>
+          <Ionicons name="time-outline" size={14} color="#FAFAF7" />
+          <Text style={styles.cardMetaText}>{timeLabel}</Text>
+          <Text style={styles.cardDot}>·</Text>
+          <Ionicons name="location-outline" size={14} color="#FAFAF7" />
+          <Text style={styles.cardMetaText} numberOfLines={1}>
+            {event.location_name}{event.distance_km != null ? ` · ${event.distance_km.toFixed(1)} km` : ""}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  headerTitle: { fontFamily: font(500), fontSize: 28, color: colors.brandPrimary, letterSpacing: 1 },
+  headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
+  locBtn: {
+    width: 40, height: 40, borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSecondary,
+    borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
+    alignItems: "center", justifyContent: "center",
+  },
+  chipRow: { height: 56, justifyContent: "center" },
+  chipRowContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
+  chip: {
+    height: 36, paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
+    borderWidth: 1, borderColor: colors.border,
+    backgroundColor: colors.surfaceSecondary,
+    alignItems: "center", justifyContent: "center",
+    flexShrink: 0,
+  },
+  chipText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
+  whenRow: { height: 44, marginBottom: spacing.sm },
+  whenContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
+  whenPill: {
+    height: 30, paddingHorizontal: spacing.md, borderRadius: radius.pill,
+    backgroundColor: "transparent", alignItems: "center", justifyContent: "center", flexShrink: 0,
+  },
+  whenPillActive: { backgroundColor: colors.onSurface },
+  whenText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  whenTextActive: { color: colors.onSurfaceInverse },
+  listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
+  card: {
+    height: 220, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surfaceTertiary,
+  },
+  cardImage: { ...StyleSheet.absoluteFillObject },
+  cardOverlay: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
+  cardTitle: { color: "#FAFAF7", fontFamily: font(500), fontSize: 20, lineHeight: 24 },
+  cardMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.sm },
+  cardMetaText: { color: "#FAFAF7", fontFamily: font(400), fontSize: 12, opacity: 0.9 },
+  cardDot: { color: "#FAFAF7", opacity: 0.6, marginHorizontal: 4 },
+  moodBadge: {
+    position: "absolute", top: spacing.md, left: spacing.md,
+    paddingHorizontal: spacing.md, paddingVertical: 6,
+    borderRadius: radius.pill,
+  },
+  moodBadgeText: { color: "#FFF", fontFamily: font(500), fontSize: 11 },
+  freeBadge: {
+    position: "absolute", top: spacing.md, right: spacing.md,
+    paddingHorizontal: spacing.md, paddingVertical: 6,
+    borderRadius: radius.pill, backgroundColor: colors.surfaceSecondary,
+  },
+  freeBadgeText: { color: colors.onSurface, fontFamily: font(500), fontSize: 11 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  emptyWrap: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
+  emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
+});
