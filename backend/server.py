@@ -138,6 +138,22 @@ class SocialImportIn(BaseModel):
     content: str = Field(min_length=5, description="Raw social post caption/text or a public URL")
 
 
+class EventEdit(BaseModel):
+    title_it: Optional[str] = None
+    description_it: Optional[str] = None
+    start_datetime: Optional[datetime] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    location_name: Optional[str] = None
+    address_complete: Optional[str] = None
+    is_free: Optional[bool] = None
+    price: Optional[float] = None
+    ticket_link: Optional[str] = None
+    image_url: Optional[str] = None
+    mood_ids: Optional[List[str]] = None
+    time_preset: Optional[str] = None
+
+
 # --------------------- Utils ---------------------
 
 def hash_password(pw: str) -> str:
@@ -408,6 +424,45 @@ async def admin_pending(_: dict = Depends(require_admin)):
     return docs
 
 
+@api.patch("/admin/events/{event_id}", response_model=EventOut)
+async def admin_edit_event(event_id: str, body: EventEdit, background: BackgroundTasks, _: dict = Depends(require_admin)):
+    existing = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(404, "Event not found")
+
+    updates: dict = {}
+    data = body.model_dump(exclude_unset=True)
+    for k, v in data.items():
+        if k == "start_datetime" and v is not None:
+            updates[k] = v.isoformat() if hasattr(v, "isoformat") else v
+        elif k == "mood_ids" and v is not None:
+            updates[k] = v[:2]
+        else:
+            updates[k] = v
+
+    # keep price consistent with is_free
+    is_free = updates.get("is_free", existing.get("is_free"))
+    if is_free:
+        updates["price"] = None
+
+    title_changed = "title_it" in updates and updates["title_it"] != existing.get("title_it")
+    desc_changed = "description_it" in updates and updates["description_it"] != existing.get("description_it")
+    if title_changed or desc_changed:
+        # reset translations, re-run in background
+        updates["title_en"] = None
+        updates["title_de"] = None
+        updates["description_en"] = None
+        updates["description_de"] = None
+
+    if updates:
+        await db.events.update_one({"id": event_id}, {"$set": updates})
+
+    res = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if title_changed or desc_changed:
+        background.add_task(translate_event_bg, event_id, res["title_it"], res.get("description_it", ""))
+    return res
+
+
 @api.post("/admin/events/{event_id}/moderate", response_model=EventOut)
 async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depends(require_admin)):
     new_status = "approved" if body.action == "approve" else "rejected"
@@ -450,47 +505,48 @@ async def _geocode(query: str) -> Optional[dict]:
         return None
 
 
-async def _fetch_url_text(url: str) -> str:
-    import httpx
+async def _fetch_url_meta(url: str) -> dict:
+    """Fetch a public URL and return {text, image} (og:image extracted if present)."""
+    import httpx, re
+    out = {"text": "", "image": None}
     try:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as h:
             r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
             if r.status_code != 200:
-                return ""
-            import re
-            text = re.sub(r"<script[\s\S]*?</script>", " ", r.text)
+                return out
+            html = r.text
+            # og:image / twitter:image
+            for pat in [
+                r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
+                r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
+                r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)["\']',
+            ]:
+                mm = re.search(pat, html, re.IGNORECASE)
+                if mm:
+                    out["image"] = mm.group(1)
+                    break
+            text = re.sub(r"<script[\s\S]*?</script>", " ", html)
             text = re.sub(r"<style[\s\S]*?</style>", " ", text)
             text = re.sub(r"<[^>]+>", " ", text)
             text = re.sub(r"\s+", " ", text)
-            return text[:6000]
+            out["text"] = text[:6000]
+            return out
     except Exception:
-        return ""
+        return out
 
 
-@api.post("/admin/import-social")
-async def import_social(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
-    """Parse a social post (text or public URL) with AI into a pending event draft."""
-    if not EMERGENT_LLM_KEY:
-        raise HTTPException(503, "AI non configurata")
+async def _fetch_url_text(url: str) -> str:
+    meta = await _fetch_url_meta(url)
+    return meta.get("text", "")
 
-    raw = body.content.strip()
-    source_text = raw
-    if raw.lower().startswith("http://") or raw.lower().startswith("https://"):
-        fetched = await _fetch_url_text(raw)
-        source_text = (fetched + "\n\nURL: " + raw) if fetched else raw
-        if not fetched:
-            # FB/IG often block scraping; ask admin to paste caption
-            source_text = raw
 
-    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> list:
+    """Run the LLM to extract one or many events from raw social text. Returns list of parsed dicts."""
+    import json, re
     mood_menu = ", ".join([f'{m["id"]} = {m["name_it"]}' for m in moods])
-
     now = datetime.now(timezone.utc)
-    system = (
-        "Sei un assistente che estrae dettagli di un evento da un post social (italiano) e restituisce SOLO JSON valido. "
-        "Non inventare informazioni non presenti; usa null se manca un dato. "
-        f"La data/ora attuale di riferimento è {now.isoformat()} (fuso UTC). Se il post indica solo un giorno/ora senza anno, assumi la prossima occorrenza futura. "
-        "Schema JSON richiesto: {"
+    event_schema = (
+        "{"
         '"title_it": string, '
         '"description_it": string, '
         '"start_datetime": string ISO8601 con timezone (es 2026-07-10T19:00:00+02:00) oppure null, '
@@ -502,34 +558,58 @@ async def import_social(body: SocialImportIn, background: BackgroundTasks, admin
         '"image_url": string oppure null, '
         f'"mood_ids": array di massimo 2 id scelti tra [{mood_menu}], '
         '"time_preset": uno tra ["mattina","pomeriggio","aperitivo","sera","tutto_il_giorno"] oppure null'
-        "}. Rispondi con SOLO il JSON, senza testo aggiuntivo, senza markdown."
+        "}"
     )
+    if multiple:
+        shape = f'un ARRAY JSON di oggetti evento. Ogni oggetto ha questo schema: {event_schema}. Se il testo contiene piu eventi distinti, crea un oggetto per ciascuno.'
+    else:
+        shape = f'un singolo oggetto JSON con questo schema: {event_schema}'
+    system = (
+        "Sei un assistente che estrae dettagli di eventi da post social (italiano) e restituisce SOLO JSON valido. "
+        "Non inventare informazioni non presenti; usa null se manca un dato. "
+        f"La data/ora attuale di riferimento è {now.isoformat()} (fuso UTC). Se il post indica solo un giorno/ora senza anno, assumi la prossima occorrenza futura. "
+        f"Restituisci {shape} Rispondi con SOLO il JSON, senza testo aggiuntivo, senza markdown."
+    )
+    from emergentintegrations.llm.chat import LlmChat, UserMessage
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"social-{uuid.uuid4()}",
+        system_message=system,
+    ).with_model("gemini", "gemini-2.5-flash")
+    resp = await chat.send_message(UserMessage(text=source_text))
 
-    try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"social-{uuid.uuid4()}",
-            system_message=system,
-        ).with_model("gemini", "gemini-2.5-flash")
-        resp = await chat.send_message(UserMessage(text=source_text))
-    except Exception as e:
-        log.warning(f"import_social AI error: {e}")
-        raise HTTPException(502, "Errore estrazione AI")
-
-    import json, re
     txt = (resp or "").strip()
     txt = re.sub(r"^```(?:json)?", "", txt).strip()
     txt = re.sub(r"```$", "", txt).strip()
-    m = re.search(r"\{[\s\S]*\}", txt)
-    if not m:
-        raise HTTPException(422, "Impossibile estrarre l'evento dal testo")
-    try:
-        parsed = json.loads(m.group(0))
-    except Exception:
-        raise HTTPException(422, "Risposta AI non valida")
+    if multiple:
+        m = re.search(r"\[[\s\S]*\]", txt)
+        if not m:
+            # maybe single object returned; wrap it
+            mo = re.search(r"\{[\s\S]*\}", txt)
+            if not mo:
+                return []
+            try:
+                return [json.loads(mo.group(0))]
+            except Exception:
+                return []
+        try:
+            arr = json.loads(m.group(0))
+            return arr if isinstance(arr, list) else []
+        except Exception:
+            return []
+    else:
+        m = re.search(r"\{[\s\S]*\}", txt)
+        if not m:
+            return []
+        try:
+            return [json.loads(m.group(0))]
+        except Exception:
+            return []
 
-    # Geocode
+
+async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallback_image: Optional[str] = None) -> dict:
+    """Turn a parsed dict into a persisted pending event doc. Geocodes location."""
+    now = datetime.now(timezone.utc)
     lat, lon, addr = None, None, ""
     geocoded_ok = False
     loc_q = parsed.get("location_query") or parsed.get("location_name")
@@ -539,11 +619,9 @@ async def import_social(body: SocialImportIn, background: BackgroundTasks, admin
             lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
             geocoded_ok = True
     if lat is None:
-        # default to Alghero center so the draft is placeable/editable
         lat, lon = 40.5580, 8.3180
         addr = addr or "Sardegna (da verificare)"
 
-    # start datetime
     start_iso = parsed.get("start_datetime")
     try:
         start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
@@ -570,18 +648,80 @@ async def import_social(body: SocialImportIn, background: BackgroundTasks, admin
         "is_free": is_free,
         "price": (float(price) if price and not is_free else None),
         "ticket_link": parsed.get("ticket_link"),
-        "image_url": parsed.get("image_url"),
+        "image_url": parsed.get("image_url") or fallback_image,
         "mood_ids": mood_ids,
         "time_preset": parsed.get("time_preset"),
         "status": "pending",
         "source": "social_import",
-        "created_by": admin["id"],
+        "created_by": admin_id,
         "created_at": now.isoformat(),
     }
     await db.events.insert_one(dict(doc))
-    background.add_task(translate_event_bg, eid, doc["title_it"], doc["description_it"])
     doc.pop("_id", None)
-    return {"event": doc, "geocoded": geocoded_ok}
+    doc["_geocoded"] = geocoded_ok
+    return doc
+
+
+@api.post("/admin/import-social")
+async def import_social(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
+    """Parse a single social post (text or public URL) with AI into a pending event draft."""
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "AI non configurata")
+
+    raw = body.content.strip()
+    source_text, fallback_image = raw, None
+    if raw.lower().startswith("http://") or raw.lower().startswith("https://"):
+        meta = await _fetch_url_meta(raw)
+        fallback_image = meta.get("image")
+        source_text = (meta.get("text") + "\n\nURL: " + raw) if meta.get("text") else raw
+
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    try:
+        parsed_list = await _ai_extract_events(source_text, moods, multiple=False)
+    except Exception as e:
+        log.warning(f"import_social AI error: {e}")
+        raise HTTPException(502, "Errore estrazione AI")
+    if not parsed_list:
+        raise HTTPException(422, "Impossibile estrarre l'evento dal testo")
+
+    doc = await _build_pending_event(parsed_list[0], moods, admin["id"], fallback_image)
+    geocoded = doc.pop("_geocoded", False)
+    background.add_task(translate_event_bg, doc["id"], doc["title_it"], doc["description_it"])
+    return {"event": doc, "geocoded": geocoded}
+
+
+@api.post("/admin/import-social/bulk")
+async def import_social_bulk(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
+    """Parse MANY social posts pasted together into multiple pending event drafts."""
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "AI non configurata")
+
+    raw = body.content.strip()
+    source_text, fallback_image = raw, None
+    if raw.lower().startswith("http://") or raw.lower().startswith("https://"):
+        meta = await _fetch_url_meta(raw)
+        fallback_image = meta.get("image")
+        source_text = (meta.get("text") + "\n\nURL: " + raw) if meta.get("text") else raw
+
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    try:
+        parsed_list = await _ai_extract_events(source_text, moods, multiple=True)
+    except Exception as e:
+        log.warning(f"import_social_bulk AI error: {e}")
+        raise HTTPException(502, "Errore estrazione AI")
+    if not parsed_list:
+        raise HTTPException(422, "Nessun evento estratto dal testo")
+
+    created = []
+    for parsed in parsed_list[:20]:
+        try:
+            doc = await _build_pending_event(parsed, moods, admin["id"], fallback_image)
+            doc.pop("_geocoded", False)
+            background.add_task(translate_event_bg, doc["id"], doc["title_it"], doc["description_it"])
+            created.append(doc)
+        except Exception as e:
+            log.warning(f"bulk build error: {e}")
+    return {"count": len(created), "events": created}
 
 
 # --------------------- Nominatim proxy (avoid CORS) ---------------------

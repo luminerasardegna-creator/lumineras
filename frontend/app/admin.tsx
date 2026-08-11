@@ -17,6 +17,7 @@ export default function AdminScreen() {
   const [importText, setImportText] = useState("");
   const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [bulk, setBulk] = useState(false);
 
   const load = useCallback(async () => {
     const r = await apiFetch("/api/admin/events/pending");
@@ -38,14 +39,16 @@ export default function AdminScreen() {
     setImporting(true);
     setImportMsg(null);
     try {
-      const r = await apiFetch("/api/admin/import-social", { method: "POST", body: JSON.stringify({ content: importText.trim() }) });
+      const endpoint = bulk ? "/api/admin/import-social/bulk" : "/api/admin/import-social";
+      const r = await apiFetch(endpoint, { method: "POST", body: JSON.stringify({ content: importText.trim() }) });
       if (r.ok) {
         const data = await r.json();
         setImportText("");
-        setImportMsg({
-          ok: true,
-          text: `✓ "${data.event.title_it}" ${data.geocoded ? "" : "· luogo da verificare"}`,
-        });
+        if (bulk) {
+          setImportMsg({ ok: true, text: `✓ Create ${data.count} bozze` });
+        } else {
+          setImportMsg({ ok: true, text: `✓ "${data.event.title_it}" ${data.geocoded ? "" : "· luogo da verificare"}` });
+        }
         await load();
       } else {
         const err = await r.json().catch(() => ({}));
@@ -95,13 +98,21 @@ export default function AdminScreen() {
                 <Ionicons name="sparkles" size={16} color={colors.brandPrimary} />
                 <Text style={styles.importTitle}>Import da Social (AI)</Text>
               </View>
-              <Text style={styles.importHint}>Incolla il testo di un post Facebook/Instagram o un link. L&apos;AI crea una bozza evento.</Text>
+              <Text style={styles.importHint}>Incolla il testo di un post Facebook/Instagram o un link. L&apos;AI crea le bozze evento.</Text>
+              <View style={styles.modeRow}>
+                <Pressable onPress={() => setBulk(false)} style={[styles.modeBtn, !bulk && styles.modeBtnActive]} testID="import-mode-single">
+                  <Text style={[styles.modeText, !bulk && styles.modeTextActive]}>Singolo</Text>
+                </Pressable>
+                <Pressable onPress={() => setBulk(true)} style={[styles.modeBtn, bulk && styles.modeBtnActive]} testID="import-mode-bulk">
+                  <Text style={[styles.modeText, bulk && styles.modeTextActive]}>Multiplo</Text>
+                </Pressable>
+              </View>
               <TextInput
                 value={importText}
                 onChangeText={setImportText}
                 style={styles.importInput}
                 multiline
-                placeholder="Es: Sabato sera festa in spiaggia al Poetto, Cagliari. DJ dalle 22, ingresso 15€..."
+                placeholder={bulk ? "Incolla piu post insieme (uno per riga o separati da spazio). L'AI li divide e crea tutte le bozze..." : "Es: Sabato sera festa in spiaggia al Poetto, Cagliari. DJ dalle 22, ingresso 15€..."}
                 placeholderTextColor={colors.muted}
                 testID="import-input"
               />
@@ -109,7 +120,7 @@ export default function AdminScreen() {
                 {importing ? <ActivityIndicator color="#fff" /> : (
                   <>
                     <Ionicons name="download-outline" size={16} color="#fff" />
-                    <Text style={styles.importBtnText}>Estrai e crea bozza</Text>
+                    <Text style={styles.importBtnText}>{bulk ? "Estrai tutti gli eventi" : "Estrai e crea bozza"}</Text>
                   </>
                 )}
               </Pressable>
@@ -152,6 +163,10 @@ export default function AdminScreen() {
                     <Ionicons name="close" size={18} color={colors.error} />
                     <Text style={[styles.actText, { color: colors.error }]}>{t(lang, "reject")}</Text>
                   </Pressable>
+                  <Pressable onPress={() => router.push({ pathname: "/edit-event/[id]", params: { id: item.id } })} style={[styles.actBtn, { borderColor: colors.border }]} testID={`edit-${item.id}`}>
+                    <Ionicons name="create-outline" size={18} color={colors.onSurface} />
+                    <Text style={[styles.actText, { color: colors.onSurface }]}>Modifica</Text>
+                  </Pressable>
                   <Pressable onPress={() => moderate(item.id, "approve")} style={[styles.actBtn, { backgroundColor: colors.success, borderColor: colors.success }]} testID={`approve-${item.id}`}>
                     <Ionicons name="checkmark" size={18} color="#fff" />
                     <Text style={[styles.actText, { color: "#fff" }]}>{t(lang, "approve")}</Text>
@@ -178,6 +193,11 @@ const styles = StyleSheet.create({
   importHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   importTitle: { fontFamily: font(500), fontSize: 15, color: colors.onSurface },
   importHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 4, lineHeight: 17 },
+  modeRow: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 3, marginTop: spacing.md },
+  modeBtn: { flex: 1, paddingVertical: 7, borderRadius: radius.pill, alignItems: "center" },
+  modeBtnActive: { backgroundColor: colors.surfaceSecondary },
+  modeText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  modeTextActive: { color: colors.onSurface },
   importInput: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, minHeight: 90, textAlignVertical: "top", fontFamily: font(400), fontSize: 14, color: colors.onSurface, marginTop: spacing.md },
   importBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 12, marginTop: spacing.md },
   importBtnText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 14 },
@@ -197,7 +217,7 @@ const styles = StyleSheet.create({
   cardMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
   moodRow: { flexDirection: "row", gap: 4, marginTop: 4 },
   moodDot: { width: 8, height: 8, borderRadius: 4 },
-  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
-  actBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, backgroundColor: colors.surfaceSecondary },
-  actText: { fontFamily: font(500), fontSize: 12 },
+  actions: { flexDirection: "row", gap: 6, marginTop: spacing.sm },
+  actBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 8, paddingHorizontal: 4, borderRadius: radius.pill, borderWidth: 1, backgroundColor: colors.surfaceSecondary },
+  actText: { fontFamily: font(500), fontSize: 11 },
 });
