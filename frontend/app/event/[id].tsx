@@ -7,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { t, localizedTitle, localizedDesc, localizedMood, Lang } from "@/src/i18n";
+import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
 export default function EventDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -92,9 +92,16 @@ export default function EventDetail() {
             </View>
           )}
 
+          {isAutoTranslated(lang as Lang, event) && (
+            <View style={styles.transBadge} testID="event-auto-translated">
+              <Ionicons name="language-outline" size={13} color={colors.brandPrimary} />
+              <Text style={styles.transBadgeText}>{t(lang as Lang, "auto_translated")}</Text>
+            </View>
+          )}
+
           {localizedDesc(lang as Lang, event) ? (
             <>
-              <Text style={styles.sectionTitle}>{lang === "de" ? "Beschreibung" : lang === "en" ? "About" : "Descrizione"}</Text>
+              <Text style={styles.sectionTitle}>{t(lang as Lang, "field_desc")}</Text>
               <Text style={styles.desc}>{localizedDesc(lang as Lang, event)}</Text>
             </>
           ) : null}
@@ -181,6 +188,8 @@ const styles = StyleSheet.create({
   infoSecondary: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   distancePill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary },
   distanceText: { fontFamily: font(500), fontSize: 12, color: colors.onSurface },
+  transBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.brandTertiary + "22", borderWidth: 1, borderColor: colors.brandTertiary + "55" },
+  transBadgeText: { fontFamily: font(500), fontSize: 11, color: colors.brandPrimary, letterSpacing: 0.3 },
   sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg, marginBottom: spacing.sm },
   desc: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurface },
   sourceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, backgroundColor: colors.brandTertiary + "40", borderRadius: radius.md },

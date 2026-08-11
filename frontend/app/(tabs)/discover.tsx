@@ -11,7 +11,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, moodColor, LOGO_URL } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { t, localizedTitle, localizedDesc, localizedMood, Lang } from "@/src/i18n";
+import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 import LanguageSwitcher from "@/src/components/LanguageSwitcher";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
@@ -218,6 +218,12 @@ function EventCard({ event, moods, lang, onPress }: { event: EventT; moods: Mood
       ) : null}
       <View style={styles.cardOverlay}>
         <Text style={styles.cardTitle} numberOfLines={2}>{localizedTitle(lang, event)}</Text>
+        {isAutoTranslated(lang, event) && (
+          <View style={styles.transBadge} testID={`auto-translated-${event.id}`}>
+            <Ionicons name="language-outline" size={11} color="#FAFAF7" />
+            <Text style={styles.transBadgeText}>{t(lang, "auto_translated")}</Text>
+          </View>
+        )}
         {localizedDesc(lang, event) ? (
           <Text style={styles.cardDesc} numberOfLines={2}>{localizedDesc(lang, event)}</Text>
         ) : null}
@@ -282,6 +288,8 @@ const styles = StyleSheet.create({
   cardImage: { ...StyleSheet.absoluteFillObject },
   cardOverlay: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
   cardTitle: { color: "#FAFAF7", fontFamily: font(500), fontSize: 20, lineHeight: 24 },
+  transBadge: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 6, backgroundColor: "rgba(255,255,255,0.18)", paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },
+  transBadgeText: { color: "#FAFAF7", fontFamily: font(500), fontSize: 9, letterSpacing: 0.3 },
   cardDesc: { color: "#FAFAF7", fontFamily: font(400), fontSize: 13, lineHeight: 18, opacity: 0.9, marginTop: 4 },
   cardMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.sm },
   cardMetaText: { color: "#FAFAF7", fontFamily: font(400), fontSize: 12, opacity: 0.9 },

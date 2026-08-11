@@ -115,6 +115,7 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_ok: "Richiesta inviata! Ti contatteremo presto.",
     you_suffix: "tu",
     continue_google: "Continua con Google",
+    auto_translated: "Traduzione automatica",
     or_divider: "oppure",
   },
   en: {
@@ -231,6 +232,7 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_ok: "Request sent! We'll contact you soon.",
     you_suffix: "you",
     continue_google: "Continue with Google",
+    auto_translated: "Auto-translated",
     or_divider: "or",
   },
   de: {
@@ -347,6 +349,7 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_ok: "Anfrage gesendet! Wir melden uns bald.",
     you_suffix: "du",
     continue_google: "Mit Google fortfahren",
+    auto_translated: "Automatisch übersetzt",
     or_divider: "oder",
   },
   fr: {
@@ -463,6 +466,7 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_ok: "Demande envoyée ! Nous vous contacterons bientôt.",
     you_suffix: "vous",
     continue_google: "Continuer avec Google",
+    auto_translated: "Traduction automatique",
     or_divider: "ou",
   },
   es: {
@@ -579,6 +583,7 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_ok: "¡Solicitud enviada! Te contactaremos pronto.",
     you_suffix: "tú",
     continue_google: "Continuar con Google",
+    auto_translated: "Traducción automática",
     or_divider: "o",
   },
 };
@@ -595,4 +600,9 @@ export const localizedDesc = (lang: Lang, ev: any): string => {
 };
 export const localizedMood = (lang: Lang, m: any): string => {
   return m?.[`name_${lang}`] || m?.name_it || "";
+};
+
+// True when the displayed event content is a machine translation (non-IT lang with a stored translation)
+export const isAutoTranslated = (lang: Lang, ev: any): boolean => {
+  return lang !== "it" && !!ev?.[`title_${lang}`];
 };
