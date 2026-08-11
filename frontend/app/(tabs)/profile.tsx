@@ -55,6 +55,14 @@ export default function ProfileScreen() {
           ))}
         </View>
 
+        {user && (
+          <Pressable onPress={() => router.push("/favorites")} style={[styles.rowBtn, { marginTop: spacing.lg }]} testID="profile-favorites-btn">
+            <Ionicons name="heart-outline" size={20} color={colors.onSurface} />
+            <Text style={styles.rowBtnText}>{t(lang, "favorites")}</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
+        )}
+
         {user?.role === "admin" && (
           <>
             <Text style={styles.sectionTitle}>Admin</Text>

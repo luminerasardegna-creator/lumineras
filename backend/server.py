@@ -1077,6 +1077,153 @@ async def sustainability():
     return {"tips": tips, "articles": articles}
 
 
+class MesaMessageIn(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+class FavoriteIn(BaseModel):
+    item_type: Literal["event", "mesa"]
+    item_id: str
+
+
+class PledgeIn(BaseModel):
+    tip_index: int = Field(ge=0, le=50)
+
+
+# --------------------- Sa Mesa chat ---------------------
+
+async def _is_attendee(mesa: dict, user_id: str) -> bool:
+    return any(a["id"] == user_id for a in mesa.get("attendees", []))
+
+
+@api.get("/mesa/{mesa_id}/messages")
+async def mesa_messages(mesa_id: str, user: dict = Depends(get_current_user)):
+    mesa = await db.mesa.find_one({"id": mesa_id})
+    if not mesa:
+        raise HTTPException(404, "Tavolo non trovato")
+    if not await _is_attendee(mesa, user["id"]):
+        raise HTTPException(403, "Solo i partecipanti possono vedere la chat")
+    msgs = await db.mesa_messages.find({"mesa_id": mesa_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    return msgs
+
+
+@api.post("/mesa/{mesa_id}/messages")
+async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depends(get_current_user)):
+    mesa = await db.mesa.find_one({"id": mesa_id})
+    if not mesa:
+        raise HTTPException(404, "Tavolo non trovato")
+    if not await _is_attendee(mesa, user["id"]):
+        raise HTTPException(403, "Unisciti al tavolo per scrivere")
+    doc = {
+        "id": str(uuid.uuid4()),
+        "mesa_id": mesa_id,
+        "user_id": user["id"],
+        "user_name": user["name"],
+        "text": body.text.strip(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.mesa_messages.insert_one(dict(doc))
+    doc.pop("_id", None)
+    return doc
+
+
+# --------------------- Favorites ---------------------
+
+@api.get("/me/favorites")
+async def get_favorites(user: dict = Depends(get_current_user)):
+    favs = await db.favorites.find({"user_id": user["id"]}, {"_id": 0}).to_list(1000)
+    event_ids = [f["item_id"] for f in favs if f["item_type"] == "event"]
+    mesa_ids = [f["item_id"] for f in favs if f["item_type"] == "mesa"]
+    events = await db.events.find({"id": {"$in": event_ids}}, {"_id": 0}).to_list(1000)
+    mesa = await db.mesa.find({"id": {"$in": mesa_ids}}, {"_id": 0}).to_list(1000)
+    for m in mesa:
+        m["seats_taken"] = len(m.get("attendees", []))
+    return {"event_ids": event_ids, "mesa_ids": mesa_ids, "events": events, "mesa": mesa}
+
+
+@api.post("/me/favorites")
+async def add_favorite(body: FavoriteIn, user: dict = Depends(get_current_user)):
+    existing = await db.favorites.find_one({"user_id": user["id"], "item_type": body.item_type, "item_id": body.item_id})
+    if not existing:
+        await db.favorites.insert_one({
+            "id": str(uuid.uuid4()),
+            "user_id": user["id"],
+            "item_type": body.item_type,
+            "item_id": body.item_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+    return {"ok": True}
+
+
+@api.delete("/me/favorites/{item_type}/{item_id}")
+async def remove_favorite(item_type: str, item_id: str, user: dict = Depends(get_current_user)):
+    await db.favorites.delete_one({"user_id": user["id"], "item_type": item_type, "item_id": item_id})
+    return {"ok": True}
+
+
+# --------------------- Sustainability badge / gamification ---------------------
+
+GREEN_MOOD = "mood-wild"
+BADGE_LEVELS = [
+    {"threshold": 0, "name_it": "Esploratore", "name_en": "Explorer", "name_de": "Entdecker", "icon": "footsteps-outline"},
+    {"threshold": 30, "name_it": "Viaggiatore Green", "name_en": "Green Traveller", "name_de": "Grüner Reisender", "icon": "leaf-outline"},
+    {"threshold": 80, "name_it": "Custode del Territorio", "name_en": "Land Guardian", "name_de": "Hüter des Landes", "icon": "shield-checkmark-outline"},
+    {"threshold": 150, "name_it": "Ambasciatore Sostenibile", "name_en": "Sustainable Ambassador", "name_de": "Nachhaltigkeits-Botschafter", "icon": "ribbon-outline"},
+]
+
+
+async def _compute_sustainability(user: dict) -> dict:
+    uid = user["id"]
+    pledges = user.get("pledges", []) or []
+    pledge_pts = len(pledges) * 5
+
+    mesa_joined = await db.mesa.count_documents({"attendees.id": uid})
+    mesa_pts = mesa_joined * 10
+
+    green_fav = 0
+    favs = await db.favorites.find({"user_id": uid, "item_type": "event"}, {"_id": 0}).to_list(1000)
+    if favs:
+        ev_ids = [f["item_id"] for f in favs]
+        green_fav = await db.events.count_documents({"id": {"$in": ev_ids}, "mood_ids": GREEN_MOOD})
+    green_pts = green_fav * 10
+
+    points = pledge_pts + mesa_pts + green_pts
+    current = BADGE_LEVELS[0]
+    nxt = None
+    for i, lv in enumerate(BADGE_LEVELS):
+        if points >= lv["threshold"]:
+            current = lv
+            nxt = BADGE_LEVELS[i + 1] if i + 1 < len(BADGE_LEVELS) else None
+    return {
+        "points": points,
+        "breakdown": {"pledges": pledge_pts, "mesa": mesa_pts, "green_events": green_pts},
+        "pledges": pledges,
+        "level": current,
+        "next_level": nxt,
+        "badges": [lv for lv in BADGE_LEVELS if points >= lv["threshold"]],
+    }
+
+
+@api.get("/me/sustainability")
+async def my_sustainability(user: dict = Depends(get_current_user)):
+    fresh = await db.users.find_one({"id": user["id"]}, {"_id": 0, "password_hash": 0})
+    return await _compute_sustainability(fresh or user)
+
+
+@api.post("/me/sustainability/pledge")
+async def toggle_pledge(body: PledgeIn, user: dict = Depends(get_current_user)):
+    fresh = await db.users.find_one({"id": user["id"]})
+    pledges = set(fresh.get("pledges", []) or [])
+    if body.tip_index in pledges:
+        pledges.discard(body.tip_index)
+    else:
+        pledges.add(body.tip_index)
+    pledges_list = sorted(pledges)
+    await db.users.update_one({"id": user["id"]}, {"$set": {"pledges": pledges_list}})
+    fresh["pledges"] = pledges_list
+    return await _compute_sustainability(fresh)
+
+
 # --------------------- Nominatim proxy (avoid CORS) ---------------------
 
 @api.get("/geo/search")
@@ -1311,7 +1458,7 @@ async def seed_referenced_events():
             "lat": 40.7259, "lon": 8.5556, "location_name": "Piazza d'Italia, Sassari", "address": "Sassari, SS",
             "moods": ["mood-tradition"], "time_preset": "pomeriggio", "hours": 26, "free": False, "price": 5.0,
             "image": "https://images.unsplash.com/photo-1600&auto=format" if False else "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=1200",
-            "source_name": "Sassari Turismo", "source_url": "https://www.sassariturismo.it",
+            "source_name": "Turismo Sassari", "source_url": "https://www.turismosassari.it",
         },
         {
             "id": "ref-sassari-2", "title_it": "Aperitivo e cucina tipica sassarese",
@@ -1319,7 +1466,7 @@ async def seed_referenced_events():
             "lat": 40.7270, "lon": 8.5590, "location_name": "Corso Vittorio Emanuele, Sassari", "address": "Sassari, SS",
             "moods": ["mood-food"], "time_preset": "aperitivo", "hours": 8, "free": False, "price": 18.0,
             "image": "https://images.unsplash.com/photo-1618597017017-7ce39f28eb41?w=1200",
-            "source_name": "Sassari Turismo", "source_url": "https://www.sassariturismo.it",
+            "source_name": "Turismo Sassari", "source_url": "https://www.turismosassari.it",
         },
         {
             "id": "ref-olbia-1", "title_it": "Serata sul lungomare di Olbia",

@@ -25,6 +25,11 @@ type Ctx = {
   logout: () => Promise<void>;
   loading: boolean;
   apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
+  favEventIds: string[];
+  favMesaIds: string[];
+  isFavorite: (type: "event" | "mesa", id: string) => boolean;
+  toggleFavorite: (type: "event" | "mesa", id: string) => Promise<void>;
+  refreshFavorites: () => Promise<void>;
 };
 
 const AuthCtx = createContext<Ctx | null>(null);
@@ -47,6 +52,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [lang, setLangState] = useState<Lang>("it");
   const [loading, setLoading] = useState(true);
+  const [favEventIds, setFavEventIds] = useState<string[]>([]);
+  const [favMesaIds, setFavMesaIds] = useState<string[]>([]);
 
   const apiFetch = useCallback(async (path: string, init: RequestInit = {}) => {
     const headers: Record<string, string> = {
@@ -125,8 +132,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await storeSet(LANG_KEY, l);
   };
 
+  const refreshFavorites = useCallback(async () => {
+    if (!token) { setFavEventIds([]); setFavMesaIds([]); return; }
+    try {
+      const r = await fetch(`${API}/api/me/favorites`, { headers: { Authorization: `Bearer ${token}` } });
+      if (r.ok) {
+        const d = await r.json();
+        setFavEventIds(d.event_ids || []);
+        setFavMesaIds(d.mesa_ids || []);
+      }
+    } catch { /* ignore */ }
+  }, [token]);
+
+  useEffect(() => { refreshFavorites(); }, [refreshFavorites]);
+
+  const isFavorite = (type: "event" | "mesa", id: string) =>
+    type === "event" ? favEventIds.includes(id) : favMesaIds.includes(id);
+
+  const toggleFavorite = async (type: "event" | "mesa", id: string) => {
+    if (!token) return;
+    const currently = isFavorite(type, id);
+    // optimistic update
+    if (type === "event") {
+      setFavEventIds((p) => currently ? p.filter((x) => x !== id) : [...p, id]);
+    } else {
+      setFavMesaIds((p) => currently ? p.filter((x) => x !== id) : [...p, id]);
+    }
+    try {
+      if (currently) {
+        await fetch(`${API}/api/me/favorites/${type}/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+      } else {
+        await fetch(`${API}/api/me/favorites`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ item_type: type, item_id: id }) });
+      }
+    } catch { /* ignore, will resync on refresh */ }
+  };
+
   return (
-    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, logout, loading, apiFetch }}>
+    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites }}>
       {children}
     </AuthCtx.Provider>
   );

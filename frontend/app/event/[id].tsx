@@ -12,7 +12,7 @@ import { t, localizedTitle, localizedDesc, localizedMood, Lang } from "@/src/i18
 export default function EventDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { lang, apiFetch } = useAuth();
+  const { lang, apiFetch, isFavorite, toggleFavorite, user } = useAuth();
   const [event, setEvent] = useState<any>(null);
   const [pois, setPois] = useState<any[]>([]);
   const [moods, setMoods] = useState<any[]>([]);
@@ -57,6 +57,11 @@ export default function EventDetail() {
             <Pressable onPress={() => router.back()} style={styles.backBtn} testID="event-back-btn">
               <Ionicons name="chevron-back" size={22} color="#fff" />
             </Pressable>
+            {user && (
+              <Pressable onPress={() => toggleFavorite("event", event.id)} style={styles.backBtn} testID="event-fav-btn">
+                <Ionicons name={isFavorite("event", event.id) ? "heart" : "heart-outline"} size={22} color={isFavorite("event", event.id) ? colors.brandPrimary : "#fff"} />
+              </Pressable>
+            )}
           </SafeAreaView>
           <View style={styles.heroBottom}>
             <View style={styles.moodBadgeRow}>
@@ -162,7 +167,7 @@ const styles = StyleSheet.create({
   errorText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
   hero: { height: 380, position: "relative" },
   heroImage: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surfaceTertiary },
-  heroTop: { position: "absolute", top: 0, left: 0, right: 0, padding: spacing.lg },
+  heroTop: { position: "absolute", top: 0, left: 0, right: 0, padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   backBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center" },
   heroBottom: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.md },
   moodBadgeRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },

@@ -1,0 +1,37 @@
+{
+  "summary": "Both fixes verified. (A) Backend GET /api/events returns the two Sassari events ('Museo Sanna e centro storico di Sassari' and 'Aperitivo e cucina tipica sassarese') with source_name='Turismo Sassari' and source_url='https://www.turismosassari.it'; assertion that NO event still references 'sassariturismo.it' also passes. (B) MesaDetail chat-send is now reachable and works end-to-end on mobile viewport (390x844): chat-input bbox y=751-789, host action bbox y=809.5-825.5 → 20px gap, NO overlap. Empty state: chat-send opacity=0.5, aria-disabled=true. After typing, opacity=1 and click posts to /api/mesa/{id}/messages; a new chat-msg-* bubble renders in the list within ~3s with the exact text. chat-error remains null (would surface on failure). Non-attendee (freshly registered user) does NOT see chat-input/chat-send; sees mesa-join-btn ('Unisciti'). Backend chat auth regression: POST /api/mesa/{id}/messages → 403 for non-attendee, 200 for attendee. 4/4 pytest cases pass. Prior iteration_2 blocker (chat-send obscured by sticky bar) is RESOLVED.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Console warning: '\"shadow*\" style props are deprecated. Use \"boxShadow\"' emitted on mesa detail. Non-blocking but worth migrating. Reference: search /app/frontend/src for shadowColor/shadowOffset/shadowOpacity/shadowRadius"},
+      {"component": "props.pointerEvents", "issue": "Console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents'. Non-blocking. Reference: frontend components using pointerEvents prop"}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration3_sassari_and_chat.py",
+    "/app/test_reports/pytest/iteration_3.xml"
+  ],
+  "action_items": [
+    "(Optional, low-priority) Migrate deprecated shadow* style props to boxShadow across frontend components to silence RN Web warnings.",
+    "(Optional, low-priority) Move pointerEvents from prop to style.pointerEvents wherever used."
+  ],
+  "critical_code_review_comments": [
+    "mesa/[id].tsx footer refactor is clean: single SafeAreaView footer containing chat-error, KeyboardAvoidingView->chatInputBar, then host/leave/join. ScrollView flex:1 pushes footer to the bottom. chat-input and chat-send no longer overlap the action button.",
+    "sendMessage now surfaces failures via testID='chat-error' and clears draft on success (good).",
+    "Backend server.py: two Sassari reference events correctly point to https://www.turismosassari.it (source_name 'Turismo Sassari')."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration3_sassari_and_chat.py (new)",
+    "/app/test_reports/iteration_3.json (new)",
+    "/app/test_reports/pytest/iteration_3.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (4/4 iteration3 pytest cases pass)", "frontend": "100% (chat send, disabled/enabled state, layout non-overlap, non-attendee gated all verified on mobile viewport)"},
+  "seed_data_creation": "Registered TEST_it3_host_*@lumi.app and TEST_it3_other_*@lumi.app; created TEST IT3 Trattoria and 'TEST IT3 Send Mesa *' hosted by turista for the UI send flow.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Both fixes green. Backend pytest fixture in /app/backend/tests/conftest.py reuses turista@lumi.app / admin@lumi.app. When UI-testing mesa detail on web preview, remember the auth token key in localStorage is 'lumi_token' - seed it then navigate to /mesa/{id}. Chat send now works with page.keyboard.type on chat-input followed by force click on chat-send.",
+  "rca_of_issue": "N/A - reported UI bug (chat-send covered by sticky action bar) has been fixed by refactoring MesaDetail footer into a single non-absolute column: ScrollView flex:1 + footer stacks chat-error, chat-input bar, then host/leave/join action, eliminating the previous overlap on mobile viewport."
+}

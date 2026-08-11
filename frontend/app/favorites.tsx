@@ -1,0 +1,99 @@
+import React, { useState, useCallback } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, useFocusEffect } from "expo-router";
+import { colors, spacing, radius, font } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t, localizedTitle, Lang } from "@/src/i18n";
+
+export default function FavoritesScreen() {
+  const router = useRouter();
+  const { lang, apiFetch, user } = useAuth();
+  const [events, setEvents] = useState<any[]>([]);
+  const [mesa, setMesa] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!user) { setLoading(false); return; }
+    const r = await apiFetch("/api/me/favorites");
+    if (r.ok) { const d = await r.json(); setEvents(d.events || []); setMesa(d.mesa || []); }
+    setLoading(false);
+  }, [apiFetch, user]);
+
+  useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+
+  const empty = events.length === 0 && mesa.length === 0;
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="favorites-screen">
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="fav-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Text style={styles.title}>{t(lang, "favorites")}</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      {loading ? (
+        <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
+      ) : empty ? (
+        <View style={styles.center}>
+          <Ionicons name="heart-outline" size={56} color={colors.muted} />
+          <Text style={styles.emptyText}>{t(lang, "no_favorites")}</Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40 }}>
+          {events.length > 0 && (
+            <>
+              <Text style={styles.sectionTitle}>{t(lang, "fav_events")}</Text>
+              <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
+                {events.map((e) => (
+                  <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`fav-event-${e.id}`}>
+                    <Image source={{ uri: e.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=400" }} style={styles.thumb} contentFit="cover" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle} numberOfLines={2}>{localizedTitle(lang as Lang, e)}</Text>
+                      <Text style={styles.rowMeta} numberOfLines={1}>{e.location_name}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+          {mesa.length > 0 && (
+            <>
+              <Text style={styles.sectionTitle}>{t(lang, "fav_mesa")}</Text>
+              <View style={{ gap: spacing.md }}>
+                {mesa.map((m) => (
+                  <Pressable key={m.id} onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: m.id } })} style={styles.row} testID={`fav-mesa-${m.id}`}>
+                    <View style={styles.mesaIcon}><Ionicons name="restaurant" size={20} color={colors.moodFood} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>{m.restaurant_name}</Text>
+                      <Text style={styles.rowMeta} numberOfLines={1}>{new Date(m.datetime).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {m.seats_taken}/{m.seats_total}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
+  emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
+  sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginBottom: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.sm },
+  thumb: { width: 60, height: 60, borderRadius: radius.sm, backgroundColor: colors.surfaceTertiary },
+  mesaIcon: { width: 60, height: 60, borderRadius: radius.sm, backgroundColor: colors.moodFood + "18", alignItems: "center", justifyContent: "center" },
+  rowTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  rowMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
+});

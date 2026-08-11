@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import React, { useEffect, useState, useCallback, useRef } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -18,11 +18,15 @@ type Mesa = {
 export default function MesaDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { lang, apiFetch, user } = useAuth();
+  const { lang, apiFetch, user, isFavorite, toggleFavorite } = useAuth();
   const [mesa, setMesa] = useState<Mesa | null>(null);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [messages, setMessages] = useState<{ id: string; user_id: string; user_name: string; text: string; created_at: string }[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const chatRef = useRef<ScrollView>(null);
 
   const load = useCallback(async () => {
     const r = await apiFetch(`/api/mesa/${id}`);
@@ -33,6 +37,40 @@ export default function MesaDetail() {
   useEffect(() => { load(); }, [load]);
 
   const isAttending = !!(mesa && user && mesa.attendees.some((a) => a.id === user.id));
+
+  const loadMessages = useCallback(async () => {
+    if (!isAttending) return;
+    const r = await apiFetch(`/api/mesa/${id}/messages`);
+    if (r.ok) setMessages(await r.json());
+  }, [id, apiFetch, isAttending]);
+
+  useEffect(() => {
+    if (!isAttending) return;
+    loadMessages();
+    const iv = setInterval(loadMessages, 5000);
+    return () => clearInterval(iv);
+  }, [isAttending, loadMessages]);
+
+  const sendMessage = async () => {
+    if (!draft.trim()) return;
+    setSending(true);
+    setErr(null);
+    try {
+      const r = await apiFetch(`/api/mesa/${id}/messages`, { method: "POST", body: JSON.stringify({ text: draft.trim() }) });
+      if (r.ok) {
+        setDraft("");
+        await loadMessages();
+        setTimeout(() => chatRef.current?.scrollToEnd({ animated: true }), 100);
+      } else {
+        const e = await r.json().catch(() => ({}));
+        setErr(e.detail || "Invio non riuscito");
+      }
+    } catch {
+      setErr("Errore di rete");
+    } finally {
+      setSending(false);
+    }
+  };
   const isHost = !!(mesa && user && mesa.host_id === user.id);
   const full = !!(mesa && mesa.seats_taken >= mesa.seats_total);
 
@@ -55,10 +93,14 @@ export default function MesaDetail() {
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="mesa-detail-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.headerTitle}>{t(lang, "mesa_title")}</Text>
-        <View style={{ width: 40 }} />
+        {user ? (
+          <Pressable onPress={() => toggleFavorite("mesa", mesa.id)} style={styles.iconBtn} testID="mesa-fav-btn">
+            <Ionicons name={isFavorite("mesa", mesa.id) ? "heart" : "heart-outline"} size={20} color={isFavorite("mesa", mesa.id) ? colors.brandPrimary : colors.onSurface} />
+          </Pressable>
+        ) : <View style={{ width: 40 }} />}
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
         <View style={styles.hero}>
           <View style={styles.heroIcon}><Ionicons name="restaurant" size={28} color={colors.moodFood} /></View>
           <Text style={styles.restName}>{mesa.restaurant_name}</Text>
@@ -91,9 +133,53 @@ export default function MesaDetail() {
         </View>
 
         {err && <Text style={styles.errorText}>{err}</Text>}
+
+        {isAttending && (
+          <View style={styles.chatSection} testID="mesa-chat">
+            <Text style={styles.sectionTitle}>{t(lang, "chat_title")}</Text>
+            <View style={styles.chatBox}>
+              {messages.length === 0 ? (
+                <Text style={styles.chatEmpty}>—</Text>
+              ) : (
+                messages.map((m) => {
+                  const mine = m.user_id === user?.id;
+                  return (
+                    <View key={m.id} style={[styles.bubbleRow, mine && { justifyContent: "flex-end" }]} testID={`chat-msg-${m.id}`}>
+                      <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
+                        {!mine && <Text style={styles.bubbleName}>{m.user_name}</Text>}
+                        <Text style={[styles.bubbleText, mine && { color: colors.onBrandPrimary }]}>{m.text}</Text>
+                      </View>
+                    </View>
+                  );
+                })
+              )}
+            </View>
+          </View>
+        )}
       </ScrollView>
 
-      <SafeAreaView edges={["bottom"]} style={styles.stickyBar}>
+      <SafeAreaView edges={["bottom"]} style={styles.footer}>
+        {err && <Text style={styles.chatError} testID="chat-error">{err}</Text>}
+        {isAttending && (
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
+            <View style={styles.chatInputBar}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                style={styles.chatInput}
+                placeholder={t(lang, "chat_placeholder")}
+                placeholderTextColor={colors.muted}
+                testID="chat-input"
+                onSubmitEditing={sendMessage}
+                returnKeyType="send"
+              />
+              <Pressable onPress={sendMessage} disabled={sending || !draft.trim()} style={[styles.sendBtn, (sending || !draft.trim()) && { opacity: 0.5 }]} testID="chat-send">
+                <Ionicons name="send" size={18} color={colors.onBrandPrimary} />
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        )}
+
         {isHost ? (
           <View style={styles.hostTag}><Ionicons name="star" size={16} color={colors.warning} /><Text style={styles.hostTagText}>Sei l&apos;organizzatore di questo tavolo</Text></View>
         ) : isAttending ? (
@@ -139,11 +225,24 @@ const styles = StyleSheet.create({
   avatarText: { fontFamily: font(500), fontSize: 12, color: colors.onBrandTertiary },
   attendeeName: { fontFamily: font(500), fontSize: 13, color: colors.onSurface, maxWidth: 120 },
   errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.md },
-  stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, backgroundColor: colors.surfaceSecondary, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  chatSection: { marginTop: spacing.xl },
+  chatBox: { gap: spacing.sm },
+  chatEmpty: { fontFamily: font(400), fontSize: 13, color: colors.muted, textAlign: "center", paddingVertical: spacing.md },
+  bubbleRow: { flexDirection: "row" },
+  bubble: { maxWidth: "80%", borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  bubbleMine: { backgroundColor: colors.brandPrimary, borderBottomRightRadius: 4 },
+  bubbleOther: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
+  bubbleName: { fontFamily: font(500), fontSize: 11, color: colors.brandPrimary, marginBottom: 2 },
+  bubbleText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, lineHeight: 19 },
+  chatInputBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  chatInput: { flex: 1, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 14, color: colors.onSurface },
+  sendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm, backgroundColor: colors.surfaceSecondary, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  chatError: { fontFamily: font(500), fontSize: 12, color: colors.error, marginBottom: spacing.sm, textAlign: "center" },
   joinBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
   joinText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },
-  leaveBtn: { borderWidth: 1, borderColor: colors.error, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
+  leaveBtn: { borderWidth: 1, borderColor: colors.error, borderRadius: radius.pill, paddingVertical: 12, alignItems: "center" },
   leaveText: { color: colors.error, fontFamily: font(500), fontSize: 15 },
-  hostTag: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 14 },
+  hostTag: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 10 },
   hostTagText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
 });

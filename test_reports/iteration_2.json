@@ -1,0 +1,39 @@
+{
+  "summary": "Tested iteration 2 (Chat del Tavolo, Badge Sostenibilita, Preferiti). Backend: 11/11 new pytest cases pass (chat 403/attendee flow + read order, favorites add/get/delete for events & mesa, sustainability shape, pledge toggle +/-5 delta, mesa-join +10 delta, green Wild&Active favorite +10, non-green favorite no-op, unauth 401). Frontend: badge-card updates from 30->25pt when tapping tip-0 and reverts to 30pt on untoggle (works). profile-favorites-btn -> favorites-screen -> event fav row visible (works). event-fav-btn toggles and shows in favorites list (works). mesa-fav-btn toggles heart (works). mesa-chat renders and READS messages correctly (curl-posted message appears live). ISSUE: chat-input BAR OVERLAPS the sticky bottom bar (chat-input bbox y=796 h=38 while sticky action bar sits at ~800-844 on iPhone SE viewport 375x667/390x844) - the input is in the DOM but effectively obscured, and the chat-send Pressable onPress does not fire from the visible click area (native TextInput onChangeText also does not receive synthetic events from playwright, but manual dispatch + force click still fails to post; a real user tap on the send icon at y~795 lands on the sticky bar overlay). This makes SENDING a message in the UI unreliable on mobile. Read path is fine; write path needs a z-index/layout fix so the chat input bar sits ABOVE the sticky action bar (or the sticky bar hides while chat input is focused).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MesaDetail chat input bar", "issue": "chatInputBar (KeyboardAvoidingView container) overlaps the sticky action bar (Sei l'organizzatore...) at the bottom of the screen. Both occupy y≈794-844 on a 390x844 viewport. The sticky bar overlays the chat input and its send button, so tapping 'chat-send' in the visible area hits the sticky bar and no message is sent. Reference: /app/frontend/app/mesa/[id].tsx:148-164 vs :166-181", "testID": "chat-input, chat-send", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Send chat message from UI", "issue": "Even with the input filled programmatically and a forced click on chat-send, no message is posted (backend POST works fine via curl; GET returns curl-posted messages correctly). Likely: (1) sticky bar intercepts the tap on chat-send; (2) RN Web TextInput onChangeText doesn't sync playwright fill/type so draft stays empty and the Pressable is disabled. Real users may still hit the same issue when the sticky bar covers the send button.", "affected_testIDs": ["chat-input","chat-send"]}
+    ],
+    "design_issues": [
+      {"screen": "MesaDetail", "issues": ["Chat input bar and bottom sticky action bar stack in the same footer region without ordering; the chat input should render above the join/leave/host bar (or the sticky bar should be hidden when chat is active)."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration2_chat_favs_badge.py",
+    "/app/test_reports/pytest/iteration_2.xml"
+  ],
+  "action_items": [
+    "Fix MesaDetail footer stacking: render the chat input bar ABOVE the sticky (join/leave/host) bar, or move the sticky bar inline as part of the ScrollView content. E.g. flip the order so chatInputBar comes after the stickyBar in the tree, OR wrap both in a single flex column with the sticky bar first and chat input last, OR conditionally hide the sticky bar when the user is already attending (chat is open).",
+    "Add pointerEvents/z-index guarantees so the chat send Pressable is always tappable when visible.",
+    "Optional: add a hidden testID='chat-error' Text to surface any send errors so QA can detect silent failures."
+  ],
+  "critical_code_review_comments": [
+    "server.py chat/favorites/sustainability endpoints are clean and correctly guard non-attendees with 403; _compute_sustainability recomputes on every GET which matches the design.",
+    "sendMessage in /app/frontend/app/mesa/[id].tsx has no user-facing error state on failure (only setSending false) - a failed POST is silent."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration2_chat_favs_badge.py (new)",
+    "/app/test_reports/iteration_2.json (new)"
+  ],
+  "success_rate": {"backend": "100% (11/11 new + prior suites remain green)", "frontend": "80% - reads/favorites/pledge/badge all working; chat SEND blocked by layout overlap"},
+  "seed_data_creation": "Registered several TEST_it2_*@lumi.app tourist accounts, created TEST_ Chat Mesa host tables, posted a curl_test_msg into an existing turista-hosted mesa (35ff1963-...) to validate the read path.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend endpoints exercised: GET/POST /api/mesa/{id}/messages, GET/POST/DELETE /api/me/favorites, GET /api/me/sustainability, POST /api/me/sustainability/pledge. TEST accounts prefixed TEST_it2_. The blocking UI issue is purely in /app/frontend/app/mesa/[id].tsx footer layout - reproduce by logging in as turista@lumi.app, opening any hosted mesa detail on a mobile viewport (390x844), and verifying that chat-input bbox does NOT overlap the sticky bar. After fix, verify: type a message, tap chat-send, expect a new chat-msg-<id> to appear.",
+  "rca_of_issue": "Root cause: /app/frontend/app/mesa/[id].tsx renders BOTH a KeyboardAvoidingView chatInputBar (lines 148-164) and a SafeAreaView styles.stickyBar (lines 166-181) as siblings after the ScrollView, without an explicit z-index or absolute positioning contract. On RN Web with viewport 390x844 the sticky bar is drawn last and covers the chat input bar (chat-input y=796, h=38; sticky bar height ~48). This obscures the send button and interferes with taps. Mitigation: reorder so stickyBar is rendered BEFORE chatInputBar (so chat sits above), OR hide the sticky bar entirely when isAttending && !isHost && chat is present, OR make the container a flex column with chatInputBar as the last element and stickyBar collapsed into a smaller inline hostTag row."
+}
