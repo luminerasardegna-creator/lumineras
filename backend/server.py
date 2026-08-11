@@ -117,6 +117,8 @@ class EventOut(BaseModel):
     distance_km: Optional[float] = None
     created_by: Optional[str] = None
     created_at: datetime
+    source_name: Optional[str] = None
+    source_url: Optional[str] = None
 
 
 class POIOut(BaseModel):
@@ -152,6 +154,52 @@ class EventEdit(BaseModel):
     image_url: Optional[str] = None
     mood_ids: Optional[List[str]] = None
     time_preset: Optional[str] = None
+
+
+class DraftEvent(BaseModel):
+    title_it: str = "Evento importato"
+    description_it: str = ""
+    start_datetime: Optional[datetime] = None
+    latitude: float = 40.5580
+    longitude: float = 8.3180
+    location_name: str = "Da verificare"
+    address_complete: str = ""
+    is_free: bool = True
+    price: Optional[float] = None
+    ticket_link: Optional[str] = None
+    image_url: Optional[str] = None
+    mood_ids: List[str] = []
+    time_preset: Optional[str] = None
+
+
+class ConfirmDraftsIn(BaseModel):
+    drafts: List[DraftEvent]
+
+
+class MesaCreate(BaseModel):
+    restaurant_name: str = Field(min_length=1)
+    restaurant_lat: float
+    restaurant_lon: float
+    restaurant_address: str = ""
+    datetime: datetime
+    seats_total: int = Field(ge=2, le=20)
+    note: str = ""
+
+
+class MesaOut(BaseModel):
+    id: str
+    restaurant_name: str
+    restaurant_lat: float
+    restaurant_lon: float
+    restaurant_address: str = ""
+    datetime: datetime
+    seats_total: int
+    note: str = ""
+    host_id: str
+    host_name: str
+    attendees: List[dict] = []
+    seats_taken: int = 0
+    created_at: datetime
 
 
 # --------------------- Utils ---------------------
@@ -724,6 +772,311 @@ async def import_social_bulk(body: SocialImportIn, background: BackgroundTasks, 
     return {"count": len(created), "events": created}
 
 
+# --------------------- Import Preview & Confirm (with duplicate detection) ---------------------
+
+async def _find_duplicate(title: str, start_iso: Optional[str], lat: float, lon: float) -> Optional[dict]:
+    import re as _re
+    from datetime import datetime as _dt
+    d = None
+    if start_iso:
+        try:
+            d = _dt.fromisoformat(str(start_iso).replace("Z", "+00:00"))
+        except Exception:
+            d = None
+    tw = set(_re.findall(r"\w+", (title or "").lower()))
+    candidates = await db.events.find({"status": {"$in": ["pending", "approved"]}}, {"_id": 0}).to_list(2000)
+    for c in candidates:
+        cw = set(_re.findall(r"\w+", (c.get("title_it") or "").lower()))
+        sim = (len(tw & cw) / max(1, len(tw | cw))) if (tw and cw) else 0
+        close = False
+        if lat and c.get("latitude"):
+            close = haversine_km(lat, lon, c["latitude"], c["longitude"]) < 2
+        same_day = False
+        if d and c.get("start_datetime"):
+            try:
+                cd = _dt.fromisoformat(str(c["start_datetime"]).replace("Z", "+00:00"))
+                same_day = cd.date() == d.date()
+            except Exception:
+                pass
+        if sim >= 0.6 or (close and same_day and sim >= 0.3):
+            return {"id": c["id"], "title": c.get("title_it")}
+    return None
+
+
+async def _parsed_to_draft(parsed: dict, moods: list, fallback_image: Optional[str]) -> dict:
+    """Build an unsaved draft dict (geocoded) + duplicate flag."""
+    now = datetime.now(timezone.utc)
+    lat, lon, addr = None, None, ""
+    geocoded_ok = False
+    loc_q = parsed.get("location_query") or parsed.get("location_name")
+    if loc_q:
+        geo = await _geocode(loc_q)
+        if geo:
+            lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
+            geocoded_ok = True
+    if lat is None:
+        lat, lon = 40.5580, 8.3180
+        addr = addr or "Sardegna (da verificare)"
+
+    start_iso = parsed.get("start_datetime")
+    try:
+        start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
+    except Exception:
+        start_dt = now + timedelta(days=1)
+
+    valid = {m["id"] for m in moods}
+    mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid][:2]
+    is_free = bool(parsed.get("is_free", True))
+    price = parsed.get("price")
+    dup = await _find_duplicate(parsed.get("title_it") or "", start_dt.isoformat(), lat, lon)
+    return {
+        "title_it": parsed.get("title_it") or "Evento importato",
+        "description_it": parsed.get("description_it") or "",
+        "start_datetime": start_dt.isoformat(),
+        "latitude": lat, "longitude": lon,
+        "location_name": parsed.get("location_name") or (loc_q or "Da verificare"),
+        "address_complete": addr,
+        "is_free": is_free,
+        "price": (float(price) if price and not is_free else None),
+        "ticket_link": parsed.get("ticket_link"),
+        "image_url": parsed.get("image_url") or fallback_image,
+        "mood_ids": mood_ids,
+        "time_preset": parsed.get("time_preset"),
+        "geocoded": geocoded_ok,
+        "duplicate_of": dup,
+    }
+
+
+@api.post("/admin/import-social/preview")
+async def import_social_preview(body: SocialImportIn, _: dict = Depends(require_admin)):
+    """Extract one or many events WITHOUT saving; returns drafts + duplicate flags for admin review."""
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "AI non configurata")
+    raw = body.content.strip()
+    source_text, fallback_image = raw, None
+    if raw.lower().startswith("http://") or raw.lower().startswith("https://"):
+        meta = await _fetch_url_meta(raw)
+        fallback_image = meta.get("image")
+        source_text = (meta.get("text") + "\n\nURL: " + raw) if meta.get("text") else raw
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    try:
+        parsed_list = await _ai_extract_events(source_text, moods, multiple=True)
+    except Exception as e:
+        log.warning(f"preview AI error: {e}")
+        raise HTTPException(502, "Errore estrazione AI")
+    if not parsed_list:
+        raise HTTPException(422, "Nessun evento estratto dal testo")
+    drafts = []
+    for parsed in parsed_list[:20]:
+        try:
+            drafts.append(await _parsed_to_draft(parsed, moods, fallback_image))
+        except Exception as e:
+            log.warning(f"draft build error: {e}")
+    return {"drafts": drafts}
+
+
+@api.post("/admin/import-social/confirm")
+async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
+    """Persist admin-selected drafts as pending events."""
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    valid = {m["id"] for m in moods}
+    created = []
+    now = datetime.now(timezone.utc)
+    for d in body.drafts:
+        eid = str(uuid.uuid4())
+        doc = {
+            "id": eid,
+            "title_it": d.title_it, "title_en": None, "title_de": None,
+            "description_it": d.description_it, "description_en": None, "description_de": None,
+            "start_datetime": d.start_datetime.isoformat() if d.start_datetime else (now + timedelta(days=1)).isoformat(),
+            "end_datetime": None,
+            "latitude": d.latitude, "longitude": d.longitude,
+            "location_name": d.location_name, "address_complete": d.address_complete,
+            "is_free": d.is_free, "price": (d.price if not d.is_free else None),
+            "ticket_link": d.ticket_link, "image_url": d.image_url,
+            "mood_ids": [x for x in d.mood_ids if x in valid][:2],
+            "time_preset": d.time_preset,
+            "status": "pending", "source": "social_import",
+            "created_by": admin["id"], "created_at": now.isoformat(),
+        }
+        await db.events.insert_one(dict(doc))
+        background.add_task(translate_event_bg, eid, doc["title_it"], doc["description_it"])
+        created.append(eid)
+    return {"count": len(created)}
+
+
+# --------------------- Restaurants (Overpass / OSM) ---------------------
+
+@api.get("/restaurants")
+async def restaurants(lat: float, lon: float, radius_km: float = 8, limit: int = 40):
+    import httpx
+    q = (
+        f'[out:json][timeout:15];'
+        f'node["amenity"~"restaurant|cafe"]["name"](around:{int(radius_km*1000)},{lat},{lon});'
+        f'out {limit};'
+    )
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as h:
+            r = await h.post("https://overpass-api.de/api/interpreter", data={"data": q}, headers={"User-Agent": "LUMI-App/1.0"})
+            data = r.json()
+        out = []
+        for el in data.get("elements", []):
+            tags = el.get("tags", {})
+            name = tags.get("name")
+            if not name or el.get("lat") is None:
+                continue
+            addr_bits = [tags.get("addr:street", ""), tags.get("addr:city", "")]
+            out.append({
+                "id": str(el["id"]),
+                "name": name,
+                "latitude": el["lat"], "longitude": el["lon"],
+                "cuisine": tags.get("cuisine", ""),
+                "address": ", ".join([b for b in addr_bits if b]),
+                "distance_km": round(haversine_km(lat, lon, el["lat"], el["lon"]), 2),
+            })
+        out.sort(key=lambda x: x["distance_km"])
+        if out:
+            return out[:limit]
+    except Exception as e:
+        log.warning(f"overpass error: {e}")
+    # fallback: seeded restaurant POIs
+    pois = await db.pois.find({"kind": "restaurant"}, {"_id": 0}).to_list(50)
+    fb = []
+    for p in pois:
+        fb.append({"id": p["id"], "name": p["name"], "latitude": p["latitude"], "longitude": p["longitude"], "cuisine": "", "address": p.get("description", ""), "distance_km": round(haversine_km(lat, lon, p["latitude"], p["longitude"]), 2)})
+    fb.sort(key=lambda x: x["distance_km"])
+    return fb
+
+
+# --------------------- Sa Mesa (community lunches) ---------------------
+
+def _mesa_out(doc: dict) -> dict:
+    doc.pop("_id", None)
+    doc["seats_taken"] = len(doc.get("attendees", []))
+    return doc
+
+
+@api.get("/mesa", response_model=List[MesaOut])
+async def list_mesa(lat: Optional[float] = None, lon: Optional[float] = None, radius_km: float = 100):
+    now = datetime.now(timezone.utc).isoformat()
+    docs = await db.mesa.find({"datetime": {"$gte": now}}, {"_id": 0}).sort("datetime", 1).to_list(300)
+    out = []
+    for d in docs:
+        if lat is not None and lon is not None:
+            if haversine_km(lat, lon, d["restaurant_lat"], d["restaurant_lon"]) > radius_km:
+                continue
+        out.append(_mesa_out(d))
+    return out
+
+
+@api.post("/mesa", response_model=MesaOut)
+async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
+    mid = str(uuid.uuid4())
+    now = datetime.now(timezone.utc)
+    doc = {
+        "id": mid,
+        "restaurant_name": body.restaurant_name,
+        "restaurant_lat": body.restaurant_lat,
+        "restaurant_lon": body.restaurant_lon,
+        "restaurant_address": body.restaurant_address,
+        "datetime": body.datetime.isoformat(),
+        "seats_total": body.seats_total,
+        "note": body.note,
+        "host_id": user["id"],
+        "host_name": user["name"],
+        "attendees": [{"id": user["id"], "name": user["name"]}],
+        "created_at": now.isoformat(),
+    }
+    await db.mesa.insert_one(dict(doc))
+    return _mesa_out(doc)
+
+
+@api.get("/mesa/{mesa_id}", response_model=MesaOut)
+async def get_mesa(mesa_id: str):
+    d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    return _mesa_out(d)
+
+
+@api.post("/mesa/{mesa_id}/join", response_model=MesaOut)
+async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
+    d = await db.mesa.find_one({"id": mesa_id})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    attendees = d.get("attendees", [])
+    if any(a["id"] == user["id"] for a in attendees):
+        raise HTTPException(400, "Sei gia iscritto")
+    if len(attendees) >= d["seats_total"]:
+        raise HTTPException(400, "Tavolo al completo")
+    attendees.append({"id": user["id"], "name": user["name"]})
+    await db.mesa.update_one({"id": mesa_id}, {"$set": {"attendees": attendees}})
+    d["attendees"] = attendees
+    return _mesa_out(d)
+
+
+@api.post("/mesa/{mesa_id}/leave", response_model=MesaOut)
+async def leave_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
+    d = await db.mesa.find_one({"id": mesa_id})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    if d["host_id"] == user["id"]:
+        raise HTTPException(400, "L'host non puo lasciare il tavolo")
+    attendees = [a for a in d.get("attendees", []) if a["id"] != user["id"]]
+    await db.mesa.update_one({"id": mesa_id}, {"$set": {"attendees": attendees}})
+    d["attendees"] = attendees
+    return _mesa_out(d)
+
+
+# --------------------- Sustainability content ---------------------
+
+@api.get("/sustainability")
+async def sustainability():
+    tips = [
+        {"icon": "water-outline", "title": "Rispetta spiagge e dune", "text": "Non raccogliere sabbia, conchiglie o ciottoli: portarli via è vietato e danneggia gli ecosistemi costieri."},
+        {"icon": "trash-outline", "title": "Porta via i rifiuti", "text": "Lascia ogni luogo più pulito di come l'hai trovato. Usa borracce riutilizzabili invece della plastica monouso."},
+        {"icon": "walk-outline", "title": "Segui i sentieri", "text": "Cammina sui percorsi segnati per proteggere la macchia mediterranea e la fauna locale."},
+        {"icon": "restaurant-outline", "title": "Mangia locale e di stagione", "text": "Scegli ristoranti e produttori del territorio: sostieni l'economia locale e riduci l'impronta ambientale."},
+        {"icon": "car-outline", "title": "Muoviti in modo sostenibile", "text": "Prediligi mezzi pubblici, bici o car sharing. Meno auto significa meno traffico nelle zone fragili."},
+        {"icon": "paw-outline", "title": "Osserva senza disturbare", "text": "Mantieni la distanza dalla fauna selvatica e non dare loro cibo."},
+    ]
+    articles = [
+        {
+            "title": "Cos'è il turismo sostenibile",
+            "source": "UN Tourism (UNWTO)",
+            "summary": "La definizione ufficiale e i principi del turismo che rispetta ambiente, comunità ed economia locale nel lungo periodo.",
+            "url": "https://www.unwto.org/sustainable-development",
+            "image": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800",
+            "category": "Principi",
+        },
+        {
+            "title": "Bandiere Blu: spiagge e approdi certificati",
+            "source": "FEE Italia",
+            "summary": "Il programma internazionale che premia le località costiere per qualità delle acque e gestione ambientale.",
+            "url": "https://www.bandierablu.org/",
+            "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+            "category": "Certificazioni",
+        },
+        {
+            "title": "Aree protette e parchi della Sardegna",
+            "source": "Sardegna Turismo",
+            "summary": "Guida ai parchi nazionali e regionali dell'isola e a come visitarli riducendo l'impatto sul territorio.",
+            "url": "https://www.sardegnaturismo.it/",
+            "image": "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=800",
+            "category": "Natura",
+        },
+        {
+            "title": "Ridurre la plastica in viaggio",
+            "source": "Legambiente",
+            "summary": "Consigli pratici e campagne per limitare i rifiuti plastici lungo le coste e nelle aree naturali.",
+            "url": "https://www.legambiente.it/",
+            "image": "https://images.unsplash.com/photo-1618477388954-7852f32655ec?w=800",
+            "category": "Comportamenti",
+        },
+    ]
+    return {"tips": tips, "articles": articles}
+
+
 # --------------------- Nominatim proxy (avoid CORS) ---------------------
 
 @api.get("/geo/search")
@@ -929,9 +1282,125 @@ app.add_middleware(
 )
 
 
+async def seed_referenced_events():
+    """Idempotently upsert curated events referencing regional tourism sites (own short descriptions + source links)."""
+    admin = await db.users.find_one({"email": "admin@lumi.app"})
+    admin_id = admin["id"] if admin else None
+    now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+
+    refs = [
+        {
+            "id": "ref-alghero-1", "title_it": "Passeggiata nel centro storico di Alghero",
+            "description_it": "Tour tra i bastioni catalani, le torri e i vicoli della città vecchia affacciata sul mare.",
+            "lat": 40.5586, "lon": 8.3173, "location_name": "Bastioni Marco Polo, Alghero", "address": "Alghero, SS",
+            "moods": ["mood-tradition"], "time_preset": "pomeriggio", "hours": 30, "free": True, "price": None,
+            "image": "https://images.unsplash.com/photo-1714509068734-a2ece8da080e?w=1200",
+            "source_name": "Alghero Turismo", "source_url": "https://www.algheroturismo.eu",
+        },
+        {
+            "id": "ref-alghero-2", "title_it": "Escursione in barca a Capo Caccia",
+            "description_it": "Gita via mare verso le falesie e la Grotta di Nettuno, con soste per il bagno nelle calette.",
+            "lat": 40.5605, "lon": 8.1720, "location_name": "Porto di Alghero", "address": "Banchina, Alghero",
+            "moods": ["mood-wild"], "time_preset": "mattina", "hours": 40, "free": False, "price": 35.0,
+            "image": "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=1200",
+            "source_name": "Alghero Turismo", "source_url": "https://www.algheroturismo.eu",
+        },
+        {
+            "id": "ref-sassari-1", "title_it": "Museo Sanna e centro storico di Sassari",
+            "description_it": "Visita al principale museo archeologico del nord Sardegna e passeggiata tra piazze e palazzi storici.",
+            "lat": 40.7259, "lon": 8.5556, "location_name": "Piazza d'Italia, Sassari", "address": "Sassari, SS",
+            "moods": ["mood-tradition"], "time_preset": "pomeriggio", "hours": 26, "free": False, "price": 5.0,
+            "image": "https://images.unsplash.com/photo-1600&auto=format" if False else "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=1200",
+            "source_name": "Sassari Turismo", "source_url": "https://www.sassariturismo.it",
+        },
+        {
+            "id": "ref-sassari-2", "title_it": "Aperitivo e cucina tipica sassarese",
+            "description_it": "Serata alla scoperta dei sapori locali: fainè, cordula e i vini del territorio.",
+            "lat": 40.7270, "lon": 8.5590, "location_name": "Corso Vittorio Emanuele, Sassari", "address": "Sassari, SS",
+            "moods": ["mood-food"], "time_preset": "aperitivo", "hours": 8, "free": False, "price": 18.0,
+            "image": "https://images.unsplash.com/photo-1618597017017-7ce39f28eb41?w=1200",
+            "source_name": "Sassari Turismo", "source_url": "https://www.sassariturismo.it",
+        },
+        {
+            "id": "ref-olbia-1", "title_it": "Serata sul lungomare di Olbia",
+            "description_it": "Musica dal vivo e locali affacciati sul golfo per vivere la movida gallurese.",
+            "lat": 40.9236, "lon": 9.4989, "location_name": "Molo Brin, Olbia", "address": "Olbia, SS",
+            "moods": ["mood-nightlife"], "time_preset": "sera", "hours": 12, "free": True, "price": None,
+            "image": "https://images.unsplash.com/photo-1519677100203-a0e668c92439?w=1200",
+            "source_name": "Hello Olbia", "source_url": "https://www.helloolbia.com",
+        },
+        {
+            "id": "ref-olbia-2", "title_it": "Giornata a Cala Brandinchi",
+            "description_it": "Relax nella 'piccola Tahiti' della Gallura: sabbia bianca e acqua bassa turchese.",
+            "lat": 40.8060, "lon": 9.6600, "location_name": "Cala Brandinchi, San Teodoro", "address": "San Teodoro, SS",
+            "moods": ["mood-wild"], "time_preset": "tutto_il_giorno", "hours": 34, "free": True, "price": None,
+            "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200",
+            "source_name": "Hello Olbia", "source_url": "https://www.helloolbia.com",
+        },
+        {
+            "id": "ref-sardegna-1", "title_it": "I Giganti di Mont'e Prama",
+            "description_it": "Alla scoperta delle straordinarie sculture nuragiche, tra le più antiche del Mediterraneo.",
+            "lat": 39.9640, "lon": 8.4470, "location_name": "Cabras, Oristano", "address": "Cabras, OR",
+            "moods": ["mood-tradition"], "time_preset": "mattina", "hours": 50, "free": False, "price": 8.0,
+            "image": "https://images.unsplash.com/photo-1526139334526-f591b7a9a0a1?w=1200",
+            "source_name": "Sardegna Turismo", "source_url": "https://www.sardegnaturismo.it",
+        },
+        {
+            "id": "ref-sardegna-2", "title_it": "Trekking nel Golfo di Orosei",
+            "description_it": "Sentiero panoramico tra calette selvagge e macchia mediterranea lungo la costa orientale.",
+            "lat": 40.1076, "lon": 9.6801, "location_name": "Cala Goloritzé, Baunei", "address": "Baunei, NU",
+            "moods": ["mood-wild"], "time_preset": "mattina", "hours": 56, "free": False, "price": 10.0,
+            "image": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200",
+            "source_name": "Sardegna Turismo", "source_url": "https://www.sardegnaturismo.it",
+        },
+        {
+            "id": "ref-salute-1", "title_it": "Benessere alle Terme di Sardara",
+            "description_it": "Percorso termale e rituali di relax nelle acque sulfuree, per un turismo lento e rigenerante.",
+            "lat": 39.6167, "lon": 8.8167, "location_name": "Terme di Sardara", "address": "Sardara, SU",
+            "moods": ["mood-wild"], "time_preset": "pomeriggio", "hours": 28, "free": False, "price": 30.0,
+            "image": "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=1200",
+            "source_name": "Salute Trigu", "source_url": "https://www.salutetrigu.it",
+        },
+        {
+            "id": "ref-salute-2", "title_it": "Yoga al tramonto e cucina della salute",
+            "description_it": "Sessione di yoga in riva al mare seguita da una cena leggera con prodotti locali di stagione.",
+            "lat": 39.9989, "lon": 8.8072, "location_name": "Fordongianus", "address": "Fordongianus, OR",
+            "moods": ["mood-wild", "mood-food"], "time_preset": "aperitivo", "hours": 22, "free": False, "price": 25.0,
+            "image": "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=1200",
+            "source_name": "Salute Trigu", "source_url": "https://www.salutetrigu.it",
+        },
+    ]
+
+    for r in refs:
+        start = now + timedelta(hours=r["hours"])
+        doc = {
+            "id": r["id"],
+            "title_it": r["title_it"], "title_en": None, "title_de": None,
+            "description_it": r["description_it"], "description_en": None, "description_de": None,
+            "start_datetime": start.isoformat(),
+            "end_datetime": (start + timedelta(hours=3)).isoformat(),
+            "latitude": r["lat"], "longitude": r["lon"],
+            "location_name": r["location_name"], "address_complete": r["address"],
+            "is_free": r["free"], "price": r["price"],
+            "ticket_link": None, "image_url": r["image"],
+            "mood_ids": r["moods"], "time_preset": r["time_preset"],
+            "status": "approved", "source": "web_import",
+            "source_name": r["source_name"], "source_url": r["source_url"],
+            "created_by": admin_id, "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        existing = await db.events.find_one({"id": r["id"]}, {"_id": 0, "title_en": 1, "title_de": 1})
+        # preserve any translations already computed
+        if existing:
+            doc["title_en"] = existing.get("title_en")
+            doc["title_de"] = existing.get("title_de")
+        await db.events.update_one({"id": r["id"]}, {"$set": doc}, upsert=True)
+    log.info(f"Seeded {len(refs)} referenced events")
+
+
 @app.on_event("startup")
 async def on_startup():
     await seed_db()
+    await seed_referenced_events()
     log.info("LUMI backend ready")
 
 

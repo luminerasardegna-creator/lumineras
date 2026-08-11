@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
-  ActivityIndicator, RefreshControl, Platform,
+  ActivityIndicator, RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -9,9 +9,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, moodColor } from "@/src/theme";
+import { colors, spacing, radius, font, moodColor, LOGO_URL } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { t, localizedTitle, localizedMood, Lang } from "@/src/i18n";
+import { t, localizedTitle, localizedDesc, localizedMood, Lang } from "@/src/i18n";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
 const WHEN_OPTIONS = ["when_now", "when_today", "when_tonight", "when_tomorrow", "when_week"] as const;
@@ -34,7 +34,7 @@ type EventT = {
 
 export default function DiscoverScreen() {
   const router = useRouter();
-  const { lang, apiFetch } = useAuth();
+  const { lang, apiFetch, user } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [whenKey, setWhenKey] = useState<string>("when_now");
@@ -84,6 +84,7 @@ export default function DiscoverScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
+        <Image source={{ uri: LOGO_URL }} style={styles.logo} contentFit="contain" testID="header-logo" />
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>LUMI</Text>
           <Text style={styles.headerSubtitle}>{t(lang, "discover_subtitle")}</Text>
@@ -160,6 +161,14 @@ export default function DiscoverScreen() {
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
         />
       )}
+
+      <Pressable
+        onPress={() => router.push(user ? "/create-event" : "/auth")}
+        style={styles.fab}
+        testID="discover-fab-create"
+      >
+        <Ionicons name="add" size={28} color={colors.onBrandPrimary} />
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -197,6 +206,9 @@ function EventCard({ event, moods, lang, onPress }: { event: EventT; moods: Mood
       ) : null}
       <View style={styles.cardOverlay}>
         <Text style={styles.cardTitle} numberOfLines={2}>{localizedTitle(lang, event)}</Text>
+        {localizedDesc(lang, event) ? (
+          <Text style={styles.cardDesc} numberOfLines={2}>{localizedDesc(lang, event)}</Text>
+        ) : null}
         <View style={styles.cardMeta}>
           <Ionicons name="time-outline" size={14} color="#FAFAF7" />
           <Text style={styles.cardMetaText}>{timeLabel}</Text>
@@ -221,6 +233,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
   },
+  logo: { width: 40, height: 40 },
   headerTitle: { fontFamily: font(500), fontSize: 28, color: colors.brandPrimary, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {
@@ -256,6 +269,7 @@ const styles = StyleSheet.create({
   cardImage: { ...StyleSheet.absoluteFillObject },
   cardOverlay: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
   cardTitle: { color: "#FAFAF7", fontFamily: font(500), fontSize: 20, lineHeight: 24 },
+  cardDesc: { color: "#FAFAF7", fontFamily: font(400), fontSize: 13, lineHeight: 18, opacity: 0.9, marginTop: 4 },
   cardMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.sm },
   cardMetaText: { color: "#FAFAF7", fontFamily: font(400), fontSize: 12, opacity: 0.9 },
   cardDot: { color: "#FAFAF7", opacity: 0.6, marginHorizontal: 4 },
@@ -274,4 +288,12 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   emptyWrap: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
+  fab: {
+    position: "absolute", right: spacing.lg, bottom: 96,
+    width: 56, height: 56, borderRadius: 28,
+    backgroundColor: colors.brandPrimary,
+    alignItems: "center", justifyContent: "center",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8,
+    elevation: 6,
+  },
 });

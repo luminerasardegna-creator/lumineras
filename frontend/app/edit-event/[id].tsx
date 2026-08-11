@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
+import { pickFromGallery, takePhoto, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
@@ -45,6 +46,18 @@ export default function EditEventScreen() {
   const [ticketLink, setTicketLink] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [permBlocked, setPermBlocked] = useState(false);
+
+  const onPickGallery = async () => {
+    const res = await pickFromGallery();
+    if (res.uri) { setImageUrl(res.uri); setPermBlocked(false); }
+    else if (res.blocked) setPermBlocked(true);
+  };
+  const onTakePhoto = async () => {
+    const res = await takePhoto();
+    if (res.uri) { setImageUrl(res.uri); setPermBlocked(false); }
+    else if (res.blocked) setPermBlocked(true);
+  };
 
   useEffect(() => {
     (async () => {
@@ -237,7 +250,25 @@ export default function EditEventScreen() {
           </Field>
 
           <Field label={t(lang, "field_image")}>
-            <TextInput value={imageUrl} onChangeText={setImageUrl} autoCapitalize="none" style={styles.input} placeholder="https://..." placeholderTextColor={colors.muted} testID="edit-image" />
+            <View style={styles.photoRow}>
+              <Pressable onPress={onPickGallery} style={styles.photoBtn} testID="edit-pick-gallery">
+                <Ionicons name="images-outline" size={18} color={colors.onSurface} />
+                <Text style={styles.photoBtnText}>{t(lang, "photo_gallery")}</Text>
+              </Pressable>
+              {cameraSupported && (
+                <Pressable onPress={onTakePhoto} style={styles.photoBtn} testID="edit-pick-camera">
+                  <Ionicons name="camera-outline" size={18} color={colors.onSurface} />
+                  <Text style={styles.photoBtnText}>{t(lang, "photo_camera")}</Text>
+                </Pressable>
+              )}
+            </View>
+            {permBlocked && (
+              <Pressable onPress={openAppSettings} style={styles.settingsBtn} testID="edit-open-settings">
+                <Ionicons name="settings-outline" size={16} color={colors.brandPrimary} />
+                <Text style={styles.settingsText}>{t(lang, "open_settings")}</Text>
+              </Pressable>
+            )}
+            <TextInput value={imageUrl.startsWith("data:") ? "" : imageUrl} onChangeText={setImageUrl} autoCapitalize="none" style={[styles.input, { marginTop: spacing.sm }]} placeholder="oppure incolla un URL https://..." placeholderTextColor={colors.muted} testID="edit-image" />
           </Field>
 
           {msg && <Text style={styles.errorText}>{msg}</Text>}
@@ -300,6 +331,11 @@ const styles = StyleSheet.create({
   segText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
   segTextActive: { color: colors.onSurface },
   errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.sm },
+  photoRow: { flexDirection: "row", gap: spacing.sm },
+  photoBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  photoBtnText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
+  settingsBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.sm },
+  settingsText: { fontFamily: font(500), fontSize: 12, color: colors.brandPrimary },
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: spacing.md, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   saveBtn: { flex: 1, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
   saveText: { color: colors.onSurface, fontFamily: font(500), fontSize: 15 },

@@ -14,7 +14,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.brandPrimary,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: font(500), fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: font(500), fontSize: 10 },
         tabBarStyle: styles.tabBar,
         tabBarBackground: () =>
           Platform.OS === "ios" ? (
@@ -41,11 +41,19 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="submit"
+        name="mesa"
         options={{
-          title: t(lang, "tab_submit"),
-          tabBarIcon: ({ color, size }) => <Ionicons name="add-circle" size={size + 4} color={colors.brandPrimary} />,
-          tabBarButtonTestID: "tab-submit",
+          title: t(lang, "tab_mesa"),
+          tabBarIcon: ({ color, size }) => <Ionicons name="restaurant-outline" size={size} color={color} />,
+          tabBarButtonTestID: "tab-mesa",
+        }}
+      />
+      <Tabs.Screen
+        name="sostenibile"
+        options={{
+          title: t(lang, "tab_sustain"),
+          tabBarIcon: ({ color, size }) => <Ionicons name="leaf-outline" size={size} color={color} />,
+          tabBarButtonTestID: "tab-sustain",
         }}
       />
       <Tabs.Screen

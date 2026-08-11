@@ -1,0 +1,109 @@
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { colors, spacing, radius, font } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
+
+type Tip = { icon: string; title: string; text: string };
+type Article = { title: string; source: string; summary: string; url: string; image: string; category: string };
+
+export default function SostenibileScreen() {
+  const { lang, apiFetch } = useAuth();
+  const [tips, setTips] = useState<Tip[]>([]);
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      const r = await apiFetch("/api/sustainability");
+      if (r.ok) { const d = await r.json(); setTips(d.tips || []); setArticles(d.articles || []); }
+      setLoading(false);
+    })();
+  }, [apiFetch]);
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="sostenibile-screen">
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <View style={styles.hero}>
+          <Image source={{ uri: "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=1200" }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <LinearGradient colors={["rgba(58,107,78,0.3)", "rgba(28,28,26,0.85)"]} style={StyleSheet.absoluteFill} />
+          <View style={styles.heroContent}>
+            <View style={styles.leafBadge}><Ionicons name="leaf" size={18} color="#fff" /></View>
+            <Text style={styles.heroTitle}>{t(lang, "sustain_title")}</Text>
+            <Text style={styles.heroSubtitle}>{t(lang, "sustain_subtitle")}</Text>
+          </View>
+        </View>
+
+        {loading ? (
+          <View style={styles.centerPad}><ActivityIndicator color={colors.brandPrimary} /></View>
+        ) : (
+          <View style={styles.body}>
+            <Text style={styles.sectionTitle}>{t(lang, "sustain_behaviors")}</Text>
+            <View style={styles.tipsGrid}>
+              {tips.map((tip, i) => (
+                <View key={i} style={styles.tipCard} testID={`tip-${i}`}>
+                  <View style={styles.tipIcon}><Ionicons name={tip.icon as any} size={20} color={colors.moodWild} /></View>
+                  <Text style={styles.tipTitle}>{tip.title}</Text>
+                  <Text style={styles.tipText}>{tip.text}</Text>
+                </View>
+              ))}
+            </View>
+
+            <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>{t(lang, "sustain_articles")}</Text>
+            <View style={{ gap: spacing.md }}>
+              {articles.map((a, i) => (
+                <Pressable key={i} onPress={() => Linking.openURL(a.url)} style={styles.articleCard} testID={`article-${i}`}>
+                  <Image source={{ uri: a.image }} style={styles.articleImg} contentFit="cover" />
+                  <View style={styles.articleBody}>
+                    <View style={styles.catBadge}><Text style={styles.catText}>{a.category}</Text></View>
+                    <Text style={styles.articleTitle} numberOfLines={2}>{a.title}</Text>
+                    <Text style={styles.articleSummary} numberOfLines={3}>{a.summary}</Text>
+                    <View style={styles.articleFooter}>
+                      <Text style={styles.articleSource} numberOfLines={1}>{a.source}</Text>
+                      <View style={styles.readBtn}>
+                        <Text style={styles.readText}>{t(lang, "read_more")}</Text>
+                        <Ionicons name="open-outline" size={13} color={colors.brandPrimary} />
+                      </View>
+                    </View>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  hero: { height: 180, position: "relative", overflow: "hidden" },
+  heroContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm },
+  leafBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.moodWild, alignItems: "center", justifyContent: "center" },
+  heroTitle: { fontFamily: font(500), fontSize: 26, color: "#fff" },
+  heroSubtitle: { fontFamily: font(400), fontSize: 14, color: "#fff", opacity: 0.9 },
+  centerPad: { paddingVertical: 64, alignItems: "center" },
+  body: { padding: spacing.lg },
+  sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginBottom: spacing.md },
+  tipsGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  tipCard: { width: "47%", flexGrow: 1, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
+  tipIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.moodWild + "18", alignItems: "center", justifyContent: "center" },
+  tipTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  tipText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, lineHeight: 17 },
+  articleCard: { flexDirection: "row", backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  articleImg: { width: 100, height: "100%", minHeight: 120, backgroundColor: colors.surfaceTertiary },
+  articleBody: { flex: 1, padding: spacing.md, gap: 4 },
+  catBadge: { alignSelf: "flex-start", backgroundColor: colors.moodWild + "18", paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
+  catText: { fontFamily: font(500), fontSize: 9, color: colors.moodWild, textTransform: "uppercase", letterSpacing: 0.5 },
+  articleTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface, marginTop: 2 },
+  articleSummary: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, lineHeight: 16 },
+  articleFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
+  articleSource: { fontFamily: font(500), fontSize: 11, color: colors.muted, flex: 1 },
+  readBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
+  readText: { fontFamily: font(500), fontSize: 12, color: colors.brandPrimary },
+});

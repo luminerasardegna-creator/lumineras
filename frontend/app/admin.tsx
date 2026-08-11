@@ -17,7 +17,9 @@ export default function AdminScreen() {
   const [importText, setImportText] = useState("");
   const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [bulk, setBulk] = useState(false);
+  const [drafts, setDrafts] = useState<any[]>([]);
+  const [selectedDrafts, setSelectedDrafts] = useState<Record<number, boolean>>({});
+  const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(async () => {
     const r = await apiFetch("/api/admin/events/pending");
@@ -34,30 +36,53 @@ export default function AdminScreen() {
     if (r.ok) setEvents((prev) => prev.filter((e) => e.id !== id));
   };
 
-  const runImport = async () => {
+  const runPreview = async () => {
     if (importText.trim().length < 5) return;
     setImporting(true);
     setImportMsg(null);
+    setDrafts([]);
     try {
-      const endpoint = bulk ? "/api/admin/import-social/bulk" : "/api/admin/import-social";
-      const r = await apiFetch(endpoint, { method: "POST", body: JSON.stringify({ content: importText.trim() }) });
+      const r = await apiFetch("/api/admin/import-social/preview", { method: "POST", body: JSON.stringify({ content: importText.trim() }) });
       if (r.ok) {
         const data = await r.json();
-        setImportText("");
-        if (bulk) {
-          setImportMsg({ ok: true, text: `✓ Create ${data.count} bozze` });
-        } else {
-          setImportMsg({ ok: true, text: `✓ "${data.event.title_it}" ${data.geocoded ? "" : "· luogo da verificare"}` });
-        }
-        await load();
+        const ds = data.drafts || [];
+        setDrafts(ds);
+        // pre-select all that are NOT duplicates
+        const sel: Record<number, boolean> = {};
+        ds.forEach((d: any, i: number) => { sel[i] = !d.duplicate_of; });
+        setSelectedDrafts(sel);
+        if (ds.length === 0) setImportMsg({ ok: false, text: "Nessun evento estratto" });
       } else {
         const err = await r.json().catch(() => ({}));
-        setImportMsg({ ok: false, text: err.detail || "Errore import" });
+        setImportMsg({ ok: false, text: err.detail || "Errore estrazione" });
       }
     } catch {
       setImportMsg({ ok: false, text: "Errore di rete" });
     } finally {
       setImporting(false);
+    }
+  };
+
+  const confirmDrafts = async () => {
+    const chosen = drafts.filter((_, i) => selectedDrafts[i]);
+    if (chosen.length === 0) return;
+    setConfirming(true);
+    try {
+      const r = await apiFetch("/api/admin/import-social/confirm", { method: "POST", body: JSON.stringify({ drafts: chosen }) });
+      if (r.ok) {
+        const data = await r.json();
+        setDrafts([]);
+        setSelectedDrafts({});
+        setImportText("");
+        setImportMsg({ ok: true, text: `✓ Create ${data.count} bozze` });
+        await load();
+      } else {
+        setImportMsg({ ok: false, text: "Errore creazione" });
+      }
+    } catch {
+      setImportMsg({ ok: false, text: "Errore di rete" });
+    } finally {
+      setConfirming(false);
     }
   };
 
@@ -98,32 +123,60 @@ export default function AdminScreen() {
                 <Ionicons name="sparkles" size={16} color={colors.brandPrimary} />
                 <Text style={styles.importTitle}>Import da Social (AI)</Text>
               </View>
-              <Text style={styles.importHint}>Incolla il testo di un post Facebook/Instagram o un link. L&apos;AI crea le bozze evento.</Text>
-              <View style={styles.modeRow}>
-                <Pressable onPress={() => setBulk(false)} style={[styles.modeBtn, !bulk && styles.modeBtnActive]} testID="import-mode-single">
-                  <Text style={[styles.modeText, !bulk && styles.modeTextActive]}>Singolo</Text>
-                </Pressable>
-                <Pressable onPress={() => setBulk(true)} style={[styles.modeBtn, bulk && styles.modeBtnActive]} testID="import-mode-bulk">
-                  <Text style={[styles.modeText, bulk && styles.modeTextActive]}>Multiplo</Text>
-                </Pressable>
-              </View>
+              <Text style={styles.importHint}>Incolla il testo di uno o più post Facebook/Instagram o un link. L&apos;AI estrae le bozze e le mostri in anteprima prima di crearle.</Text>
               <TextInput
                 value={importText}
                 onChangeText={setImportText}
                 style={styles.importInput}
                 multiline
-                placeholder={bulk ? "Incolla piu post insieme (uno per riga o separati da spazio). L'AI li divide e crea tutte le bozze..." : "Es: Sabato sera festa in spiaggia al Poetto, Cagliari. DJ dalle 22, ingresso 15€..."}
+                placeholder="Es: Sabato festa al Poetto, Cagliari, DJ dalle 22, 15€. Domenica sagra a Sassari, pomeriggio, gratis..."
                 placeholderTextColor={colors.muted}
                 testID="import-input"
               />
-              <Pressable onPress={runImport} disabled={importing || importText.trim().length < 5} style={[styles.importBtn, (importing || importText.trim().length < 5) && { opacity: 0.5 }]} testID="import-run-btn">
+              <Pressable onPress={runPreview} disabled={importing || importText.trim().length < 5} style={[styles.importBtn, (importing || importText.trim().length < 5) && { opacity: 0.5 }]} testID="import-run-btn">
                 {importing ? <ActivityIndicator color="#fff" /> : (
                   <>
-                    <Ionicons name="download-outline" size={16} color="#fff" />
-                    <Text style={styles.importBtnText}>{bulk ? "Estrai tutti gli eventi" : "Estrai e crea bozza"}</Text>
+                    <Ionicons name="sparkles-outline" size={16} color="#fff" />
+                    <Text style={styles.importBtnText}>Estrai anteprima</Text>
                   </>
                 )}
               </Pressable>
+
+              {drafts.length > 0 && (
+                <View style={styles.previewWrap} testID="import-preview-list">
+                  <Text style={styles.previewLabel}>{t(lang, "import_preview_title")} · {drafts.length}</Text>
+                  {drafts.map((d, i) => {
+                    const sel = !!selectedDrafts[i];
+                    const dt = d.start_datetime ? new Date(d.start_datetime) : null;
+                    return (
+                      <Pressable key={i} onPress={() => setSelectedDrafts((p) => ({ ...p, [i]: !p[i] }))} style={[styles.draftRow, sel && styles.draftRowActive]} testID={`draft-${i}`}>
+                        <Ionicons name={sel ? "checkbox" : "square-outline"} size={20} color={sel ? colors.brandPrimary : colors.muted} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.draftTitle} numberOfLines={1}>{d.title_it}</Text>
+                          <Text style={styles.draftMeta} numberOfLines={1}>
+                            {d.location_name}{dt ? ` · ${dt.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short" })}` : ""}{!d.geocoded ? " · 📍?" : ""}
+                          </Text>
+                          {d.duplicate_of && (
+                            <View style={styles.dupBadge}>
+                              <Ionicons name="warning-outline" size={11} color={colors.warning} />
+                              <Text style={styles.dupText} numberOfLines={1}>{t(lang, "import_dup")}: {d.duplicate_of.title}</Text>
+                            </View>
+                          )}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                  <Pressable onPress={confirmDrafts} disabled={confirming || Object.values(selectedDrafts).every((v) => !v)} style={[styles.confirmBtn, (confirming || Object.values(selectedDrafts).every((v) => !v)) && { opacity: 0.5 }]} testID="import-confirm-btn">
+                    {confirming ? <ActivityIndicator color="#fff" /> : (
+                      <>
+                        <Ionicons name="checkmark" size={16} color="#fff" />
+                        <Text style={styles.importBtnText}>{t(lang, "import_confirm")} ({Object.values(selectedDrafts).filter(Boolean).length})</Text>
+                      </>
+                    )}
+                  </Pressable>
+                </View>
+              )}
+
               {importMsg && (
                 <View style={[styles.importToast, { backgroundColor: importMsg.ok ? colors.success + "18" : colors.error + "18" }]}>
                   <Text style={[styles.importToastText, { color: importMsg.ok ? colors.success : colors.error }]}>{importMsg.text}</Text>
@@ -206,6 +259,15 @@ const styles = StyleSheet.create({
   pendingLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg },
   sourceBadge: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: colors.brandTertiary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },
   sourceText: { fontFamily: font(500), fontSize: 9, color: colors.onBrandTertiary },
+  previewWrap: { marginTop: spacing.md, gap: spacing.sm },
+  previewLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1 },
+  draftRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  draftRowActive: { borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "30" },
+  draftTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  draftMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
+  dupBadge: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, backgroundColor: colors.warning + "22", alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },
+  dupText: { fontFamily: font(500), fontSize: 10, color: colors.warning, maxWidth: 200 },
+  confirmBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.success, borderRadius: radius.pill, paddingVertical: 12, marginTop: spacing.sm },
   errorText: { fontFamily: font(500), fontSize: 15, color: colors.error },
   backBtn: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary },
   backText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },

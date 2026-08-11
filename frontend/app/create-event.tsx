@@ -4,11 +4,13 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
+import { pickFromGallery, takePhoto, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
@@ -21,13 +23,9 @@ const TIME_PRESETS = [
   { key: "tutto_il_giorno", hour: 10 },
 ];
 
-const daysAhead = (n: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
-  return d;
-};
+const daysAhead = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
 
-export default function SubmitScreen() {
+export default function CreateEventScreen() {
   const router = useRouter();
   const { user, lang, apiFetch } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
@@ -45,24 +43,19 @@ export default function SubmitScreen() {
   const [imageUrl, setImageUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [permBlocked, setPermBlocked] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      const r = await apiFetch("/api/moods");
-      if (r.ok) setMoods(await r.json());
-    })();
+    (async () => { const r = await apiFetch("/api/moods"); if (r.ok) setMoods(await r.json()); })();
   }, [apiFetch]);
 
   useEffect(() => {
-    if (!query || query.length < 3 || (selectedLoc && selectedLoc.display_name === query)) {
-      setSuggestions([]);
-      return;
-    }
-    const t = setTimeout(async () => {
+    if (!query || query.length < 3 || (selectedLoc && selectedLoc.display_name === query)) { setSuggestions([]); return; }
+    const tm = setTimeout(async () => {
       const r = await apiFetch(`/api/geo/search?q=${encodeURIComponent(query)}`);
       if (r.ok) setSuggestions(await r.json());
     }, 400);
-    return () => clearTimeout(t);
+    return () => clearTimeout(tm);
   }, [query, selectedLoc, apiFetch]);
 
   const toggleMood = (id: string) => {
@@ -73,8 +66,18 @@ export default function SubmitScreen() {
     });
   };
 
+  const onPickGallery = async () => {
+    const res = await pickFromGallery();
+    if (res.uri) { setImageUrl(res.uri); setPermBlocked(false); }
+    else if (res.blocked) setPermBlocked(true);
+  };
+  const onTakePhoto = async () => {
+    const res = await takePhoto();
+    if (res.uri) { setImageUrl(res.uri); setPermBlocked(false); }
+    else if (res.blocked) setPermBlocked(true);
+  };
+
   const submit = async () => {
-    if (!user) { router.push("/auth"); return; }
     if (!title || !selectedLoc || selectedMoods.length === 0) {
       setMsg({ ok: false, text: lang === "de" ? "Bitte alle Felder ausfüllen" : lang === "en" ? "Please fill all fields" : "Compila tutti i campi" });
       return;
@@ -85,20 +88,14 @@ export default function SubmitScreen() {
     const d = daysAhead(dayOffset);
     d.setHours(preset.hour, 0, 0, 0);
     const body = {
-      title_it: title,
-      description_it: desc,
-      start_datetime: d.toISOString(),
-      end_datetime: null,
-      latitude: selectedLoc.lat,
-      longitude: selectedLoc.lon,
+      title_it: title, description_it: desc,
+      start_datetime: d.toISOString(), end_datetime: null,
+      latitude: selectedLoc.lat, longitude: selectedLoc.lon,
       location_name: selectedLoc.display_name.split(",")[0],
       address_complete: selectedLoc.display_name,
-      is_free: isFree,
-      price: isFree ? null : parseFloat(price) || null,
-      ticket_link: ticketLink || null,
-      image_url: imageUrl || null,
-      mood_ids: selectedMoods,
-      time_preset: timePreset,
+      is_free: isFree, price: isFree ? null : parseFloat(price) || null,
+      ticket_link: ticketLink || null, image_url: imageUrl || null,
+      mood_ids: selectedMoods, time_preset: timePreset,
     };
     const r = await apiFetch("/api/events", { method: "POST", body: JSON.stringify(body) });
     setSubmitting(false);
@@ -106,6 +103,7 @@ export default function SubmitScreen() {
       setMsg({ ok: true, text: t(lang, "submit_ok") });
       setTitle(""); setDesc(""); setQuery(""); setSelectedLoc(null); setSelectedMoods([]);
       setIsFree(true); setPrice(""); setTicketLink(""); setImageUrl("");
+      setTimeout(() => router.back(), 1200);
     } else {
       const err = await r.json().catch(() => ({}));
       setMsg({ ok: false, text: err.detail || "Errore" });
@@ -114,26 +112,31 @@ export default function SubmitScreen() {
 
   if (!user) {
     return (
-      <SafeAreaView edges={["top"]} style={styles.container} testID="submit-guest">
+      <SafeAreaView style={styles.container} testID="create-guest">
+        <View style={styles.headerBar}>
+          <Pressable onPress={() => router.back()} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
+          <Text style={styles.headerTitle}>{t(lang, "submit_title")}</Text>
+          <View style={{ width: 40 }} />
+        </View>
         <View style={styles.guestBox}>
           <Ionicons name="lock-closed-outline" size={48} color={colors.muted} />
           <Text style={styles.guestTitle}>{t(lang, "login_required")}</Text>
           <Text style={styles.guestHint}>{t(lang, "guest_hint")}</Text>
-          <Pressable onPress={() => router.push("/auth")} style={styles.guestBtn} testID="submit-guest-login">
-            <Text style={styles.guestBtnText}>{t(lang, "login")}</Text>
-          </Pressable>
+          <Pressable onPress={() => router.push("/auth")} style={styles.guestBtn} testID="create-guest-login"><Text style={styles.guestBtnText}>{t(lang, "login")}</Text></Pressable>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.container} testID="submit-screen">
-      <View style={styles.header}>
-        <View>
+    <SafeAreaView style={styles.container} testID="create-event-screen">
+      <View style={styles.headerBar}>
+        <Pressable onPress={() => router.back()} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
+        <View style={{ alignItems: "center" }}>
           <Text style={styles.headerTitle}>{t(lang, "submit_title")}</Text>
           <Text style={styles.headerSubtitle}>{t(lang, "submit_hint")}</Text>
         </View>
+        <View style={{ width: 40 }} />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
@@ -150,14 +153,7 @@ export default function SubmitScreen() {
             <View>
               <View style={styles.searchWrap}>
                 <Ionicons name="search-outline" size={18} color={colors.muted} />
-                <TextInput
-                  value={query}
-                  onChangeText={(v) => { setQuery(v); setSelectedLoc(null); }}
-                  style={styles.searchInput}
-                  placeholder="Cerca indirizzo, spiaggia, POI..."
-                  placeholderTextColor={colors.muted}
-                  testID="input-location"
-                />
+                <TextInput value={query} onChangeText={(v) => { setQuery(v); setSelectedLoc(null); }} style={styles.searchInput} placeholder="Cerca indirizzo, spiaggia, POI..." placeholderTextColor={colors.muted} testID="input-location" />
               </View>
               {suggestions.length > 0 && !selectedLoc && (
                 <View style={styles.suggestions}>
@@ -181,12 +177,11 @@ export default function SubmitScreen() {
           <Field label={t(lang, "field_when")}>
             <View style={styles.dayRow}>
               {[0, 1, 2, 3, 4, 5, 6].map((n) => {
-                const d = daysAhead(n);
-                const active = dayOffset === n;
+                const dd = daysAhead(n); const active = dayOffset === n;
                 return (
                   <Pressable key={n} onPress={() => setDayOffset(n)} style={[styles.dayCard, active && styles.dayCardActive]} testID={`day-${n}`}>
-                    <Text style={[styles.dayNum, active && styles.dayNumActive]}>{d.getDate()}</Text>
-                    <Text style={[styles.dayLabel, active && styles.dayLabelActive]}>{d.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "short" })}</Text>
+                    <Text style={[styles.dayNum, active && styles.dayNumActive]}>{dd.getDate()}</Text>
+                    <Text style={[styles.dayLabel, active && styles.dayLabelActive]}>{dd.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "short" })}</Text>
                   </Pressable>
                 );
               })}
@@ -206,8 +201,7 @@ export default function SubmitScreen() {
           <Field label={t(lang, "field_moods")}>
             <View style={styles.moodGrid}>
               {moods.map((m) => {
-                const active = selectedMoods.includes(m.id);
-                const c = moodColor(m.id);
+                const active = selectedMoods.includes(m.id); const c = moodColor(m.id);
                 return (
                   <Pressable key={m.id} onPress={() => toggleMood(m.id)} style={[styles.moodItem, active && { borderColor: c, backgroundColor: c + "14" }]} testID={`mood-select-${m.id}`}>
                     <View style={[styles.moodDot, { backgroundColor: c }]} />
@@ -220,12 +214,8 @@ export default function SubmitScreen() {
 
           <Field label={t(lang, "field_price_type")}>
             <View style={styles.segRow}>
-              <Pressable onPress={() => setIsFree(true)} style={[styles.segBtn, isFree && styles.segBtnActive]} testID="price-free">
-                <Text style={[styles.segText, isFree && styles.segTextActive]}>{t(lang, "is_free")}</Text>
-              </Pressable>
-              <Pressable onPress={() => setIsFree(false)} style={[styles.segBtn, !isFree && styles.segBtnActive]} testID="price-paid">
-                <Text style={[styles.segText, !isFree && styles.segTextActive]}>{t(lang, "is_paid")}</Text>
-              </Pressable>
+              <Pressable onPress={() => setIsFree(true)} style={[styles.segBtn, isFree && styles.segBtnActive]} testID="price-free"><Text style={[styles.segText, isFree && styles.segTextActive]}>{t(lang, "is_free")}</Text></Pressable>
+              <Pressable onPress={() => setIsFree(false)} style={[styles.segBtn, !isFree && styles.segBtnActive]} testID="price-paid"><Text style={[styles.segText, !isFree && styles.segTextActive]}>{t(lang, "is_paid")}</Text></Pressable>
             </View>
             {!isFree && (
               <View style={{ gap: spacing.md, marginTop: spacing.md }}>
@@ -236,7 +226,28 @@ export default function SubmitScreen() {
           </Field>
 
           <Field label={t(lang, "field_image")}>
-            <TextInput value={imageUrl} onChangeText={setImageUrl} autoCapitalize="none" style={styles.input} placeholder="https://..." placeholderTextColor={colors.muted} testID="input-image" />
+            {imageUrl ? (
+              <Image source={{ uri: imageUrl }} style={styles.imgPreview} contentFit="cover" testID="create-image-preview" />
+            ) : null}
+            <View style={styles.photoRow}>
+              <Pressable onPress={onPickGallery} style={styles.photoBtn} testID="pick-gallery">
+                <Ionicons name="images-outline" size={18} color={colors.onSurface} />
+                <Text style={styles.photoBtnText}>{t(lang, "photo_gallery")}</Text>
+              </Pressable>
+              {cameraSupported && (
+                <Pressable onPress={onTakePhoto} style={styles.photoBtn} testID="pick-camera">
+                  <Ionicons name="camera-outline" size={18} color={colors.onSurface} />
+                  <Text style={styles.photoBtnText}>{t(lang, "photo_camera")}</Text>
+                </Pressable>
+              )}
+            </View>
+            {permBlocked && (
+              <Pressable onPress={openAppSettings} style={styles.settingsBtn} testID="open-settings">
+                <Ionicons name="settings-outline" size={16} color={colors.brandPrimary} />
+                <Text style={styles.settingsText}>{t(lang, "open_settings")}</Text>
+              </Pressable>
+            )}
+            <TextInput value={imageUrl.startsWith("data:") ? "" : imageUrl} onChangeText={setImageUrl} autoCapitalize="none" style={[styles.input, { marginTop: spacing.sm }]} placeholder="oppure incolla un URL https://..." placeholderTextColor={colors.muted} testID="input-image" />
           </Field>
 
           {msg && (
@@ -244,7 +255,6 @@ export default function SubmitScreen() {
               <Text style={styles.toastText}>{msg.text}</Text>
             </View>
           )}
-
           <View style={{ height: 40 }} />
         </ScrollView>
         <View style={styles.stickyBar}>
@@ -266,22 +276,14 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  headerTitle: { fontFamily: font(500), fontSize: 22, color: colors.onSurface },
-  headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
+  headerBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  closeBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
+  headerSubtitle: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
-  input: {
-    backgroundColor: colors.surfaceSecondary,
-    borderWidth: 1, borderColor: colors.border,
-    borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12,
-    fontFamily: font(400), fontSize: 15, color: colors.onSurface,
-  },
-  searchWrap: {
-    flexDirection: "row", alignItems: "center", gap: spacing.sm,
-    backgroundColor: colors.surfaceSecondary, borderRadius: radius.md,
-    borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md,
-  },
+  input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
+  searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
   searchInput: { flex: 1, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
   suggestions: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, marginTop: spacing.sm, borderWidth: 1, borderColor: colors.border },
   suggestionRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
@@ -289,11 +291,7 @@ const styles = StyleSheet.create({
   locConfirmed: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm, padding: spacing.md, backgroundColor: colors.success + "18", borderRadius: radius.md },
   locConfirmedText: { fontFamily: font(500), fontSize: 12, color: colors.success, flex: 1 },
   dayRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
-  dayCard: {
-    flex: 1, alignItems: "center", paddingVertical: spacing.md,
-    borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-    backgroundColor: colors.surfaceSecondary,
-  },
+  dayCard: { flex: 1, alignItems: "center", paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   dayCardActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
   dayNum: { fontFamily: font(500), fontSize: 16, color: colors.onSurface },
   dayNumActive: { color: colors.onSurfaceInverse },
@@ -305,11 +303,7 @@ const styles = StyleSheet.create({
   timePillText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
   timePillTextActive: { color: colors.onBrandPrimary },
   moodGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  moodItem: {
-    flexDirection: "row", alignItems: "center", gap: spacing.sm,
-    paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
-    borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary,
-  },
+  moodItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   moodDot: { width: 10, height: 10, borderRadius: 5 },
   moodItemText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
   segRow: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 4 },
@@ -317,11 +311,13 @@ const styles = StyleSheet.create({
   segBtnActive: { backgroundColor: colors.surfaceSecondary },
   segText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
   segTextActive: { color: colors.onSurface },
-  stickyBar: {
-    position: "absolute", left: 0, right: 0, bottom: 82,
-    padding: spacing.lg, backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
-  },
+  imgPreview: { width: "100%", height: 140, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary, marginBottom: spacing.sm },
+  photoRow: { flexDirection: "row", gap: spacing.sm },
+  photoBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  photoBtnText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
+  settingsBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: spacing.sm },
+  settingsText: { fontFamily: font(500), fontSize: 12, color: colors.brandPrimary },
+  stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   publishBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
   publishText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },
   guestBox: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },

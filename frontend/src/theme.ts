@@ -54,6 +54,10 @@ export const fonts = {
   medium: "PlusJakarta_500",
 };
 
+// Official LUMINERAS logo (brand asset from lumineras.it)
+export const LOGO_URL =
+  "https://horizons-cdn.hostinger.com/28bf48cf-fa8a-4f88-92b6-ed7efa28549d/683820b4e65c7d4eb18f39d0124340fa.png";
+
 export const font = (weight: 400 | 500 = 400) =>
   weight === 500 ? "PlusJakarta_500" : "PlusJakarta_400";
 

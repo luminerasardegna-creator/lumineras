@@ -10,7 +10,12 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.moodtourismhub.z2ofcb"
+      "bundleIdentifier": "com.emergent.moodtourismhub.z2ofcb",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Aggiungi una foto di copertina agli eventi",
+        "NSCameraUsageDescription": "Scatta una foto di copertina per gli eventi",
+        "NSLocationWhenInUseUsageDescription": "Mostra eventi ed esperienze vicino a te"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +23,13 @@
         "backgroundColor": "#000000"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.emergent.moodtourismhub.z2ofcb"
+      "package": "com.emergent.moodtourismhub.z2ofcb",
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
     "web": {
       "bundler": "metro",

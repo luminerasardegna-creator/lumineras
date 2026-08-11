@@ -94,6 +94,20 @@ export default function EventDetail() {
             </>
           ) : null}
 
+          {event.source_name ? (
+            <Pressable
+              onPress={() => event.source_url && Linking.openURL(event.source_url)}
+              style={styles.sourceRow}
+              testID="event-source-link"
+            >
+              <Ionicons name="link-outline" size={16} color={colors.brandPrimary} />
+              <Text style={styles.sourceText} numberOfLines={1}>
+                {lang === "de" ? "Quelle" : lang === "en" ? "Source" : "Fonte"}: {event.source_name}
+              </Text>
+              <Ionicons name="open-outline" size={14} color={colors.brandPrimary} />
+            </Pressable>
+          ) : null}
+
           {pois.length > 0 && (
             <>
               <Text style={styles.sectionTitle}>{t(lang, "nearby_pois")}</Text>
@@ -164,6 +178,8 @@ const styles = StyleSheet.create({
   distanceText: { fontFamily: font(500), fontSize: 12, color: colors.onSurface },
   sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg, marginBottom: spacing.sm },
   desc: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurface },
+  sourceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, backgroundColor: colors.brandTertiary + "40", borderRadius: radius.md },
+  sourceText: { flex: 1, fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   poiCard: { width: 160, gap: 4 },
   poiImage: { width: 160, height: 100, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
   poiKindBadge: { position: "absolute", top: 8, left: 8, backgroundColor: "rgba(255,255,255,0.9)", paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
