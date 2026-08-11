@@ -30,6 +30,8 @@ type Ctx = {
   isFavorite: (type: "event" | "mesa", id: string) => boolean;
   toggleFavorite: (type: "event" | "mesa", id: string) => Promise<void>;
   refreshFavorites: () => Promise<void>;
+  unreadCount: number;
+  refreshNotifications: () => Promise<void>;
 };
 
 const AuthCtx = createContext<Ctx | null>(null);
@@ -54,6 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [favEventIds, setFavEventIds] = useState<string[]>([]);
   const [favMesaIds, setFavMesaIds] = useState<string[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const apiFetch = useCallback(async (path: string, init: RequestInit = {}) => {
     const headers: Record<string, string> = {
@@ -80,7 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     (async () => {
       const [tok, l] = await Promise.all([storeGet(TOKEN_KEY), storeGet(LANG_KEY)]);
-      if (l === "it" || l === "en" || l === "de") setLangState(l);
+      if (l === "it" || l === "en" || l === "de" || l === "fr" || l === "es") setLangState(l);
       if (tok) {
         setToken(tok);
         await fetchMe(tok);
@@ -146,6 +149,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => { refreshFavorites(); }, [refreshFavorites]);
 
+  const refreshNotifications = useCallback(async () => {
+    if (!token) { setUnreadCount(0); return; }
+    try {
+      const r = await fetch(`${API}/api/me/notifications`, { headers: { Authorization: `Bearer ${token}` } });
+      if (r.ok) { const d = await r.json(); setUnreadCount(d.unread || 0); }
+    } catch { /* ignore */ }
+  }, [token]);
+
+  useEffect(() => { refreshNotifications(); }, [refreshNotifications]);
+
   const isFavorite = (type: "event" | "mesa", id: string) =>
     type === "event" ? favEventIds.includes(id) : favMesaIds.includes(id);
 
@@ -168,7 +181,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites }}>
+    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites, unreadCount, refreshNotifications }}>
       {children}
     </AuthCtx.Provider>
   );

@@ -72,6 +72,8 @@ class MoodOut(BaseModel):
     name_it: str
     name_en: str
     name_de: str
+    name_fr: str = ""
+    name_es: str = ""
     icon: str
     color: str
 
@@ -98,9 +100,13 @@ class EventOut(BaseModel):
     title_it: str
     title_en: Optional[str] = None
     title_de: Optional[str] = None
+    title_fr: Optional[str] = None
+    title_es: Optional[str] = None
     description_it: str = ""
     description_en: Optional[str] = None
     description_de: Optional[str] = None
+    description_fr: Optional[str] = None
+    description_es: Optional[str] = None
     start_datetime: datetime
     end_datetime: Optional[datetime] = None
     latitude: float
@@ -270,41 +276,60 @@ def _strip_id(doc: dict) -> dict:
 # --------------------- Translation ---------------------
 
 async def translate_text(text: str, target_lang: str) -> str:
-    """Translate IT -> EN or DE using Emergent LLM (Gemini flash). Returns empty on failure."""
+    """Translate IT -> EN/DE/FR/ES using Emergent LLM (Gemini flash). Returns empty on failure."""
     if not text or not EMERGENT_LLM_KEY:
         return ""
     try:
         from emergentintegrations.llm.chat import LlmChat, UserMessage
-        lang_name = {"en": "English", "de": "German"}.get(target_lang, target_lang)
+        lang_name = {"en": "English", "de": "German", "fr": "French", "es": "Spanish"}.get(target_lang, target_lang)
         chat = LlmChat(
             api_key=EMERGENT_LLM_KEY,
             session_id=f"trans-{uuid.uuid4()}",
-            system_message=f"You are a professional translator. Translate Italian to {lang_name}. Output ONLY the translation, no explanations, no quotes.",
-        ).with_model("gemini", "gemini-2.5-flash-lite")
+            system_message=f"You are a professional translator. Translate the Italian text to {lang_name}. Output ONLY the translated text: no preamble, no reasoning, no 'THOUGHTS', no explanations, no quotes.",
+        ).with_model("gemini", "gemini-3-flash-preview")
         resp = await chat.send_message(UserMessage(text=text))
-        return (resp or "").strip()
+        out = (resp or "").strip()
+        # defensive: some 'thinking' models may leak a reasoning block; keep only the final answer line
+        markers = ("THOUGHT", "THE USER WANTS", "LET'S TRANSLATE", "LET US TRANSLATE")
+        if any(mk in out.upper() for mk in markers):
+            lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+            out = lines[-1] if lines else out
+            if out.upper().startswith(("TRANSLATION", "FINAL")) and ":" in out:
+                out = out.split(":", 1)[1].strip()
+        return out.strip().strip('"').strip()
     except Exception as e:
         log.warning(f"translate failed ({target_lang}): {e}")
         return ""
 
 
 async def translate_event_bg(event_id: str, title_it: str, description_it: str):
+    """Fill missing localized title/description for all supported languages."""
     try:
-        title_en, title_de, desc_en, desc_de = await asyncio.gather(
-            translate_text(title_it, "en"),
-            translate_text(title_it, "de"),
-            translate_text(description_it, "en") if description_it else asyncio.sleep(0, result=""),
-            translate_text(description_it, "de") if description_it else asyncio.sleep(0, result=""),
-        )
-        await db.events.update_one(
-            {"id": event_id},
-            {"$set": {
-                "title_en": title_en or None,
-                "title_de": title_de or None,
-                "description_en": desc_en or None,
-                "description_de": desc_de or None,
-            }},
-        )
+        existing = await db.events.find_one({"id": event_id}, {"_id": 0}) or {}
+        langs = ["en", "de", "fr", "es"]
+
+        async def do(prefix: str, text: str, lg: str):
+            val = await translate_text(text, lg)
+            return prefix, lg, val
+
+        tasks = []
+        for lg in langs:
+            if not existing.get(f"title_{lg}") and title_it:
+                tasks.append(do("title", title_it, lg))
+            if description_it and not existing.get(f"description_{lg}"):
+                tasks.append(do("description", description_it, lg))
+        if not tasks:
+            return
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        updates: dict = {}
+        for res in results:
+            if isinstance(res, Exception):
+                continue
+            prefix, lg, val = res
+            if val:
+                updates[f"{prefix}_{lg}"] = val
+        if updates:
+            await db.events.update_one({"id": event_id}, {"$set": updates})
     except Exception as e:
         log.warning(f"translate_event_bg error: {e}")
 
@@ -424,9 +449,13 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
         "title_it": body.title_it,
         "title_en": None,
         "title_de": None,
+        "title_fr": None,
+        "title_es": None,
         "description_it": body.description_it,
         "description_en": None,
         "description_de": None,
+        "description_fr": None,
+        "description_es": None,
         "start_datetime": body.start_datetime.isoformat(),
         "end_datetime": body.end_datetime.isoformat() if body.end_datetime else None,
         "latitude": body.latitude,
@@ -499,8 +528,12 @@ async def admin_edit_event(event_id: str, body: EventEdit, background: Backgroun
         # reset translations, re-run in background
         updates["title_en"] = None
         updates["title_de"] = None
+        updates["title_fr"] = None
+        updates["title_es"] = None
         updates["description_en"] = None
         updates["description_de"] = None
+        updates["description_fr"] = None
+        updates["description_es"] = None
 
     if updates:
         await db.events.update_one({"id": event_id}, {"$set": updates})
@@ -685,9 +718,9 @@ async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallbac
     doc = {
         "id": eid,
         "title_it": parsed.get("title_it") or "Evento importato",
-        "title_en": None, "title_de": None,
+        "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
         "description_it": parsed.get("description_it") or "",
-        "description_en": None, "description_de": None,
+        "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
         "start_datetime": start_dt.isoformat(),
         "end_datetime": None,
         "latitude": lat, "longitude": lon,
@@ -886,8 +919,8 @@ async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTas
         eid = str(uuid.uuid4())
         doc = {
             "id": eid,
-            "title_it": d.title_it, "title_en": None, "title_de": None,
-            "description_it": d.description_it, "description_en": None, "description_de": None,
+            "title_it": d.title_it, "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
+            "description_it": d.description_it, "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
             "start_datetime": d.start_datetime.isoformat() if d.start_datetime else (now + timedelta(days=1)).isoformat(),
             "end_datetime": None,
             "latitude": d.latitude, "longitude": d.longitude,
@@ -1012,6 +1045,9 @@ async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     attendees.append({"id": user["id"], "name": user["name"]})
     await db.mesa.update_one({"id": mesa_id}, {"$set": {"attendees": attendees}})
     d["attendees"] = attendees
+    # notify existing attendees (everyone already at the table) that someone joined
+    others = [a["id"] for a in attendees if a["id"] != user["id"]]
+    await _notify(others, "mesa_join", "Nuovo partecipante", f'{user["name"]} si è unito a "{d.get("restaurant_name","")}"', mesa_id)
     return _mesa_out(d)
 
 
@@ -1031,49 +1067,49 @@ async def leave_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
 # --------------------- Sustainability content ---------------------
 
 @api.get("/sustainability")
-async def sustainability():
-    tips = [
-        {"icon": "water-outline", "title": "Rispetta spiagge e dune", "text": "Non raccogliere sabbia, conchiglie o ciottoli: portarli via è vietato e danneggia gli ecosistemi costieri."},
-        {"icon": "trash-outline", "title": "Porta via i rifiuti", "text": "Lascia ogni luogo più pulito di come l'hai trovato. Usa borracce riutilizzabili invece della plastica monouso."},
-        {"icon": "walk-outline", "title": "Segui i sentieri", "text": "Cammina sui percorsi segnati per proteggere la macchia mediterranea e la fauna locale."},
-        {"icon": "restaurant-outline", "title": "Mangia locale e di stagione", "text": "Scegli ristoranti e produttori del territorio: sostieni l'economia locale e riduci l'impronta ambientale."},
-        {"icon": "car-outline", "title": "Muoviti in modo sostenibile", "text": "Prediligi mezzi pubblici, bici o car sharing. Meno auto significa meno traffico nelle zone fragili."},
-        {"icon": "paw-outline", "title": "Osserva senza disturbare", "text": "Mantieni la distanza dalla fauna selvatica e non dare loro cibo."},
+async def sustainability(lang: str = "it"):
+    def L(d: dict) -> str:
+        return d.get(lang) or d.get("it") or ""
+    tips_src = [
+        {"icon": "water-outline",
+         "title": {"it": "Rispetta spiagge e dune", "en": "Respect beaches and dunes", "de": "Strände und Dünen respektieren", "fr": "Respectez les plages et les dunes", "es": "Respeta playas y dunas"},
+         "text": {"it": "Non raccogliere sabbia, conchiglie o ciottoli: portarli via è vietato e danneggia gli ecosistemi costieri.", "en": "Do not collect sand, shells or pebbles: taking them away is forbidden and harms coastal ecosystems.", "de": "Sammle keinen Sand, keine Muscheln oder Kiesel: Das Mitnehmen ist verboten und schadet den Küstenökosystemen.", "fr": "Ne ramassez ni sable, ni coquillages, ni galets : les emporter est interdit et nuit aux écosystèmes côtiers.", "es": "No recojas arena, conchas ni guijarros: llevárselos está prohibido y daña los ecosistemas costeros."}},
+        {"icon": "trash-outline",
+         "title": {"it": "Porta via i rifiuti", "en": "Take your waste with you", "de": "Nimm deinen Müll mit", "fr": "Emportez vos déchets", "es": "Llévate tus residuos"},
+         "text": {"it": "Lascia ogni luogo più pulito di come l'hai trovato. Usa borracce riutilizzabili invece della plastica monouso.", "en": "Leave every place cleaner than you found it. Use reusable bottles instead of single-use plastic.", "de": "Hinterlasse jeden Ort sauberer, als du ihn vorgefunden hast. Nutze wiederverwendbare Flaschen statt Einwegplastik.", "fr": "Laissez chaque lieu plus propre que vous ne l'avez trouvé. Utilisez des gourdes réutilisables plutôt que du plastique jetable.", "es": "Deja cada lugar más limpio de como lo encontraste. Usa botellas reutilizables en lugar de plástico de un solo uso."}},
+        {"icon": "walk-outline",
+         "title": {"it": "Segui i sentieri", "en": "Stay on the trails", "de": "Bleib auf den Wegen", "fr": "Suivez les sentiers", "es": "Sigue los senderos"},
+         "text": {"it": "Cammina sui percorsi segnati per proteggere la macchia mediterranea e la fauna locale.", "en": "Walk on marked paths to protect the Mediterranean scrub and local wildlife.", "de": "Gehe auf markierten Wegen, um die Macchia und die einheimische Tierwelt zu schützen.", "fr": "Marchez sur les sentiers balisés pour protéger le maquis méditerranéen et la faune locale.", "es": "Camina por los senderos señalizados para proteger el monte mediterráneo y la fauna local."}},
+        {"icon": "restaurant-outline",
+         "title": {"it": "Mangia locale e di stagione", "en": "Eat local and seasonal", "de": "Iss lokal und saisonal", "fr": "Mangez local et de saison", "es": "Come local y de temporada"},
+         "text": {"it": "Scegli ristoranti e produttori del territorio: sostieni l'economia locale e riduci l'impronta ambientale.", "en": "Choose local restaurants and producers: support the local economy and reduce your environmental footprint.", "de": "Wähle lokale Restaurants und Erzeuger: Unterstütze die lokale Wirtschaft und reduziere deinen ökologischen Fußabdruck.", "fr": "Choisissez les restaurants et producteurs locaux : soutenez l'économie locale et réduisez votre empreinte environnementale.", "es": "Elige restaurantes y productores locales: apoya la economía local y reduce tu huella ambiental."}},
+        {"icon": "car-outline",
+         "title": {"it": "Muoviti in modo sostenibile", "en": "Travel sustainably", "de": "Bewege dich nachhaltig", "fr": "Déplacez-vous de façon durable", "es": "Muévete de forma sostenible"},
+         "text": {"it": "Prediligi mezzi pubblici, bici o car sharing. Meno auto significa meno traffico nelle zone fragili.", "en": "Prefer public transport, bikes or car sharing. Fewer cars means less traffic in fragile areas.", "de": "Bevorzuge öffentliche Verkehrsmittel, Fahrräder oder Carsharing. Weniger Autos bedeuten weniger Verkehr in sensiblen Gebieten.", "fr": "Privilégiez les transports en commun, le vélo ou le covoiturage. Moins de voitures, c'est moins de trafic dans les zones fragiles.", "es": "Prioriza el transporte público, la bici o el coche compartido. Menos coches significa menos tráfico en zonas frágiles."}},
+        {"icon": "paw-outline",
+         "title": {"it": "Osserva senza disturbare", "en": "Observe without disturbing", "de": "Beobachten ohne zu stören", "fr": "Observez sans déranger", "es": "Observa sin molestar"},
+         "text": {"it": "Mantieni la distanza dalla fauna selvatica e non dare loro cibo.", "en": "Keep your distance from wildlife and do not feed the animals.", "de": "Halte Abstand zu Wildtieren und füttere sie nicht.", "fr": "Gardez vos distances avec la faune sauvage et ne la nourrissez pas.", "es": "Mantén la distancia con la fauna salvaje y no le des comida."}},
     ]
-    articles = [
-        {
-            "title": "Cos'è il turismo sostenibile",
-            "source": "UN Tourism (UNWTO)",
-            "summary": "La definizione ufficiale e i principi del turismo che rispetta ambiente, comunità ed economia locale nel lungo periodo.",
-            "url": "https://www.unwto.org/sustainable-development",
-            "image": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800",
-            "category": "Principi",
-        },
-        {
-            "title": "Bandiere Blu: spiagge e approdi certificati",
-            "source": "FEE Italia",
-            "summary": "Il programma internazionale che premia le località costiere per qualità delle acque e gestione ambientale.",
-            "url": "https://www.bandierablu.org/",
-            "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
-            "category": "Certificazioni",
-        },
-        {
-            "title": "Aree protette e parchi della Sardegna",
-            "source": "Sardegna Turismo",
-            "summary": "Guida ai parchi nazionali e regionali dell'isola e a come visitarli riducendo l'impatto sul territorio.",
-            "url": "https://www.sardegnaturismo.it/",
-            "image": "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=800",
-            "category": "Natura",
-        },
-        {
-            "title": "Ridurre la plastica in viaggio",
-            "source": "Legambiente",
-            "summary": "Consigli pratici e campagne per limitare i rifiuti plastici lungo le coste e nelle aree naturali.",
-            "url": "https://www.legambiente.it/",
-            "image": "https://images.unsplash.com/photo-1618477388954-7852f32655ec?w=800",
-            "category": "Comportamenti",
-        },
+    articles_src = [
+        {"source": "UN Tourism (UNWTO)", "url": "https://www.unwto.org/sustainable-development", "image": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800",
+         "category": {"it": "Principi", "en": "Principles", "de": "Prinzipien", "fr": "Principes", "es": "Principios"},
+         "title": {"it": "Cos'è il turismo sostenibile", "en": "What sustainable tourism is", "de": "Was nachhaltiger Tourismus ist", "fr": "Qu'est-ce que le tourisme durable", "es": "Qué es el turismo sostenible"},
+         "summary": {"it": "La definizione ufficiale e i principi del turismo che rispetta ambiente, comunità ed economia locale nel lungo periodo.", "en": "The official definition and principles of tourism that respects the environment, communities and the local economy over the long term.", "de": "Die offizielle Definition und die Prinzipien eines Tourismus, der Umwelt, Gemeinschaften und lokale Wirtschaft langfristig respektiert.", "fr": "La définition officielle et les principes d'un tourisme qui respecte l'environnement, les communautés et l'économie locale sur le long terme.", "es": "La definición oficial y los principios de un turismo que respeta el medio ambiente, las comunidades y la economía local a largo plazo."}},
+        {"source": "FEE Italia", "url": "https://www.bandierablu.org/", "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+         "category": {"it": "Certificazioni", "en": "Certifications", "de": "Zertifizierungen", "fr": "Certifications", "es": "Certificaciones"},
+         "title": {"it": "Bandiere Blu: spiagge e approdi certificati", "en": "Blue Flags: certified beaches and marinas", "de": "Blaue Flaggen: zertifizierte Strände und Häfen", "fr": "Pavillons Bleus : plages et ports certifiés", "es": "Banderas Azules: playas y puertos certificados"},
+         "summary": {"it": "Il programma internazionale che premia le località costiere per qualità delle acque e gestione ambientale.", "en": "The international programme that rewards coastal spots for water quality and environmental management.", "de": "Das internationale Programm, das Küstenorte für Wasserqualität und Umweltmanagement auszeichnet.", "fr": "Le programme international qui récompense les sites côtiers pour la qualité de l'eau et la gestion environnementale.", "es": "El programa internacional que premia a las localidades costeras por la calidad del agua y la gestión ambiental."}},
+        {"source": "Sardegna Turismo", "url": "https://www.sardegnaturismo.it/", "image": "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=800",
+         "category": {"it": "Natura", "en": "Nature", "de": "Natur", "fr": "Nature", "es": "Naturaleza"},
+         "title": {"it": "Aree protette e parchi della Sardegna", "en": "Protected areas and parks of Sardinia", "de": "Schutzgebiete und Parks Sardiniens", "fr": "Aires protégées et parcs de la Sardaigne", "es": "Áreas protegidas y parques de Cerdeña"},
+         "summary": {"it": "Guida ai parchi nazionali e regionali dell'isola e a come visitarli riducendo l'impatto sul territorio.", "en": "A guide to the island's national and regional parks and how to visit them while reducing your impact.", "de": "Ein Leitfaden zu den National- und Regionalparks der Insel und wie man sie besucht, ohne die Umwelt zu belasten.", "fr": "Un guide des parcs nationaux et régionaux de l'île et comment les visiter en réduisant votre impact.", "es": "Una guía de los parques nacionales y regionales de la isla y cómo visitarlos reduciendo el impacto."}},
+        {"source": "Legambiente", "url": "https://www.legambiente.it/", "image": "https://images.unsplash.com/photo-1618477388954-7852f32655ec?w=800",
+         "category": {"it": "Comportamenti", "en": "Behaviours", "de": "Verhalten", "fr": "Comportements", "es": "Comportamientos"},
+         "title": {"it": "Ridurre la plastica in viaggio", "en": "Reducing plastic while travelling", "de": "Plastik auf Reisen reduzieren", "fr": "Réduire le plastique en voyage", "es": "Reducir el plástico al viajar"},
+         "summary": {"it": "Consigli pratici e campagne per limitare i rifiuti plastici lungo le coste e nelle aree naturali.", "en": "Practical tips and campaigns to limit plastic waste along the coasts and in natural areas.", "de": "Praktische Tipps und Kampagnen zur Reduzierung von Plastikmüll an den Küsten und in Naturgebieten.", "fr": "Conseils pratiques et campagnes pour limiter les déchets plastiques le long des côtes et dans les espaces naturels.", "es": "Consejos prácticos y campañas para limitar los residuos plásticos en las costas y en las áreas naturales."}},
     ]
+    tips = [{"icon": t["icon"], "title": L(t["title"]), "text": L(t["text"])} for t in tips_src]
+    articles = [{"title": L(a["title"]), "source": a["source"], "summary": L(a["summary"]), "url": a["url"], "image": a["image"], "category": L(a["category"])} for a in articles_src]
     return {"tips": tips, "articles": articles}
 
 
@@ -1088,6 +1124,37 @@ class FavoriteIn(BaseModel):
 
 class PledgeIn(BaseModel):
     tip_index: int = Field(ge=0, le=50)
+
+
+class PartnerLeadIn(BaseModel):
+    company_name: str = Field(min_length=1)
+    contact_name: str = Field(min_length=1)
+    email: EmailStr
+    phone: str = ""
+    plan: str = ""
+    message: str = ""
+
+
+# --------------------- Notifications helper ---------------------
+
+async def _notify(user_ids: list, ntype: str, title: str, body: str, mesa_id: Optional[str] = None):
+    if not user_ids:
+        return
+    now = datetime.now(timezone.utc).isoformat()
+    docs = []
+    for uid in set(user_ids):
+        docs.append({
+            "id": str(uuid.uuid4()),
+            "user_id": uid,
+            "type": ntype,
+            "title": title,
+            "body": body,
+            "mesa_id": mesa_id,
+            "read": False,
+            "created_at": now,
+        })
+    if docs:
+        await db.notifications.insert_many(docs)
 
 
 # --------------------- Sa Mesa chat ---------------------
@@ -1124,6 +1191,10 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
     }
     await db.mesa_messages.insert_one(dict(doc))
     doc.pop("_id", None)
+    # notify all other attendees about the new message
+    others = [a["id"] for a in mesa.get("attendees", []) if a["id"] != user["id"]]
+    preview = doc["text"][:60]
+    await _notify(others, "mesa_chat", f'Nuovo messaggio · {mesa.get("restaurant_name","")}', f'{user["name"]}: {preview}', mesa_id)
     return doc
 
 
@@ -1165,10 +1236,10 @@ async def remove_favorite(item_type: str, item_id: str, user: dict = Depends(get
 
 GREEN_MOOD = "mood-wild"
 BADGE_LEVELS = [
-    {"threshold": 0, "name_it": "Esploratore", "name_en": "Explorer", "name_de": "Entdecker", "icon": "footsteps-outline"},
-    {"threshold": 30, "name_it": "Viaggiatore Green", "name_en": "Green Traveller", "name_de": "Grüner Reisender", "icon": "leaf-outline"},
-    {"threshold": 80, "name_it": "Custode del Territorio", "name_en": "Land Guardian", "name_de": "Hüter des Landes", "icon": "shield-checkmark-outline"},
-    {"threshold": 150, "name_it": "Ambasciatore Sostenibile", "name_en": "Sustainable Ambassador", "name_de": "Nachhaltigkeits-Botschafter", "icon": "ribbon-outline"},
+    {"threshold": 0, "name_it": "Esploratore", "name_en": "Explorer", "name_de": "Entdecker", "name_fr": "Explorateur", "name_es": "Explorador", "icon": "footsteps-outline"},
+    {"threshold": 30, "name_it": "Viaggiatore Green", "name_en": "Green Traveller", "name_de": "Grüner Reisender", "name_fr": "Voyageur Vert", "name_es": "Viajero Verde", "icon": "leaf-outline"},
+    {"threshold": 80, "name_it": "Custode del Territorio", "name_en": "Land Guardian", "name_de": "Hüter des Landes", "name_fr": "Gardien du Territoire", "name_es": "Guardián del Territorio", "icon": "shield-checkmark-outline"},
+    {"threshold": 150, "name_it": "Ambasciatore Sostenibile", "name_en": "Sustainable Ambassador", "name_de": "Nachhaltigkeits-Botschafter", "name_fr": "Ambassadeur Durable", "name_es": "Embajador Sostenible", "icon": "ribbon-outline"},
 ]
 
 
@@ -1224,6 +1295,457 @@ async def toggle_pledge(body: PledgeIn, user: dict = Depends(get_current_user)):
     return await _compute_sustainability(fresh)
 
 
+# --------------------- In-app Notifications ---------------------
+
+@api.get("/me/notifications")
+async def my_notifications(user: dict = Depends(get_current_user)):
+    docs = await db.notifications.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    unread = sum(1 for d in docs if not d.get("read"))
+    return {"unread": unread, "notifications": docs}
+
+
+@api.post("/me/notifications/read")
+async def mark_notifications_read(user: dict = Depends(get_current_user)):
+    await db.notifications.update_many({"user_id": user["id"], "read": False}, {"$set": {"read": True}})
+    return {"ok": True}
+
+
+# --------------------- Green leaderboard ---------------------
+
+@api.get("/leaderboard")
+async def leaderboard(lang: str = "it", user: Optional[dict] = Depends(get_current_user_optional)):
+    lang_key = f"name_{lang}" if lang in ("it", "en", "de", "fr", "es") else "name_it"
+    now = datetime.now(timezone.utc)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(2000)
+    rows = []
+    for u in users:
+        uid = u["id"]
+        pledges = len(u.get("pledges", []) or []) * 5
+        # green favorites created this month
+        favs = await db.favorites.find({"user_id": uid, "item_type": "event", "created_at": {"$gte": month_start.isoformat()}}, {"_id": 0}).to_list(1000)
+        gpts = 0
+        if favs:
+            ids = [f["item_id"] for f in favs]
+            gpts = await db.events.count_documents({"id": {"$in": ids}, "mood_ids": GREEN_MOOD}) * 10
+        # mesa this month (as attendee, table datetime within month)
+        mesa_docs = await db.mesa.find({"attendees.id": uid, "datetime": {"$gte": month_start.isoformat()}}, {"_id": 0, "id": 1}).to_list(1000)
+        mpts = len(mesa_docs) * 10
+        points = pledges + gpts + mpts
+        if points <= 0:
+            continue
+        # level
+        lv = BADGE_LEVELS[0]
+        for l in BADGE_LEVELS:
+            if points >= l["threshold"]:
+                lv = l
+        rows.append({"user_id": uid, "name": u.get("name", "?"), "points": points, "level": lv.get(lang_key) or lv["name_it"], "icon": lv["icon"]})
+    rows.sort(key=lambda x: x["points"], reverse=True)
+    top = rows[:20]
+    for i, r in enumerate(top):
+        r["rank"] = i + 1
+        r["is_me"] = bool(user and r["user_id"] == user["id"])
+    my_rank = None
+    if user:
+        for i, r in enumerate(rows):
+            if r["user_id"] == user["id"]:
+                my_rank = {"rank": i + 1, "points": r["points"]}
+                break
+    return {"month": month_start.strftime("%Y-%m"), "leaderboard": top, "my_rank": my_rank}
+
+
+# --------------------- Business plans & partner leads ---------------------
+
+@api.get("/plans")
+async def plans():
+    return [
+        {
+            "id": "base", "name": "Vetrina Base", "tagline": "Perfetto per iniziare",
+            "price": 49, "period": "mese", "popular": False,
+            "features": [
+                "Profilo aziendale completo",
+                "Galleria foto (max 10)",
+                "Informazioni di contatto",
+                "Badge sostenibilità",
+                "Supporto via email",
+            ],
+        },
+        {
+            "id": "premium", "name": "Vetrina Premium", "tagline": "La scelta più popolare",
+            "price": 99, "period": "mese", "popular": True,
+            "features": [
+                "Tutto del piano Base",
+                "Galleria foto illimitata",
+                "Video promozionale",
+                "Eventi e promozioni",
+                "Analytics dettagliati",
+                "Supporto prioritario",
+                "Posizionamento in evidenza",
+            ],
+        },
+        {
+            "id": "partnership", "name": "Partnership Completa", "tagline": "Massima visibilità",
+            "price": 199, "period": "mese", "popular": False,
+            "features": [
+                "Tutto del piano Premium",
+                "Storytelling personalizzato",
+                "Campagne marketing dedicate",
+                "Consulenza sostenibilità",
+                "Formazione staff",
+                "Account manager dedicato",
+                "Certificazione premium",
+            ],
+        },
+    ]
+
+
+@api.post("/partner-leads")
+async def create_partner_lead(body: PartnerLeadIn):
+    doc = {
+        "id": str(uuid.uuid4()),
+        "company_name": body.company_name,
+        "contact_name": body.contact_name,
+        "email": str(body.email),
+        "phone": body.phone,
+        "plan": body.plan,
+        "message": body.message,
+        "status": "new",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.partner_leads.insert_one(dict(doc))
+    return {"ok": True}
+
+
+@api.get("/admin/partner-leads")
+async def list_partner_leads(_: dict = Depends(require_admin)):
+    docs = await db.partner_leads.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return docs
+
+
+# --------------------- Automatic site event importer ---------------------
+
+IMPORT_SOURCES = [
+    {
+        "name": "Sardegna Turismo", "url": "https://www.sardegnaturismo.it/it/eventi",
+        "base": "https://www.sardegnaturismo.it",
+        "link_re": r'href="(/it/eventi/[a-z0-9\-]+)"', "region_hint": "Sardegna",
+    },
+    {
+        "name": "Turismo Sassari", "url": "https://www.turismosassari.it/calendario-eventi",
+        "base": "https://www.turismosassari.it",
+        "link_re": r'href="(/calendario-eventi/[a-z0-9\-]+/[a-z0-9\-]+)"', "region_hint": "Sassari",
+    },
+    {
+        "name": "Hello Olbia", "url": "https://www.helloolbia.com/", "base": "https://www.helloolbia.com",
+        "link_re": r'href="(https?://[^"]*helloolbia\.com/[^"]*(?:event|manifest)[^"]*)"', "region_hint": "Olbia",
+    },
+    {
+        "name": "Salude & Trigu", "url": "https://saludetrigu.it/calendario-eventi/", "base": "https://saludetrigu.it",
+        "link_re": r'href="(https?://[^"]*saludetrigu\.it/[^"]*(?:event|manifest)[^"]*)"', "region_hint": "Sardegna",
+    },
+]
+
+MAX_PER_SOURCE = 12
+IMPORT_INTERVAL_HOURS = 12
+_import_state = {"running": False, "last_run": None, "last_result": None}
+
+
+async def _http_get(url: str) -> str:
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as h:
+            r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
+            if r.status_code == 200:
+                return r.text
+    except Exception as e:
+        log.warning(f"http_get {url}: {e}")
+    return ""
+
+
+def _parse_event_jsonld(html: str) -> Optional[dict]:
+    import re, json
+    blocks = re.findall(r'<script[^>]+application/ld\+json[^>]*>([\s\S]*?)</script>', html, re.I)
+    for b in blocks:
+        try:
+            data = json.loads(b.strip())
+        except Exception:
+            continue
+        items = data if isinstance(data, list) else [data]
+        expanded = []
+        for it in items:
+            expanded.append(it)
+            if isinstance(it, dict) and isinstance(it.get("@graph"), list):
+                expanded.extend(it["@graph"])
+        for it in expanded:
+            if not isinstance(it, dict):
+                continue
+            typ = it.get("@type")
+            if typ == "Event" or (isinstance(typ, list) and "Event" in typ):
+                return it
+    return None
+
+
+def _guess_moods(text: str) -> list:
+    t = (text or "").lower()
+    moods = []
+    if any(k in t for k in ["concerto", " dj", "festa", "notte", "live", "musica", "discoteca", "concert"]):
+        moods.append("mood-nightlife")
+    if any(k in t for k in ["degust", "vino", "cibo", "sagra", "gastronom", "cena", "cucina", "enogastro", "food", "wine"]):
+        moods.append("mood-food")
+    if any(k in t for k in ["trekking", "escursion", "kayak", "natura", "spiaggia", "mare", "bici", "sport", "cammin", "outdoor", "passeggiat"]):
+        moods.append("mood-wild")
+    if any(k in t for k in ["mostra", "museo", "cultura", "tradizion", "storia", "arte", "teatro", "processione", "folklor", "archeolog"]):
+        moods.append("mood-tradition")
+    return moods[:2] or ["mood-tradition"]
+
+
+def _clean_html_text(s: str) -> str:
+    import re, html as _h
+    s = re.sub(r"<[^>]+>", " ", str(s or ""))
+    s = _h.unescape(s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _ld_image(ld: dict) -> Optional[str]:
+    img = ld.get("image")
+    if isinstance(img, list) and img:
+        img = img[0]
+    if isinstance(img, str):
+        return img
+    if isinstance(img, dict):
+        return img.get("url")
+    return None
+
+
+def _ld_price(ld: dict):
+    offers = ld.get("offers")
+    if isinstance(offers, list) and offers:
+        offers = offers[0]
+    if isinstance(offers, dict):
+        p = offers.get("price")
+        try:
+            pv = float(p)
+            return (pv > 0, pv if pv > 0 else None)
+        except Exception:
+            return (True, None)
+    return (True, None)
+
+
+async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str]) -> Optional[str]:
+    """Fetch a single event detail page, build & insert an approved event. Returns event id or None."""
+    html = await _http_get(url)
+    if not html:
+        return None
+    now = datetime.now(timezone.utc)
+    ld = _parse_event_jsonld(html)
+
+    title = desc = ""
+    start_dt = None
+    end_dt = None
+    image = None
+    lat = lon = None
+    addr = ""
+    loc_name = ""
+    is_free = True
+    price = None
+
+    # og:image fallback
+    import re as _re
+    ogm = _re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', html, _re.I)
+    og_image = ogm.group(1) if ogm else None
+
+    if ld:
+        title = _clean_html_text(ld.get("name", ""))
+        desc = _clean_html_text(ld.get("description", ""))
+        image = _ld_image(ld) or og_image
+        for key, target in (("startDate", "start"), ("endDate", "end")):
+            v = ld.get(key)
+            if v:
+                try:
+                    dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+                    if target == "start":
+                        start_dt = dt
+                    else:
+                        end_dt = dt
+                except Exception:
+                    pass
+        loc = ld.get("location")
+        if isinstance(loc, list) and loc:
+            loc = loc[0]
+        if isinstance(loc, dict):
+            loc_name = _clean_html_text(loc.get("name", ""))
+            geo = loc.get("geo") or {}
+            if isinstance(geo, dict):
+                try:
+                    lat = float(geo.get("latitude"))
+                    lon = float(geo.get("longitude"))
+                except Exception:
+                    lat = lon = None
+            a = loc.get("address")
+            if isinstance(a, dict):
+                addr = ", ".join([str(a.get(k)) for k in ["streetAddress", "addressLocality", "addressRegion"] if a.get(k)])
+            elif isinstance(a, str):
+                addr = _clean_html_text(a)
+        is_free, price = _ld_price(ld)
+        moods_ids = _guess_moods(f"{title} {desc}")
+    else:
+        # no structured data: use AI extraction on visible text + og:image
+        text = _clean_html_text(_re.sub(r"<(script|style)[\s\S]*?</\1>", " ", html))[:6000]
+        if len(text) < 60:
+            return None
+        text = f"{text}\n\nURL: {url}"
+        try:
+            parsed_list = await _ai_extract_events(text, moods, multiple=False)
+        except Exception:
+            return None
+        if not parsed_list:
+            return None
+        p = parsed_list[0]
+        title = (p.get("title_it") or "").strip()
+        desc = (p.get("description_it") or "").strip()
+        image = p.get("image_url") or og_image
+        loc_name = p.get("location_name") or p.get("location_query") or ""
+        sd = p.get("start_datetime")
+        if sd:
+            try:
+                start_dt = datetime.fromisoformat(str(sd).replace("Z", "+00:00"))
+            except Exception:
+                start_dt = None
+        is_free = bool(p.get("is_free", True))
+        pr = p.get("price")
+        price = float(pr) if pr and not is_free else None
+        valid = {m["id"] for m in moods}
+        moods_ids = [x for x in (p.get("mood_ids") or []) if x in valid][:2] or _guess_moods(f"{title} {desc}")
+
+    if not title or len(title) < 3:
+        return None
+    # skip only if we KNOW the event already ended
+    if end_dt is not None and end_dt < now - timedelta(hours=6):
+        return None
+    # ongoing / long-running events (exhibitions, festivals) may have a past start date:
+    # clamp to now so they still surface in the discovery feed
+    if start_dt is None:
+        start_dt = now + timedelta(days=1)
+    elif start_dt < now:
+        start_dt = now + timedelta(hours=1)
+
+    # geocode if coordinates missing
+    if lat is None:
+        query = ", ".join([x for x in [loc_name or addr, src["region_hint"], "Sardegna"] if x])
+        geo = await _geocode(query)
+        await asyncio.sleep(1.0)  # respect Nominatim rate limit
+        if geo:
+            lat, lon = geo["lat"], geo["lon"]
+            addr = addr or geo["display_name"]
+        else:
+            lat, lon = 40.5580, 8.3180  # Sardinia fallback
+
+    dup = await _find_duplicate(title, start_dt.isoformat(), lat, lon)
+    if dup:
+        return None
+
+    eid = str(uuid.uuid4())
+    doc = {
+        "id": eid,
+        "title_it": title, "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
+        "description_it": desc, "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
+        "start_datetime": start_dt.isoformat(),
+        "end_datetime": end_dt.isoformat() if end_dt else None,
+        "latitude": lat, "longitude": lon,
+        "location_name": loc_name or src["name"], "address_complete": addr,
+        "is_free": is_free, "price": price,
+        "ticket_link": url, "image_url": image,
+        "mood_ids": moods_ids, "time_preset": None,
+        "status": "approved", "source": "site_import",
+        "source_name": src["name"], "source_url": url,
+        "created_by": admin_id, "created_at": now.isoformat(),
+    }
+    await db.events.insert_one(dict(doc))
+    asyncio.create_task(translate_event_bg(eid, title, desc))
+    return eid
+
+
+async def run_site_import() -> dict:
+    if _import_state["running"]:
+        return {"skipped": "already running"}
+    _import_state["running"] = True
+    import re as _re
+    now = datetime.now(timezone.utc)
+    admin = await db.users.find_one({"email": "admin@lumi.app"})
+    admin_id = admin["id"] if admin else None
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    per_source = {}
+    total = 0
+    try:
+        for src in IMPORT_SOURCES:
+            created = 0
+            listing = await _http_get(src["url"])
+            if not listing:
+                per_source[src["name"]] = {"created": 0, "note": "unreachable"}
+                continue
+            raw_links = _re.findall(src["link_re"], listing, _re.I)
+            urls = []
+            seen = set()
+            for l in raw_links:
+                full = l if l.startswith("http") else (src["base"] + l)
+                full = full.split("#")[0].rstrip("/")
+                # skip the listing/base itself
+                if full.rstrip("/") == src["url"].rstrip("/") or full.rstrip("/") == src["base"].rstrip("/"):
+                    continue
+                if full not in seen:
+                    seen.add(full)
+                    urls.append(full)
+            urls = urls[:MAX_PER_SOURCE]
+            for u in urls:
+                try:
+                    eid = await _import_one(u, src, moods, admin_id)
+                    if eid:
+                        created += 1
+                except Exception as e:
+                    log.warning(f"import_one {u}: {e}")
+            per_source[src["name"]] = {"created": created, "found": len(urls)}
+            total += created
+        result = {"total": total, "per_source": per_source, "at": now.isoformat()}
+        await db.import_runs.insert_one({"id": str(uuid.uuid4()), **result})
+        _import_state["last_run"] = now.isoformat()
+        _import_state["last_result"] = result
+        log.info(f"Site import done: {result}")
+        return result
+    finally:
+        _import_state["running"] = False
+
+
+async def _import_scheduler():
+    await asyncio.sleep(25)  # let startup + seeding settle
+    while True:
+        try:
+            await run_site_import()
+        except Exception as e:
+            log.warning(f"import scheduler error: {e}")
+        await asyncio.sleep(IMPORT_INTERVAL_HOURS * 3600)
+
+
+@api.post("/admin/import-sites/run")
+async def admin_run_site_import(background: BackgroundTasks, _: dict = Depends(require_admin)):
+    """Manually trigger a site import run (runs in background)."""
+    if _import_state["running"]:
+        return {"status": "already_running"}
+    background.add_task(run_site_import)
+    return {"status": "started"}
+
+
+@api.get("/admin/import-sites/status")
+async def admin_import_status(_: dict = Depends(require_admin)):
+    return {
+        "running": _import_state["running"],
+        "last_run": _import_state["last_run"],
+        "last_result": _import_state["last_result"],
+        "sources": [s["name"] for s in IMPORT_SOURCES],
+        "interval_hours": IMPORT_INTERVAL_HOURS,
+    }
+
+
+
 # --------------------- Nominatim proxy (avoid CORS) ---------------------
 
 @api.get("/geo/search")
@@ -1263,10 +1785,10 @@ async def root():
 async def seed_db():
     # Moods
     moods = [
-        {"id": "mood-tradition", "slug": "tradition", "name_it": "Tradizione & Cultura", "name_en": "Tradition & Culture", "name_de": "Tradition & Kultur", "icon": "book-outline", "color": "#C65A41"},
-        {"id": "mood-wild", "slug": "wild", "name_it": "Wild & Active", "name_en": "Wild & Active", "name_de": "Wild & Aktiv", "icon": "leaf-outline", "color": "#3A6B4E"},
-        {"id": "mood-food", "slug": "food", "name_it": "Enogastronomia", "name_en": "Food & Wine", "name_de": "Essen & Wein", "icon": "wine-outline", "color": "#8A3A40"},
-        {"id": "mood-nightlife", "slug": "nightlife", "name_it": "Nightlife", "name_en": "Nightlife", "name_de": "Nachtleben", "icon": "moon-outline", "color": "#DDA74F"},
+        {"id": "mood-tradition", "slug": "tradition", "name_it": "Tradizione & Cultura", "name_en": "Tradition & Culture", "name_de": "Tradition & Kultur", "name_fr": "Tradition & Culture", "name_es": "Tradición y Cultura", "icon": "book-outline", "color": "#C65A41"},
+        {"id": "mood-wild", "slug": "wild", "name_it": "Wild & Active", "name_en": "Wild & Active", "name_de": "Wild & Aktiv", "name_fr": "Wild & Active", "name_es": "Wild & Active", "icon": "leaf-outline", "color": "#3A6B4E"},
+        {"id": "mood-food", "slug": "food", "name_it": "Enogastronomia", "name_en": "Food & Wine", "name_de": "Essen & Wein", "name_fr": "Gastronomie & Vin", "name_es": "Gastronomía y Vino", "icon": "wine-outline", "color": "#8A3A40"},
+        {"id": "mood-nightlife", "slug": "nightlife", "name_it": "Nightlife", "name_en": "Nightlife", "name_de": "Nachtleben", "name_fr": "Vie Nocturne", "name_es": "Vida Nocturna", "icon": "moon-outline", "color": "#DDA74F"},
     ]
     for m in moods:
         await db.moods.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
@@ -1544,10 +2066,30 @@ async def seed_referenced_events():
     log.info(f"Seeded {len(refs)} referenced events")
 
 
+async def backfill_translations():
+    """Schedule background translation for events missing FR (or other) localized fields."""
+    try:
+        docs = await db.events.find(
+            {"$or": [
+                {"title_fr": {"$exists": False}}, {"title_fr": None},
+                {"title_es": {"$exists": False}}, {"title_es": None},
+            ]},
+            {"_id": 0, "id": 1, "title_it": 1, "description_it": 1},
+        ).to_list(2000)
+        for d in docs:
+            asyncio.create_task(translate_event_bg(d["id"], d.get("title_it", ""), d.get("description_it", "")))
+        if docs:
+            log.info(f"Backfill: scheduled translation for {len(docs)} events")
+    except Exception as e:
+        log.warning(f"backfill_translations error: {e}")
+
+
 @app.on_event("startup")
 async def on_startup():
     await seed_db()
     await seed_referenced_events()
+    await backfill_translations()
+    asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")
 
 

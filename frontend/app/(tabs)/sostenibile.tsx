@@ -23,11 +23,11 @@ export default function SostenibileScreen() {
 
   useEffect(() => {
     (async () => {
-      const r = await apiFetch("/api/sustainability");
+      const r = await apiFetch(`/api/sustainability?lang=${lang}`);
       if (r.ok) { const d = await r.json(); setTips(d.tips || []); setArticles(d.articles || []); }
       setLoading(false);
     })();
-  }, [apiFetch]);
+  }, [apiFetch, lang]);
 
   const loadBadge = useCallback(async () => {
     if (!user) { setBadge(null); return; }
@@ -43,7 +43,7 @@ export default function SostenibileScreen() {
     if (r.ok) { const d = await r.json(); setBadge(d); setPledges(d.pledges || []); }
   };
 
-  const levelName = (lv: any) => lv ? (lang === "en" ? lv.name_en : lang === "de" ? lv.name_de : lv.name_it) : "";
+  const levelName = (lv: any) => lv ? (lv[`name_${lang}`] || lv.name_it) : "";
   const progress = badge && badge.next_level
     ? Math.min(1, (badge.points - badge.level.threshold) / (badge.next_level.threshold - badge.level.threshold))
     : 1;
@@ -88,6 +88,12 @@ export default function SostenibileScreen() {
                 <Text style={styles.badgeLoginText}>{t(lang, "badge_login")}</Text>
               </Pressable>
             )}
+
+            <Pressable onPress={() => router.push("/classifica")} style={styles.lbBtn} testID="sostenibile-leaderboard-btn">
+              <Ionicons name="trophy-outline" size={18} color={colors.moodWild} />
+              <Text style={styles.lbBtnText}>{t(lang, "leaderboard")}</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+            </Pressable>
 
             <View style={styles.behaviorHead}>
               <Text style={styles.sectionTitle}>{t(lang, "sustain_behaviors")}</Text>
@@ -157,6 +163,8 @@ const styles = StyleSheet.create({
   badgeLogin: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.brandTertiary + "40", borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.xl },
   badgeLoginText: { fontFamily: font(500), fontSize: 14, color: colors.brandPrimary, flex: 1 },
   behaviorHead: { marginBottom: spacing.md },
+  lbBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.xl },
+  lbBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   pledgeHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginBottom: spacing.md },
   tipsGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },

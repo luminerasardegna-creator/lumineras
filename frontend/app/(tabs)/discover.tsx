@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, moodColor, LOGO_URL } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -34,7 +34,7 @@ type EventT = {
 
 export default function DiscoverScreen() {
   const router = useRouter();
-  const { lang, apiFetch, user } = useAuth();
+  const { lang, apiFetch, user, unreadCount, refreshNotifications } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [whenKey, setWhenKey] = useState<string>("when_now");
@@ -79,6 +79,8 @@ export default function DiscoverScreen() {
 
   const onRefresh = () => { setRefreshing(true); loadEvents(); };
 
+  useFocusEffect(useCallback(() => { refreshNotifications(); }, [refreshNotifications]));
+
   const moodChips = useMemo(() => [{ id: null, label: t(lang, "all_moods") }, ...moods.map(m => ({ id: m.id, label: localizedMood(lang as Lang, m) }))], [moods, lang]);
 
   return (
@@ -89,6 +91,14 @@ export default function DiscoverScreen() {
           <Text style={styles.headerTitle}>LUMI</Text>
           <Text style={styles.headerSubtitle}>{t(lang, "discover_subtitle")}</Text>
         </View>
+        <Pressable
+          onPress={() => { refreshNotifications(); router.push(user ? "/notifications" : "/auth"); }}
+          style={styles.locBtn}
+          testID="header-notifications-btn"
+        >
+          <Ionicons name="notifications-outline" size={18} color={colors.onSurface} />
+          {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
+        </Pressable>
         <Pressable
           onPress={() => router.push("/(tabs)/map")}
           style={styles.locBtn}
@@ -242,6 +252,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
     alignItems: "center", justifyContent: "center",
   },
+  badgeDot: { position: "absolute", top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brandPrimary, borderWidth: 1.5, borderColor: colors.surfaceSecondary },
   chipRow: { height: 56, justifyContent: "center" },
   chipRowContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
   chip: {

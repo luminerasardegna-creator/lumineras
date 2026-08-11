@@ -20,6 +20,31 @@ export default function AdminScreen() {
   const [drafts, setDrafts] = useState<any[]>([]);
   const [selectedDrafts, setSelectedDrafts] = useState<Record<number, boolean>>({});
   const [confirming, setConfirming] = useState(false);
+  const [siteStatus, setSiteStatus] = useState<any>(null);
+  const [siteImporting, setSiteImporting] = useState(false);
+
+  const loadSiteStatus = useCallback(async () => {
+    const r = await apiFetch("/api/admin/import-sites/status");
+    if (r.ok) setSiteStatus(await r.json());
+  }, [apiFetch]);
+
+  const runSiteImport = async () => {
+    setSiteImporting(true);
+    try {
+      await apiFetch("/api/admin/import-sites/run", { method: "POST" });
+      let tries = 0;
+      const poll = async () => {
+        const r = await apiFetch("/api/admin/import-sites/status");
+        if (r.ok) {
+          const s = await r.json();
+          setSiteStatus(s);
+          if (s.running && tries < 40) { tries += 1; setTimeout(poll, 5000); }
+          else { setSiteImporting(false); await load(); }
+        } else { setSiteImporting(false); }
+      };
+      setTimeout(poll, 4000);
+    } catch { setSiteImporting(false); }
+  };
 
   const load = useCallback(async () => {
     const r = await apiFetch("/api/admin/events/pending");
@@ -29,7 +54,7 @@ export default function AdminScreen() {
     setRefreshing(false);
   }, [apiFetch]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); loadSiteStatus(); }, [load, loadSiteStatus]);
 
   const moderate = async (id: string, action: "approve" | "reject") => {
     const r = await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action }) });
@@ -118,6 +143,33 @@ export default function AdminScreen() {
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
           ListHeaderComponent={
+            <View>
+            <View style={styles.siteBox} testID="site-import-box">
+              <View style={styles.importHead}>
+                <Ionicons name="globe-outline" size={16} color={colors.moodWild} />
+                <Text style={styles.importTitle}>Import automatico dai siti</Text>
+              </View>
+              <Text style={styles.importHint}>Gli eventi vengono importati e pubblicati automaticamente da Sardegna Turismo, Turismo Sassari, Hello Olbia e Salude &amp; Trigu (ogni {siteStatus?.interval_hours ?? 12}h).</Text>
+              {siteStatus?.last_result && (
+                <View style={styles.siteResult} testID="site-import-result">
+                  {Object.entries(siteStatus.last_result.per_source || {}).map(([name, v]: any) => (
+                    <View key={name} style={styles.siteRow}>
+                      <Text style={styles.siteName} numberOfLines={1}>{name}</Text>
+                      <Text style={styles.siteCount}>{v.note ? "non raggiungibile" : `+${v.created}`}</Text>
+                    </View>
+                  ))}
+                  <Text style={styles.siteWhen}>Ultimo: {new Date(siteStatus.last_run).toLocaleString(lang === "it" ? "it-IT" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "en-GB")}</Text>
+                </View>
+              )}
+              <Pressable onPress={runSiteImport} disabled={siteImporting} style={[styles.siteBtn, siteImporting && { opacity: 0.6 }]} testID="site-import-btn">
+                {siteImporting ? <ActivityIndicator color="#fff" /> : (
+                  <>
+                    <Ionicons name="cloud-download-outline" size={16} color="#fff" />
+                    <Text style={styles.importBtnText}>Importa ora</Text>
+                  </>
+                )}
+              </Pressable>
+            </View>
             <View style={styles.importBox} testID="import-social-box">
               <View style={styles.importHead}>
                 <Ionicons name="sparkles" size={16} color={colors.brandPrimary} />

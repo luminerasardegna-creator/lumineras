@@ -1,0 +1,81 @@
+import React, { useState, useCallback } from "react";
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, useFocusEffect } from "expo-router";
+import { colors, spacing, radius, font } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
+
+const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_chat: "chatbubble-ellipses-outline" };
+
+export default function NotificationsScreen() {
+  const router = useRouter();
+  const { lang, apiFetch, refreshNotifications } = useAuth();
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const r = await apiFetch("/api/me/notifications");
+    if (r.ok) { const d = await r.json(); setItems(d.notifications || []); }
+    setLoading(false);
+    // mark read
+    await apiFetch("/api/me/notifications/read", { method: "POST" });
+    refreshNotifications();
+  }, [apiFetch, refreshNotifications]);
+
+  useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="notifications-screen">
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="notif-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Text style={styles.title}>{t(lang, "notifications")}</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      {loading ? (
+        <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(n) => n.id}
+          contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
+          ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+          ListEmptyComponent={<View style={styles.center}><Ionicons name="notifications-off-outline" size={52} color={colors.muted} /><Text style={styles.empty}>{t(lang, "no_notifications")}</Text></View>}
+          renderItem={({ item }) => (
+            <Pressable
+              onPress={() => item.mesa_id && router.push({ pathname: "/mesa/[id]", params: { id: item.mesa_id } })}
+              style={[styles.row, !item.read && styles.rowUnread]}
+              testID={`notif-${item.id}`}
+            >
+              <View style={styles.nIcon}><Ionicons name={(ICON[item.type] || "notifications-outline") as any} size={18} color={colors.brandPrimary} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.nTitle} numberOfLines={1}>{item.title}</Text>
+                <Text style={styles.nBody} numberOfLines={2}>{item.body}</Text>
+                <Text style={styles.nTime}>{new Date(item.created_at).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</Text>
+              </View>
+              {!item.read && <View style={styles.dot} />}
+            </Pressable>
+          )}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
+  empty: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
+  rowUnread: { borderColor: colors.brandSecondary, backgroundColor: colors.brandTertiary + "25" },
+  nIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.brandTertiary + "50", alignItems: "center", justifyContent: "center" },
+  nTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  nBody: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
+  nTime: { fontFamily: font(400), fontSize: 11, color: colors.muted, marginTop: 4 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brandPrimary },
+});

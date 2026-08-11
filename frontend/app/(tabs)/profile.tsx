@@ -43,7 +43,7 @@ export default function ProfileScreen() {
 
         <Text style={styles.sectionTitle}>{t(lang, "language")}</Text>
         <View style={styles.langRow}>
-          {(["it", "en", "de"] as Lang[]).map((l) => (
+          {(["it", "en", "de", "fr", "es"] as Lang[]).map((l) => (
             <Pressable
               key={l}
               onPress={() => setLang(l)}
@@ -62,6 +62,18 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         )}
+
+        <Pressable onPress={() => router.push("/classifica")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-leaderboard-btn">
+          <Ionicons name="trophy-outline" size={20} color={colors.onSurface} />
+          <Text style={styles.rowBtnText}>{t(lang, "leaderboard")}</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+
+        <Pressable onPress={() => router.push("/aziende")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-aziende-btn">
+          <Ionicons name="business-outline" size={20} color={colors.onSurface} />
+          <Text style={styles.rowBtnText}>{t(lang, "for_business")}</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
 
         {user?.role === "admin" && (
           <>
@@ -107,8 +119,8 @@ const styles = StyleSheet.create({
   loginBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill },
   loginBtnText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 13 },
   sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: spacing.xl, marginBottom: spacing.sm, textTransform: "uppercase", letterSpacing: 1 },
-  langRow: { flexDirection: "row", gap: spacing.sm },
-  langBtn: { flex: 1, paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center" },
+  langRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  langBtn: { flexGrow: 1, minWidth: 56, paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center" },
   langBtnActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
   langText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
   langTextActive: { color: colors.onSurfaceInverse },

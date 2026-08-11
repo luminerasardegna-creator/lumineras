@@ -1,0 +1,39 @@
+{
+  "summary": "Iteration 4 (Aziende + In-app Notifiche + Classifica Green) validated end-to-end. Backend: 7/7 pytest cases pass. GET /api/plans returns exactly 3 plans with prices 49/99/199 and popular=true only on premium. POST /api/partner-leads → {ok:true} and GET /api/admin/partner-leads lists the lead (admin-only; tourist token → 403). GET /api/leaderboard returns {month YYYY-MM, leaderboard[], my_rank} sorted by points desc with sequential ranks. Notifications: userB joining a Sa Mesa hosted by userA creates a 'mesa_join' notification for userA only (userB unread unchanged); after that, userB posting a chat message notifies OTHER attendees (A & C) with type='mesa_chat' and mesa_id set, while sender B stays at unread=0. POST /api/me/notifications/read zeros unread and flags all as read. Frontend (mobile viewport 390x844, logged in as turista via seeded lumi_token): Discover header shows 'header-notifications-btn' with a red 'notif-dot' when unread>0 (verified after seeding a real mesa_join). Tapping opens 'notifications-screen', renders the 'Nuovo partecipante' item, and on returning to Discover the dot disappears. Profile > 'profile-aziende-btn' → aziende-screen shows plan-base/plan-premium/plan-partnership (premium popular badge visible), selection radio toggles; the lead form (lead-company/contact/email/phone/message + lead-send-btn) submits and shows the 'Richiesta inviata! Ti contatteremo presto.' success toast and clears fields. Profile > 'profile-leaderboard-btn' and Sostenibile > 'sostenibile-leaderboard-btn' both open the leaderboard-screen; the current user 'Marco Turista (tu)' is highlighted at rank #1 with 60pt, hero shows 'La tua posizione: #1 · 60 pt', 10 lb-row-* rows rendered with medals for top-3.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Repeated console warning: '\"shadow*\" style props are deprecated. Use \"boxShadow\"'. Same as iteration_3 – still not migrated. Reference: frontend components using shadowColor/Offset/Opacity/Radius."},
+      {"component": "props.pointerEvents", "issue": "Repeated console warning: 'props.pointerEvents is deprecated. Use style.pointerEvents'. Same as iteration_3. Reference: components using pointerEvents as a prop."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration4_plans_leads_notif_lb.py",
+    "/app/test_reports/pytest/iteration_4.xml"
+  ],
+  "action_items": [
+    "(Optional, low-priority) Migrate deprecated shadow* style props to boxShadow and move pointerEvents prop into style.pointerEvents – warnings persist from iteration_3."
+  ],
+  "critical_code_review_comments": [
+    "server.py /api/plans returns hard-coded list – fine for MVP but consider moving to a config or DB collection so admin can edit without redeploy.",
+    "server.py _notify() uses set() to de-dup user_ids – correct; also skips empty list.",
+    "join_mesa: 'others' correctly excludes the joiner (self does not get notified). post_mesa_message: same for chat sender. Verified by tests.",
+    "leaderboard filters points<=0 before ranking, sorts by points desc, and only assigns rank to top 20 – my_rank still computed from full sorted list which is correct.",
+    "aziende.tsx: KeyboardAvoidingView + ScrollView keyboardShouldPersistTaps=handled and keyboardVerticalOffset=80 – good for the send button reachability on mobile.",
+    "notifications.tsx marks-as-read is called in useFocusEffect load(); the useAuth().refreshNotifications() is triggered afterwards, so returning to Discover reliably clears the red dot (validated)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration4_plans_leads_notif_lb.py (new)",
+    "/app/test_reports/iteration_4.json (new)",
+    "/app/test_reports/pytest/iteration_4.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "100% (all 3 features + red-dot lifecycle verified on mobile viewport)"},
+  "seed_data_creation": "Registered TEST_it4_hostA_*, TEST_it4_joinerB_*, TEST_it4_joinerC_* and TEST_it4_uidot_* tourists; created 'TEST_it4 Osteria *' and 'TEST it4 UI-dot *' Sa Mesa tables hosted by them / turista; created 'TEST_it4_* Trattoria' and 'TEST_it4_UI_* Srl' partner-leads.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "For notification flows: register a fresh user, have them join a Sa Mesa hosted by another user (or post a chat message as an attendee), then GET /api/me/notifications on the OTHER user's token to verify unread>0. Web preview uses localStorage key 'lumi_token' for auth on web. Field for mesa longitude in POST /api/mesa payload is restaurant_lon (NOT restaurant_lng). Use email domain @lumi.example.com for test users – @lumi.test and other reserved TLDs are rejected by pydantic EmailStr with 422.",
+  "rca_of_issue": "N/A - no bugs found in this iteration."
+}
