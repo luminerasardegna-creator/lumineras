@@ -134,6 +134,10 @@ class ModerationDecision(BaseModel):
     action: Literal["approve", "reject"]
 
 
+class SocialImportIn(BaseModel):
+    content: str = Field(min_length=5, description="Raw social post caption/text or a public URL")
+
+
 # --------------------- Utils ---------------------
 
 def hash_password(pw: str) -> str:
@@ -419,6 +423,165 @@ async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depe
     if not res:
         raise HTTPException(404, "Event not found")
     return res
+
+
+# --------------------- Social AI Import ---------------------
+
+async def _geocode(query: str) -> Optional[dict]:
+    """Return {lat, lon, display_name} for a place query via Nominatim, or None."""
+    import httpx
+    if not query:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as h:
+            r = await h.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={"q": query, "format": "json", "limit": 1, "countrycodes": "it"},
+                headers={"User-Agent": "LUMI-App/1.0"},
+            )
+            if r.status_code != 200:
+                return None
+            data = r.json()
+            if not data:
+                return None
+            it = data[0]
+            return {"lat": float(it["lat"]), "lon": float(it["lon"]), "display_name": it.get("display_name", query)}
+    except Exception:
+        return None
+
+
+async def _fetch_url_text(url: str) -> str:
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as h:
+            r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
+            if r.status_code != 200:
+                return ""
+            import re
+            text = re.sub(r"<script[\s\S]*?</script>", " ", r.text)
+            text = re.sub(r"<style[\s\S]*?</style>", " ", text)
+            text = re.sub(r"<[^>]+>", " ", text)
+            text = re.sub(r"\s+", " ", text)
+            return text[:6000]
+    except Exception:
+        return ""
+
+
+@api.post("/admin/import-social")
+async def import_social(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
+    """Parse a social post (text or public URL) with AI into a pending event draft."""
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "AI non configurata")
+
+    raw = body.content.strip()
+    source_text = raw
+    if raw.lower().startswith("http://") or raw.lower().startswith("https://"):
+        fetched = await _fetch_url_text(raw)
+        source_text = (fetched + "\n\nURL: " + raw) if fetched else raw
+        if not fetched:
+            # FB/IG often block scraping; ask admin to paste caption
+            source_text = raw
+
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    mood_menu = ", ".join([f'{m["id"]} = {m["name_it"]}' for m in moods])
+
+    now = datetime.now(timezone.utc)
+    system = (
+        "Sei un assistente che estrae dettagli di un evento da un post social (italiano) e restituisce SOLO JSON valido. "
+        "Non inventare informazioni non presenti; usa null se manca un dato. "
+        f"La data/ora attuale di riferimento è {now.isoformat()} (fuso UTC). Se il post indica solo un giorno/ora senza anno, assumi la prossima occorrenza futura. "
+        "Schema JSON richiesto: {"
+        '"title_it": string, '
+        '"description_it": string, '
+        '"start_datetime": string ISO8601 con timezone (es 2026-07-10T19:00:00+02:00) oppure null, '
+        '"location_query": string (nome luogo/indirizzo/citta da geocodificare, includi la citta se nota) oppure null, '
+        '"location_name": string (nome breve del luogo) oppure null, '
+        '"is_free": boolean, '
+        '"price": number oppure null, '
+        '"ticket_link": string oppure null, '
+        '"image_url": string oppure null, '
+        f'"mood_ids": array di massimo 2 id scelti tra [{mood_menu}], '
+        '"time_preset": uno tra ["mattina","pomeriggio","aperitivo","sera","tutto_il_giorno"] oppure null'
+        "}. Rispondi con SOLO il JSON, senza testo aggiuntivo, senza markdown."
+    )
+
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"social-{uuid.uuid4()}",
+            system_message=system,
+        ).with_model("gemini", "gemini-2.5-flash")
+        resp = await chat.send_message(UserMessage(text=source_text))
+    except Exception as e:
+        log.warning(f"import_social AI error: {e}")
+        raise HTTPException(502, "Errore estrazione AI")
+
+    import json, re
+    txt = (resp or "").strip()
+    txt = re.sub(r"^```(?:json)?", "", txt).strip()
+    txt = re.sub(r"```$", "", txt).strip()
+    m = re.search(r"\{[\s\S]*\}", txt)
+    if not m:
+        raise HTTPException(422, "Impossibile estrarre l'evento dal testo")
+    try:
+        parsed = json.loads(m.group(0))
+    except Exception:
+        raise HTTPException(422, "Risposta AI non valida")
+
+    # Geocode
+    lat, lon, addr = None, None, ""
+    geocoded_ok = False
+    loc_q = parsed.get("location_query") or parsed.get("location_name")
+    if loc_q:
+        geo = await _geocode(loc_q)
+        if geo:
+            lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
+            geocoded_ok = True
+    if lat is None:
+        # default to Alghero center so the draft is placeable/editable
+        lat, lon = 40.5580, 8.3180
+        addr = addr or "Sardegna (da verificare)"
+
+    # start datetime
+    start_iso = parsed.get("start_datetime")
+    try:
+        start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
+    except Exception:
+        start_dt = now + timedelta(days=1)
+
+    valid_mood_ids = {m["id"] for m in moods}
+    mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid_mood_ids][:2]
+
+    is_free = bool(parsed.get("is_free", True))
+    price = parsed.get("price")
+    eid = str(uuid.uuid4())
+    doc = {
+        "id": eid,
+        "title_it": parsed.get("title_it") or "Evento importato",
+        "title_en": None, "title_de": None,
+        "description_it": parsed.get("description_it") or "",
+        "description_en": None, "description_de": None,
+        "start_datetime": start_dt.isoformat(),
+        "end_datetime": None,
+        "latitude": lat, "longitude": lon,
+        "location_name": parsed.get("location_name") or (loc_q or "Da verificare"),
+        "address_complete": addr,
+        "is_free": is_free,
+        "price": (float(price) if price and not is_free else None),
+        "ticket_link": parsed.get("ticket_link"),
+        "image_url": parsed.get("image_url"),
+        "mood_ids": mood_ids,
+        "time_preset": parsed.get("time_preset"),
+        "status": "pending",
+        "source": "social_import",
+        "created_by": admin["id"],
+        "created_at": now.isoformat(),
+    }
+    await db.events.insert_one(dict(doc))
+    background.add_task(translate_event_bg, eid, doc["title_it"], doc["description_it"])
+    doc.pop("_id", None)
+    return {"event": doc, "geocoded": geocoded_ok}
 
 
 # --------------------- Nominatim proxy (avoid CORS) ---------------------
