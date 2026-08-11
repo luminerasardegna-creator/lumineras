@@ -1,0 +1,40 @@
+{
+  "summary": "Iteration 5 (multilingual IT/EN/DE/FR/ES + Google auth + site importer + language switcher UI) validated end-to-end. Backend: 13/13 pytest cases pass (test_iteration5_multilang_google_import.py). GET /api/sustainability?lang=fr returns hard-coded FR tips (e.g. 'Respectez les plages et les dunes', 'Emportez vos déchets', 'Suivez les sentiers') and FR article categories/titles/summaries; ?lang=es returns ES equivalents (e.g. 'Respeta playas y dunas', 'Llévate tus residuos', 'Naturaleza'). GET /api/leaderboard?lang=fr returns level names in French from the {Explorateur, Voyageur Vert, Gardien du Territoire, Ambassadeur Durable} set (leaderboard non-empty from iteration_4 seeded users). GET /api/moods returns 4 moods, each with non-empty name_fr and name_es. GET /api/events?status_filter=approved returns events with non-empty title_fr/title_es/description_fr/description_es for 100% of events (well above the 50% threshold – background translation batch already completed). Site importer: GET /api/admin/import-sites/status (admin) returns 4 sources ['Sardegna Turismo','Turismo Sassari','Hello Olbia','Salude & Trigu'], plus last_result and interval_hours. Tourist token → 403 for both GET status and POST run. POST /api/admin/import-sites/run with admin returns {status:'started'|'already_running'}. Events already contain source_name 'Sardegna Turismo' AND 'Turismo Sassari'. Google auth: POST /api/auth/session {session_id:'invalid123'} → 401. POST /api/auth/login admin@lumi.app/admin123 → 200 with token+user, GET /api/auth/me returns admin. Frontend (mobile viewport 390x844, tourist logged in via seeded lumi_token): Discover header shows lang-switcher-btn; tapping it opens lang-modal with all 5 options (lang-option-it/en/de/fr/es). Switching DE→ES→EN correctly updated: mood-chip labels ('Tradition & Kultur' → 'Tradición y Cultura' → 'Tradition & Culture'), when pills (Heute/Hoy/Today, Woche/Esta semana/This week), tab-bar labels (Entdecken/Karte/Nachhaltig/Profil → Descubrir/Mapa/Sostenible/Perfil → Discover/Map/Sustainable/Profile) and event card title+description (Tutankhamon exhibit shown translated in each language). Profile screen (/profile) renders all 5 buttons lang-it/en/de/fr/es labelled 'IT/EN/DE/FR/ES'; tapping lang-fr flipped the section title to 'LANGUE' and menu items to 'Favoris', 'Classement Vert', 'Pour les Entreprises', 'Se déconnecter'. Auth screen (/auth) shows testID 'auth-google' visible & enabled with Italian label 'Continua con Google' and a 358×50 hit box (≥44). Deprecated packages detected: none new (existing shadow*/pointerEvents warnings from iteration_3/4 still present but unrelated to this iteration's features).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props", "issue": "Console warning still present: '\"shadow*\" style props are deprecated. Use \"boxShadow\"' — unchanged from iteration_3/4. Reference: various components using shadowColor/Offset/Opacity/Radius."},
+      {"component": "props.pointerEvents", "issue": "Console warning still present: 'props.pointerEvents is deprecated. Use style.pointerEvents' — unchanged from iteration_3/4."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration5_multilang_google_import.py",
+    "/app/test_reports/pytest/iteration_5.xml"
+  ],
+  "action_items": [
+    "(Optional, low-priority) Migrate deprecated shadow* style props to boxShadow and move pointerEvents prop into style.pointerEvents — warnings persist across iterations."
+  ],
+  "critical_code_review_comments": [
+    "server.py /api/sustainability now returns fully hard-coded 5-language content with a defensive L(d) fallback to 'it' if lang is unknown — good UX contract.",
+    "server.py /api/leaderboard maps unknown lang to 'name_it' via the lang_key guard — safe.",
+    "server.py /api/auth/session correctly raises 401 for both non-200 provider responses and missing email; returns a LUMI JWT via create_token so it stays interchangeable with email/password.",
+    "server.py IMPORT_SOURCES list has 4 entries as required. Hello Olbia and Salude&Trigu unreachable server-side is expected per agent-to-agent note.",
+    "server.py background translation job (title_fr/title_es/description_fr/description_es) has fully covered the current event set — GET /api/events shows all localised fields populated.",
+    "LanguageSwitcher.tsx uses a Modal with backdrop Pressable + inner Pressable stopPropagation — correct pattern; testIDs for lang-modal and lang-option-* present.",
+    "profile.tsx renders lang-it..lang-es via a map, so all 5 testIDs are guaranteed; leaves current UX where lang toggle applies only to the app, not persisted server-side (acceptable for MVP)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration5_multilang_google_import.py (new)",
+    "/app/test_reports/iteration_5.json (new)",
+    "/app/test_reports/pytest/iteration_5.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (13/13)", "frontend": "100% (Discover switcher + Profile 5-lang buttons + Google button verified on 390x844)"},
+  "seed_data_creation": "None new. Used existing turista@lumi.app / admin@lumi.app credentials from /app/memory/test_credentials.md.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "For UI auth on web: navigate to root, then run in-page fetch to /api/auth/login and localStorage.setItem('lumi_token', token) — the app boots via that key. External urllib requests get blocked by the ingress WAF (403); use page.evaluate + fetch instead. The when-pill testIDs are 'when-when_today', 'when-when_tonight', 'when-when_tomorrow', 'when-when_week', 'when-when_now' (NOT 'when-today'). Google login can only be functionally tested end-to-end with a real Google account; verify only that the auth-google button is visible/tappable and that POST /api/auth/session with an invalid session_id returns 401.",
+  "rca_of_issue": "N/A - no bugs found in this iteration."
+}

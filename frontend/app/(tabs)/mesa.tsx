@@ -108,5 +108,5 @@ const styles = StyleSheet.create({
   seatsRow: { flexDirection: "row", marginTop: spacing.sm },
   seatsBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
   seatsText: { fontFamily: font(500), fontSize: 11 },
-  fab: { position: "absolute", right: spacing.lg, bottom: 96, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 6 },
+  fab: { position: "absolute", right: spacing.lg, bottom: 96, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 8px rgba(0,0,0,0.2)", elevation: 6 },
 });

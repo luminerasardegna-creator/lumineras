@@ -61,6 +61,10 @@ class LoginIn(BaseModel):
     password: str
 
 
+class SessionIn(BaseModel):
+    session_id: str
+
+
 class AuthOut(BaseModel):
     token: str
     user: UserPublic
@@ -368,6 +372,54 @@ async def login(body: LoginIn):
 @api.get("/auth/me", response_model=UserPublic)
 async def me(user: dict = Depends(get_current_user)):
     return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"))
+
+
+@api.post("/auth/session", response_model=AuthOut)
+async def auth_session(body: SessionIn):
+    """Exchange an Emergent OAuth session_id (Google login) for a LUMI JWT. Coexists with email/password."""
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as h:
+            r = await h.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": body.session_id},
+            )
+    except Exception as e:
+        log.warning(f"emergent session-data error: {e}")
+        raise HTTPException(502, "Servizio di autenticazione non disponibile")
+    if r.status_code != 200:
+        raise HTTPException(401, "Sessione non valida o scaduta")
+    data = r.json()
+    email = (data.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(401, "Email non fornita dal provider")
+    name = data.get("name") or email.split("@")[0]
+    picture = data.get("picture")
+
+    existing = await db.users.find_one({"email": email})
+    now_iso = datetime.now(timezone.utc).isoformat()
+    if existing:
+        uid = existing["id"]
+        role = existing.get("role", "tourist")
+        final_name = existing.get("name") or name
+        language = existing.get("language", "it")
+        await db.users.update_one(
+            {"id": uid},
+            {"$set": {"picture": picture or existing.get("picture"), "auth_provider": existing.get("auth_provider") or "google"}},
+        )
+    else:
+        uid = str(uuid.uuid4())
+        role = "tourist"
+        final_name = name
+        language = "it"
+        await db.users.insert_one({
+            "id": uid, "email": email, "name": name,
+            "role": role, "password_hash": None,
+            "language": "it", "picture": picture, "auth_provider": "google",
+            "created_at": now_iso,
+        })
+    public = UserPublic(id=uid, email=email, name=final_name, role=role, language=language)
+    return AuthOut(token=create_token(uid, role), user=public)
 
 
 # --------------------- Moods ---------------------

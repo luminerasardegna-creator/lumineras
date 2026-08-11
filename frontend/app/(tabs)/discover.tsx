@@ -12,6 +12,7 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, moodColor, LOGO_URL } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, Lang } from "@/src/i18n";
+import LanguageSwitcher from "@/src/components/LanguageSwitcher";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
 const WHEN_OPTIONS = ["when_now", "when_today", "when_tonight", "when_tomorrow", "when_week"] as const;
@@ -91,6 +92,7 @@ export default function DiscoverScreen() {
           <Text style={styles.headerTitle}>LUMI</Text>
           <Text style={styles.headerSubtitle}>{t(lang, "discover_subtitle")}</Text>
         </View>
+        <LanguageSwitcher />
         <Pressable
           onPress={() => { refreshNotifications(); router.push(user ? "/notifications" : "/auth"); }}
           style={styles.locBtn}
@@ -241,7 +243,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   logo: { width: 40, height: 40 },
   headerTitle: { fontFamily: font(500), fontSize: 28, color: colors.brandPrimary, letterSpacing: 1 },
@@ -304,7 +306,7 @@ const styles = StyleSheet.create({
     width: 56, height: 56, borderRadius: 28,
     backgroundColor: colors.brandPrimary,
     alignItems: "center", justifyContent: "center",
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8,
+    boxShadow: "0px 4px 8px rgba(0,0,0,0.2)",
     elevation: 6,
   },
 });

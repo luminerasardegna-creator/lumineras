@@ -114,6 +114,8 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_send: "Invia richiesta",
     lead_ok: "Richiesta inviata! Ti contatteremo presto.",
     you_suffix: "tu",
+    continue_google: "Continua con Google",
+    or_divider: "oppure",
   },
   en: {
     tab_discover: "Discover",
@@ -228,6 +230,8 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_send: "Send request",
     lead_ok: "Request sent! We'll contact you soon.",
     you_suffix: "you",
+    continue_google: "Continue with Google",
+    or_divider: "or",
   },
   de: {
     tab_discover: "Entdecken",
@@ -342,6 +346,8 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_send: "Anfrage senden",
     lead_ok: "Anfrage gesendet! Wir melden uns bald.",
     you_suffix: "du",
+    continue_google: "Mit Google fortfahren",
+    or_divider: "oder",
   },
   fr: {
     tab_discover: "Explorer",
@@ -456,6 +462,8 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_send: "Envoyer la demande",
     lead_ok: "Demande envoyée ! Nous vous contacterons bientôt.",
     you_suffix: "vous",
+    continue_google: "Continuer avec Google",
+    or_divider: "ou",
   },
   es: {
     tab_discover: "Descubrir",
@@ -570,6 +578,8 @@ const dict: Record<Lang, Record<string, string>> = {
     lead_send: "Enviar solicitud",
     lead_ok: "¡Solicitud enviada! Te contactaremos pronto.",
     you_suffix: "tú",
+    continue_google: "Continuar con Google",
+    or_divider: "o",
   },
 };
 

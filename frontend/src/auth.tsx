@@ -1,11 +1,23 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
+import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import type { Lang } from "./i18n";
+
+WebBrowser.maybeCompleteAuthSession();
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL as string;
 const TOKEN_KEY = "lumi_token";
 const LANG_KEY = "lumi_lang";
+
+// guard so the same one-time session_id is never exchanged twice
+const processedSessions = new Set<string>();
+function extractSessionId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const m = url.match(/[?#&]session_id=([^&#]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
 
 export type User = {
   id: string;
@@ -22,6 +34,7 @@ type Ctx = {
   setLang: (l: Lang) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string, role: "tourist" | "promoter") => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
   apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
@@ -80,17 +93,72 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch { /* ignore */ }
   }, []);
 
+  const exchangeSession = useCallback(async (sid: string) => {
+    const r = await fetch(`${API}/api/auth/session`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sid }),
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.detail || "Google sign-in failed");
+    }
+    const data = await r.json();
+    await storeSet(TOKEN_KEY, data.token);
+    setToken(data.token);
+    setUser(data.user);
+  }, []);
+
   useEffect(() => {
+    let sub: { remove: () => void } | undefined;
     (async () => {
       const [tok, l] = await Promise.all([storeGet(TOKEN_KEY), storeGet(LANG_KEY)]);
       if (l === "it" || l === "en" || l === "de" || l === "fr" || l === "es") setLangState(l);
+
+      // 1) Web: session_id returned in the URL hash/query — process FIRST
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        const sid = extractSessionId(window.location.href);
+        if (sid && !processedSessions.has(sid)) {
+          processedSessions.add(sid);
+          try {
+            await exchangeSession(sid);
+            const clean = window.location.href.replace(/([?#&])session_id=[^&#]+/, "$1").replace(/[?#&]$/, "");
+            window.history.replaceState(window.history.state, "", clean);
+            setLoading(false);
+            return;
+          } catch { /* fall through to stored token */ }
+        }
+      }
+
+      // 2) Mobile cold start: app opened via deep link with session_id
+      if (Platform.OS !== "web") {
+        const initial = await Linking.getInitialURL();
+        const sid = extractSessionId(initial);
+        if (sid && !processedSessions.has(sid)) {
+          processedSessions.add(sid);
+          try { await exchangeSession(sid); setLoading(false); return; } catch { /* ignore */ }
+        }
+      }
+
       if (tok) {
         setToken(tok);
         await fetchMe(tok);
       }
       setLoading(false);
     })();
-  }, [fetchMe]);
+
+    // 3) Mobile hot link listener
+    if (Platform.OS !== "web") {
+      sub = Linking.addEventListener("url", async ({ url }) => {
+        const sid = extractSessionId(url);
+        if (sid && !processedSessions.has(sid)) {
+          processedSessions.add(sid);
+          try { await exchangeSession(sid); } catch { /* ignore */ }
+        }
+      });
+    }
+    return () => { if (sub) sub.remove(); };
+  }, [fetchMe, exchangeSession]);
 
   const login = async (email: string, password: string) => {
     const r = await fetch(`${API}/api/auth/login`, {
@@ -129,6 +197,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(null);
     setUser(null);
   };
+
+  const loginWithGoogle = useCallback(async () => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      const redirect = window.location.origin + "/";
+      window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`;
+      return;
+    }
+    const redirect = Linking.createURL("");
+    const authUrl = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`;
+    const result = await WebBrowser.openAuthSessionAsync(authUrl, redirect);
+    let url: string | null = (result as any)?.url || null;
+    if (!url) url = await Linking.getInitialURL();
+    const sid = extractSessionId(url);
+    if (sid && !processedSessions.has(sid)) {
+      processedSessions.add(sid);
+      await exchangeSession(sid);
+    }
+  }, [exchangeSession]);
 
   const setLang = async (l: Lang) => {
     setLangState(l);
@@ -181,7 +267,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites, unreadCount, refreshNotifications }}>
+    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, loginWithGoogle, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites, unreadCount, refreshNotifications }}>
       {children}
     </AuthCtx.Provider>
   );

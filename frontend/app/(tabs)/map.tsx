@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     position: "absolute", bottom: 100, left: spacing.lg, right: spacing.lg,
     backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,
     padding: spacing.lg,
-    shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 12,
+    boxShadow: "0px 4px 12px rgba(0,0,0,0.15)",
     elevation: 8,
   },
   sheetHandle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: spacing.md },

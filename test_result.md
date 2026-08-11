@@ -101,3 +101,77 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+## Session update (fork): FR/ES i18n + site importer + Google login + language switcher
+user_problem_statement: "Multilingual site (IT/EN/DE/FR/ES) for all events/articles/pages/headers; automatic periodic import of events from 4 tourism sites (published directly); Emergent Google login alongside email/password; visible working language-switch buttons."
+
+backend:
+  - task: "Multilingual: FR/ES translations for events, moods, badges, sustainability, leaderboard"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "translate_event_bg now fills en/de/fr/es (gemini-3-flash-preview). EventOut has title_fr/es + description_fr/es. moods name_fr/es, BADGE_LEVELS name_fr/es. /api/sustainability?lang= and /api/leaderboard?lang= localized. Backfill on startup. Verified 20/20 events translated, 0 corrupted."
+  - task: "Automatic site importer (Sardegna Turismo, Turismo Sassari, Hello Olbia, Salude&Trigu)"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "run_site_import scrapes listing pages, extracts detail links, parses JSON-LD Event or AI-extracts, geocodes, dedupes, inserts status=approved, translates. Scheduler every 12h + startup. Manual admin trigger POST /api/admin/import-sites/run, status GET /api/admin/import-sites/status. Verified: Turismo Sassari 8, Sardegna Turismo 11 imported. Hello Olbia & Salude&Trigu unreachable server-side (bot protection)."
+  - task: "Emergent Google login via POST /api/auth/session (mints LUMI JWT, coexists with email/password)"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Exchanges session_id with Emergent, upserts user by email (role tourist), returns AuthOut with our JWT. Invalid session_id -> 401. Email/password login still 200. Real OAuth needs a Google account (cannot fully automate)."
+
+frontend:
+  - task: "Language switcher (globe) on Discover header + 5-lang profile selector"
+    implemented: true
+    working: true
+    file: "frontend/src/components/LanguageSwitcher.tsx, frontend/app/(tabs)/discover.tsx, frontend/app/(tabs)/profile.tsx"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Verified via screenshot: switching to FR updates tabs, moods, when-pills, headers AND event titles/descriptions (incl. imported events). testID lang-switcher-btn, lang-option-{it,en,de,fr,es}."
+  - task: "Google sign-in button on auth screen"
+    implemented: true
+    working: true
+    file: "frontend/app/auth.tsx, frontend/src/auth.tsx"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "testID auth-google. loginWithGoogle uses window.location redirect on web, WebBrowser.openAuthSessionAsync on mobile; session_id detected on mount (web) + Linking (mobile) and exchanged via /api/auth/session."
+
+metadata:
+  created_by: "main_agent"
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Multilingual endpoints and event translations"
+    - "Site importer admin endpoints (RBAC + status)"
+    - "Google login endpoint contract + email/password coexistence"
+    - "Language switcher UI on Discover + profile"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Please test: (1) Backend multilingual: GET /api/sustainability?lang=fr and ?lang=es (localized tips/articles), GET /api/leaderboard?lang=fr (level localized), GET /api/moods (name_fr/name_es present), GET /api/events returns title_fr/title_es/description_fr/description_es non-empty. (2) Site importer: POST /api/admin/import-sites/run requires admin (tourist token -> 403), GET /api/admin/import-sites/status returns sources+last_result. Do NOT wait for a full new import run (can take minutes); just validate endpoints/RBAC and that previously imported events exist (source_name in Sardegna Turismo/Turismo Sassari). (3) Google auth: POST /api/auth/session {session_id:'invalid'} -> 401; admin@lumi.app/admin123 login still 200. (4) Frontend: language switcher on Discover (testID lang-switcher-btn) opens modal, selecting lang-option-fr/de/es/en/it updates UI + event content; profile shows 5 lang buttons; auth screen shows auth-google button. Credentials in /app/memory/test_credentials.md."

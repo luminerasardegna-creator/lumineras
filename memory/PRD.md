@@ -33,3 +33,10 @@
 
 ## Business Enhancement
 Ticket click-through (Linking) opens external ticketing URLs — a natural affiliate/commission entry point for LUMI monetization.
+
+## Session Additions (fork)
+- **Full multilingual site (IT / EN / DE / FR / ES)** — UI strings, event titles/descriptions, moods, badge levels, sustainability tips/articles and the Green Leaderboard are all localized. Event content auto-translated IT→EN/DE/FR/ES in background via Emergent LLM (`gemini-3-flash-preview`). Startup backfill translates any events missing a language.
+- **Visible language switcher** — globe button in the Discover header (`lang-switcher-btn`) opens a modal with all 5 languages; Profile also has a 5-language selector.
+- **Automatic site event importer** — background scheduler (every 12h) + admin manual trigger (`POST /api/admin/import-sites/run`, status `GET /api/admin/import-sites/status`). Scrapes Sardegna Turismo, Turismo Sassari, Hello Olbia, Salude & Trigu: extracts detail links, parses JSON-LD `Event` or AI-extracts, geocodes (Nominatim), dedupes, and PUBLISHES directly (status=approved) + translates. Note: Hello Olbia and Salude & Trigu are currently unreachable server-side (bot protection) so yield 0.
+- **Emergent Google login** — `POST /api/auth/session` exchanges an Emergent `session_id`, upserts the user by email (role: tourist), and returns a LUMI JWT so Google users work identically to email/password across the app. "Continua con Google" button on the auth screen (`auth-google`). Coexists with email/password.
+

@@ -9,13 +9,14 @@ import { t } from "@/src/i18n";
 
 export default function AuthScreen() {
   const router = useRouter();
-  const { lang, login, register } = useAuth();
+  const { lang, login, register, loginWithGoogle } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<"tourist" | "promoter">("tourist");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
@@ -32,6 +33,20 @@ export default function AuthScreen() {
       setError(e.message || "Errore");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const onGoogle = async () => {
+    setError(null);
+    setGoogleLoading(true);
+    try {
+      await loginWithGoogle();
+      // web redirects away; on mobile, close modal if we got a session
+      if (Platform.OS !== "web") router.back();
+    } catch (e: any) {
+      setError(e.message || "Google sign-in error");
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -92,6 +107,21 @@ export default function AuthScreen() {
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{mode === "login" ? t(lang, "login") : t(lang, "register")}</Text>}
           </Pressable>
 
+          <View style={styles.dividerRow}>
+            <View style={styles.divider} />
+            <Text style={styles.dividerText}>{t(lang, "or_divider")}</Text>
+            <View style={styles.divider} />
+          </View>
+
+          <Pressable onPress={onGoogle} disabled={googleLoading} style={[styles.googleBtn, googleLoading && { opacity: 0.6 }]} testID="auth-google">
+            {googleLoading ? <ActivityIndicator color={colors.onSurface} /> : (
+              <>
+                <Ionicons name="logo-google" size={18} color="#EA4335" />
+                <Text style={styles.googleText}>{t(lang, "continue_google")}</Text>
+              </>
+            )}
+          </Pressable>
+
           <View style={styles.hintBox}>
             <Text style={styles.hintText}>Demo: admin@lumi.app / admin123</Text>
             <Text style={styles.hintText}>Demo: turista@lumi.app / turista123</Text>
@@ -131,6 +161,11 @@ const styles = StyleSheet.create({
   errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.sm },
   submitBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center", marginTop: spacing.lg },
   submitText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },
+  dividerRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg },
+  divider: { flex: 1, height: 1, backgroundColor: colors.border },
+  dividerText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1 },
+  googleBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingVertical: 14, marginTop: spacing.lg },
+  googleText: { color: colors.onSurface, fontFamily: font(500), fontSize: 15 },
   hintBox: { marginTop: spacing.xl, padding: spacing.md, backgroundColor: colors.surfaceTertiary, borderRadius: radius.md, gap: 4 },
   hintText: { fontFamily: font(400), fontSize: 11, color: colors.onSurfaceTertiary, textAlign: "center" },
 });

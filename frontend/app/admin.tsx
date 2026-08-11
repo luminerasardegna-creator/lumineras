@@ -236,6 +236,7 @@ export default function AdminScreen() {
               )}
               <Text style={styles.pendingLabel}>In attesa di approvazione · {events.length}</Text>
             </View>
+            </View>
           }
           ListEmptyComponent={
             loading ? (
@@ -309,6 +310,13 @@ const styles = StyleSheet.create({
   importToast: { padding: spacing.md, borderRadius: radius.md, marginTop: spacing.md },
   importToastText: { fontFamily: font(500), fontSize: 13 },
   pendingLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg },
+  siteBox: { backgroundColor: colors.moodWild + "10", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodWild + "33", padding: spacing.md, marginBottom: spacing.md, gap: spacing.sm },
+  siteResult: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.sm, gap: 4 },
+  siteRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  siteName: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, flex: 1 },
+  siteCount: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
+  siteWhen: { fontFamily: font(400), fontSize: 10, color: colors.muted, marginTop: 2 },
+  siteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.moodWild, borderRadius: radius.pill, paddingVertical: spacing.md },
   sourceBadge: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: colors.brandTertiary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },
   sourceText: { fontFamily: font(500), fontSize: 9, color: colors.onBrandTertiary },
   previewWrap: { marginTop: spacing.md, gap: spacing.sm },
