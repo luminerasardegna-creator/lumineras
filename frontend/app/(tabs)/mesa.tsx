@@ -20,7 +20,6 @@ type Mesa = {
 };
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
-const RADII = [30, 100, 200, 300, 500];
 
 function buildMesaMapHtml(lat: number, lon: number, radiusKm: number, tables: Mesa[]): string {
   const markers = tables.map((m) => ({ id: m.id, lat: m.restaurant_lat, lon: m.restaurant_lon, title: m.restaurant_name }));
@@ -84,33 +83,44 @@ export default function MesaScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="mesa-screen">
       <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{t(lang, "mesa_title")}</Text>
-            <Text style={styles.subtitle}>{t(lang, "mesa_subtitle")}</Text>
-          </View>
-          <View style={styles.toggle} testID="mesa-view-toggle">
-            <Pressable onPress={() => setView("list")} style={[styles.toggleBtn, view === "list" && styles.toggleActive]} testID="mesa-toggle-list">
-              <Ionicons name="list-outline" size={15} color={view === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
-              <Text style={[styles.toggleText, view === "list" && styles.toggleTextActive]}>{t(lang, "view_list")}</Text>
-            </Pressable>
-            <Pressable onPress={() => setView("map")} style={[styles.toggleBtn, view === "map" && styles.toggleActive]} testID="mesa-toggle-map">
-              <Ionicons name="map-outline" size={15} color={view === "map" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
-              <Text style={[styles.toggleText, view === "map" && styles.toggleTextActive]}>{t(lang, "view_map")}</Text>
-            </Pressable>
-          </View>
+        <View style={styles.toggle} testID="mesa-view-toggle">
+          <Pressable onPress={() => setView("list")} style={[styles.toggleBtn, view === "list" && styles.toggleActive]} testID="mesa-toggle-list">
+            <Ionicons name="list-outline" size={15} color={view === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+            <Text style={[styles.toggleText, view === "list" && styles.toggleTextActive]}>{t(lang, "view_list")}</Text>
+          </Pressable>
+          <Pressable onPress={() => setView("map")} style={[styles.toggleBtn, view === "map" && styles.toggleActive]} testID="mesa-toggle-map">
+            <Ionicons name="map-outline" size={15} color={view === "map" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+            <Text style={[styles.toggleText, view === "map" && styles.toggleTextActive]}>{t(lang, "view_map")}</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.titleBlock}>
+          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>{t(lang, "mesa_title")}</Text>
+          <Text style={styles.subtitle} numberOfLines={1}>{t(lang, "mesa_subtitle")}</Text>
         </View>
       </View>
 
-      <View style={styles.radiusRow}>
-        <Ionicons name="location-outline" size={15} color={colors.onSurfaceTertiary} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingLeft: spacing.xs, paddingRight: spacing.lg }}>
-          {RADII.map((r) => (
-            <Pressable key={r} onPress={() => setRadiusKm(r)} style={[styles.radPill, radiusKm === r && styles.radPillActive]} testID={`mesa-radius-${r}`}>
-              <Text style={[styles.radText, radiusKm === r && styles.radTextActive]}>{r}km</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+      <View style={styles.stepperRow}>
+        <Pressable
+          onPress={() => setRadiusKm((v) => Math.max(50, v - 50))}
+          disabled={radiusKm <= 50}
+          style={[styles.stepBtn, radiusKm <= 50 && styles.stepBtnDisabled]}
+          testID="mesa-radius-minus"
+        >
+          <Ionicons name="remove" size={22} color={radiusKm <= 50 ? colors.muted : BORDEAUX} />
+        </Pressable>
+        <Pressable onPress={() => setRadiusKm(100)} style={styles.stepValue} testID="mesa-radius-value">
+          <Ionicons name="location" size={15} color={BORDEAUX} />
+          <Text style={styles.stepValueText}>{radiusKm} km</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setRadiusKm((v) => Math.min(500, v + 50))}
+          disabled={radiusKm >= 500}
+          style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]}
+          testID="mesa-radius-plus"
+        >
+          <Ionicons name="add" size={22} color={radiusKm >= 500 ? colors.muted : BORDEAUX} />
+        </Pressable>
       </View>
 
       {loading ? (
@@ -190,28 +200,29 @@ export default function MesaScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F3E1E5" },
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  toggle: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 3 },
+  titleBlock: { alignItems: "center", alignSelf: "center", marginTop: spacing.md },
+  toggle: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 3, alignSelf: "flex-start" },
   toggleBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   toggleActive: { backgroundColor: colors.onSurface },
   toggleText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
   toggleTextActive: { color: colors.onSurfaceInverse },
   mapContainer: { flex: 1, marginHorizontal: spacing.lg, marginBottom: 112, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   cardImg: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
-  title: { fontFamily: oswald(700), fontSize: 28, color: BORDEAUX, letterSpacing: 0.5, textTransform: "uppercase" },
-  subtitle: { fontFamily: oswald(400), fontSize: 13, color: BORDEAUX, marginTop: 2, letterSpacing: 0.3 },
+  title: { fontFamily: oswald(700), fontSize: 40, lineHeight: 44, color: BORDEAUX, letterSpacing: 2, textTransform: "uppercase", textAlign: "center", alignSelf: "stretch" },
+  subtitle: { fontFamily: oswald(400), fontSize: 13, color: BORDEAUX, marginTop: 0, letterSpacing: 0.3, textAlign: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.moodFood + "18", alignItems: "center", justifyContent: "center" },
   cardMap: { width: 56 },
-  radiusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  radPill: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
-  radPillActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
-  radText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
-  radTextActive: { color: colors.onSurfaceInverse },
+  stepperRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, paddingBottom: spacing.md, paddingTop: spacing.xs },
+  stepBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: BORDEAUX, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary },
+  stepBtnDisabled: { borderColor: colors.border, backgroundColor: colors.surfaceTertiary },
+  stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 40, paddingHorizontal: spacing.lg, borderRadius: 20, backgroundColor: BORDEAUX + "12", borderWidth: 1, borderColor: BORDEAUX + "40", justifyContent: "center" },
+  stepValueText: { fontFamily: oswald(600), fontSize: 17, color: BORDEAUX, letterSpacing: 0.5 },
   cardTitle: { fontFamily: oswald(600), fontSize: 16, color: BORDEAUX, letterSpacing: 0.3 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, flex: 1 },

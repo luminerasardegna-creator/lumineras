@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linki
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as Calendar from "expo-calendar";
 import { colors, spacing, radius, font, oswald, BORDEAUX } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -56,7 +56,7 @@ export default function MesaDetail() {
     setLoading(false);
   }, [id, apiFetch]);
 
-  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const isAttending = !!(mesa && user && mesa.attendees.some((a) => a.id === user.id));
 
@@ -180,6 +180,29 @@ export default function MesaDetail() {
     } catch { /* user cancelled */ }
   };
 
+  const canManage = !!user && !!mesa && (user.id === mesa.host_id || user.role === "admin");
+
+  const confirmDelete = () => {
+    if (Platform.OS === "web") {
+      if (typeof window !== "undefined" && window.confirm(t(lang, "mesa_delete_confirm_msg"))) doDelete();
+      return;
+    }
+    Alert.alert(
+      t(lang, "mesa_delete_confirm_title"),
+      t(lang, "mesa_delete_confirm_msg"),
+      [
+        { text: t(lang, "close"), style: "cancel" },
+        { text: t(lang, "mesa_delete"), style: "destructive", onPress: doDelete },
+      ],
+    );
+  };
+
+  const doDelete = async () => {
+    const r = await apiFetch(`/api/mesa/${id}`, { method: "DELETE" });
+    if (r.ok) router.back();
+    else Alert.alert(t(lang, "mesa_delete_confirm_title"), t(lang, "mesa_cal_error"));
+  };
+
   if (loading) return <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>;
   if (!mesa) return <View style={styles.center}><Text style={styles.meta}>Tavolo non trovato</Text></View>;
 
@@ -216,6 +239,19 @@ export default function MesaDetail() {
             <Row icon="map-outline" text="Apri nella mappa" accent />
           </Pressable>
         </View>
+
+        {canManage && (
+          <View style={styles.manageRow} testID="mesa-manage-row">
+            <Pressable onPress={() => router.push({ pathname: "/create-mesa", params: { editId: mesa.id } })} style={styles.manageBtn} testID="mesa-edit-btn">
+              <Ionicons name="create-outline" size={18} color={colors.onSurface} />
+              <Text style={styles.manageText}>{t(lang, "mesa_edit")}</Text>
+            </Pressable>
+            <Pressable onPress={confirmDelete} style={[styles.manageBtn, styles.deleteBtn]} testID="mesa-delete-btn">
+              <Ionicons name="trash-outline" size={18} color={colors.error} />
+              <Text style={[styles.manageText, { color: colors.error }]}>{t(lang, "mesa_delete")}</Text>
+            </Pressable>
+          </View>
+        )}
 
         <Text style={styles.reminderLabel}>{t(lang, "mesa_reminder")}</Text>
         <View style={styles.reminderRow}>
@@ -341,6 +377,10 @@ const styles = StyleSheet.create({
   photoBanner: { width: "100%", height: 180, borderRadius: radius.lg, marginBottom: spacing.md, backgroundColor: colors.surfaceTertiary },
   mapBanner: { marginBottom: spacing.lg, borderWidth: 1, borderColor: colors.border },
   reminderLabel: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg, marginBottom: spacing.sm },
+  manageRow: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
+  manageBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  deleteBtn: { borderColor: colors.error + "55", backgroundColor: colors.error + "10" },
+  manageText: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   reminderRow: { flexDirection: "row", gap: spacing.sm },
   remPill: { flex: 1, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center" },
   remPillActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },

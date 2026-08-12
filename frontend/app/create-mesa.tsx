@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -21,6 +21,8 @@ const daysAhead = (n: number) => { const d = new Date(); d.setDate(d.getDate() +
 export default function CreateMesaScreen() {
   const router = useRouter();
   const { lang, apiFetch } = useAuth();
+  const { editId } = useLocalSearchParams<{ editId?: string }>();
+  const isEdit = !!editId;
   const [loc, setLoc] = useState(DEFAULT_LOC);
   const [restaurants, setRestaurants] = useState<Rest[]>([]);
   const [loadingR, setLoadingR] = useState(true);
@@ -34,6 +36,24 @@ export default function CreateMesaScreen() {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  // Load existing table when editing
+  useEffect(() => {
+    if (!editId) return;
+    (async () => {
+      const r = await apiFetch(`/api/mesa/${editId}`);
+      if (!r.ok) return;
+      const m = await r.json();
+      setSelected({ id: "edit", name: m.restaurant_name, latitude: m.restaurant_lat, longitude: m.restaurant_lon, address: m.restaurant_address || "", distance_km: 0 });
+      setSeats(m.seats_total);
+      setNote(m.note || "");
+      const md = new Date(m.datetime);
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const diff = Math.round((new Date(md.getFullYear(), md.getMonth(), md.getDate()).getTime() - today.getTime()) / 86400000);
+      setDayOffset(Math.max(0, Math.min(6, diff)));
+      setHour(md.getHours() + (md.getMinutes() >= 30 ? 0.5 : 0));
+    })();
+  }, [editId, apiFetch]);
 
   useEffect(() => {
     (async () => {
@@ -93,10 +113,14 @@ export default function CreateMesaScreen() {
       seats_total: seats,
       note,
     };
-    const r = await apiFetch("/api/mesa", { method: "POST", body: JSON.stringify(body) });
+    const r = isEdit
+      ? await apiFetch(`/api/mesa/${editId}`, { method: "PATCH", body: JSON.stringify(body) })
+      : await apiFetch("/api/mesa", { method: "POST", body: JSON.stringify(body) });
     setSaving(false);
-    if (r.ok) router.back();
-    else { const e = await r.json().catch(() => ({})); setMsg(e.detail || "Errore"); }
+    if (r.ok) {
+      if (isEdit) router.replace({ pathname: "/mesa/[id]", params: { id: String(editId) } });
+      else router.back();
+    } else { const e = await r.json().catch(() => ({})); setMsg(e.detail || "Errore"); }
   };
 
   const fmtHour = (x: number) => `${Math.floor(x)}:${x % 1 === 0.5 ? "30" : "00"}`;
@@ -105,7 +129,7 @@ export default function CreateMesaScreen() {
     <SafeAreaView style={styles.container} testID="create-mesa-screen">
       <View style={styles.headerBar}>
         <Pressable onPress={() => router.back()} style={styles.closeBtn} testID="mesa-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
-        <Text style={styles.headerTitle}>{t(lang, "mesa_create")}</Text>
+        <Text style={styles.headerTitle}>{isEdit ? t(lang, "mesa_edit_title") : t(lang, "mesa_create")}</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -213,7 +237,7 @@ export default function CreateMesaScreen() {
         </ScrollView>
         <View style={styles.stickyBar}>
           <Pressable onPress={save} disabled={saving || !selected} style={[styles.saveBtn, (saving || !selected) && { opacity: 0.5 }]} testID="mesa-save-btn">
-            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>{t(lang, "mesa_create")}</Text>}
+            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>{isEdit ? t(lang, "mesa_save_changes") : t(lang, "mesa_create")}</Text>}
           </Pressable>
         </View>
       </KeyboardAvoidingView>

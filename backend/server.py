@@ -1230,6 +1230,68 @@ async def leave_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     return _mesa_out(d)
 
 
+class MesaUpdate(BaseModel):
+    restaurant_name: Optional[str] = None
+    restaurant_lat: Optional[float] = None
+    restaurant_lon: Optional[float] = None
+    restaurant_address: Optional[str] = None
+    datetime: Optional[datetime] = None
+    seats_total: Optional[int] = Field(default=None, ge=2, le=20)
+    note: Optional[str] = None
+
+
+@api.patch("/mesa/{mesa_id}", response_model=MesaOut)
+async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_current_user)):
+    d = await db.mesa.find_one({"id": mesa_id})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    if d["host_id"] != user["id"] and user.get("role") != "admin":
+        raise HTTPException(403, "Non autorizzato")
+    upd: dict = {}
+    if body.restaurant_name is not None:
+        upd["restaurant_name"] = body.restaurant_name
+    if body.restaurant_lat is not None:
+        upd["restaurant_lat"] = body.restaurant_lat
+    if body.restaurant_lon is not None:
+        upd["restaurant_lon"] = body.restaurant_lon
+    if body.restaurant_address is not None:
+        upd["restaurant_address"] = body.restaurant_address
+    if body.datetime is not None:
+        upd["datetime"] = body.datetime.isoformat()
+    if body.note is not None:
+        upd["note"] = body.note
+    if body.seats_total is not None:
+        taken = len(d.get("attendees", []))
+        if body.seats_total < taken:
+            raise HTTPException(400, f"Ci sono già {taken} partecipanti")
+        upd["seats_total"] = body.seats_total
+    # if location changed, refresh photo in background
+    loc_changed = ("restaurant_lat" in upd or "restaurant_lon" in upd)
+    if upd:
+        await db.mesa.update_one({"id": mesa_id}, {"$set": upd})
+        d.update(upd)
+    if loc_changed:
+        upd_name = upd.get("restaurant_name", d.get("restaurant_name", ""))
+        asyncio.create_task(_fill_mesa_photo(mesa_id, d["restaurant_lat"], d["restaurant_lon"], upd_name))
+    return _mesa_out(d)
+
+
+@api.delete("/mesa/{mesa_id}")
+async def delete_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
+    d = await db.mesa.find_one({"id": mesa_id})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    if d["host_id"] != user["id"] and user.get("role") != "admin":
+        raise HTTPException(403, "Non autorizzato")
+    await db.mesa.delete_one({"id": mesa_id})
+    await db.mesa_messages.delete_many({"mesa_id": mesa_id})
+    # notify attendees the table was cancelled
+    others = [a["id"] for a in d.get("attendees", []) if a["id"] != user["id"]]
+    if others:
+        await _notify(others, "mesa_cancel", "Tavolo annullato", f'Il tavolo "{d.get("restaurant_name","")}" è stato annullato', None)
+    return {"deleted": True}
+
+
 # --------------------- Sustainability content ---------------------
 
 @api.get("/sustainability")

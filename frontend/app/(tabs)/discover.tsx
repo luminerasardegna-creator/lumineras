@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
-  ActivityIndicator, RefreshControl,
+  ActivityIndicator, RefreshControl, Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -43,6 +43,11 @@ export default function DiscoverScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loc, setLoc] = useState<{ lat: number; lon: number; label: string }>(DEFAULT_LOC);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+
+  const GRID_COLS = 4;
+  const GRID_GAP = spacing.sm;
+  const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
 
   useEffect(() => {
     (async () => {
@@ -132,7 +137,7 @@ export default function DiscoverScreen() {
       </View>
 
       <View style={styles.whenRow}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.whenContent}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.whenContent}>
           {WHEN_OPTIONS.map((k) => {
             const active = whenKey === k;
             return (
@@ -147,6 +152,14 @@ export default function DiscoverScreen() {
             );
           })}
         </ScrollView>
+        <View style={styles.viewToggle}>
+          <Pressable onPress={() => setViewMode("list")} style={[styles.viewBtn, viewMode === "list" && styles.viewBtnActive]} testID="view-list">
+            <Ionicons name="list" size={16} color={viewMode === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+          </Pressable>
+          <Pressable onPress={() => setViewMode("grid")} style={[styles.viewBtn, viewMode === "grid" && styles.viewBtnActive]} testID="view-grid">
+            <Ionicons name="grid" size={14} color={viewMode === "grid" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+          </Pressable>
+        </View>
       </View>
 
       {loading ? (
@@ -159,8 +172,23 @@ export default function DiscoverScreen() {
           <Ionicons name="compass-outline" size={56} color={colors.muted} />
           <Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>
         </ScrollView>
+      ) : viewMode === "grid" ? (
+        <FlatList
+          key="grid"
+          data={events}
+          keyExtractor={(e) => e.id}
+          numColumns={GRID_COLS}
+          columnWrapperStyle={{ gap: GRID_GAP }}
+          contentContainerStyle={styles.gridContent}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          renderItem={({ item }) => (
+            <GridCard event={item} moods={moods} lang={lang as Lang} size={cellW} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
+          )}
+          ItemSeparatorComponent={() => <View style={{ height: GRID_GAP }} />}
+        />
       ) : (
         <FlatList
+          key="list"
           data={events}
           keyExtractor={(e) => e.id}
           contentContainerStyle={styles.listContent}
@@ -239,6 +267,24 @@ function EventCard({ event, moods, lang, onPress }: { event: EventT; moods: Mood
   );
 }
 
+function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods: Mood[]; lang: Lang; size: number; onPress: () => void }) {
+  const primaryMood = event.mood_ids?.[0];
+  const moodObj = moods.find(m => m.id === primaryMood);
+  return (
+    <Pressable onPress={onPress} style={[styles.gridCard, { width: size, height: size }]} testID={`event-grid-${event.id}`}>
+      <Image
+        source={{ uri: event.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=600" }}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        transition={150}
+      />
+      <LinearGradient colors={["transparent", "rgba(28,28,26,0.9)"]} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
+      {moodObj && <View style={[styles.gridDot, { backgroundColor: moodObj.color }]} />}
+      <Text style={styles.gridTitle} numberOfLines={2}>{localizedTitle(lang, event)}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: {
@@ -248,7 +294,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
-  logo: { width: 96, height: 96, marginTop: spacing.xs },
+  logo: { width: 132, height: 132, marginTop: spacing.xs },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {
@@ -269,8 +315,11 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   chipText: { fontFamily: oswald(500), fontSize: 9, lineHeight: 11, letterSpacing: 0.6, textAlign: "center", color: colors.onSurfaceTertiary },
-  whenRow: { height: 42, marginBottom: spacing.sm },
+  whenRow: { height: 42, marginBottom: spacing.sm, flexDirection: "row", alignItems: "center" },
   whenContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
+  viewToggle: { flexDirection: "row", gap: 2, marginRight: spacing.lg, marginLeft: spacing.xs, backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  viewBtn: { width: 30, height: 26, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  viewBtnActive: { backgroundColor: colors.onSurface },
   whenPill: {
     height: 30, paddingHorizontal: spacing.md, borderRadius: radius.pill,
     backgroundColor: "transparent", alignItems: "center", justifyContent: "center", flexShrink: 0,
@@ -279,6 +328,10 @@ const styles = StyleSheet.create({
   whenText: { fontFamily: oswald(500), fontSize: 13, letterSpacing: 0.5, color: colors.onSurfaceTertiary },
   whenTextActive: { color: colors.onSurfaceInverse },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
+  gridContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
+  gridCard: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceTertiary },
+  gridDot: { position: "absolute", top: 5, left: 5, width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: "rgba(255,255,255,0.85)" },
+  gridTitle: { position: "absolute", left: 4, right: 4, bottom: 4, color: "#FAFAF7", fontFamily: oswald(500), fontSize: 8.5, lineHeight: 10 },
   card: {
     height: 220, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surfaceTertiary,
   },

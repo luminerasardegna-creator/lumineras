@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View, Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { colors, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -8,15 +9,21 @@ import { t } from "@/src/i18n";
 
 export default function TabsLayout() {
   const { lang } = useAuth();
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 12) + 6;
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.brandPrimary,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: font(500), fontSize: 12 },
-        tabBarStyle: styles.tabBar,
-        tabBarItemStyle: { paddingVertical: 4 },
+        tabBarLabelStyle: { fontFamily: font(500), fontSize: 11.5, marginTop: 2 },
+        tabBarIconStyle: { marginTop: 2 },
+        tabBarStyle: [
+          styles.tabBar,
+          { height: 62 + bottomPad, paddingBottom: bottomPad },
+        ],
+        tabBarItemStyle: { paddingTop: 6 },
         tabBarBackground: () =>
           Platform.OS === "ios" ? (
             <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFill} />
@@ -73,9 +80,7 @@ const styles = StyleSheet.create({
   tabBar: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
-    height: Platform.OS === "ios" ? 100 : 84,
-    paddingTop: 10,
-    paddingBottom: Platform.OS === "ios" ? 30 : 16,
+    paddingTop: 8,
     backgroundColor: Platform.OS === "ios" ? "transparent" : colors.surfaceSecondary,
     position: "absolute",
     left: 0,

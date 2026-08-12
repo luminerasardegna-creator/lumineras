@@ -69,4 +69,12 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Share table** — Sa Mesa detail "Condividi" button (testID `mesa-share-btn`) uses RN `Share` (native) and `navigator.share`→WhatsApp fallback (web).
 - **Real venue photo** — backend `GET /api/place/photo?lat=&lon=&name=` returns a real Wikimedia (it.wikipedia geosearch → pageimages) photo when available (UA must include a URL to satisfy Wikimedia policy). `create_mesa` stores it as `restaurant_image`; detail lazily fetches for older tables. Shown as a banner (detail) and card thumbnail (list) alongside the OSM mini-map.
 
+### Session Additions (fork 2e)
+- **Bigger Discover logo** (96→132) centered; header icons row above.
+- **Events grid view** — Discover has a list/grid toggle (testID `view-list`/`view-grid`); grid renders 4 square cards/row (`event-grid-<id>`).
+- **Tab bar fix** — `(tabs)/_layout.tsx` now uses `useSafeAreaInsets`; bar height = 62 + max(inset,12)+6, so labels/icons are no longer clipped by the home indicator.
+- **Sa Mesa header** — List/Map toggle moved to top-left; title `SA MESA` centered, one line (`adjustsFontSizeToFit`), subtitle centered below.
+- **Km stepper** — replaced radius pills with `[-] [<n> km] [+]` stepper (testIDs `mesa-radius-minus`/`mesa-radius-value`/`mesa-radius-plus`); ±50 km, range 50–500, center tap resets to 100.
+- **Edit/Delete Sa Mesa (host + admin)** — backend `PATCH /api/mesa/{id}` and `DELETE /api/mesa/{id}` (host or admin only; delete notifies attendees + removes chat). Detail shows Modifica/Elimina (`mesa-edit-btn`/`mesa-delete-btn`) for host/admin; edit reuses `create-mesa` via `editId` param (prefills + PATCH). Detail reloads on focus.
+
 
