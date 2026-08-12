@@ -22,6 +22,9 @@ export default function AdminScreen() {
   const [confirming, setConfirming] = useState(false);
   const [siteStatus, setSiteStatus] = useState<any>(null);
   const [siteImporting, setSiteImporting] = useState(false);
+  const [icalText, setIcalText] = useState("");
+  const [icalImporting, setIcalImporting] = useState(false);
+  const [icalMsg, setIcalMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadSiteStatus = useCallback(async () => {
     const r = await apiFetch("/api/admin/import-sites/status");
@@ -85,6 +88,31 @@ export default function AdminScreen() {
       setImportMsg({ ok: false, text: "Errore di rete" });
     } finally {
       setImporting(false);
+    }
+  };
+
+  const importIcal = async () => {
+    if (icalText.trim().length < 20 || !icalText.includes("BEGIN:VEVENT")) {
+      setIcalMsg({ ok: false, text: "Incolla un file .ics valido (deve contenere BEGIN:VEVENT)" });
+      return;
+    }
+    setIcalImporting(true);
+    setIcalMsg(null);
+    try {
+      const r = await apiFetch("/api/admin/import-ical", { method: "POST", body: JSON.stringify({ content: icalText.trim(), source_name: "Salude & Trigu" }) });
+      if (r.ok) {
+        const data = await r.json();
+        setIcalText("");
+        setIcalMsg({ ok: true, text: `✓ Importati ${data.created} eventi da ${data.source}` });
+        await load();
+      } else {
+        const err = await r.json().catch(() => ({}));
+        setIcalMsg({ ok: false, text: err.detail || "Errore import calendario" });
+      }
+    } catch {
+      setIcalMsg({ ok: false, text: "Errore di rete" });
+    } finally {
+      setIcalImporting(false);
     }
   };
 
@@ -170,12 +198,43 @@ export default function AdminScreen() {
                 )}
               </Pressable>
             </View>
+            <View style={styles.icalBox} testID="ical-import-box">
+              <View style={styles.importHead}>
+                <Ionicons name="calendar-outline" size={16} color={colors.moodFood} />
+                <Text style={styles.importTitle}>Calendario .ics (Salude &amp; Trigu)</Text>
+              </View>
+              <Text style={styles.importHint}>Il feed live di Salude &amp; Trigu è protetto da CAPTCHA e non è importabile in automatico. Apri il file .ics, copia tutto il contenuto e incollalo qui: gli eventi verranno pubblicati subito.</Text>
+              <TextInput
+                value={icalText}
+                onChangeText={setIcalText}
+                style={styles.importInput}
+                multiline
+                placeholder="BEGIN:VCALENDAR&#10;BEGIN:VEVENT&#10;SUMMARY:...&#10;DTSTART:...&#10;END:VEVENT&#10;END:VCALENDAR"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                testID="ical-input"
+              />
+              <Pressable onPress={importIcal} disabled={icalImporting || icalText.trim().length < 20} style={[styles.icalBtn, (icalImporting || icalText.trim().length < 20) && { opacity: 0.5 }]} testID="ical-import-btn">
+                {icalImporting ? <ActivityIndicator color="#fff" /> : (
+                  <>
+                    <Ionicons name="calendar" size={16} color="#fff" />
+                    <Text style={styles.importBtnText}>Importa calendario</Text>
+                  </>
+                )}
+              </Pressable>
+              {icalMsg && (
+                <View style={[styles.importToast, { backgroundColor: icalMsg.ok ? colors.success + "18" : colors.error + "18" }]}>
+                  <Text style={[styles.importToastText, { color: icalMsg.ok ? colors.success : colors.error }]}>{icalMsg.text}</Text>
+                </View>
+              )}
+            </View>
             <View style={styles.importBox} testID="import-social-box">
               <View style={styles.importHead}>
                 <Ionicons name="sparkles" size={16} color={colors.brandPrimary} />
                 <Text style={styles.importTitle}>Import da Social (AI)</Text>
               </View>
-              <Text style={styles.importHint}>Incolla il testo di uno o più post Facebook/Instagram o un link. L&apos;AI estrae le bozze e le mostri in anteprima prima di crearle.</Text>
+              <Text style={styles.importHint}>Incolla il testo di uno o più post Facebook/Instagram o un link. L&apos;AI estrae le bozze e le mostri in anteprima prima di crearle. Per i siti bloccati (Alghero Turismo, Hello Olbia…) copia il testo della pagina e incollalo qui.</Text>
               <TextInput
                 value={importText}
                 onChangeText={setImportText}
@@ -317,6 +376,8 @@ const styles = StyleSheet.create({
   siteCount: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
   siteWhen: { fontFamily: font(400), fontSize: 10, color: colors.muted, marginTop: 2 },
   siteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.moodWild, borderRadius: radius.pill, paddingVertical: spacing.md },
+  icalBox: { backgroundColor: colors.moodFood + "10", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodFood + "33", padding: spacing.md, marginBottom: spacing.md },
+  icalBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.moodFood, borderRadius: radius.pill, paddingVertical: 12, marginTop: spacing.md },
   sourceBadge: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: colors.brandTertiary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },
   sourceText: { fontFamily: font(500), fontSize: 9, color: colors.onBrandTertiary },
   previewWrap: { marginTop: spacing.md, gap: spacing.sm },

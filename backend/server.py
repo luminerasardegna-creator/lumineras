@@ -1034,6 +1034,51 @@ async def restaurants(lat: float, lon: float, radius_km: float = 8, limit: int =
     return fb
 
 
+@api.get("/restaurants/search")
+async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[float] = None, limit: int = 8):
+    """Search restaurants/venues by name via Nominatim (free OSM). Returns exact place names + coords."""
+    import httpx
+    if not q or len(q.strip()) < 2:
+        return []
+    query = f"{q.strip()}, Sardegna"
+    try:
+        async with httpx.AsyncClient(timeout=9.0) as h:
+            r = await h.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={"q": query, "format": "json", "addressdetails": 1, "namedetails": 1, "limit": limit, "countrycodes": "it"},
+                headers={"User-Agent": "LUMI-App/1.0"},
+            )
+            if r.status_code != 200:
+                return []
+            data = r.json()
+    except Exception as e:
+        log.warning(f"restaurant search error: {e}")
+        return []
+    out = []
+    for it in data:
+        try:
+            rlat = float(it.get("lat")); rlon = float(it.get("lon"))
+        except Exception:
+            continue
+        nd = it.get("namedetails") or {}
+        addr = it.get("address") or {}
+        display = it.get("display_name", "")
+        name = nd.get("name") or (display.split(",")[0] if display else q)
+        addr_bits = [addr.get(k) for k in ["road", "suburb", "village", "town", "city", "municipality"] if addr.get(k)]
+        short_addr = ", ".join(dict.fromkeys([b for b in addr_bits if b]))
+        row = {
+            "id": str(it.get("osm_id") or it.get("place_id") or uuid.uuid4()),
+            "name": name,
+            "latitude": rlat, "longitude": rlon,
+            "cuisine": "",
+            "address": short_addr or display,
+        }
+        if lat is not None and lon is not None:
+            row["distance_km"] = round(haversine_km(lat, lon, rlat, rlon), 2)
+        out.append(row)
+    return out[:limit]
+
+
 # --------------------- Sa Mesa (community lunches) ---------------------
 
 def _mesa_out(doc: dict) -> dict:
@@ -1477,7 +1522,7 @@ async def list_partner_leads(_: dict = Depends(require_admin)):
 
 # --------------------- Automatic site event importer ---------------------
 
-SALUDE_ICS_URL = "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/kzijeds3_salude-trigu-6b4afde9811.ics"
+SALUDE_ICS_URL = "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/0233znv5_salude-trigu-56a3676597d.ics"
 
 IMPORT_SOURCES = [
     {
@@ -1769,9 +1814,16 @@ def _ical_unescape(s: str) -> str:
 
 
 async def _import_ical(src: dict, moods: list, admin_id: Optional[str]) -> int:
-    """Parse an .ics (iCal) feed/file and import VEVENTs as approved events."""
-    import re as _re
+    """Fetch an .ics (iCal) feed by URL and import its VEVENTs as approved events."""
     txt = await _http_get(src["ics_url"])
+    if not txt:
+        return 0
+    return await _import_ical_text(txt, src, moods, admin_id)
+
+
+async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional[str]) -> int:
+    """Parse raw .ics (iCal) text and import VEVENTs as approved events."""
+    import re as _re
     if not txt:
         return 0
     # unfold folded lines (continuation lines start with space or tab)
@@ -1798,7 +1850,7 @@ async def _import_ical(src: dict, moods: list, admin_id: Optional[str]) -> int:
         except Exception:
             return None
 
-    for block in blocks[:40]:
+    for block in blocks[:60]:
         title = _ical_unescape(field(block, "SUMMARY"))
         if not title or len(title) < 3:
             continue
@@ -1849,7 +1901,7 @@ async def _import_ical(src: dict, moods: list, admin_id: Optional[str]) -> int:
             "ticket_link": url or None, "image_url": None,
             "mood_ids": _guess_moods(f"{title} {desc}"), "time_preset": None,
             "status": "approved", "source": "site_import",
-            "source_name": src["name"], "source_url": url or src["ics_url"],
+            "source_name": src["name"], "source_url": url or src.get("ics_url"),
             "created_by": admin_id, "created_at": now.isoformat(),
         }
         await db.events.insert_one(dict(doc))
@@ -1945,6 +1997,28 @@ async def admin_import_status(_: dict = Depends(require_admin)):
         "sources": [s["name"] for s in IMPORT_SOURCES],
         "interval_hours": IMPORT_INTERVAL_HOURS,
     }
+
+
+class ICalImportIn(BaseModel):
+    content: str = Field(min_length=20, description="Raw .ics (iCal) file text")
+    source_name: str = "Salude & Trigu"
+    region_hint: str = "Sardegna"
+
+
+@api.post("/admin/import-ical")
+async def admin_import_ical(body: ICalImportIn, admin: dict = Depends(require_admin)):
+    """Import events from a pasted/uploaded .ics file (used for sites blocked by CAPTCHA, e.g. Salude & Trigu)."""
+    if "BEGIN:VEVENT" not in body.content:
+        raise HTTPException(422, "Il testo non sembra un file .ics valido (manca BEGIN:VEVENT)")
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    src = {"name": body.source_name or "Calendario .ics", "region_hint": body.region_hint or "Sardegna"}
+    try:
+        created = await _import_ical_text(body.content, src, moods, admin["id"])
+    except Exception as e:
+        log.warning(f"admin_import_ical error: {e}")
+        raise HTTPException(502, "Errore durante l'import del calendario")
+    return {"created": created, "source": src["name"]}
+
 
 
 

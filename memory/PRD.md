@@ -51,6 +51,10 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - Sa Mesa: restaurant name verification + auto restaurant photo → Google Places needs a paid API key; keyless alternative is OSM/Nominatim (no real Google photo). Awaiting decision.
 - Sa Mesa: add-to-calendar + 1-week booking reminder → needs `expo-calendar` (installed) and a native build to test.
 - "Luoghi da scoprire" (musei/archeologia/natura/parchi): source sites blocked; need data file or reachable source.
-- Admin paste-link AI import for blocked sites (planned).
-- Live .ics feed for Salude & Trigu: awaiting a public updatable URL.
+
+### Session Additions (fork 2)
+- **Sa Mesa OSM restaurant search** — `create-mesa.tsx` now has a debounced name search field backed by `GET /api/restaurants/search?q=&lat=&lon=` (Nominatim, free OSM). Returns exact place name + address + coords; user selects a result (shown in a green "selected" box) or picks from the nearby list. i18n keys added (it/en/de/fr/es): mesa_search_restaurant, mesa_search_ph, mesa_nearby, mesa_no_results.
+- **Admin .ics calendar import** — new block in `admin.tsx` (testID `ical-import-box`) lets admin paste raw `.ics` text and import via `POST /api/admin/import-ical` (published as approved). Built for Salude & Trigu whose live feed is CAPTCHA-blocked. Backend refactored: `_import_ical` now delegates to reusable `_import_ical_text`.
+- **Admin blocked-site guidance** — the AI social import hint now instructs admins to paste page TEXT for CAPTCHA-blocked sites (Alghero Turismo, Hello Olbia).
+
 

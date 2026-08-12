@@ -25,6 +25,9 @@ export default function CreateMesaScreen() {
   const [restaurants, setRestaurants] = useState<Rest[]>([]);
   const [loadingR, setLoadingR] = useState(true);
   const [selected, setSelected] = useState<Rest | null>(null);
+  const [search, setSearch] = useState("");
+  const [searchResults, setSearchResults] = useState<Rest[]>([]);
+  const [searching, setSearching] = useState(false);
   const [dayOffset, setDayOffset] = useState(1);
   const [hour, setHour] = useState<number>(13);
   const [seats, setSeats] = useState(4);
@@ -52,6 +55,28 @@ export default function CreateMesaScreen() {
       setLoadingR(false);
     })();
   }, [loc, apiFetch]);
+
+  // Debounced OSM restaurant name search
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 2) { setSearchResults([]); setSearching(false); return; }
+    setSearching(true);
+    const handle = setTimeout(async () => {
+      try {
+        const r = await apiFetch(`/api/restaurants/search?q=${encodeURIComponent(q)}&lat=${loc.lat}&lon=${loc.lon}`);
+        if (r.ok) setSearchResults(await r.json());
+        else setSearchResults([]);
+      } catch { setSearchResults([]); }
+      finally { setSearching(false); }
+    }, 550);
+    return () => clearTimeout(handle);
+  }, [search, loc, apiFetch]);
+
+  const pickRestaurant = (r: Rest) => {
+    setSelected(r);
+    setSearch(r.name);
+    setSearchResults([]);
+  };
 
   const save = async () => {
     if (!selected) { setMsg(t(lang, "mesa_pick_restaurant")); return; }
@@ -86,7 +111,51 @@ export default function CreateMesaScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Text style={styles.label}>{t(lang, "mesa_pick_restaurant")}</Text>
+          <Text style={styles.label}>{t(lang, "mesa_search_restaurant")}</Text>
+          <View style={styles.searchWrap}>
+            <Ionicons name="search" size={18} color={colors.muted} />
+            <TextInput
+              value={search}
+              onChangeText={(v) => { setSearch(v); if (selected) setSelected(null); }}
+              style={styles.searchInput}
+              placeholder={t(lang, "mesa_search_ph")}
+              placeholderTextColor={colors.muted}
+              autoCorrect={false}
+              testID="mesa-restaurant-search"
+            />
+            {searching ? <ActivityIndicator size="small" color={colors.brandPrimary} /> : (search.length > 0 ? (
+              <Pressable onPress={() => { setSearch(""); setSelected(null); setSearchResults([]); }} testID="mesa-search-clear">
+                <Ionicons name="close-circle" size={18} color={colors.muted} />
+              </Pressable>
+            ) : null)}
+          </View>
+          {searchResults.length > 0 && (
+            <View style={[styles.restList, { marginTop: spacing.sm }]} testID="mesa-search-results">
+              {searchResults.map((r) => (
+                <Pressable key={r.id} onPress={() => pickRestaurant(r)} style={styles.restRow} testID={`search-rest-${r.id}`}>
+                  <Ionicons name="location-outline" size={18} color={colors.brandPrimary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.restName} numberOfLines={1}>{r.name}</Text>
+                    <Text style={styles.restMeta} numberOfLines={1}>{r.distance_km != null ? `${r.distance_km} km · ` : ""}{r.address}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {search.trim().length >= 2 && !searching && searchResults.length === 0 && !selected && (
+            <Text style={styles.noResults}>{t(lang, "mesa_no_results")}</Text>
+          )}
+          {selected && (
+            <View style={styles.selectedBox} testID="mesa-selected-box">
+              <Ionicons name="checkmark-circle" size={20} color={colors.success} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.restName} numberOfLines={1}>{selected.name}</Text>
+                {!!selected.address && <Text style={styles.restMeta} numberOfLines={1}>{selected.address}</Text>}
+              </View>
+            </View>
+          )}
+
+          <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_nearby")}</Text>
           {loadingR ? (
             <View style={{ paddingVertical: spacing.xl }}><ActivityIndicator color={colors.brandPrimary} /></View>
           ) : (
@@ -94,7 +163,7 @@ export default function CreateMesaScreen() {
               {restaurants.slice(0, 25).map((r) => {
                 const active = selected?.id === r.id;
                 return (
-                  <Pressable key={r.id} onPress={() => setSelected(r)} style={[styles.restRow, active && styles.restRowActive]} testID={`rest-${r.id}`}>
+                  <Pressable key={r.id} onPress={() => { setSelected(r); setSearch(""); setSearchResults([]); }} style={[styles.restRow, active && styles.restRowActive]} testID={`rest-${r.id}`}>
                     <Ionicons name={active ? "radio-button-on" : "radio-button-off"} size={18} color={active ? colors.brandPrimary : colors.muted} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.restName} numberOfLines={1}>{r.name}</Text>
@@ -160,6 +229,10 @@ const styles = StyleSheet.create({
   scroll: { padding: spacing.lg, paddingBottom: 120 },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
   restList: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10 },
+  searchInput: { flex: 1, fontFamily: font(400), fontSize: 15, color: colors.onSurface, paddingVertical: 0 },
+  noResults: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: spacing.sm },
+  selectedBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.success + "14", borderWidth: 1, borderColor: colors.success + "40", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm },
   restRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   restRowActive: { backgroundColor: colors.brandTertiary + "40" },
   restName: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
