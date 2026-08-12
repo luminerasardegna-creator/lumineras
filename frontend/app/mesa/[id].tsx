@@ -1,21 +1,28 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput, KeyboardAvoidingView, Platform, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput, KeyboardAvoidingView, Platform, Alert, Share } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Calendar from "expo-calendar";
-import { colors, spacing, radius, font } from "@/src/theme";
+import { colors, spacing, radius, font, oswald, BORDEAUX } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
-  restaurant_lat: number; restaurant_lon: number;
+  restaurant_lat: number; restaurant_lon: number; restaurant_image?: string | null;
   datetime: string; seats_total: number; seats_taken: number;
   host_id: string; host_name: string; note: string;
   attendees: { id: string; name: string }[];
 };
+
+const REMINDER_OPTS: { key: string; days: number }[] = [
+  { key: "reminder_1d", days: 1 },
+  { key: "reminder_3d", days: 3 },
+  { key: "reminder_1w", days: 7 },
+];
 
 export default function MesaDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,11 +35,24 @@ export default function MesaDetail() {
   const [messages, setMessages] = useState<{ id: string; user_id: string; user_name: string; text: string; created_at: string }[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [reminderDays, setReminderDays] = useState(7);
   const chatRef = useRef<ScrollView>(null);
 
   const load = useCallback(async () => {
     const r = await apiFetch(`/api/mesa/${id}`);
-    if (r.ok) setMesa(await r.json());
+    if (r.ok) {
+      const m = await r.json();
+      setMesa(m);
+      if (m.restaurant_image) setPhoto(m.restaurant_image);
+      else {
+        // best-effort real photo for older tables saved without an image
+        try {
+          const pr = await apiFetch(`/api/place/photo?lat=${m.restaurant_lat}&lon=${m.restaurant_lon}&name=${encodeURIComponent(m.restaurant_name || "")}`);
+          if (pr.ok) { const pd = await pr.json(); if (pd.image) setPhoto(pd.image); }
+        } catch { /* keep map only */ }
+      }
+    }
     setLoading(false);
   }, [id, apiFetch]);
 
@@ -135,7 +155,7 @@ export default function MesaDetail() {
         location: mesa.restaurant_address || mesa.restaurant_name,
         notes: mesa.note || "",
         timeZone: "Europe/Rome",
-        alarms: [{ relativeOffset: -10080 }, { relativeOffset: -120 }],
+        alarms: [{ relativeOffset: -reminderDays * 24 * 60 }, { relativeOffset: -120 }],
       });
       Alert.alert(t(lang, "mesa_cal_title"), t(lang, "mesa_cal_ok"));
     } catch (e) {
@@ -143,6 +163,21 @@ export default function MesaDetail() {
     } finally {
       setSavingCal(false);
     }
+  };
+
+  const shareTable = async () => {
+    if (!mesa) return;
+    const dtxt = new Date(mesa.datetime).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    const message = `${t(lang, "mesa_share_msg")}\n🍽️ ${mesa.restaurant_name}\n📅 ${dtxt}\n${mesa.restaurant_address || ""}`.trim();
+    try {
+      if (Platform.OS === "web") {
+        const navAny: any = typeof navigator !== "undefined" ? navigator : null;
+        if (navAny?.share) { await navAny.share({ title: "Sa Mesa · LUMI", text: message }); return; }
+        await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
+      } else {
+        await Share.share({ message });
+      }
+    } catch { /* user cancelled */ }
   };
 
   if (loading) return <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>;
@@ -163,7 +198,10 @@ export default function MesaDetail() {
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
-        <OsmMapPreview lat={mesa.restaurant_lat} lon={mesa.restaurant_lon} zoom={16} height={160} borderRadius={radius.lg} style={styles.mapBanner} />
+        {photo ? (
+          <Image source={{ uri: photo }} style={styles.photoBanner} contentFit="cover" transition={200} testID="mesa-photo" />
+        ) : null}
+        <OsmMapPreview lat={mesa.restaurant_lat} lon={mesa.restaurant_lon} zoom={16} height={photo ? 120 : 160} borderRadius={radius.lg} style={styles.mapBanner} />
         <View style={styles.hero}>
           <View style={styles.heroIcon}><Ionicons name="restaurant" size={28} color={colors.moodFood} /></View>
           <Text style={styles.restName}>{mesa.restaurant_name}</Text>
@@ -179,14 +217,32 @@ export default function MesaDetail() {
           </Pressable>
         </View>
 
-        <Pressable onPress={addToCalendar} disabled={savingCal} style={[styles.calBtn, savingCal && { opacity: 0.6 }]} testID="mesa-add-calendar">
-          {savingCal ? <ActivityIndicator color={colors.brandPrimary} /> : (
-            <>
-              <Ionicons name="calendar" size={18} color={colors.brandPrimary} />
-              <Text style={styles.calText}>{t(lang, "mesa_add_calendar")}</Text>
-            </>
-          )}
-        </Pressable>
+        <Text style={styles.reminderLabel}>{t(lang, "mesa_reminder")}</Text>
+        <View style={styles.reminderRow}>
+          {REMINDER_OPTS.map((o) => {
+            const active = reminderDays === o.days;
+            return (
+              <Pressable key={o.days} onPress={() => setReminderDays(o.days)} style={[styles.remPill, active && styles.remPillActive]} testID={`reminder-${o.days}`}>
+                <Text style={[styles.remText, active && styles.remTextActive]}>{t(lang, o.key)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.ctaRow}>
+          <Pressable onPress={addToCalendar} disabled={savingCal} style={[styles.calBtn, savingCal && { opacity: 0.6 }]} testID="mesa-add-calendar">
+            {savingCal ? <ActivityIndicator color={colors.brandPrimary} /> : (
+              <>
+                <Ionicons name="calendar" size={18} color={colors.brandPrimary} />
+                <Text style={styles.calText}>{t(lang, "mesa_add_calendar")}</Text>
+              </>
+            )}
+          </Pressable>
+          <Pressable onPress={shareTable} style={styles.shareBtn} testID="mesa-share-btn">
+            <Ionicons name="share-social" size={18} color={colors.onSurface} />
+            <Text style={styles.shareText}>{t(lang, "mesa_share")}</Text>
+          </Pressable>
+        </View>
 
         {!!mesa.note && (
           <View style={styles.noteBox}>
@@ -280,13 +336,23 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
+  headerTitle: { fontFamily: oswald(600), fontSize: 18, color: BORDEAUX, letterSpacing: 0.5, textTransform: "uppercase" },
   hero: { alignItems: "center", gap: spacing.sm, marginBottom: spacing.lg },
+  photoBanner: { width: "100%", height: 180, borderRadius: radius.lg, marginBottom: spacing.md, backgroundColor: colors.surfaceTertiary },
   mapBanner: { marginBottom: spacing.lg, borderWidth: 1, borderColor: colors.border },
-  calBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.md, paddingVertical: 13, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "22" },
+  reminderLabel: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg, marginBottom: spacing.sm },
+  reminderRow: { flexDirection: "row", gap: spacing.sm },
+  remPill: { flex: 1, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center" },
+  remPillActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
+  remText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  remTextActive: { color: colors.onBrandPrimary },
+  ctaRow: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
+  calBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 13, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "22" },
   calText: { fontFamily: font(500), fontSize: 14, color: colors.brandPrimary },
+  shareBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 13, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  shareText: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.moodFood + "18", alignItems: "center", justifyContent: "center" },
-  restName: { fontFamily: font(500), fontSize: 22, color: colors.onSurface, textAlign: "center" },
+  restName: { fontFamily: oswald(600), fontSize: 24, color: BORDEAUX, textAlign: "center", letterSpacing: 0.3 },
   meta: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, textAlign: "center" },
   infoCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },

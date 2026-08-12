@@ -192,6 +192,7 @@ class MesaCreate(BaseModel):
     restaurant_lat: float
     restaurant_lon: float
     restaurant_address: str = ""
+    restaurant_image: Optional[str] = None
     datetime: datetime
     seats_total: int = Field(ge=2, le=20)
     note: str = ""
@@ -203,6 +204,7 @@ class MesaOut(BaseModel):
     restaurant_lat: float
     restaurant_lon: float
     restaurant_address: str = ""
+    restaurant_image: Optional[str] = None
     datetime: datetime
     seats_total: int
     note: str = ""
@@ -1080,6 +1082,54 @@ async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[
     return out[:limit]
 
 
+async def _place_photo(lat: Optional[float], lon: Optional[float], name: str = "") -> Optional[str]:
+    """Best-effort real photo for a place from Wikimedia (free, no key).
+    Strategy: Wikipedia (it) geosearch near the coords -> nearest page -> pageimages thumbnail.
+    Returns an image URL or None."""
+    import httpx
+    if lat is None or lon is None:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "LUMIApp/1.0 (+https://lumi.app; Sardinia tourism app)"}) as h:
+            geo = await h.get(
+                "https://it.wikipedia.org/w/api.php",
+                params={
+                    "action": "query", "format": "json", "list": "geosearch",
+                    "gscoord": f"{lat}|{lon}", "gsradius": 800, "gslimit": 5,
+                },
+            )
+            if geo.status_code != 200:
+                return None
+            hits = geo.json().get("query", {}).get("geosearch", [])
+            if not hits:
+                return None
+            pageids = "|".join(str(x["pageid"]) for x in hits[:5])
+            img = await h.get(
+                "https://it.wikipedia.org/w/api.php",
+                params={
+                    "action": "query", "format": "json", "prop": "pageimages",
+                    "piprop": "thumbnail", "pithumbsize": 700, "pageids": pageids,
+                },
+            )
+            if img.status_code != 200:
+                return None
+            pages = img.json().get("query", {}).get("pages", {})
+            # prefer the closest hit that actually has a thumbnail
+            for hit in hits:
+                p = pages.get(str(hit["pageid"]))
+                if p and p.get("thumbnail", {}).get("source"):
+                    return p["thumbnail"]["source"]
+    except Exception as e:
+        log.warning(f"place_photo error: {e}")
+    return None
+
+
+@api.get("/place/photo")
+async def place_photo(lat: float, lon: float, name: str = ""):
+    """Return {image: url|null} — a real nearby photo from Wikimedia when available."""
+    return {"image": await _place_photo(lat, lon, name)}
+
+
 # --------------------- Sa Mesa (community lunches) ---------------------
 
 def _mesa_out(doc: dict) -> dict:
@@ -1115,6 +1165,7 @@ async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
         "restaurant_lat": body.restaurant_lat,
         "restaurant_lon": body.restaurant_lon,
         "restaurant_address": body.restaurant_address,
+        "restaurant_image": body.restaurant_image,
         "datetime": body.datetime.isoformat(),
         "seats_total": body.seats_total,
         "note": body.note,
@@ -1124,7 +1175,19 @@ async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
         "created_at": now.isoformat(),
     }
     await db.mesa.insert_one(dict(doc))
+    # fetch a real venue photo in the background so mesa creation stays fast
+    if not body.restaurant_image:
+        asyncio.create_task(_fill_mesa_photo(mid, body.restaurant_lat, body.restaurant_lon, body.restaurant_name))
     return _mesa_out(doc)
+
+
+async def _fill_mesa_photo(mesa_id: str, lat: float, lon: float, name: str):
+    try:
+        img = await _place_photo(lat, lon, name)
+        if img:
+            await db.mesa.update_one({"id": mesa_id}, {"$set": {"restaurant_image": img}})
+    except Exception as e:
+        log.warning(f"fill_mesa_photo error: {e}")
 
 
 @api.get("/mesa/{mesa_id}", response_model=MesaOut)

@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, brandFont, moodColor, LOGO_URL, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, brandFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, moodLabelStacked, isAutoTranslated, Lang } from "@/src/i18n";
 import LanguageSwitcher from "@/src/components/LanguageSwitcher";
@@ -87,27 +87,25 @@ export default function DiscoverScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
-        <Image source={{ uri: LOGO_URL }} style={styles.logo} contentFit="contain" testID="header-logo" />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>Lumi</Text>
-          <Text style={styles.headerSubtitle}>{t(lang, "discover_subtitle")}</Text>
+        <View style={styles.headerTopRow}>
+          <LanguageSwitcher />
+          <Pressable
+            onPress={() => { refreshNotifications(); router.push(user ? "/notifications" : "/auth"); }}
+            style={styles.locBtn}
+            testID="header-notifications-btn"
+          >
+            <Ionicons name="notifications-outline" size={18} color={colors.onSurface} />
+            {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/(tabs)/map")}
+            style={styles.locBtn}
+            testID="header-location-btn"
+          >
+            <Ionicons name="location-outline" size={18} color={colors.onSurface} />
+          </Pressable>
         </View>
-        <LanguageSwitcher />
-        <Pressable
-          onPress={() => { refreshNotifications(); router.push(user ? "/notifications" : "/auth"); }}
-          style={styles.locBtn}
-          testID="header-notifications-btn"
-        >
-          <Ionicons name="notifications-outline" size={18} color={colors.onSurface} />
-          {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
-        </Pressable>
-        <Pressable
-          onPress={() => router.push("/(tabs)/map")}
-          style={styles.locBtn}
-          testID="header-location-btn"
-        >
-          <Ionicons name="location-outline" size={18} color={colors.onSurface} />
-        </Pressable>
+        <Image source={LOGO} style={styles.logo} contentFit="contain" testID="header-logo" />
       </View>
 
       <View style={styles.chipRow}>
@@ -246,12 +244,11 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-    flexDirection: "row",
+    paddingBottom: spacing.sm,
     alignItems: "center",
-    gap: spacing.sm,
   },
-  logo: { width: 60, height: 60 },
+  headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
+  logo: { width: 96, height: 96, marginTop: spacing.xs },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {
@@ -261,25 +258,25 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   badgeDot: { position: "absolute", top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brandPrimary, borderWidth: 1.5, borderColor: colors.surfaceSecondary },
-  chipRow: { height: 56, justifyContent: "center" },
-  chipRowContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
+  chipRow: { height: 48, justifyContent: "center" },
+  chipRowContent: { paddingHorizontal: spacing.lg, gap: spacing.xs, alignItems: "center" },
   chip: {
-    minHeight: 36, paddingHorizontal: spacing.md, paddingVertical: 6,
-    borderRadius: radius.md,
+    minHeight: 30, paddingHorizontal: spacing.sm, paddingVertical: 4,
+    borderRadius: radius.sm,
     borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.surfaceSecondary,
     alignItems: "center", justifyContent: "center",
     flexShrink: 0,
   },
-  chipText: { fontFamily: font(600), fontSize: 10, lineHeight: 12, letterSpacing: 0.5, textAlign: "center", color: colors.onSurfaceTertiary },
-  whenRow: { height: 44, marginBottom: spacing.sm },
+  chipText: { fontFamily: oswald(500), fontSize: 9, lineHeight: 11, letterSpacing: 0.6, textAlign: "center", color: colors.onSurfaceTertiary },
+  whenRow: { height: 42, marginBottom: spacing.sm },
   whenContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
   whenPill: {
     height: 30, paddingHorizontal: spacing.md, borderRadius: radius.pill,
     backgroundColor: "transparent", alignItems: "center", justifyContent: "center", flexShrink: 0,
   },
   whenPillActive: { backgroundColor: colors.onSurface },
-  whenText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  whenText: { fontFamily: oswald(500), fontSize: 13, letterSpacing: 0.5, color: colors.onSurfaceTertiary },
   whenTextActive: { color: colors.onSurfaceInverse },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
   card: {
@@ -310,7 +307,7 @@ const styles = StyleSheet.create({
   emptyWrap: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   fab: {
-    position: "absolute", right: spacing.lg, bottom: 96,
+    position: "absolute", right: spacing.lg, bottom: 112,
     width: 56, height: 56, borderRadius: 28,
     backgroundColor: colors.brandPrimary,
     alignItems: "center", justifyContent: "center",

@@ -1,23 +1,51 @@
-import React, { useState, useCallback, useEffect } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, ScrollView } from "react-native";
+import React, { useState, useCallback, useEffect, useMemo } from "react";
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, ScrollView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { WebView } from "react-native-webview";
+import LumiWebMap from "@/src/lumi-web-map";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
-  restaurant_lat: number; restaurant_lon: number;
+  restaurant_lat: number; restaurant_lon: number; restaurant_image?: string | null;
   datetime: string; seats_total: number; seats_taken: number;
   host_name: string; note: string; distance_km?: number;
 };
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
 const RADII = [30, 100, 200, 300, 500];
+
+function buildMesaMapHtml(lat: number, lon: number, radiusKm: number, tables: Mesa[]): string {
+  const markers = tables.map((m) => ({ id: m.id, lat: m.restaurant_lat, lon: m.restaurant_lon, title: m.restaurant_name }));
+  return `<!DOCTYPE html><html><head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#F0F0EA;}
+.pin{background:#8A3A40;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:22px;height:22px;}
+.you{background:#1C1C1A;width:16px;height:16px;border-radius:50%;border:3px solid #E05A47;box-shadow:0 0 0 6px rgba(224,90,71,0.2);}
+</style></head><body>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],${radiusKm > 100 ? 8 : radiusKm > 50 ? 9 : radiusKm > 20 ? 10 : 12});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
+L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
+var data=${JSON.stringify(markers)};
+data.forEach(function(m){
+  var icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[22,22],iconAnchor:[11,22]});
+  var mk=L.marker([m.lat,m.lon],{icon:icon}).addTo(map);
+  mk.on('click',function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:m.id}));});
+});
+</script></body></html>`;
+}
 
 export default function MesaScreen() {
   const router = useRouter();
@@ -27,6 +55,7 @@ export default function MesaScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loc, setLoc] = useState(DEFAULT_LOC);
   const [radiusKm, setRadiusKm] = useState(100);
+  const [view, setView] = useState<"list" | "map">("list");
 
   useEffect(() => {
     (async () => {
@@ -49,12 +78,27 @@ export default function MesaScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
+  const mapHtml = useMemo(() => buildMesaMapHtml(loc.lat, loc.lon, radiusKm, tables), [loc, radiusKm, tables]);
+  const openTable = (id: string) => router.push({ pathname: "/mesa/[id]", params: { id } });
+
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="mesa-screen">
       <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>{t(lang, "mesa_title")}</Text>
-          <Text style={styles.subtitle}>{t(lang, "mesa_subtitle")}</Text>
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>{t(lang, "mesa_title")}</Text>
+            <Text style={styles.subtitle}>{t(lang, "mesa_subtitle")}</Text>
+          </View>
+          <View style={styles.toggle} testID="mesa-view-toggle">
+            <Pressable onPress={() => setView("list")} style={[styles.toggleBtn, view === "list" && styles.toggleActive]} testID="mesa-toggle-list">
+              <Ionicons name="list-outline" size={15} color={view === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+              <Text style={[styles.toggleText, view === "list" && styles.toggleTextActive]}>{t(lang, "view_list")}</Text>
+            </Pressable>
+            <Pressable onPress={() => setView("map")} style={[styles.toggleBtn, view === "map" && styles.toggleActive]} testID="mesa-toggle-map">
+              <Ionicons name="map-outline" size={15} color={view === "map" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+              <Text style={[styles.toggleText, view === "map" && styles.toggleTextActive]}>{t(lang, "view_map")}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -71,6 +115,23 @@ export default function MesaScreen() {
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
+      ) : view === "map" ? (
+        <View style={styles.mapContainer} testID="mesa-map">
+          {Platform.OS === "web" ? (
+            <LumiWebMap html={mapHtml} onSelect={(id) => openTable(id)} />
+          ) : (
+            <WebView
+              originWhitelist={["*"]}
+              source={{ html: mapHtml }}
+              style={{ flex: 1 }}
+              javaScriptEnabled
+              domStorageEnabled
+              onMessage={(e) => {
+                try { const msg = JSON.parse(e.nativeEvent.data); if (msg.type === "select") openTable(msg.id); } catch { /* ignore */ }
+              }}
+            />
+          )}
+        </View>
       ) : (
         <FlatList
           data={tables}
@@ -88,8 +149,12 @@ export default function MesaScreen() {
             const dt = new Date(item.datetime);
             const full = item.seats_taken >= item.seats_total;
             return (
-              <Pressable onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: item.id } })} style={styles.card} testID={`mesa-card-${item.id}`}>
-                <OsmMapPreview lat={item.restaurant_lat} lon={item.restaurant_lon} zoom={15} height={56} borderRadius={radius.md} pinSize={20} style={styles.cardMap} />
+              <Pressable onPress={() => openTable(item.id)} style={styles.card} testID={`mesa-card-${item.id}`}>
+                {item.restaurant_image ? (
+                  <Image source={{ uri: item.restaurant_image }} style={styles.cardImg} contentFit="cover" transition={150} />
+                ) : (
+                  <OsmMapPreview lat={item.restaurant_lat} lon={item.restaurant_lon} zoom={15} height={56} borderRadius={radius.md} pinSize={20} style={styles.cardMap} />
+                )}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle} numberOfLines={1}>{item.restaurant_name}</Text>
                   <View style={styles.metaRow}>
@@ -126,8 +191,16 @@ export default function MesaScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F3E1E5" },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  title: { fontFamily: titleFont(700), fontSize: 24, color: colors.onSurface },
-  subtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  toggle: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 3 },
+  toggleBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
+  toggleActive: { backgroundColor: colors.onSurface },
+  toggleText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  toggleTextActive: { color: colors.onSurfaceInverse },
+  mapContainer: { flex: 1, marginHorizontal: spacing.lg, marginBottom: 112, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
+  cardImg: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
+  title: { fontFamily: oswald(700), fontSize: 28, color: BORDEAUX, letterSpacing: 0.5, textTransform: "uppercase" },
+  subtitle: { fontFamily: oswald(400), fontSize: 13, color: BORDEAUX, marginTop: 2, letterSpacing: 0.3 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
@@ -139,11 +212,11 @@ const styles = StyleSheet.create({
   radPillActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
   radText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
   radTextActive: { color: colors.onSurfaceInverse },
-  cardTitle: { fontFamily: font(500), fontSize: 15, color: colors.onSurface },
+  cardTitle: { fontFamily: oswald(600), fontSize: 16, color: BORDEAUX, letterSpacing: 0.3 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, flex: 1 },
   seatsRow: { flexDirection: "row", marginTop: spacing.sm },
   seatsBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
   seatsText: { fontFamily: font(500), fontSize: 11 },
-  fab: { position: "absolute", right: spacing.lg, bottom: 96, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 8px rgba(0,0,0,0.2)", elevation: 6 },
+  fab: { position: "absolute", right: spacing.lg, bottom: 112, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 8px rgba(0,0,0,0.2)", elevation: 6 },
 });

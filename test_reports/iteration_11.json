@@ -1,0 +1,40 @@
+{
+  "summary": "Iteration 11 (fork 2c) — ALL PASS. Backend: 5/5 pytest (test_iteration11_place_photo_and_mesa_image.py). GET /api/place/photo?lat=39.2167&lon=9.1136&name=Cagliari → 200 {image:'https://upload.wikimedia.org/wikipedia/commons/1/17/Cagliari_-_Statua_Carlo_Felice.jpg?...'} (real Wikimedia thumbnail). GET /api/place/photo?lat=10&lon=10 → 200 {image:null} (open sea). POST /api/mesa (tourist turista@lumi.app, restaurant_lat=39.2167, restaurant_lon=9.1136, future dt+14d) → 200; MesaOut contains restaurant_image field (may be url or null since best-effort); GET /api/mesa/{id} confirms persistence and identical value. Regression GET /api/mesa?lat=40.55&lon=8.31&radius_km=200 → items sorted ascending by numeric distance_km (all within radius). Regression GET /api/mesa without coords → all items have distance_km=None. Frontend (390x844, tourist logged): /mesa — testIDs mesa-screen, mesa-toggle-list, mesa-toggle-map, mesa-radius-30..500 all present. Default view=list shows 5 cards @100km with OSM tile thumbnails and 'X km' distance labels. Tapping mesa-toggle-map renders mesa-map (iframe with Leaflet + OSM tiles) containing 5 bordeaux .pin divs and 1 .you dot centered on user location (Alghero); tapping mesa-toggle-list returns to list (5 cards). Radius scaling: 30km=5 cards, 500km=12 cards (>=). /mesa/0bfca5ca... — mesa-photo real Wikimedia thumbnail present (Alghero acquarium jpg) AND OSM map banner rendered below. Promemoria selector: reminder-1 / reminder-3 / reminder-7 pills all present, reminder-7 active by default (bg rgb(224,90,71) = brandPrimary); tapping reminder-3 correctly transfers active state (reminder-3 → brandPrimary bg, reminder-7 → white). mesa-add-calendar visible/tappable (web-only Alert 'Disponibile solo nell\\'app installata' — EXPECTED). mesa-share-btn visible/tappable — Playwright dialog listener didn't capture web share output (either navigator.share or WhatsApp URL open — both acceptable per spec). Join button (mesa-join-btn) still present (regression), mesa-map-link (Apri nella mappa) still present. No red screen, no crashes. Test mesa row created via pytest — ID logged for main-agent cleanup.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "props.pointerEvents", "issue": "Console warning still present (carry-over from prior iters): 'props.pointerEvents is deprecated. Use style.pointerEvents'. Non-blocking. Not introduced by fork 2c."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration11_place_photo_and_mesa_image.py",
+    "/app/test_reports/pytest/iteration_11.xml"
+  ],
+  "action_items": [
+    "Main agent: clean up the ZZZ Test Mesa row created by pytest for iteration 11 — search db.mesa for restaurant_name starting 'ZZZ Test Mesa Iter11' (host_id = turista@lumi.app's id). Only one row was created by the test suite."
+  ],
+  "critical_code_review_comments": [
+    "/api/place/photo (server.py:1085-1130) — clean: async httpx with 8s timeout and correct User-Agent (contains URL + email-like contact) — Wikimedia policy compliant. Uses it.wikipedia geosearch (radius=800m, limit=5) then batch pageimages request (piprop=thumbnail, pithumbsize=700) for those pageids. Prefers first hit that actually has a thumbnail — correct because geosearch returns by distance. Returns None on any error/timeout/no-thumb — safe fallback.",
+    "create_mesa (server.py:1158-1181) — best-effort image resolve: if client supplied restaurant_image, it's used verbatim; otherwise _place_photo() is awaited during POST. NOTE: this adds up to ~8s latency to POST /api/mesa for restaurants that require geosearch (blocking the request). Consider making this fire-and-forget with a background task and updating the doc later, or having the client call /api/place/photo first and pass the URL in the body. Not a blocker (our test POST returned quickly), but could be slow on cold Wikipedia calls.",
+    "mesa/[id].tsx (:38-58) — smart fallback: if mesa.restaurant_image is present it's used; otherwise a client-side call to /api/place/photo is made — this covers older tables that were created before fork 2c. Good defensive design.",
+    "mesa/[id].tsx addToCalendar (:110-166) — respects reminderDays state via alarms=[{relativeOffset: -reminderDays*24*60}, {relativeOffset: -120}]. The 2-min pre-event alarm is a nice extra. Timezone 'Europe/Rome' fine.",
+    "shareTable (mesa/[id].tsx:168-181) — proper web fallback: navigator.share first, then WhatsApp URL via Linking.openURL. Native path uses Share.share. Cancellations swallowed silently — correct UX.",
+    "mesa.tsx buildMesaMapHtml (:25-48) — builds Leaflet HTML with dynamic markers array; interpolates JSON.stringify(markers) safely (numeric coords + string title from DB); zoom scales with radius (500→8, 100→10, 30→12). Posts {type:'select',id} on marker click; the web wrapper rewrites window.ReactNativeWebView.postMessage → window.parent.postMessage in lumi-web-map.tsx so both native and web paths converge. Solid.",
+    "Small nit: buildMesaMapHtml embeds the raw restaurant title in JSON.stringify(markers); currently unused in the popup, but if you later show m.title in a Leaflet popup you'll want to HTML-escape it to avoid XSS from user-supplied restaurant_name.",
+    "OsmMapPreview (unchanged since iter 10) — still solid."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration11_place_photo_and_mesa_image.py (new)",
+    "/app/test_reports/iteration_11.json (new)",
+    "/app/test_reports/pytest/iteration_11.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (5/5 pytest)", "frontend": "100% of tested flows (mesa list/map toggle with 5 bordeaux pins + you-dot, radius scaling 30km→5 vs 500km→12, mesa detail Wikimedia photo banner + OSM map banner, reminder-1/3/7 pills with default 7 active and state change on tap, mesa-share-btn + mesa-add-calendar visible/tappable, join button regression OK)"},
+  "seed_data_creation": "One 'ZZZ Test Mesa Iter11' mesa row created via pytest POST /api/mesa as turista@lumi.app (Cagliari coords 39.2167, 9.1136, +14d datetime, 4 seats). Also verified/read one existing table 0bfca5ca-7ec9-4147-8a2d-af6901e2b0a4 (Ristorante Al Tuguri, Alghero) from previous iterations — NOT modified. Main agent to clean up via db.mesa.delete_many({restaurant_name: {$regex: '^ZZZ Test Mesa Iter11'}}).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Fork 2c adds: (1) GET /api/place/photo → Wikimedia geosearch thumbnail; (2) create_mesa persists restaurant_image (best-effort blocking call to _place_photo — may add ~1-8s latency); (3) /mesa/[id] Promemoria selector (reminder-1/3/7 with default 7); (4) mesa-share-btn (web uses navigator.share OR WhatsApp URL); (5) Sa Mesa map view (mesa-toggle-map) uses Leaflet in an iframe (web via lumi-web-map.tsx srcDoc — postMessage bridge to parent) or WebView (native). Bordeaux pins have CSS class .pin, user dot .you. Alert dialogs on web may be auto-consumed by Playwright default handler — attach page.on('dialog',...) BEFORE clicking mesa-add-calendar / mesa-share-btn if you need to assert on the message. mesa-photo may be absent on tables without a Wikipedia geosearch hit (open-sea, remote spots).",
+  "rca_of_issue": "N/A — all fork 2c features verified end-to-end. Wikimedia integration returns real thumbnails for Cagliari/Alghero and null for open-sea coords as designed. restaurant_image round-trips correctly through POST → GET /api/mesa/{id}. Radius regression untouched by fork 2c. Frontend Promemoria pill state toggling verified via computed background color; default 7 active as spec. Leaflet map renders 5 pins + 1 you-dot on Alghero. mesa-photo verified as real Wikimedia URL on detail page."
+}

@@ -63,4 +63,10 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Sa Mesa add-to-calendar** — `mesa/[id].tsx` "Aggiungi al calendario" button (testID `mesa-add-calendar`) uses `expo-calendar` to create the reservation with alarms at -1 week and -2h. Full permission flow (check→request→Open Settings on denial). NATIVE ONLY — shows an info alert on web. app.json: added expo-calendar plugin + iOS NSCalendars usage descriptions + Android READ/WRITE_CALENDAR.
 - **Admin .ics file picker** — `admin.tsx` "Carica file .ics dal telefono" (testID `ical-pick-btn`) via `expo-document-picker`; reads the file text and auto-imports through `POST /api/admin/import-ical`. Pasting still supported.
 
+### Session Additions (fork 2c)
+- **Custom reminder** — Sa Mesa detail reminder selector (1 giorno / 3 giorni / 1 settimana, testID `reminder-1`/`-3`/`-7`, default 7) drives the expo-calendar alarm offset (`-days*24*60` min, plus a -2h alarm).
+- **Interactive Sa Mesa map** — `(tabs)/mesa.tsx` has a List/Mappa toggle (testID `mesa-toggle-list`/`mesa-toggle-map`); the map (testID `mesa-map`) is a Leaflet WebView (native) / `LumiWebMap` iframe (web) with bordeaux restaurant pins; tapping a pin opens the table detail.
+- **Share table** — Sa Mesa detail "Condividi" button (testID `mesa-share-btn`) uses RN `Share` (native) and `navigator.share`→WhatsApp fallback (web).
+- **Real venue photo** — backend `GET /api/place/photo?lat=&lon=&name=` returns a real Wikimedia (it.wikipedia geosearch → pageimages) photo when available (UA must include a URL to satisfy Wikimedia policy). `create_mesa` stores it as `restaurant_image`; detail lazily fetches for older tables. Shown as a banner (detail) and card thumbnail (list) alongside the OSM mini-map.
+
 

@@ -14,8 +14,9 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.brandPrimary,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: font(500), fontSize: 10 },
+        tabBarLabelStyle: { fontFamily: font(500), fontSize: 12 },
         tabBarStyle: styles.tabBar,
+        tabBarItemStyle: { paddingVertical: 4 },
         tabBarBackground: () =>
           Platform.OS === "ios" ? (
             <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFill} />
@@ -28,7 +29,7 @@ export default function TabsLayout() {
         name="discover"
         options={{
           title: t(lang, "tab_discover"),
-          tabBarIcon: ({ color, size }) => <Ionicons name="sparkles-outline" size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="sparkles-outline" size={26} color={color} />,
           tabBarButtonTestID: "tab-discover",
         }}
       />
@@ -36,7 +37,7 @@ export default function TabsLayout() {
         name="map"
         options={{
           title: t(lang, "tab_map"),
-          tabBarIcon: ({ color, size }) => <Ionicons name="map-outline" size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="map-outline" size={26} color={color} />,
           tabBarButtonTestID: "tab-map",
         }}
       />
@@ -44,7 +45,7 @@ export default function TabsLayout() {
         name="mesa"
         options={{
           title: t(lang, "tab_mesa"),
-          tabBarIcon: ({ color, size }) => <Ionicons name="restaurant-outline" size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="restaurant-outline" size={26} color={color} />,
           tabBarButtonTestID: "tab-mesa",
         }}
       />
@@ -52,7 +53,7 @@ export default function TabsLayout() {
         name="sostenibile"
         options={{
           title: t(lang, "tab_sustain"),
-          tabBarIcon: ({ color, size }) => <Ionicons name="leaf-outline" size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="leaf-outline" size={26} color={color} />,
           tabBarButtonTestID: "tab-sustain",
         }}
       />
@@ -60,7 +61,7 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: t(lang, "tab_profile"),
-          tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={color} />,
+          tabBarIcon: ({ color }) => <Ionicons name="person-outline" size={26} color={color} />,
           tabBarButtonTestID: "tab-profile",
         }}
       />
@@ -72,11 +73,14 @@ const styles = StyleSheet.create({
   tabBar: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
-    height: Platform.OS === "ios" ? 82 : 64,
-    paddingTop: 6,
+    height: Platform.OS === "ios" ? 100 : 84,
+    paddingTop: 10,
+    paddingBottom: Platform.OS === "ios" ? 30 : 16,
     backgroundColor: Platform.OS === "ios" ? "transparent" : colors.surfaceSecondary,
     position: "absolute",
-    bottom: 15,
+    left: 0,
+    right: 0,
+    bottom: 0,
     elevation: 0,
   },
 });

@@ -10,6 +10,10 @@ const FONT_URLS = {
   Dosis_600: "https://cdn.jsdelivr.net/fontsource/fonts/dosis@latest/latin-600-normal.ttf",
   Dosis_800: "https://cdn.jsdelivr.net/fontsource/fonts/dosis@latest/latin-800-normal.ttf",
   Amiri_700_italic: "https://cdn.jsdelivr.net/fontsource/fonts/amiri@latest/latin-700-italic.ttf",
+  Oswald_400: "https://cdn.jsdelivr.net/fontsource/fonts/oswald@latest/latin-400-normal.ttf",
+  Oswald_500: "https://cdn.jsdelivr.net/fontsource/fonts/oswald@latest/latin-500-normal.ttf",
+  Oswald_600: "https://cdn.jsdelivr.net/fontsource/fonts/oswald@latest/latin-600-normal.ttf",
+  Oswald_700: "https://cdn.jsdelivr.net/fontsource/fonts/oswald@latest/latin-700-normal.ttf",
 };
 
 export function useAppFonts() {

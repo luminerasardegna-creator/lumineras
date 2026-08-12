@@ -54,16 +54,22 @@ export const fonts = {
   medium: "Poppins_500",
 };
 
-// Official LUMI logo (brand asset)
+// Official LUMI logo (brand asset) — local file
+export const LOGO = require("../assets/images/lumi-logo.png");
 export const LOGO_URL =
   "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/5nhme7l8_LUMI%20%285%29.png";
 
 // Brand green sampled from the LUMI logo
 export const BRAND_GREEN = "#6FA98E";
+// Bordeaux / red-wine accent (Sa Mesa)
+export const BORDEAUX = "#8A3A40";
 
 // Body font: Poppins. Titles use titleFont (Raleway).
 export const font = (weight: 400 | 500 | 600 = 400) =>
   weight === 600 ? "Poppins_600" : weight === 500 ? "Poppins_500" : "Poppins_400";
+
+// Condensed display font: Oswald (chips, when-pills, Sa Mesa headings)
+export const oswald = (weight: 400 | 500 | 600 | 700 = 500) => `Oswald_${weight}`;
 
 // Titles / headings: Raleway
 export const titleFont = (weight: 600 | 700 = 600) =>

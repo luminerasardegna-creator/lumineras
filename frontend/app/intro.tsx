@@ -2,9 +2,10 @@ import React from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
+import { Ionicons } from "@expo/vector-icons";
 import * as SecureStore from "expo-secure-store";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, brandFont, serifFont, LOGO_URL, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, serifFont, oswald, LOGO, BRAND_GREEN } from "@/src/theme";
 
 const INTRO_KEY = "lumi_intro_seen";
 
@@ -27,34 +28,41 @@ export default function IntroScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.container} testID="intro-screen">
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Image source={{ uri: LOGO_URL }} style={styles.logo} contentFit="contain" />
-        <Text style={styles.brand}>Lumi</Text>
+        <Image source={LOGO} style={styles.logo} contentFit="contain" />
+        <Text style={styles.aboutTag}>ABOUT US</Text>
+
         <Text style={styles.what}>{WHAT}</Text>
 
         <View style={styles.divider} />
 
         <Text style={styles.missionTitle}>La Nostra Missione</Text>
         <Text style={styles.missionText}>{MISSION}</Text>
-      </ScrollView>
-      <View style={styles.footer}>
+
         <Pressable onPress={start} style={styles.cta} testID="intro-start">
-          <Text style={styles.ctaText}>Inizia</Text>
+          <Ionicons name="sparkles" size={18} color={colors.brandPrimary} />
+          <Text style={styles.ctaText}>SCOPRI</Text>
+          <Ionicons name="sparkles" size={18} color={colors.brandPrimary} />
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#EAF3EE" },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xl, alignItems: "center" },
-  logo: { width: 130, height: 130 },
-  brand: { fontFamily: brandFont(), fontSize: 48, color: BRAND_GREEN, letterSpacing: 2, marginTop: spacing.xs },
-  what: { fontFamily: serifFont(), fontStyle: "italic", fontSize: 16, lineHeight: 26, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.md },
-  divider: { width: 60, height: 3, borderRadius: 2, backgroundColor: BRAND_GREEN, marginVertical: spacing.xl },
-  missionTitle: { fontFamily: brandFont(), fontSize: 28, color: BRAND_GREEN, letterSpacing: 1, alignSelf: "flex-start", marginBottom: spacing.md },
-  missionText: { fontFamily: font(400), fontSize: 15, lineHeight: 25, color: colors.onSurface },
-  footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  cta: { backgroundColor: BRAND_GREEN, borderRadius: radius.pill, paddingVertical: 15, alignItems: "center" },
-  ctaText: { color: "#fff", fontFamily: font(600), fontSize: 16, letterSpacing: 0.5 },
+  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xxl, alignItems: "center", justifyContent: "center", flexGrow: 1 },
+  logo: { width: 150, height: 150 },
+  aboutTag: { fontFamily: oswald(700), fontSize: 22, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
+  what: { fontFamily: serifFont(), fontStyle: "italic", fontSize: 14, lineHeight: 22, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.md },
+  divider: { width: 56, height: 3, borderRadius: 2, backgroundColor: BRAND_GREEN, marginVertical: spacing.lg },
+  missionTitle: { fontFamily: oswald(600), fontSize: 20, letterSpacing: 1, color: BRAND_GREEN, textAlign: "center", marginBottom: spacing.sm, textTransform: "uppercase" },
+  missionText: { fontFamily: font(400), fontSize: 13, lineHeight: 20, color: colors.onSurface, textAlign: "center" },
+  cta: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
+    backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill,
+    borderWidth: 2, borderColor: colors.brandPrimary,
+    paddingVertical: 14, paddingHorizontal: spacing.xxl, marginTop: spacing.xl,
+    boxShadow: "0px 4px 12px rgba(224,90,71,0.2)",
+  },
+  ctaText: { color: colors.brandPrimary, fontFamily: oswald(700), fontSize: 18, letterSpacing: 3 },
 });
