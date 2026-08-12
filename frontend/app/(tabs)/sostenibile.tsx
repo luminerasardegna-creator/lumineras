@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   hero: { height: 180, position: "relative", overflow: "hidden" },
   heroContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm },
   leafBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.moodWild, alignItems: "center", justifyContent: "center" },
-  heroTitle: { fontFamily: font(500), fontSize: 26, color: "#fff" },
+  heroTitle: { fontFamily: titleFont(700), fontSize: 28, color: "#fff" },
   heroSubtitle: { fontFamily: font(400), fontSize: 14, color: "#fff", opacity: 0.9 },
   centerPad: { paddingVertical: 64, alignItems: "center" },
   body: { padding: spacing.lg },

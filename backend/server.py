@@ -12,6 +12,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional, Literal
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import bcrypt
 import jwt
 
@@ -1476,39 +1477,71 @@ async def list_partner_leads(_: dict = Depends(require_admin)):
 
 # --------------------- Automatic site event importer ---------------------
 
+SALUDE_ICS_URL = "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/kzijeds3_salude-trigu-6b4afde9811.ics"
+
 IMPORT_SOURCES = [
     {
-        "name": "Sardegna Turismo", "url": "https://www.sardegnaturismo.it/it/eventi",
+        "name": "Sardegna Turismo", "mode": "links", "url": "https://www.sardegnaturismo.it/it/eventi",
         "base": "https://www.sardegnaturismo.it",
         "link_re": r'href="(/it/eventi/[a-z0-9\-]+)"', "region_hint": "Sardegna",
     },
     {
-        "name": "Turismo Sassari", "url": "https://www.turismosassari.it/calendario-eventi",
+        "name": "Turismo Sassari", "mode": "links", "url": "https://www.turismosassari.it/calendario-eventi",
         "base": "https://www.turismosassari.it",
         "link_re": r'href="(/calendario-eventi/[a-z0-9\-]+/[a-z0-9\-]+)"', "region_hint": "Sassari",
     },
     {
-        "name": "Hello Olbia", "url": "https://www.helloolbia.com/", "base": "https://www.helloolbia.com",
-        "link_re": r'href="(https?://[^"]*helloolbia\.com/[^"]*(?:event|manifest)[^"]*)"', "region_hint": "Olbia",
+        "name": "Spettacoli Sardegna", "mode": "links", "url": "https://www.spettacolisardegna.it/eventi/",
+        "base": "https://www.spettacolisardegna.it",
+        "link_re": r'href="(https?://[^"]*spettacolisardegna\.it/events/[a-z0-9\-]+)/?"', "region_hint": "Sardegna",
     },
     {
-        "name": "Salude & Trigu", "url": "https://saludetrigu.it/calendario-eventi/", "base": "https://saludetrigu.it",
-        "link_re": r'href="(https?://[^"]*saludetrigu\.it/[^"]*(?:event|manifest)[^"]*)"', "region_hint": "Sardegna",
+        "name": "Sagritaly Sardegna", "mode": "links", "url": "https://sagritaly.com/regioni-sagre/sardegna/",
+        "base": "https://sagritaly.com",
+        "link_re": r'href="(https?://[^"]*sagritaly\.com/territorio/eventi-e-sagre/[a-z0-9\-]+)/?"', "region_hint": "Sardegna",
+    },
+    {
+        "name": "Il Tacco di Bacco (San Pantaleo)", "mode": "links", "url": "https://iltaccodibacco.it/san-pantaleo-di-olbia/",
+        "base": "https://iltaccodibacco.it",
+        "link_re": r'href="(https?://iltaccodibacco\.it/sardegna/eventi/(?:[0-9]{4}-[0-9]{2}-[0-9]{2}/[a-z0-9\-]+|[0-9]+\.html))/?"', "region_hint": "San Pantaleo, Olbia",
+    },
+    {
+        "name": "Salude & Trigu", "mode": "ical", "ics_url": SALUDE_ICS_URL, "region_hint": "Sardegna",
     },
 ]
+
+# BoxOffice Sardegna (ticketing) — 4 category listing pages, shared detail-link pattern
+_BOXOFFICE_LINK_RE = r'href="(/it/[a-z0-9\-]+\?occurrence=[0-9]+&(?:amp;)?event=[0-9]+)"'
+for _cat in ["concerto", "teatro", "danza", "festival"]:
+    IMPORT_SOURCES.append({
+        "name": f"BoxOffice Sardegna ({_cat})", "mode": "links",
+        "url": f"https://boxofficesardegna.it/it/{_cat}",
+        "base": "https://boxofficesardegna.it",
+        "link_re": _BOXOFFICE_LINK_RE, "region_hint": "Sardegna",
+    })
 
 MAX_PER_SOURCE = 12
 IMPORT_INTERVAL_HOURS = 12
 _import_state = {"running": False, "last_run": None, "last_result": None}
 
+_BROWSER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "it-IT,it;q=0.9,en;q=0.8",
+}
+
 
 async def _http_get(url: str) -> str:
     import httpx
     try:
-        async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as h:
-            r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
+        async with httpx.AsyncClient(timeout=12.0, follow_redirects=True, headers=_BROWSER_HEADERS) as h:
+            r = await h.get(url)
             if r.status_code == 200:
-                return r.text
+                body = r.text
+                # reject only obvious anti-bot challenge pages (short body mentioning captcha)
+                if len(body) < 2500 and "captcha" in body.lower():
+                    return ""
+                return body
     except Exception as e:
         log.warning(f"http_get {url}: {e}")
     return ""
@@ -1671,6 +1704,11 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str])
 
     if not title or len(title) < 3:
         return None
+    # normalize any timezone-naive parsed datetimes to Europe/Rome (avoids naive/aware compare errors)
+    if start_dt is not None and start_dt.tzinfo is None:
+        start_dt = start_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
+    if end_dt is not None and end_dt.tzinfo is None:
+        end_dt = end_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
     # skip only if we KNOW the event already ended
     if end_dt is not None and end_dt < now - timedelta(hours=6):
         return None
@@ -1717,6 +1755,100 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str])
     return eid
 
 
+def _ical_unescape(s: str) -> str:
+    return (s or "").replace("\\n", " ").replace("\\N", " ").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\").strip()
+
+
+async def _import_ical(src: dict, moods: list, admin_id: Optional[str]) -> int:
+    """Parse an .ics (iCal) feed/file and import VEVENTs as approved events."""
+    import re as _re
+    txt = await _http_get(src["ics_url"])
+    if not txt:
+        return 0
+    # unfold folded lines (continuation lines start with space or tab)
+    txt = txt.replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "")
+    blocks = _re.findall(r"BEGIN:VEVENT([\s\S]*?)END:VEVENT", txt)
+    now = datetime.now(timezone.utc)
+    tz_rome = ZoneInfo("Europe/Rome")
+    created = 0
+
+    def field(block: str, name: str) -> str:
+        m = _re.search(rf"^{name}(?:;[^:\n]*)?:(.*)$", block, _re.M)
+        return m.group(1).strip() if m else ""
+
+    def parse_dt(raw: str):
+        if not raw:
+            return None
+        raw = raw.strip()
+        try:
+            if raw.endswith("Z"):
+                return datetime.strptime(raw, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+            if "T" in raw:
+                return datetime.strptime(raw, "%Y%m%dT%H%M%S").replace(tzinfo=tz_rome)
+            return datetime.strptime(raw, "%Y%m%d").replace(tzinfo=tz_rome)
+        except Exception:
+            return None
+
+    for block in blocks[:40]:
+        title = _ical_unescape(field(block, "SUMMARY"))
+        if not title or len(title) < 3:
+            continue
+        desc_raw = _ical_unescape(field(block, "DESCRIPTION"))
+        location = _ical_unescape(field(block, "LOCATION"))
+        url = field(block, "URL")
+        start_dt = parse_dt(field(block, "DTSTART"))
+        end_dt = parse_dt(field(block, "DTEND"))
+
+        # extract location from description if missing (format "📍 Place")
+        if not location and desc_raw:
+            m = _re.search(r"📍\s*([^\n]+)", desc_raw)
+            if m:
+                location = m.group(1).strip()
+        # clean description of emoji lines for a nicer text
+        desc = _re.sub(r"[📅📍🕒🎟️]", "", desc_raw).strip()
+
+        if end_dt is not None and end_dt < now - timedelta(hours=6):
+            continue
+        if start_dt is None:
+            start_dt = now + timedelta(days=1)
+        elif start_dt < now:
+            start_dt = now + timedelta(hours=1)
+
+        query = ", ".join([x for x in [location, src["region_hint"], "Sardegna"] if x])
+        geo = await _geocode(query)
+        await asyncio.sleep(1.0)
+        if geo:
+            lat, lon = geo["lat"], geo["lon"]
+            addr = geo["display_name"]
+        else:
+            lat, lon, addr = 40.5580, 8.3180, location
+
+        dup = await _find_duplicate(title, start_dt.isoformat(), lat, lon)
+        if dup:
+            continue
+
+        eid = str(uuid.uuid4())
+        doc = {
+            "id": eid,
+            "title_it": title, "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
+            "description_it": desc, "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
+            "start_datetime": start_dt.isoformat(),
+            "end_datetime": end_dt.isoformat() if end_dt else None,
+            "latitude": lat, "longitude": lon,
+            "location_name": location or src["name"], "address_complete": addr,
+            "is_free": True, "price": None,
+            "ticket_link": url or None, "image_url": None,
+            "mood_ids": _guess_moods(f"{title} {desc}"), "time_preset": None,
+            "status": "approved", "source": "site_import",
+            "source_name": src["name"], "source_url": url or src["ics_url"],
+            "created_by": admin_id, "created_at": now.isoformat(),
+        }
+        await db.events.insert_one(dict(doc))
+        asyncio.create_task(translate_event_bg(eid, title, desc))
+        created += 1
+    return created
+
+
 async def run_site_import() -> dict:
     if _import_state["running"]:
         return {"skipped": "already running"}
@@ -1731,6 +1863,15 @@ async def run_site_import() -> dict:
     try:
         for src in IMPORT_SOURCES:
             created = 0
+            if src.get("mode") == "ical":
+                try:
+                    created = await _import_ical(src, moods, admin_id)
+                    per_source[src["name"]] = {"created": created, "mode": "ical"}
+                except Exception as e:
+                    log.warning(f"ical import {src['name']}: {e}")
+                    per_source[src["name"]] = {"created": 0, "note": "ical error"}
+                total += created
+                continue
             listing = await _http_get(src["url"])
             if not listing:
                 per_source[src["name"]] = {"created": 0, "note": "unreachable"}
@@ -1740,7 +1881,7 @@ async def run_site_import() -> dict:
             seen = set()
             for l in raw_links:
                 full = l if l.startswith("http") else (src["base"] + l)
-                full = full.split("#")[0].rstrip("/")
+                full = full.replace("&amp;", "&").split("#")[0].rstrip("/")
                 # skip the listing/base itself
                 if full.rstrip("/") == src["url"].rstrip("/") or full.rstrip("/") == src["base"].rstrip("/"):
                     continue

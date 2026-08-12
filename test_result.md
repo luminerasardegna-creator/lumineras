@@ -175,3 +175,41 @@ test_plan:
 agent_communication:
   - agent: "main"
     message: "Please test: (1) Backend multilingual: GET /api/sustainability?lang=fr and ?lang=es (localized tips/articles), GET /api/leaderboard?lang=fr (level localized), GET /api/moods (name_fr/name_es present), GET /api/events returns title_fr/title_es/description_fr/description_es non-empty. (2) Site importer: POST /api/admin/import-sites/run requires admin (tourist token -> 403), GET /api/admin/import-sites/status returns sources+last_result. Do NOT wait for a full new import run (can take minutes); just validate endpoints/RBAC and that previously imported events exist (source_name in Sardegna Turismo/Turismo Sassari). (3) Google auth: POST /api/auth/session {session_id:'invalid'} -> 401; admin@lumi.app/admin123 login still 200. (4) Frontend: language switcher on Discover (testID lang-switcher-btn) opens modal, selecting lang-option-fr/de/es/en/it updates UI + event content; profile shows 5 lang buttons; auth screen shows auth-google button. Credentials in /app/memory/test_credentials.md."
+
+## Session update (fork): multi-source importer + iCal + map list/filters + branding/fonts + mission page
+backend:
+  - task: "Expanded auto-importer: +Spettacoli Sardegna, Sagritaly, Il Tacco di Bacco (San Pantaleo), BoxOffice Sardegna (concerto/teatro/danza/festival); iCal import for Salude & Trigu from uploaded .ics"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Generic link-mode + ical-mode importer. Fixed naive/aware datetime bug in _import_one (normalize to Europe/Rome). Captcha guard only rejects short challenge pages. 105 approved events now across 10 sources. Salude&Trigu 30-event .ics parsed (10 imported, rest deduped/geocode-fallback). helloolbia/algheroturismo/santateresa/paradisola/insardegnacondani remain unreachable (server-side block/captcha)."
+frontend:
+  - task: "Map List/Map toggle + mood category checkbox filters"
+    implemented: true
+    working: true
+    file: "frontend/app/(tabs)/map.tsx"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Verified via screenshot: toggle-list/toggle-map switch views; category chips (cat-<moodid>) check/uncheck filter events on map+list; list rows navigate to event detail. testIDs: map-view-toggle, toggle-list, toggle-map, map-list, list-event-<id>, cat-<moodid>."
+  - task: "Branding & fonts: Lumi logo + Dosis name, Raleway titles, Poppins body, Amiri tagline; button 'Scopri di più'; tab bar raised 5px; Sa Mesa bordeaux bg; Profile pastel-blue bg; La Nostra Missione page"
+    implemented: true
+    working: true
+    file: "frontend/src/theme.ts, frontend/src/fonts.ts, frontend/app/missione.tsx, multiple screens"
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "Verified via screenshots. get_tickets label now 'Scopri di più' (localized). /missione route with logo, Dosis name, Amiri italic tagline, mission text; linked from Profile (profile-missione-btn)."
+
+agent_communication:
+  - agent: "main"
+    message: "Regression test focus (DO NOT trigger a new /admin/import-sites/run — it takes minutes): (1) GET /api/events?status_filter=approved returns 100+ events incl. source_name values 'Sagritaly Sardegna','Salude & Trigu','BoxOffice Sardegna (concerto)','Il Tacco di Bacco (San Pantaleo)','Spettacoli Sardegna'. (2) GET /api/admin/import-sites/status (admin) lists 10 sources. (3) Frontend: /map toggle-list vs toggle-map; cat-<moodid> checkboxes filter; list-event navigates. (4) /missione page renders logo+mission (via Profile profile-missione-btn). (5) Discover header shows Lumi logo+name. (6) Language switch still works IT/EN/DE/FR/ES. Credentials in /app/memory/test_credentials.md."

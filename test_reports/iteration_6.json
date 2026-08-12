@@ -1,0 +1,43 @@
+{
+  "summary": "Iteration 6 (expanded event importer + Map List/Map toggle + mood category chips + branding/Missione page + Sa Mesa/Profile bg colors) fully validated. Backend: 9/9 pytest cases pass (test_iteration6_events_importer_missione.py). GET /api/events?status_filter=approved returns 105 approved events with all 5 required source_name values present (Sagritaly Sardegna, Salude & Trigu, BoxOffice Sardegna (concerto), Il Tacco di Bacco (San Pantaleo), Spettacoli Sardegna). >=60% of events have populated title_fr and title_es (background translation batch complete). GET /api/admin/import-sites/status with admin token returns exactly 10 sources ['Sardegna Turismo','Turismo Sassari','Spettacoli Sardegna','Sagritaly Sardegna','Il Tacco di Bacco (San Pantaleo)','Salude & Trigu','BoxOffice Sardegna (concerto)','BoxOffice Sardegna (teatro)','BoxOffice Sardegna (danza)','BoxOffice Sardegna (festival)'] plus interval_hours. Tourist token → 403 on both GET status and POST run. Missing token → 401 on POST run. Admin login admin@lumi.app/admin123 → 200. Frontend (mobile viewport 390x844, tourist logged in): Discover shows header-logo, 'Lumi' title, lang-switcher-btn, and 30 event cards. Event detail page (via Map list tap → /event/{id}) shows the 'Scopri di più' primary CTA button in IT (screenshot verified). Map screen (/map): map-view-toggle with toggle-list/toggle-map both present; switching to list renders map-list with 37 list-event-* rows that navigate to /event/{id} on tap. All 4 mood chips present (cat-mood-tradition/wild/food/nightlife); unchecking cat-mood-tradition reduced list from 37→28 events (chip filter works). All 4 radius pills (radius-10/30/50/100) present and tappable. Profile (/profile): pastel light-blue background rgb(228,240,246) matches #E4F0F6 spec; profile-missione-btn present and navigates to /missione which renders missione-screen with logo image, 'Lumi' brand, tagline, and 'La Nostra Missione' title + full IT mission text. Sa Mesa tab (/mesa): bordeaux-tinted background rgb(243,225,229) matches #F3E1E5 spec; 'Sa Mesa' title rendered. Auth screen (/auth): auth-google button present. Regression: admin login 200, tourist login 200, existing event feed + detail + navigation intact. Deprecated packages detected: none (no expo-av / expo-barcode-scanner / expo-background-fetch in package.json). React Native runtime warnings unchanged from prior iterations: 'props.pointerEvents is deprecated. Use style.pointerEvents'.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Discover header", "issue": "Header renders TWO Lumi logo <Image> components side-by-side (styles.logo with testID='header-logo' AND styles.headerLogo). Review request specifies a single logo + name. Visible in screenshot as duplicate 40x40 circular logos. Reference: /app/frontend/app/(tabs)/discover.tsx lines 90-91.", "testID": "header-logo", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "props.pointerEvents", "issue": "Console warning persists: 'props.pointerEvents is deprecated. Use style.pointerEvents' — same as iteration_3/4/5, appears across most screens on mount."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration6_events_importer_missione.py",
+    "/app/test_reports/pytest/iteration_6.xml"
+  ],
+  "action_items": [
+    "(LOW) discover.tsx renders two logo Images (lines 90-91). Remove the duplicate <Image style={styles.headerLogo} …/> so only the testID='header-logo' Image remains next to the 'Lumi' title.",
+    "(Optional, carried over) Migrate remaining `props.pointerEvents` usages into `style.pointerEvents` to silence deprecation warning."
+  ],
+  "critical_code_review_comments": [
+    "server.py IMPORT_SOURCES has 6 base entries + 4 dynamic BoxOffice Sardegna (concerto/teatro/danza/festival) categories = 10 sources exactly, matching the /admin/import-sites/status contract.",
+    "server.py /admin/import-sites/run and /status both gated behind admin RBAC (verified with 403 for tourist token and 401 for missing token).",
+    "map.tsx correctly uses OpenStreetMap tiles via unpkg leaflet (no Google Maps) and passes only lat/lon/radius to /api/events with when=week.",
+    "map.tsx toggle-list/toggle-map, cat-mood-<slug> chips, and radius-<n> pills all wire testIDs correctly and re-filter the events list in <200ms after state change.",
+    "profile.tsx background '#E4F0F6' and mesa.tsx background '#F3E1E5' are applied at container root — computed styles match on web preview.",
+    "missione.tsx uses SafeAreaView + BRAND_GREEN divider and back button (testID missione-back), route registered at /missione and reachable from profile-missione-btn.",
+    "discover.tsx renders TWO logo <Image> components in the header (lines 90-91) — the second one (styles.headerLogo) appears to be a leftover and should be removed.",
+    "Event card 'open' CTA labelled 'Scopri di più' correctly present on /event/[id] detail screen (visible in Italian screenshot)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration6_events_importer_missione.py (new)",
+    "/app/test_reports/iteration_6.json (new)",
+    "/app/test_reports/pytest/iteration_6.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100% of testable flows (Discover header + Map toggle/chips/radius + Profile→Missione + Mesa bg + Auth google button)"},
+  "seed_data_creation": "None. Used existing credentials admin@lumi.app / admin123 and turista@lumi.app / turista123. Importer already populated 105 approved events (per agent-to-agent note, not re-triggered).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Auth for UI tests: page.evaluate + fetch('/api/auth/login') → localStorage.setItem('lumi_token', token), then page.reload(). External urllib to the preview URL is blocked by WAF; must use pytest via requests (works) or in-browser fetch. Map list events reduce from 37→28 when tradition is unchecked at 30km/week=Alghero default. Discover shows 30 cards (paginated slice). Missione route is /missione (not tab-based). IMPORTANT: Do not POST /admin/import-sites/run with admin during a test session — it schedules a several-minute background import.",
+  "rca_of_issue": "N/A - no functional bugs. One cosmetic issue: discover.tsx header renders two logo images consecutively (developer likely intended only the testID-tagged one). Not blocking; recommend removing the duplicate line 91 Image."
+}

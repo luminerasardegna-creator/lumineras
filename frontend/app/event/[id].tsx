@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, moodColor } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   moodBadgeRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
   moodBadge: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   moodBadgeText: { color: "#fff", fontFamily: font(500), fontSize: 11 },
-  heroTitle: { color: "#fff", fontFamily: font(500), fontSize: 28, lineHeight: 34 },
+  heroTitle: { color: "#fff", fontFamily: titleFont(700), fontSize: 28, lineHeight: 34 },
   body: { padding: spacing.lg, gap: spacing.md },
   infoRow: { gap: spacing.md },
   infoItem: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start", backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border },

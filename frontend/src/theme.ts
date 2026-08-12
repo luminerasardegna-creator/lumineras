@@ -50,16 +50,30 @@ export const radius = {
 };
 
 export const fonts = {
-  regular: "PlusJakarta_400",
-  medium: "PlusJakarta_500",
+  regular: "Poppins_400",
+  medium: "Poppins_500",
 };
 
-// Official LUMINERAS logo (brand asset from lumineras.it)
+// Official LUMI logo (brand asset)
 export const LOGO_URL =
-  "https://horizons-cdn.hostinger.com/28bf48cf-fa8a-4f88-92b6-ed7efa28549d/683820b4e65c7d4eb18f39d0124340fa.png";
+  "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/5nhme7l8_LUMI%20%285%29.png";
 
-export const font = (weight: 400 | 500 = 400) =>
-  weight === 500 ? "PlusJakarta_500" : "PlusJakarta_400";
+// Brand green sampled from the LUMI logo
+export const BRAND_GREEN = "#6FA98E";
+
+// Body font: Poppins. Titles use titleFont (Raleway).
+export const font = (weight: 400 | 500 | 600 = 400) =>
+  weight === 600 ? "Poppins_600" : weight === 500 ? "Poppins_500" : "Poppins_400";
+
+// Titles / headings: Raleway
+export const titleFont = (weight: 600 | 700 = 600) =>
+  weight === 700 ? "Raleway_700" : "Raleway_600";
+
+// Brand name "Lumi": Dosis SemiBold
+export const brandFont = () => "Dosis_600";
+
+// Tagline / mission accents: Amiri Bold Italic
+export const serifFont = () => "Amiri_700_italic";
 
 export const moodColor = (moodId: string): string => {
   switch (moodId) {

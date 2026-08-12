@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
 
@@ -75,6 +75,12 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Pressable>
 
+        <Pressable onPress={() => router.push("/missione")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-missione-btn">
+          <Ionicons name="sparkles-outline" size={20} color={colors.moodWild} />
+          <Text style={styles.rowBtnText}>La Nostra Missione</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+
         {user?.role === "admin" && (
           <>
             <Text style={styles.sectionTitle}>Admin</Text>
@@ -102,9 +108,9 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: { flex: 1, backgroundColor: "#E4F0F6" },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
-  headerTitle: { fontFamily: font(500), fontSize: 22, color: colors.onSurface, marginBottom: spacing.lg },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 24, color: colors.onSurface, marginBottom: spacing.lg },
   userCard: {
     flexDirection: "row", alignItems: "center", gap: spacing.md,
     backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,

@@ -2,10 +2,13 @@ import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 
 const FONT_URLS = {
-  PlusJakarta_400:
-    "https://fonts.gstatic.com/s/plusjakartasans/v9/LDIbaomQNQcsA88c7O9yZ4KMCoOg4IA6-91aHEjcWuA_qU79TA.ttf",
-  PlusJakarta_500:
-    "https://fonts.gstatic.com/s/plusjakartasans/v9/LDIbaomQNQcsA88c7O9yZ4KMCoOg4IA6-91aHEjcWuA_iE_9TA.ttf",
+  Poppins_400: "https://cdn.jsdelivr.net/fontsource/fonts/poppins@latest/latin-400-normal.ttf",
+  Poppins_500: "https://cdn.jsdelivr.net/fontsource/fonts/poppins@latest/latin-500-normal.ttf",
+  Poppins_600: "https://cdn.jsdelivr.net/fontsource/fonts/poppins@latest/latin-600-normal.ttf",
+  Raleway_600: "https://cdn.jsdelivr.net/fontsource/fonts/raleway@latest/latin-600-normal.ttf",
+  Raleway_700: "https://cdn.jsdelivr.net/fontsource/fonts/raleway@latest/latin-700-normal.ttf",
+  Dosis_600: "https://cdn.jsdelivr.net/fontsource/fonts/dosis@latest/latin-600-normal.ttf",
+  Amiri_700_italic: "https://cdn.jsdelivr.net/fontsource/fonts/amiri@latest/latin-700-italic.ttf",
 };
 
 export function useAppFonts() {

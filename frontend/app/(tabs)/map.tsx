@@ -1,22 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform } from "react-native";
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform, FlatList } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, moodColor } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { t, localizedTitle, Lang } from "@/src/i18n";
+import { t, localizedTitle, localizedMood, Lang } from "@/src/i18n";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
 
 type EventT = {
-  id: string; title_it: string; title_en?: string; title_de?: string;
+  id: string; title_it: string; title_en?: string; title_de?: string; title_fr?: string; title_es?: string;
   latitude: number; longitude: number; mood_ids: string[]; location_name: string;
   start_datetime: string; is_free: boolean; price?: number;
 };
+type MoodT = { id: string; name_it: string; icon: string; color: string; [k: string]: any };
 
 export default function MapScreen() {
   const router = useRouter();
@@ -24,6 +25,9 @@ export default function MapScreen() {
   const [center, setCenter] = useState(DEFAULT_LOC);
   const [radiusKm, setRadiusKm] = useState(30);
   const [events, setEvents] = useState<EventT[]>([]);
+  const [moods, setMoods] = useState<MoodT[]>([]);
+  const [activeMoods, setActiveMoods] = useState<Set<string>>(new Set());
+  const [view, setView] = useState<"map" | "list">("map");
   const [selected, setSelected] = useState<EventT | null>(null);
   const [loading, setLoading] = useState(true);
   const webRef = useRef<WebView>(null);
@@ -42,6 +46,13 @@ export default function MapScreen() {
 
   useEffect(() => {
     (async () => {
+      const r = await apiFetch("/api/moods");
+      if (r.ok) { const m = await r.json(); setMoods(m); setActiveMoods(new Set(m.map((x: MoodT) => x.id))); }
+    })();
+  }, [apiFetch]);
+
+  useEffect(() => {
+    (async () => {
       setLoading(true);
       const params = new URLSearchParams({
         lat: String(center.lat), lon: String(center.lon), radius_km: String(radiusKm), when: "week",
@@ -52,22 +63,69 @@ export default function MapScreen() {
     })();
   }, [center, radiusKm, apiFetch]);
 
-  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, events, lang as Lang), [center, radiusKm, events, lang]);
+  const toggleMood = (id: string) => {
+    setActiveMoods((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  };
+
+  const filtered = useMemo(
+    () => events.filter((e) => (e.mood_ids || []).some((m) => activeMoods.has(m)) || (e.mood_ids || []).length === 0),
+    [events, activeMoods]
+  );
+
+  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, filtered, lang as Lang), [center, radiusKm, filtered, lang]);
 
   const onMessage = (e: any) => {
     try {
       const msg = JSON.parse(e.nativeEvent.data);
       if (msg.type === "select") {
-        const ev = events.find((x) => x.id === msg.id);
+        const ev = filtered.find((x) => x.id === msg.id);
         if (ev) setSelected(ev);
       }
     } catch { /* ignore */ }
   };
 
+  const dtStr = (iso: string) =>
+    new Date(iso).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="map-screen">
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{t(lang, "tab_map")}</Text>
+        <View style={styles.headerRow}>
+          <Text style={styles.headerTitle}>{t(lang, "tab_map")}</Text>
+          <View style={styles.toggle} testID="map-view-toggle">
+            <Pressable onPress={() => setView("list")} style={[styles.toggleBtn, view === "list" && styles.toggleActive]} testID="toggle-list">
+              <Ionicons name="list-outline" size={15} color={view === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+              <Text style={[styles.toggleText, view === "list" && styles.toggleTextActive]}>{t(lang, "view_list")}</Text>
+            </Pressable>
+            <Pressable onPress={() => setView("map")} style={[styles.toggleBtn, view === "map" && styles.toggleActive]} testID="toggle-map">
+              <Ionicons name="map-outline" size={15} color={view === "map" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+              <Text style={[styles.toggleText, view === "map" && styles.toggleTextActive]}>{t(lang, "view_map")}</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <FlatList
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          data={moods}
+          keyExtractor={(m) => m.id}
+          contentContainerStyle={styles.catRow}
+          renderItem={({ item }) => {
+            const on = activeMoods.has(item.id);
+            return (
+              <Pressable onPress={() => toggleMood(item.id)} style={[styles.catChip, on && { backgroundColor: (item.color || colors.brandPrimary) + "22", borderColor: item.color || colors.brandPrimary }]} testID={`cat-${item.id}`}>
+                <Ionicons name={on ? "checkbox" : "square-outline"} size={15} color={on ? (item.color || colors.brandPrimary) : colors.muted} />
+                <Ionicons name={item.icon as any} size={13} color={item.color || colors.onSurfaceTertiary} />
+                <Text style={[styles.catText, on && { color: item.color || colors.onSurface }]}>{localizedMood(lang as Lang, item)}</Text>
+              </Pressable>
+            );
+          }}
+        />
+
         <View style={styles.radiusPills}>
           {[10, 30, 50, 100].map((r) => (
             <Pressable
@@ -82,34 +140,55 @@ export default function MapScreen() {
         </View>
       </View>
 
-      <View style={styles.mapContainer}>
-        {Platform.OS === "web" ? (
-          <LumiWebMap
-            html={html}
-            onSelect={(id) => {
-              const ev = events.find((x) => x.id === id);
-              if (ev) setSelected(ev);
-            }}
-          />
-        ) : (
-          <WebView
-            ref={webRef}
-            originWhitelist={["*"]}
-            source={{ html }}
-            style={styles.map}
-            onMessage={onMessage}
-            javaScriptEnabled
-            domStorageEnabled
-          />
-        )}
-        {loading && (
-          <View style={styles.loadingOverlay}>
-            <ActivityIndicator color={colors.brandPrimary} />
-          </View>
-        )}
-      </View>
+      {view === "list" ? (
+        <FlatList
+          data={filtered}
+          keyExtractor={(e) => e.id}
+          contentContainerStyle={styles.listContent}
+          testID="map-list"
+          ListEmptyComponent={<Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>}
+          renderItem={({ item }) => (
+            <Pressable style={styles.listRow} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} testID={`list-event-${item.id}`}>
+              <View style={[styles.listDot, { backgroundColor: moodColor(item.mood_ids?.[0] || "") }]} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.listTitle} numberOfLines={1}>{localizedTitle(lang as Lang, item)}</Text>
+                <Text style={styles.listMeta} numberOfLines={1}>{item.location_name} · {dtStr(item.start_datetime)}</Text>
+              </View>
+              <Text style={styles.listPrice}>{item.is_free ? t(lang, "free") : `€${item.price ?? ""}`}</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+            </Pressable>
+          )}
+        />
+      ) : (
+        <View style={styles.mapContainer}>
+          {Platform.OS === "web" ? (
+            <LumiWebMap
+              html={html}
+              onSelect={(id) => {
+                const ev = filtered.find((x) => x.id === id);
+                if (ev) setSelected(ev);
+              }}
+            />
+          ) : (
+            <WebView
+              ref={webRef}
+              originWhitelist={["*"]}
+              source={{ html }}
+              style={styles.map}
+              onMessage={onMessage}
+              javaScriptEnabled
+              domStorageEnabled
+            />
+          )}
+          {loading && (
+            <View style={styles.loadingOverlay}>
+              <ActivityIndicator color={colors.brandPrimary} />
+            </View>
+          )}
+        </View>
+      )}
 
-      {selected && (
+      {selected && view === "map" && (
         <View style={styles.detailSheet} testID="map-selected-sheet">
           <Pressable
             style={styles.sheetHandle}
@@ -122,9 +201,7 @@ export default function MapScreen() {
                 <Ionicons name="location-outline" size={13} color={colors.onSurfaceTertiary} />
                 <Text style={styles.sheetMeta} numberOfLines={1}>{selected.location_name}</Text>
               </View>
-              <Text style={styles.sheetTime}>
-                {new Date(selected.start_datetime).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
-              </Text>
+              <Text style={styles.sheetTime}>{dtStr(selected.start_datetime)}</Text>
             </View>
             <Pressable
               onPress={() => router.push({ pathname: "/event/[id]", params: { id: selected.id } })}
@@ -145,7 +222,7 @@ function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT
     id: e.id,
     lat: e.latitude,
     lon: e.longitude,
-    title: (lang === "en" ? e.title_en : lang === "de" ? e.title_de : null) || e.title_it,
+    title: (lang === "en" ? e.title_en : lang === "de" ? e.title_de : lang === "fr" ? e.title_fr : lang === "es" ? e.title_es : null) || e.title_it,
     color: moodColor(e.mood_ids?.[0] || ""),
   }));
   return `<!DOCTYPE html><html><head>
@@ -178,7 +255,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md,
     gap: spacing.md,
   },
-  headerTitle: { fontFamily: font(500), fontSize: 22, color: colors.onSurface },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 22, color: colors.onSurface },
+  toggle: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 3 },
+  toggleBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
+  toggleActive: { backgroundColor: colors.onSurface },
+  toggleText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  toggleTextActive: { color: colors.onSurfaceInverse },
+  catRow: { gap: spacing.sm, paddingRight: spacing.lg },
+  catChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  catText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  listContent: { paddingHorizontal: spacing.lg, paddingBottom: 110, gap: spacing.sm },
+  listRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
+  listDot: { width: 10, height: 10, borderRadius: 5 },
+  listTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  listMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
+  listPrice: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
+  emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.xxl },
   radiusPills: { flexDirection: "row", gap: spacing.sm },
   radPill: {
     paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill,

@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, moodColor, LOGO_URL } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, brandFont, moodColor, LOGO_URL, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 import LanguageSwitcher from "@/src/components/LanguageSwitcher";
@@ -89,7 +89,7 @@ export default function DiscoverScreen() {
       <View style={styles.header}>
         <Image source={{ uri: LOGO_URL }} style={styles.logo} contentFit="contain" testID="header-logo" />
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>LUMI</Text>
+          <Text style={styles.headerTitle}>Lumi</Text>
           <Text style={styles.headerSubtitle}>{t(lang, "discover_subtitle")}</Text>
         </View>
         <LanguageSwitcher />
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   logo: { width: 40, height: 40 },
-  headerTitle: { fontFamily: font(500), fontSize: 28, color: colors.brandPrimary, letterSpacing: 1 },
+  headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {
     width: 40, height: 40, borderRadius: radius.pill,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   cardImage: { ...StyleSheet.absoluteFillObject },
   cardOverlay: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
-  cardTitle: { color: "#FAFAF7", fontFamily: font(500), fontSize: 20, lineHeight: 24 },
+  cardTitle: { color: "#FAFAF7", fontFamily: titleFont(700), fontSize: 20, lineHeight: 24 },
   transBadge: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 6, backgroundColor: "rgba(255,255,255,0.18)", paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },
   transBadgeText: { color: "#FAFAF7", fontFamily: font(500), fontSize: 9, letterSpacing: 0.3 },
   cardDesc: { color: "#FAFAF7", fontFamily: font(400), fontSize: 13, lineHeight: 18, opacity: 0.9, marginTop: 4 },
