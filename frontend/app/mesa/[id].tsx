@@ -1,11 +1,13 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput, KeyboardAvoidingView, Platform, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import * as Calendar from "expo-calendar";
 import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import OsmMapPreview from "@/src/components/OsmMapPreview";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
@@ -83,6 +85,66 @@ export default function MesaDetail() {
     setActing(false);
   };
 
+  const [savingCal, setSavingCal] = useState(false);
+
+  const addToCalendar = async () => {
+    if (!mesa) return;
+    if (Platform.OS === "web") {
+      Alert.alert(t(lang, "mesa_cal_title"), t(lang, "mesa_cal_native_only"));
+      return;
+    }
+    try {
+      setSavingCal(true);
+      let perm = await Calendar.getCalendarPermissionsAsync();
+      if (perm.status !== "granted" && perm.canAskAgain) {
+        perm = await Calendar.requestCalendarPermissionsAsync();
+      }
+      if (perm.status !== "granted") {
+        Alert.alert(
+          t(lang, "mesa_cal_title"),
+          t(lang, "mesa_cal_denied"),
+          [
+            { text: t(lang, "close"), style: "cancel" },
+            { text: t(lang, "open_settings"), onPress: () => Linking.openSettings() },
+          ],
+        );
+        return;
+      }
+
+      // pick a writable calendar
+      let calendarId: string | null = null;
+      if (Platform.OS === "ios") {
+        try { const def = await Calendar.getDefaultCalendarAsync(); calendarId = def?.id ?? null; } catch { /* fallthrough */ }
+      }
+      if (!calendarId) {
+        const cals = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+        const writable = cals.find((c) => c.allowsModifications);
+        calendarId = writable?.id ?? cals[0]?.id ?? null;
+      }
+      if (!calendarId) {
+        Alert.alert(t(lang, "mesa_cal_title"), t(lang, "mesa_cal_error"));
+        return;
+      }
+
+      const start = new Date(mesa.datetime);
+      const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+      await Calendar.createEventAsync(calendarId, {
+        title: `Sa Mesa · ${mesa.restaurant_name}`,
+        startDate: start,
+        endDate: end,
+        location: mesa.restaurant_address || mesa.restaurant_name,
+        notes: mesa.note || "",
+        timeZone: "Europe/Rome",
+        alarms: [{ relativeOffset: -10080 }, { relativeOffset: -120 }],
+      });
+      Alert.alert(t(lang, "mesa_cal_title"), t(lang, "mesa_cal_ok"));
+    } catch (e) {
+      Alert.alert(t(lang, "mesa_cal_title"), t(lang, "mesa_cal_error"));
+    } finally {
+      setSavingCal(false);
+    }
+  };
+
   if (loading) return <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>;
   if (!mesa) return <View style={styles.center}><Text style={styles.meta}>Tavolo non trovato</Text></View>;
 
@@ -101,6 +163,7 @@ export default function MesaDetail() {
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
+        <OsmMapPreview lat={mesa.restaurant_lat} lon={mesa.restaurant_lon} zoom={16} height={160} borderRadius={radius.lg} style={styles.mapBanner} />
         <View style={styles.hero}>
           <View style={styles.heroIcon}><Ionicons name="restaurant" size={28} color={colors.moodFood} /></View>
           <Text style={styles.restName}>{mesa.restaurant_name}</Text>
@@ -115,6 +178,15 @@ export default function MesaDetail() {
             <Row icon="map-outline" text="Apri nella mappa" accent />
           </Pressable>
         </View>
+
+        <Pressable onPress={addToCalendar} disabled={savingCal} style={[styles.calBtn, savingCal && { opacity: 0.6 }]} testID="mesa-add-calendar">
+          {savingCal ? <ActivityIndicator color={colors.brandPrimary} /> : (
+            <>
+              <Ionicons name="calendar" size={18} color={colors.brandPrimary} />
+              <Text style={styles.calText}>{t(lang, "mesa_add_calendar")}</Text>
+            </>
+          )}
+        </Pressable>
 
         {!!mesa.note && (
           <View style={styles.noteBox}>
@@ -210,6 +282,9 @@ const styles = StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
   hero: { alignItems: "center", gap: spacing.sm, marginBottom: spacing.lg },
+  mapBanner: { marginBottom: spacing.lg, borderWidth: 1, borderColor: colors.border },
+  calBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.md, paddingVertical: 13, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "22" },
+  calText: { fontFamily: font(500), fontSize: 14, color: colors.brandPrimary },
   heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.moodFood + "18", alignItems: "center", justifyContent: "center" },
   restName: { fontFamily: font(500), fontSize: 22, color: colors.onSurface, textAlign: "center" },
   meta: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, textAlign: "center" },

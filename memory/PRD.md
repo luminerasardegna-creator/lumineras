@@ -57,4 +57,10 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Admin .ics calendar import** — new block in `admin.tsx` (testID `ical-import-box`) lets admin paste raw `.ics` text and import via `POST /api/admin/import-ical` (published as approved). Built for Salude & Trigu whose live feed is CAPTCHA-blocked. Backend refactored: `_import_ical` now delegates to reusable `_import_ical_text`.
 - **Admin blocked-site guidance** — the AI social import hint now instructs admins to paste page TEXT for CAPTCHA-blocked sites (Alghero Turismo, Hello Olbia).
 
+### Session Additions (fork 2b)
+- **Sa Mesa distance filter** — `(tabs)/mesa.tsx` now requests location and sends `lat/lon/radius_km` to `GET /api/mesa`; backend computes `distance_km` and sorts nearest-first. Radius pills [30/100/200/300/500]km (testID `mesa-radius-<r>`), default 100.
+- **OSM static map previews** — new `src/components/OsmMapPreview.tsx` renders a single free OpenStreetMap tile with a pin placed at the exact fractional coordinate (no API key). Used as a 56px thumbnail on Sa Mesa cards and a 160px banner on the Sa Mesa detail. (staticmap.openstreetmap.de and Wikimedia static maps are unreachable/403; single-tile approach is reliable.)
+- **Sa Mesa add-to-calendar** — `mesa/[id].tsx` "Aggiungi al calendario" button (testID `mesa-add-calendar`) uses `expo-calendar` to create the reservation with alarms at -1 week and -2h. Full permission flow (check→request→Open Settings on denial). NATIVE ONLY — shows an info alert on web. app.json: added expo-calendar plugin + iOS NSCalendars usage descriptions + Android READ/WRITE_CALENDAR.
+- **Admin .ics file picker** — `admin.tsx` "Carica file .ics dal telefono" (testID `ical-pick-btn`) via `expo-document-picker`; reads the file text and auto-imports through `POST /api/admin/import-ical`. Pasting still supported.
+
 

@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 10 (fork 2b) — ALL PASS. Backend: 7/7 pytest (test_iteration10_mesa_radius_and_ical.py). GET /api/mesa now honors lat/lon/radius_km: every item includes numeric distance_km, list is sorted ascending (nearest-first) — verified with lat=40.55, lon=8.31, r=200 (11 items, all sorted, min=0.09km). Scale check radius_km=30 → 5 items vs radius_km=500 → 11 items (500 >= 30). Without lat/lon, endpoint returns 200 and distance_km is None. POST /api/admin/import-ical regression: admin+valid future .ics → 200 {created:1, source:'Salude & Trigu'}; invalid body (no BEGIN:VEVENT) → 422; tourist → 403. GET /api/restaurants/search?q=Da Pietro Alghero&lat=40.55&lon=8.31 → 200 (list). Frontend (390x844): /mesa — all 5 radius pills render with correct testIDs mesa-radius-30/-100/-200/-300/-500 (100 is default active). Tapping mesa-radius-500 reloads list showing 11 cards vs 5 for 30km (>=). Each mesa-card-<id> shows an OSM tile <img> thumbnail (verified <img> present in DOM) and 'X km' distance text (e.g. '0.09 km', '1.1 km'). No crash, no red screen. /mesa/<id> — OSM map banner image renders at the top (1 image visible in DOM matching mapBanner style), all core content still renders: info card, attendees list, join button, map-link. New testID 'mesa-add-calendar' ('Aggiungi al calendario') is present, visible, and tappable — on web it triggers Alert.alert with 'Disponibile solo nell\\'app installata' as expected. /admin (admin@lumi.app/admin123) — ical-import-box renders with all three new/existing children in correct visual order: 'ical-pick-btn' (top=384px) ABOVE 'ical-input' (top=440px) ABOVE 'ical-import-btn'. site-import-box and import-social-box regression OK. Paste flow: pasted a valid future .ics into ical-input and tapped ical-import-btn → success toast '✓ Importati 1 eventi da Salude & Trigu' shown, ical-input cleared. Two ZZZ Test seed events were cleaned up after testing (title_it field, source=site_import — noted since events are auto-translated by background job which mutates title→title_it).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "props.pointerEvents", "issue": "Console warning still present (carry-over): 'props.pointerEvents is deprecated. Use style.pointerEvents'. Non-blocking. Reference: unknown component."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration10_mesa_radius_and_ical.py",
+    "/app/test_reports/pytest/iteration_10.xml"
+  ],
+  "action_items": [
+    "Optional: migrate remaining legacy props.pointerEvents → style.pointerEvents (single console warning still present).",
+    "Note (not a bug): background auto-translation of imported events replaces the original SUMMARY into title_it (and translates other language fields). Any future ZZZ-test cleanup should filter by title_it (not just title). Testing agent handled this."
+  ],
+  "critical_code_review_comments": [
+    "GET /api/mesa (server.py:1091) — filter branch is clean: uses haversine_km, adds distance_km with round(2), sorts nearest-first only when both lat and lon provided. distance_km stays None when coords absent (correctly reflected in MesaOut model at server.py:214).",
+    "OsmMapPreview (src/components/OsmMapPreview.tsx) — solid: computes tile x/y with correct Mercator math and places the pin at fractional position inside the tile using left/top percentages with translate(-pinSize/2, -pinSize) so the pin tip lands exactly on the coordinate. Uses expo-image with contentFit='cover' and a 200ms transition. Gracefully returns null on invalid coords. No API key needed (single OSM tile — respect tile.openstreetmap.org usage policy in production; may want to switch to a caching CDN or add User-Agent header on native builds for compliance).",
+    "mesa/[id].tsx addToCalendar (line 90) — correctly Platform.OS==='web' short-circuits to a localized Alert (mesa_cal_native_only) and does not attempt to load expo-calendar on web; on native it: checks/requests permissions, picks a writable calendar (iOS default first, else first writable), creates a 2h event with title 'Sa Mesa · <name>', location, notes, and two alarms (-1 week, -2 min). Good defensive fallbacks; timezone hardcoded 'Europe/Rome' is fine for Sardinia.",
+    "admin.tsx pickIcalFile (line 121) — uses DocumentPicker.getDocumentAsync with permissive MIME list including '*/*' so users can pick .ics files even when the OS mis-labels them. Guards on canceled result and empty assets. Reads the picked URI via fetch(asset.uri).text() (works on Expo native + web). Client-side validates 'BEGIN:VEVENT' before POST — matches backend 422 rule so users get a clear local error before the round-trip. Good UX.",
+    "Small nit: RADII pill row in mesa.tsx is horizontally scrollable, but at 390px width the 30km pill is partially clipped behind the location icon on the left edge. Consider paddingLeft on the ScrollView content, or reducing pill spacing. Not a bug (scrollable), just polish."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration10_mesa_radius_and_ical.py (new)",
+    "/app/test_reports/iteration_10.json (new)",
+    "/app/test_reports/pytest/iteration_10.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (7/7 pytest)", "frontend": "100% of tested flows (mesa radius pills + list scaling + distance/thumb, detail map banner + add-calendar button, admin ical pick+input+import + paste flow success toast)"},
+  "seed_data_creation": "Two ZZZ Test events created via pytest (1x 'ZZZ Test Mesa Radius Iter10' via admin+valid ics) and via UI (1x 'ZZZ Test Iter10 UI2' via admin paste flow). BOTH CLEANED UP after testing via db.events.delete_many({title_it: /^ZZZ Test/}) → 2 deleted. DB is clean.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "IMPORTANT: The background auto-translator (Emergent LLM job) rewrites imported events by moving the original SUMMARY into title_it (and translating for the other 4 langs). If you clean up ZZZ Test events, filter on title_it (not title). Also: /api/mesa returns MesaOut with optional distance_km; ensure your test tolerates None when calling without lat/lon. On web, the 'Aggiungi al calendario' button intentionally shows an Alert saying it's native-only — that is EXPECTED, not a bug. The radius pill for 30km may be visually clipped behind the leading location icon at 390px width but the testID is still targetable via click.",
+  "rca_of_issue": "N/A — all fork 2b features verified end-to-end. Backend radius filter + distance sorting confirmed with real data (11 items, sorted ascending from 0.09km). Frontend OSM tile thumbnails render (verified <img> in DOM). Calendar button uses correct native/web platform split. Admin file picker button renders and is tappable (native dialog itself not automatable, per instructions)."
+}

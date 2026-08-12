@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import * as DocumentPicker from "expo-document-picker";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
@@ -91,15 +92,16 @@ export default function AdminScreen() {
     }
   };
 
-  const importIcal = async () => {
-    if (icalText.trim().length < 20 || !icalText.includes("BEGIN:VEVENT")) {
-      setIcalMsg({ ok: false, text: "Incolla un file .ics valido (deve contenere BEGIN:VEVENT)" });
+  const importIcal = async (contentArg?: string) => {
+    const content = (contentArg ?? icalText).trim();
+    if (content.length < 20 || !content.includes("BEGIN:VEVENT")) {
+      setIcalMsg({ ok: false, text: "Incolla o carica un file .ics valido (deve contenere BEGIN:VEVENT)" });
       return;
     }
     setIcalImporting(true);
     setIcalMsg(null);
     try {
-      const r = await apiFetch("/api/admin/import-ical", { method: "POST", body: JSON.stringify({ content: icalText.trim(), source_name: "Salude & Trigu" }) });
+      const r = await apiFetch("/api/admin/import-ical", { method: "POST", body: JSON.stringify({ content, source_name: "Salude & Trigu" }) });
       if (r.ok) {
         const data = await r.json();
         setIcalText("");
@@ -113,6 +115,24 @@ export default function AdminScreen() {
       setIcalMsg({ ok: false, text: "Errore di rete" });
     } finally {
       setIcalImporting(false);
+    }
+  };
+
+  const pickIcalFile = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({ type: ["text/calendar", "application/octet-stream", "*/*"], copyToCacheDirectory: true });
+      if (res.canceled || !res.assets?.[0]) return;
+      const asset = res.assets[0];
+      setIcalMsg(null);
+      const text = await (await fetch(asset.uri)).text();
+      if (!text.includes("BEGIN:VEVENT")) {
+        setIcalMsg({ ok: false, text: `Il file "${asset.name}" non contiene eventi (.ics non valido)` });
+        return;
+      }
+      setIcalText(text);
+      await importIcal(text);
+    } catch {
+      setIcalMsg({ ok: false, text: "Impossibile leggere il file selezionato" });
     }
   };
 
@@ -203,19 +223,23 @@ export default function AdminScreen() {
                 <Ionicons name="calendar-outline" size={16} color={colors.moodFood} />
                 <Text style={styles.importTitle}>Calendario .ics (Salude &amp; Trigu)</Text>
               </View>
-              <Text style={styles.importHint}>Il feed live di Salude &amp; Trigu è protetto da CAPTCHA e non è importabile in automatico. Apri il file .ics, copia tutto il contenuto e incollalo qui: gli eventi verranno pubblicati subito.</Text>
+              <Text style={styles.importHint}>Il feed live di Salude &amp; Trigu è protetto da CAPTCHA e non è importabile in automatico. Carica il file .ics dal telefono oppure incolla il contenuto qui sotto: gli eventi verranno pubblicati subito.</Text>
+              <Pressable onPress={pickIcalFile} disabled={icalImporting} style={[styles.icalPickBtn, icalImporting && { opacity: 0.6 }]} testID="ical-pick-btn">
+                <Ionicons name="document-attach-outline" size={16} color={colors.moodFood} />
+                <Text style={styles.icalPickText}>Carica file .ics dal telefono</Text>
+              </Pressable>
               <TextInput
                 value={icalText}
                 onChangeText={setIcalText}
                 style={styles.importInput}
                 multiline
-                placeholder="BEGIN:VCALENDAR&#10;BEGIN:VEVENT&#10;SUMMARY:...&#10;DTSTART:...&#10;END:VEVENT&#10;END:VCALENDAR"
+                placeholder="…oppure incolla qui: BEGIN:VCALENDAR … BEGIN:VEVENT … END:VEVENT … END:VCALENDAR"
                 placeholderTextColor={colors.muted}
                 autoCapitalize="none"
                 autoCorrect={false}
                 testID="ical-input"
               />
-              <Pressable onPress={importIcal} disabled={icalImporting || icalText.trim().length < 20} style={[styles.icalBtn, (icalImporting || icalText.trim().length < 20) && { opacity: 0.5 }]} testID="ical-import-btn">
+              <Pressable onPress={() => importIcal()} disabled={icalImporting || icalText.trim().length < 20} style={[styles.icalBtn, (icalImporting || icalText.trim().length < 20) && { opacity: 0.5 }]} testID="ical-import-btn">
                 {icalImporting ? <ActivityIndicator color="#fff" /> : (
                   <>
                     <Ionicons name="calendar" size={16} color="#fff" />
@@ -378,6 +402,8 @@ const styles = StyleSheet.create({
   siteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.moodWild, borderRadius: radius.pill, paddingVertical: spacing.md },
   icalBox: { backgroundColor: colors.moodFood + "10", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodFood + "33", padding: spacing.md, marginBottom: spacing.md },
   icalBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.moodFood, borderRadius: radius.pill, paddingVertical: 12, marginTop: spacing.md },
+  icalPickBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.moodFood + "55", borderRadius: radius.pill, paddingVertical: 11, marginTop: spacing.md, backgroundColor: colors.surface },
+  icalPickText: { fontFamily: font(500), fontSize: 13, color: colors.moodFood },
   sourceBadge: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: colors.brandTertiary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },
   sourceText: { fontFamily: font(500), fontSize: 9, color: colors.onBrandTertiary },
   previewWrap: { marginTop: spacing.md, gap: spacing.sm },

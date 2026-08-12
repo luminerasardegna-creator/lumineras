@@ -14,7 +14,9 @@
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Aggiungi una foto di copertina agli eventi",
         "NSCameraUsageDescription": "Scatta una foto di copertina per gli eventi",
-        "NSLocationWhenInUseUsageDescription": "Mostra eventi ed esperienze vicino a te"
+        "NSLocationWhenInUseUsageDescription": "Mostra eventi ed esperienze vicino a te",
+        "NSCalendarsUsageDescription": "Salva i tuoi tavoli Sa Mesa nel calendario",
+        "NSCalendarsWriteOnlyAccessUsageDescription": "Salva i tuoi tavoli Sa Mesa nel calendario"
       }
     },
     "android": {
@@ -28,7 +30,9 @@
         "CAMERA",
         "READ_MEDIA_IMAGES",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "ACCESS_COARSE_LOCATION",
+        "READ_CALENDAR",
+        "WRITE_CALENDAR"
       ]
     },
     "web": {
@@ -38,6 +42,12 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Salva i tuoi tavoli Sa Mesa nel calendario"
+        }
+      ],
       [
         "expo-splash-screen",
         {

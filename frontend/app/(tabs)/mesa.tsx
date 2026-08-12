@@ -1,17 +1,23 @@
-import React, { useState, useCallback } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl } from "react-native";
+import React, { useState, useCallback, useEffect } from "react";
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
+import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import OsmMapPreview from "@/src/components/OsmMapPreview";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
+  restaurant_lat: number; restaurant_lon: number;
   datetime: string; seats_total: number; seats_taken: number;
-  host_name: string; note: string;
+  host_name: string; note: string; distance_km?: number;
 };
+
+const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
+const RADII = [30, 100, 200, 300, 500];
 
 export default function MesaScreen() {
   const router = useRouter();
@@ -19,13 +25,27 @@ export default function MesaScreen() {
   const [tables, setTables] = useState<Mesa[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loc, setLoc] = useState(DEFAULT_LOC);
+  const [radiusKm, setRadiusKm] = useState(100);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status === "granted") {
+          const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        }
+      } catch { /* keep default */ }
+    })();
+  }, []);
 
   const load = useCallback(async () => {
-    const r = await apiFetch("/api/mesa");
+    const r = await apiFetch(`/api/mesa?lat=${loc.lat}&lon=${loc.lon}&radius_km=${radiusKm}`);
     if (r.ok) setTables(await r.json());
     setLoading(false);
     setRefreshing(false);
-  }, [apiFetch]);
+  }, [apiFetch, loc, radiusKm]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -36,6 +56,17 @@ export default function MesaScreen() {
           <Text style={styles.title}>{t(lang, "mesa_title")}</Text>
           <Text style={styles.subtitle}>{t(lang, "mesa_subtitle")}</Text>
         </View>
+      </View>
+
+      <View style={styles.radiusRow}>
+        <Ionicons name="location-outline" size={15} color={colors.onSurfaceTertiary} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, paddingLeft: spacing.xs, paddingRight: spacing.lg }}>
+          {RADII.map((r) => (
+            <Pressable key={r} onPress={() => setRadiusKm(r)} style={[styles.radPill, radiusKm === r && styles.radPillActive]} testID={`mesa-radius-${r}`}>
+              <Text style={[styles.radText, radiusKm === r && styles.radTextActive]}>{r}km</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
 
       {loading ? (
@@ -58,7 +89,7 @@ export default function MesaScreen() {
             const full = item.seats_taken >= item.seats_total;
             return (
               <Pressable onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: item.id } })} style={styles.card} testID={`mesa-card-${item.id}`}>
-                <View style={styles.cardIcon}><Ionicons name="restaurant" size={22} color={colors.moodFood} /></View>
+                <OsmMapPreview lat={item.restaurant_lat} lon={item.restaurant_lon} zoom={15} height={56} borderRadius={radius.md} pinSize={20} style={styles.cardMap} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle} numberOfLines={1}>{item.restaurant_name}</Text>
                   <View style={styles.metaRow}>
@@ -67,7 +98,7 @@ export default function MesaScreen() {
                   </View>
                   <View style={styles.metaRow}>
                     <Ionicons name="person-outline" size={13} color={colors.onSurfaceTertiary} />
-                    <Text style={styles.metaText} numberOfLines={1}>{item.host_name}</Text>
+                    <Text style={styles.metaText} numberOfLines={1}>{item.host_name}{item.distance_km != null ? ` · ${item.distance_km} km` : ""}</Text>
                   </View>
                   <View style={styles.seatsRow}>
                     <View style={[styles.seatsBadge, full && { backgroundColor: colors.surfaceTertiary }]}>
@@ -102,6 +133,12 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.moodFood + "18", alignItems: "center", justifyContent: "center" },
+  cardMap: { width: 56 },
+  radiusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  radPill: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  radPillActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
+  radText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  radTextActive: { color: colors.onSurfaceInverse },
   cardTitle: { fontFamily: font(500), fontSize: 15, color: colors.onSurface },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, flex: 1 },

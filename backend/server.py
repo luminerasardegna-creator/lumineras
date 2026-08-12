@@ -211,6 +211,7 @@ class MesaOut(BaseModel):
     attendees: List[dict] = []
     seats_taken: int = 0
     created_at: datetime
+    distance_km: Optional[float] = None
 
 
 # --------------------- Utils ---------------------
@@ -1094,9 +1095,13 @@ async def list_mesa(lat: Optional[float] = None, lon: Optional[float] = None, ra
     out = []
     for d in docs:
         if lat is not None and lon is not None:
-            if haversine_km(lat, lon, d["restaurant_lat"], d["restaurant_lon"]) > radius_km:
+            dist = haversine_km(lat, lon, d["restaurant_lat"], d["restaurant_lon"])
+            if dist > radius_km:
                 continue
+            d["distance_km"] = round(dist, 2)
         out.append(_mesa_out(d))
+    if lat is not None and lon is not None:
+        out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
     return out
 
 
