@@ -621,3 +621,13 @@ export const localizedMood = (lang: Lang, m: any): string => {
 export const isAutoTranslated = (lang: Lang, ev: any): boolean => {
   return lang !== "it" && !!ev?.[`title_${lang}`];
 };
+
+// Stacks a (possibly multi-word) category label onto separate UPPERCASE lines,
+// dropping connector words (&, e, y, und, ...) so it reads at a glance.
+export const moodLabelStacked = (name: string): string => {
+  const connectors = new Set(["e", "y", "und", "et", "&", "-", "de", "del", "and"]);
+  const parts = (name || "")
+    .split(/\s*&\s*|\s+/)
+    .filter((w) => w && !connectors.has(w.toLowerCase()));
+  return (parts.length ? parts : [name]).join("\n").toUpperCase();
+};

@@ -69,8 +69,8 @@ export const font = (weight: 400 | 500 | 600 = 400) =>
 export const titleFont = (weight: 600 | 700 = 600) =>
   weight === 700 ? "Raleway_700" : "Raleway_600";
 
-// Brand name "Lumi": Dosis SemiBold
-export const brandFont = () => "Dosis_600";
+// Brand name "Lumi": Dosis ExtraBold (800)
+export const brandFont = () => "Dosis_800";
 
 // Tagline / mission accents: Amiri Bold Italic
 export const serifFont = () => "Amiri_700_italic";

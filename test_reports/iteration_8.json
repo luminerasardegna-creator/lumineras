@@ -1,0 +1,41 @@
+{
+  "summary": "Iteration 8 — ALL PASS. Backend: 7/7 pytest cases pass (test_iteration8_moods_radius_intro.py). Mood distribution across 107 approved events: mood-tradition=96 (dominant), mood-food=27, mood-wild=16, mood-nightlife=1 (down from 7 in iteration 7 — refined classifier + re-tag pass fixed VINICIO CAPOSSELA, La Notte Bianca in Cattedrale, Notte dei Falò). Culture-keyword regression (51+ events matching Concerto/Teatro/Jazz/Branduardi/Biondi/Capossela/Danza): 100% have mood-tradition, 0 have mood-nightlife. Backend GET /api/events?lat=40.55&lon=8.31&radius_km=500&when=week returns 200 with events; radius=500 (42 events) >= radius=30 (35). Admin login 200, tourist login 200. Frontend (mobile 390x844): INTRO gating verified — fresh browser (localStorage cleared) at '/' redirects to /intro (testID intro-screen). Content contains 'Mappa turistica per una Sardegna sostenibile' + 'La Nostra Missione' + Inizia button (testID intro-start). Tapping intro-start navigates to /discover with tab-discover visible. MAP: all 5 radius pills radius-30/100/200/300/500 render and are tappable; radius=500 shows 42 list items vs radius=30 with 35 (covers all Sardinia). Category chips cat-mood-tradition/cat-mood-wild/cat-mood-food/cat-mood-nightlife render with stacked UPPERCASE two-line labels: 'TRADIZIONE\\nCULTURA', 'WILD\\nACTIVE', 'ENOGASTRONOMIA', 'NIGHTLIFE'. Toggling cat-mood-tradition off reduces list from 42 → 18 events (filter works). Regression: Discover feed loads 31 cards, tapping card navigates to /event/{id} with 'Scopri di più' CTA; language switcher lang-switcher-btn opens modal with lang-option-it/en/de/fr/es; switching to EN re-labels tabs (Discover/Map/Sa Mesa/Sustainable/Profile) and translates card titles ('The Jazz Alguer festival...'). Only console warning: props.pointerEvents deprecation (carry-over from iterations 3-7, non-blocking).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "props.pointerEvents", "issue": "Console warning persists across screens: 'props.pointerEvents is deprecated. Use style.pointerEvents' — unchanged from iterations 3-7. Non-blocking but worth migrating for React Native 0.76+."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration8_moods_radius_intro.py",
+    "/app/test_reports/pytest/iteration_8.xml"
+  ],
+  "action_items": [
+    "(Optional carry-over) Migrate remaining `props.pointerEvents` usages to `style.pointerEvents` to silence the RN deprecation warning."
+  ],
+  "critical_code_review_comments": [
+    "Refined _guess_moods classifier + full re-tag pass reduced mood-nightlife from 7 → 1 across 107 events. mood-tradition (96) is now clearly dominant.",
+    "app/intro.tsx correctly uses SafeAreaView from react-native-safe-area-context (not the deprecated RN one), testID='intro-screen', persists lumi_intro_seen via localStorage on web / SecureStore on native, and navigates to /(tabs)/discover on Inizia press.",
+    "app/index.tsx routes fresh users to /intro and returning users to /(tabs)/discover based on lumi_intro_seen — gating verified end-to-end in browser.",
+    "app/(tabs)/map.tsx radius pills iterate over [30,100,200,300,500] with correct testIDs; category chip label passes through moodLabelStacked (i18n.ts:627) which splits on whitespace/& and uppercases — verified TRADIZIONE\\nCULTURA renders on two lines.",
+    "Backend GET /api/events?lat=..&lon=..&radius_km=500 endpoint respects the extended radius; radius=500 returns >= radius=30 count.",
+    "LanguageSwitcher, event detail navigation, discover card rendering (31 cards) all working; no regressions detected."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration8_moods_radius_intro.py (new)",
+    "/app/test_reports/iteration_8.json (new)",
+    "/app/test_reports/pytest/iteration_8.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (7/7 pytest)", "frontend": "100% of tested flows (intro gating, radius pills, stacked UPPERCASE chips, chip filter, event detail, lang switcher, discover feed)"},
+  "seed_data_creation": "None. Used existing admin@lumi.app/admin123 and turista@lumi.app/turista123. 107 approved events already in DB (per agent-to-agent note, /admin/import-sites/run NOT triggered).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Intro gating uses localStorage key 'lumi_intro_seen' on web. To force intro to show, clear localStorage before navigating to '/'. tab-sustain (NOT tab-sostenibile) is the actual testID in _layout.tsx. Category chip testIDs are cat-<mood.id> (e.g. cat-mood-tradition, not cat-mood-tradizione). Chip label uses moodLabelStacked which splits and uppercases — rendered as newline-separated words. Do NOT POST /admin/import-sites/run.",
+  "rca_of_issue": "N/A — this iteration validated bug fixes from iteration 7. All 3 previously misclassified events (VINICIO CAPOSSELA, La Notte Bianca in Cattedrale, Notte dei Falò a Olbia) are now correctly tagged mood-tradition without mood-nightlife. Only 1 event remains with mood-nightlife across the whole DB, well within the review threshold (<=1)."
+}

@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     backgroundColor: Platform.OS === "ios" ? "transparent" : colors.surfaceSecondary,
     position: "absolute",
-    bottom: 5,
+    bottom: 15,
     elevation: 0,
   },
 });

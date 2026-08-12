@@ -1573,15 +1573,24 @@ def _parse_event_jsonld(html: str) -> Optional[dict]:
 def _guess_moods(text: str) -> list:
     t = (text or "").lower()
     moods = []
-    if any(k in t for k in ["concerto", " dj", "festa", "notte", "live", "musica", "discoteca", "concert"]):
-        moods.append("mood-nightlife")
-    if any(k in t for k in ["degust", "vino", "cibo", "sagra", "gastronom", "cena", "cucina", "enogastro", "food", "wine"]):
-        moods.append("mood-food")
-    if any(k in t for k in ["trekking", "escursion", "kayak", "natura", "spiaggia", "mare", "bici", "sport", "cammin", "outdoor", "passeggiat"]):
-        moods.append("mood-wild")
-    if any(k in t for k in ["mostra", "museo", "cultura", "tradizion", "storia", "arte", "teatro", "processione", "folklor", "archeolog"]):
+    # Tradition & culture FIRST (highest priority): concerts, theatre, dance, exhibitions, festivals
+    if any(k in t for k in ["concerto", "concert", "teatro", "theatre", "theater", "danza", "dance", "balletto", "mostra", "museo", "cultura", "tradizion", "storia", "arte", "festival", "rassegna", "folklor", "processione", "sfilata", "archeolog", "libro", "poesia", "cinema", "film", "classica", "lirica", "opera", "jazz", "coro", "spettacolo", "notte bianca", "notte dei", "falò", "sagra"]):
         moods.append("mood-tradition")
-    return moods[:2] or ["mood-tradition"]
+    # Food & wine
+    if any(k in t for k in ["sagra", "degustazion", "enogastro", "vino", "wine", "cibo", " food", "gastronom", "cucina", "cena", "pranzo", "birra", "beer", "street food", "cantina", "olio", "formaggio", "dolci", "sapori", "vernaccia"]):
+        moods.append("mood-food")
+    # Wild & active
+    if any(k in t for k in ["trekking", "escursion", "kayak", "canoa", "naturalist", "spiaggia", "bici", "ciclo", " sport", "cammin", "passeggiat", "outdoor", " vela", "diving", "snorkel", "arrampic", "sentiero", " gita", "grotta", "immersion"]):
+        moods.append("mood-wild")
+    # Nightlife: only explicit party / club terms
+    if any(k in t for k in ["dj set", "discoteca", "after party", "clubbing", "serata danzante", "silent disco", "aperitivo in musica", "beach party"]):
+        moods.append("mood-nightlife")
+    # dedupe preserving order
+    seen = []
+    for m in moods:
+        if m not in seen:
+            seen.append(m)
+    return seen[:2] or ["mood-tradition"]
 
 
 def _clean_html_text(s: str) -> str:

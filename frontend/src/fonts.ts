@@ -8,6 +8,7 @@ const FONT_URLS = {
   Raleway_600: "https://cdn.jsdelivr.net/fontsource/fonts/raleway@latest/latin-600-normal.ttf",
   Raleway_700: "https://cdn.jsdelivr.net/fontsource/fonts/raleway@latest/latin-700-normal.ttf",
   Dosis_600: "https://cdn.jsdelivr.net/fontsource/fonts/dosis@latest/latin-600-normal.ttf",
+  Dosis_800: "https://cdn.jsdelivr.net/fontsource/fonts/dosis@latest/latin-800-normal.ttf",
   Amiri_700_italic: "https://cdn.jsdelivr.net/fontsource/fonts/amiri@latest/latin-700-italic.ttf",
 };
 

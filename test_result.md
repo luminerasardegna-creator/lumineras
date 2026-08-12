@@ -213,3 +213,69 @@ frontend:
 agent_communication:
   - agent: "main"
     message: "Regression test focus (DO NOT trigger a new /admin/import-sites/run — it takes minutes): (1) GET /api/events?status_filter=approved returns 100+ events incl. source_name values 'Sagritaly Sardegna','Salude & Trigu','BoxOffice Sardegna (concerto)','Il Tacco di Bacco (San Pantaleo)','Spettacoli Sardegna'. (2) GET /api/admin/import-sites/status (admin) lists 10 sources. (3) Frontend: /map toggle-list vs toggle-map; cat-<moodid> checkboxes filter; list-event navigates. (4) /missione page renders logo+mission (via Profile profile-missione-btn). (5) Discover header shows Lumi logo+name. (6) Language switch still works IT/EN/DE/FR/ES. Credentials in /app/memory/test_credentials.md."
+
+## Session update (fork): event-tag classification fix + branding tweaks
+backend:
+  - task: "BUG FIX: wrong event mood tags (many events mis-tagged, e.g. concerts as Nightlife)"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py (_guess_moods) + one-off re-tag of source=site_import events"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Rewrote _guess_moods: concerts/theatre/dance/festival/jazz/cinema -> mood-tradition (Culture); Nightlife only for explicit party/dj terms; food & wild expanded. Re-tagged 86 imported events (59 changed). Distribution nightlife 36->3, tradition 70->80, food 10->21, wild 15->23. NEEDS testing_agent verification."
+frontend:
+  - task: "Branding tweaks: tab bar raised (+10px, bottom:15), single Lumi logo enlarged to 60px, name 'Lumi' in Dosis ExtraBold 800 beside logo"
+    implemented: true
+    working: "NA"
+    file: "frontend/app/(tabs)/_layout.tsx, frontend/app/(tabs)/discover.tsx, frontend/src/theme.ts, frontend/src/fonts.ts"
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Removed duplicate logo (only one header-logo now). Verify single logo + bold name render and no duplicate."
+
+agent_communication:
+  - agent: "main"
+    message: "Verify BUG FIX for event tags: (1) GET /api/events?status_filter=approved — count events per mood_ids; mood-nightlife should be small (~3) and mood-tradition largest. (2) Specific imported events must be culture not nightlife: find events whose title contains 'Mario Biondi', 'Branduardi', 'Jazz', or 'Teatro'/'concerto' — assert 'mood-tradition' in their mood_ids and 'mood-nightlife' NOT in them. (3) Frontend Discover header shows exactly ONE Lumi logo image (testID header-logo) + the name 'Lumi', and the bottom tab bar is visible/raised. (4) Regression: discover feed + mood filter still work; map list/map toggle + category chips still work. Do NOT trigger /admin/import-sites/run. Credentials in /app/memory/test_credentials.md."
+
+## Session update (fork): tag classifier refinement + stacked category labels + 500km radius + intro page
+backend:
+  - task: "BUG FIX (refined): event mood tags — concerts/theatre/jazz => Culture, Nightlife only explicit party terms; removed generic 'musica'/'notte'/' dj ' false triggers; re-tagged all 113 events"
+    implemented: true
+    working: "NA"
+    file: "backend/server.py (_guess_moods)"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Final distribution: tradition 102, food 28, wild 17, nightlife 0. No event wrongly tagged nightlife. NEEDS testing_agent verification of specific concert/theatre events being mood-tradition (not nightlife)."
+frontend:
+  - task: "Map: radius up to 500km (30/100/200/300/500) to cover all Sardinia; stacked UPPERCASE two-line category labels"
+    implemented: true
+    working: "NA"
+    file: "frontend/app/(tabs)/map.tsx, frontend/app/(tabs)/discover.tsx, frontend/src/i18n.ts (moodLabelStacked)"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "radius pills radius-30/100/200/300/500. Category chips render stacked uppercase (e.g. TRADIZIONE / CULTURA). Verified via screenshot."
+  - task: "Initial intro/landing page (what is Lumi + mission) shown on first launch with gating"
+    implemented: true
+    working: "NA"
+    file: "frontend/app/intro.tsx, frontend/app/index.tsx, frontend/app/_layout.tsx"
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "index.tsx checks lumi_intro_seen (SecureStore/localStorage); first launch -> /intro; 'Inizia' (intro-start) sets flag and routes to tabs. Verified via screenshot on fresh browser."
+
+agent_communication:
+  - agent: "main"
+    message: "Verify: (1) TAGS — GET /api/events?status_filter=approved: mood-nightlife count is 0 (or tiny); every event whose title contains 'Concerto','Teatro','Jazz','Branduardi','Biondi','Capossela' has 'mood-tradition' and NOT 'mood-nightlife'. (2) MAP radius — /map radius-200, radius-300, radius-500 pills exist and selecting radius-500 shows more/all events; category chips (cat-mood-*) show stacked uppercase labels and filter. (3) INTRO — on a FRESH browser (no localStorage), root '/' shows the intro screen (testID intro-screen) with 'Mappa turistica per una Sardegna sostenibile' and 'La Nostra Missione'; tapping intro-start navigates into the tabs (Discover). After that, reloading should go straight to tabs. (4) Regression: discover feed, event detail, language switch, admin login admin@lumi.app/admin123. Do NOT trigger /admin/import-sites/run. Creds in /app/memory/test_credentials.md."

@@ -42,5 +42,15 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Auto-translation indicator** — event cards + detail show a small "Traduzione automatica" badge when displaying a machine-translated language.
 - **Expanded event importer** — now 10 sources incl. Spettacoli Sardegna, Sagritaly, Il Tacco di Bacco (San Pantaleo), BoxOffice Sardegna (concerto/teatro/danza/festival), and **iCal import** for Salude & Trigu from an uploaded .ics. ~105 events published. Fixed a naive/aware datetime bug in `_import_one`. Some sources remain unreachable server-side (helloolbia, algheroturismo, santateresa, paradisola, insardegnacondani — network block / SiteGround captcha).
 - **Map screen** — List/Map toggle + mood-category checkbox filters + radius pills; list rows open event detail.
-- **Branding & fonts** — Lumi logo + Dosis name (brand green), Raleway titles, Poppins body, Amiri italic tagline; event CTA relabelled "Scopri di più"; tab bar raised 5px; Sa Mesa bordeaux background; Profile pastel-blue background; new **"La Nostra Missione"** page (`/missione`, linked from Profile).
+- **Onboarding intro** — first-launch landing page (`/intro`) with logo, "Lumi" (Dosis 800), the "what is Lumi" tagline (Amiri italic) and mission; gated via `lumi_intro_seen`. Also reachable as `/missione` from Profile.
+- **Category labels** — mood chips on Discover & Map render as stacked UPPERCASE two-line labels (e.g. TRADIZIONE / CULTURA).
+- **Map radius** — options up to 500km (30/100/200/300/500) to cover all Sardinia.
+- **Event mood classifier** — refined `_guess_moods`: concerts/theatre/dance/jazz → Culture; Nightlife only for explicit party/DJ terms. All events re-tagged.
+
+### Pending (needs user input / constraints)
+- Sa Mesa: restaurant name verification + auto restaurant photo → Google Places needs a paid API key; keyless alternative is OSM/Nominatim (no real Google photo). Awaiting decision.
+- Sa Mesa: add-to-calendar + 1-week booking reminder → needs `expo-calendar` (installed) and a native build to test.
+- "Luoghi da scoprire" (musei/archeologia/natura/parchi): source sites blocked; need data file or reachable source.
+- Admin paste-link AI import for blocked sites (planned).
+- Live .ics feed for Salude & Trigu: awaiting a public updatable URL.
 

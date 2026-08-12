@@ -11,7 +11,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, brandFont, moodColor, LOGO_URL, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
+import { t, localizedTitle, localizedDesc, localizedMood, moodLabelStacked, isAutoTranslated, Lang } from "@/src/i18n";
 import LanguageSwitcher from "@/src/components/LanguageSwitcher";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
@@ -126,7 +126,7 @@ export default function DiscoverScreen() {
                 style={[styles.chip, active && { borderColor: color, backgroundColor: color + "12" }]}
                 testID={`mood-chip-${c.id ?? "all"}`}
               >
-                <Text style={[styles.chipText, active && { color }]}>{c.label}</Text>
+                <Text style={[styles.chipText, active && { color }]}>{moodLabelStacked(c.label)}</Text>
               </Pressable>
             );
           })}
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
   },
-  logo: { width: 40, height: 40 },
+  logo: { width: 60, height: 60 },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {
@@ -264,14 +264,14 @@ const styles = StyleSheet.create({
   chipRow: { height: 56, justifyContent: "center" },
   chipRowContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
   chip: {
-    height: 36, paddingHorizontal: spacing.lg,
-    borderRadius: radius.pill,
+    minHeight: 36, paddingHorizontal: spacing.md, paddingVertical: 6,
+    borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.surfaceSecondary,
     alignItems: "center", justifyContent: "center",
     flexShrink: 0,
   },
-  chipText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
+  chipText: { fontFamily: font(600), fontSize: 10, lineHeight: 12, letterSpacing: 0.5, textAlign: "center", color: colors.onSurfaceTertiary },
   whenRow: { height: 44, marginBottom: spacing.sm },
   whenContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
   whenPill: {

@@ -1,0 +1,47 @@
+{
+  "summary": "Iteration 7 (event mood-tag classifier fix + single Lumi logo + raised tab bar) — mostly PASSING. Backend: 4/5 pytest cases pass (test_iteration7_mood_tags.py). Distribution across 107 approved events: mood-tradition=90 (most common ✅), mood-wild=30, mood-food=26, mood-nightlife=7. Nightlife count exceeds review threshold by 2 (7 vs 'roughly <=5') due to 3 lingering misclassifications: (a) 'VINICIO CAPOSSELA' concert wrongly tagged mood-wild+mood-nightlife (missing mood-tradition) because description contains 'rock dj radiofonico' → matches ' dj ' keyword and 'immersione' → matches wild; (b) 'La Notte Bianca in Cattedrale a Sassari' (religious/cultural cathedral event) tagged mood-nightlife because 'notte bianca' keyword is in nightlife list — Notte Bianca is culturally 'museum-open-late' Nuit Blanche, not partying; (c) 'Notte dei Falò a Olbia' has stale mood-nightlife tag in DB (classifier now correctly returns tradition-only). Culture-keyword test PASSED: 51 events containing Mario Biondi/Branduardi/Jazz/Teatro/Concerto/Danza — all have mood-tradition and NONE have mood-nightlife. Admin login 200, tourist login 200. Frontend (mobile 390x844, tourist logged in): Discover shows exactly ONE header-logo (fix from iteration 6 ✅), 'Lumi' brand text visible, tab-discover/tab-map/tab-mesa/tab-sustain/tab-profile all present. Tab bar is raised: bottom=829, viewport=844 → 15px gap from bottom edge ✅. Regression: mood-chip-mood-tradition tap toggles active state (via API); mood-chip-all switches back. Server-side filter verified via curl: tradition+geo/week=33, wild+geo/week=16 (filtering works). Map (/map): map-view-toggle with toggle-list/toggle-map both work; cat-mood-tradition uncheck reduces list from 37→21 (filter works). Event detail: tap card → /event/{id} → 'Scopri di più' CTA rendered. Language switcher: lang-switcher-btn opens modal with lang-option-it/en/de/fr/es. React Native warning unchanged from iterations 3-6: 'props.pointerEvents is deprecated'. TESTID NAMING MISMATCH: review request said tab-sostenibile but code uses tab-sustain — tab-sostenibile testID does NOT exist (tab-sustain does).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/events?status_filter=approved", "issue": "3 events still misclassified as mood-nightlife: 'VINICIO CAPOSSELA' (concert, has ' dj ' in description via 'rock dj radiofonico'), 'La Notte Bianca in Cattedrale a Sassari' (cultural event — 'notte bianca' keyword too broad, Notte Bianca is museum-open-night not party), and 'Notte dei Falò a Olbia' (stale DB tag — re-running classifier now returns ['mood-tradition'] only). Total nightlife=7 vs review threshold 'roughly <=5'. Reference: /app/backend/server.py:1583 (nightlife keywords) and :1586 (tradition keywords). Fix suggestions: (1) remove 'notte bianca' from nightlife list (or move to tradition); (2) tighten ' dj ' to require 'dj set'/'dj live' co-occurrence, or exclude when 'radiofonic'/'radio' present; (3) re-run the site_import re-tag script to refresh 'Notte dei Falò a Olbia'; (4) prioritize mood-tradition over mood-nightlife when both trigger AND text contains 'concerto|spettacolo|teatro|musica' so VINICIO CAPOSSELA gets mood-tradition. Currently order of insertion (food, wild, night, tradition) with [:2] cap drops tradition when 3 categories fire."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Tabs layout", "issue": "Review request expects testID 'tab-sostenibile' but code uses tabBarButtonTestID='tab-sustain'. If contract is 'tab-sostenibile' rename it in /app/frontend/app/(tabs)/_layout.tsx line 56. Otherwise update the spec.", "testID": "tab-sostenibile / tab-sustain", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "props.pointerEvents", "issue": "Console warning persists across screens: 'props.pointerEvents is deprecated. Use style.pointerEvents' — unchanged from iterations 3-6."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration7_mood_tags.py",
+    "/app/test_reports/pytest/iteration_7.xml"
+  ],
+  "action_items": [
+    "(MINOR) Refine _guess_moods in /app/backend/server.py:1573-1593 — (a) drop 'notte bianca' from nightlife or reclassify as tradition; (b) restrict ' dj ' matching so 'dj radiofonico'/'radio dj' don't trigger nightlife (e.g. require 'dj set' as full phrase); (c) prefer mood-tradition when concert/spettacolo/teatro/musica keywords co-occur with nightlife triggers. Then re-run the site_import re-tag script to update the 3 stale events (VINICIO CAPOSSELA, La Notte Bianca in Cattedrale, Notte dei Falò a Olbia).",
+    "(LOW) Reconcile testID naming: review said 'tab-sostenibile' but code has 'tab-sustain' (/app/frontend/app/(tabs)/_layout.tsx line 56). Choose one and align.",
+    "(Optional carry-over) Migrate remaining `props.pointerEvents` usages to `style.pointerEvents` to silence the RN deprecation warning."
+  ],
+  "critical_code_review_comments": [
+    "_guess_moods (server.py:1573) now correctly maps concerto/teatro/danza/jazz/cinema/spettacolo/festival → mood-tradition; culture-keyword regression test on 51 real events (Mario Biondi/Branduardi/Jazz/Teatro/Concerto/Danza) passes 100%.",
+    "Overall mood distribution is healthy: tradition=90 dominant, nightlife=7 residual. Only 3 problematic events remain (2 due to overly broad keywords, 1 stale row).",
+    "discover.tsx now renders a single <Image testID='header-logo'/> (iteration 6 duplicate removed). Fix verified in DOM.",
+    "_layout.tsx tabBarStyle sets bottom:15, height:64 (Android) — tab bar is raised 15px off the bottom edge as required.",
+    "Map screen filters (toggle-list/toggle-map, cat-mood-<slug>) wire through to backend query params correctly — verified 37→21 event delta when toggling cat-mood-tradition off.",
+    "LanguageSwitcher exposes lang-switcher-btn → lang-modal → lang-option-<code> for it/en/de/fr/es; matches review contract."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration7_mood_tags.py (new)",
+    "/app/test_reports/iteration_7.json (new)",
+    "/app/test_reports/pytest/iteration_7.xml (new)"
+  ],
+  "success_rate": {"backend": "80% (4/5 pytest — 1 failure is the nightlife threshold, borderline)", "frontend": "100% of testable flows (single logo verified, tab bar raised verified, mood chip / map toggle / event detail / lang switcher all pass)"},
+  "seed_data_creation": "None. Used existing admin@lumi.app/admin123 and turista@lumi.app/turista123. 107 approved events already in DB (per agent-to-agent note, /admin/import-sites/run NOT triggered).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Auth for UI tests: page.evaluate + fetch('/api/auth/login') → localStorage.setItem('lumi_token', token) → page.reload(). tab-sustain (NOT tab-sostenibile) is the actual testID in _layout.tsx line 56. Discover mood-chip taps hit backend /api/events?mood_id=... but rendered card count often stays ~30 because tradition dominates — Map filter (37→21) is a clearer proof that filtering works. Do NOT POST /admin/import-sites/run (long-running background job). Nightlife misclassifications (7 events total, 3 wrongly tagged) live in DB; classifier is now correct for 'Notte dei Falò' but old tag remains — a re-tag pass will fix that.",
+  "rca_of_issue": "Bug (mood tags wrong) — largely fixed but 3 residual misclassifications remain. Root causes: (1) keyword ' dj ' in nightlife list matches Italian phrases 'rock dj radiofonico' where DJ refers to a radio DJ persona, not a party event (VINICIO CAPOSSELA); (2) keyword 'notte bianca' in nightlife list is culturally wrong — Notte Bianca in Italian tourism refers to museum-open-late Nuit-Blanche-style cultural events (La Notte Bianca in Cattedrale a Sassari); (3) 'Notte dei Falò a Olbia' has stale mood_ids in DB from before re-tag — classifier now returns ['mood-tradition'] only; a fresh re-tag script pass is needed. Additionally, the classifier's [:2] cap prunes mood-tradition when 3+ moods trigger because insertion order lists nightlife before tradition — for concerts explicitly named with 'concerto|spettacolo|teatro|musica' the tradition tag should be prioritized."
+}

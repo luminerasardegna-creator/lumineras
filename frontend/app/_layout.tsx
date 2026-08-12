@@ -43,6 +43,7 @@ export default function RootLayout() {
             <Stack.Screen name="classifica" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="aziende" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="missione" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="intro" options={{ animation: "fade", gestureEnabled: false }} />
           </Stack>
         </AuthProvider>
       </SafeAreaProvider>

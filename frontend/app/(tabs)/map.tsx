@@ -8,7 +8,7 @@ import { useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { t, localizedTitle, localizedMood, Lang } from "@/src/i18n";
+import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
 
@@ -120,14 +120,14 @@ export default function MapScreen() {
               <Pressable onPress={() => toggleMood(item.id)} style={[styles.catChip, on && { backgroundColor: (item.color || colors.brandPrimary) + "22", borderColor: item.color || colors.brandPrimary }]} testID={`cat-${item.id}`}>
                 <Ionicons name={on ? "checkbox" : "square-outline"} size={15} color={on ? (item.color || colors.brandPrimary) : colors.muted} />
                 <Ionicons name={item.icon as any} size={13} color={item.color || colors.onSurfaceTertiary} />
-                <Text style={[styles.catText, on && { color: item.color || colors.onSurface }]}>{localizedMood(lang as Lang, item)}</Text>
+                <Text style={[styles.catText, on && { color: item.color || colors.onSurface }]}>{moodLabelStacked(localizedMood(lang as Lang, item))}</Text>
               </Pressable>
             );
           }}
         />
 
         <View style={styles.radiusPills}>
-          {[10, 30, 50, 100].map((r) => (
+          {[30, 100, 200, 300, 500].map((r) => (
             <Pressable
               key={r}
               onPress={() => setRadiusKm(r)}
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   toggleTextActive: { color: colors.onSurfaceInverse },
   catRow: { gap: spacing.sm, paddingRight: spacing.lg },
   catChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
-  catText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  catText: { fontFamily: font(600), fontSize: 9, lineHeight: 11, letterSpacing: 0.4, textAlign: "center", color: colors.onSurfaceTertiary },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: 110, gap: spacing.sm },
   listRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   listDot: { width: 10, height: 10, borderRadius: 5 },
