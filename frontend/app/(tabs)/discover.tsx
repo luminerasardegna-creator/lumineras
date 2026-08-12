@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
-  logo: { width: 132, height: 132, marginTop: spacing.xs },
+  logo: { width: 168, height: 168, marginTop: 2 },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {

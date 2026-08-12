@@ -4,16 +4,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, brandFont, serifFont, LOGO_URL, BRAND_GREEN } from "@/src/theme";
-
-const TAGLINE =
-  "Mappa turistica per una Sardegna sostenibile: scoprite la vera essenza della Sardegna attraverso un turismo responsabile che valorizzi il territorio e le comunità locali.";
-
-const MISSION =
-  "Lumineras significa Stelle luminose. È l'augurio che questo progetto trovi in voi la passione per gli stessi nostri valori, che insieme possiamo illuminare un nuovo cammino di consapevolezza ambientale, turistica, sociale. Crediamo in un turismo che arricchisce il viaggiatore e protegge la destinazione. Lumineras nasce per connetterti con l'anima autentica della Sardegna, promuovendo esperienze che rispettano la natura, valorizzano le tradizioni e sostengono le comunità locali.\n\nDalle spiagge incontaminate ai borghi nascosti, ti guidiamo alla scoperta di una bellezza fragile e preziosa, da vivere e preservare.";
+import { colors, spacing, font, LOGO, BRAND_GREEN } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
 
 export default function MissioneScreen() {
   const router = useRouter();
+  const { lang } = useAuth();
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="missione-screen">
       <View style={styles.header}>
@@ -22,14 +19,14 @@ export default function MissioneScreen() {
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Image source={{ uri: LOGO_URL }} style={styles.logo} contentFit="contain" />
-        <Text style={styles.brand}>Lumi</Text>
-        <Text style={styles.tagline}>{TAGLINE}</Text>
+        <Image source={LOGO} style={styles.logo} contentFit="contain" />
+        <Text style={styles.aboutTag}>{t(lang, "about_tag")}</Text>
+        <Text style={styles.tagline}>{t(lang, "mission_tagline")}</Text>
 
         <View style={styles.divider} />
 
-        <Text style={styles.missionTitle}>La Nostra Missione</Text>
-        <Text style={styles.missionText}>{MISSION}</Text>
+        <Text style={styles.missionTitle}>{t(lang, "mission_title")}</Text>
+        <Text style={styles.missionText}>{t(lang, "mission_body")}</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -40,10 +37,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20 },
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl, alignItems: "center" },
-  logo: { width: 120, height: 120, marginTop: spacing.sm },
-  brand: { fontFamily: brandFont(), fontSize: 44, color: BRAND_GREEN, letterSpacing: 2, marginTop: spacing.sm },
-  tagline: { fontFamily: serifFont(), fontStyle: "italic", fontSize: 16, lineHeight: 26, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.md },
-  divider: { width: 60, height: 3, borderRadius: 2, backgroundColor: BRAND_GREEN, marginVertical: spacing.xl },
-  missionTitle: { fontFamily: brandFont(), fontSize: 28, color: BRAND_GREEN, letterSpacing: 1, alignSelf: "flex-start", marginBottom: spacing.md },
-  missionText: { fontFamily: font(400), fontSize: 15, lineHeight: 25, color: colors.onSurface },
+  logo: { width: 150, height: 150, marginTop: spacing.xs },
+  aboutTag: { fontFamily: font(600), fontSize: 20, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
+  tagline: { fontFamily: font(400), fontSize: 14, lineHeight: 22, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.md },
+  divider: { width: 60, height: 3, borderRadius: 2, backgroundColor: BRAND_GREEN, marginVertical: spacing.lg },
+  missionTitle: { fontFamily: font(600), fontSize: 22, color: BRAND_GREEN, letterSpacing: 0.5, textAlign: "center", marginBottom: spacing.md },
+  missionText: { fontFamily: font(400), fontSize: 14, lineHeight: 23, color: colors.onSurface, textAlign: "center" },
 });

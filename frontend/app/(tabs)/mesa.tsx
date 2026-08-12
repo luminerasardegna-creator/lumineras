@@ -100,28 +100,30 @@ export default function MesaScreen() {
         </View>
       </View>
 
-      <View style={styles.stepperRow}>
-        <Pressable
-          onPress={() => setRadiusKm((v) => Math.max(50, v - 50))}
-          disabled={radiusKm <= 50}
-          style={[styles.stepBtn, radiusKm <= 50 && styles.stepBtnDisabled]}
-          testID="mesa-radius-minus"
-        >
-          <Ionicons name="remove" size={22} color={radiusKm <= 50 ? colors.muted : BORDEAUX} />
-        </Pressable>
-        <Pressable onPress={() => setRadiusKm(100)} style={styles.stepValue} testID="mesa-radius-value">
-          <Ionicons name="location" size={15} color={BORDEAUX} />
-          <Text style={styles.stepValueText}>{radiusKm} km</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => setRadiusKm((v) => Math.min(500, v + 50))}
-          disabled={radiusKm >= 500}
-          style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]}
-          testID="mesa-radius-plus"
-        >
-          <Ionicons name="add" size={22} color={radiusKm >= 500 ? colors.muted : BORDEAUX} />
-        </Pressable>
-      </View>
+      {view === "map" && (
+        <View style={styles.stepperRow}>
+          <Pressable
+            onPress={() => setRadiusKm((v) => Math.max(50, v - 50))}
+            disabled={radiusKm <= 50}
+            style={[styles.stepBtn, radiusKm <= 50 && styles.stepBtnDisabled]}
+            testID="mesa-radius-minus"
+          >
+            <Ionicons name="remove" size={22} color={radiusKm <= 50 ? colors.muted : BORDEAUX} />
+          </Pressable>
+          <Pressable onPress={() => setRadiusKm(100)} style={styles.stepValue} testID="mesa-radius-value">
+            <Ionicons name="location" size={15} color={BORDEAUX} />
+            <Text style={styles.stepValueText}>{radiusKm} km</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setRadiusKm((v) => Math.min(500, v + 50))}
+            disabled={radiusKm >= 500}
+            style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]}
+            testID="mesa-radius-plus"
+          >
+            <Ionicons name="add" size={22} color={radiusKm >= 500 ? colors.muted : BORDEAUX} />
+          </Pressable>
+        </View>
+      )}
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>

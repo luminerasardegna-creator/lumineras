@@ -75,6 +75,13 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Tab bar fix** — `(tabs)/_layout.tsx` now uses `useSafeAreaInsets`; bar height = 62 + max(inset,12)+6, so labels/icons are no longer clipped by the home indicator.
 - **Sa Mesa header** — List/Map toggle moved to top-left; title `SA MESA` centered, one line (`adjustsFontSizeToFit`), subtitle centered below.
 - **Km stepper** — replaced radius pills with `[-] [<n> km] [+]` stepper (testIDs `mesa-radius-minus`/`mesa-radius-value`/`mesa-radius-plus`); ±50 km, range 50–500, center tap resets to 100.
-- **Edit/Delete Sa Mesa (host + admin)** — backend `PATCH /api/mesa/{id}` and `DELETE /api/mesa/{id}` (host or admin only; delete notifies attendees + removes chat). Detail shows Modifica/Elimina (`mesa-edit-btn`/`mesa-delete-btn`) for host/admin; edit reuses `create-mesa` via `editId` param (prefills + PATCH). Detail reloads on focus.
+- **Edit/Delete Sa Mesa (host + admin)** — backend `PATCH /api/mesa/{id}` and `DELETE /api/mesa/{id}` (host or admin only; delete notifies attendees + removes chat). Detail shows Modifica/Elimina (`mesa-edit-btn`/`mesa-delete-btn`) for host/admin; edit reuses `create-mesa` via `editId` param (prefills + PATCH). Detail reloads on focus. Web: delete uses `window.confirm`; edit save uses `router.replace` back to detail.
+
+### Session Additions (fork 2f)
+- Discover logo enlarged to 168.
+- Tab bar made fully opaque (`tabBg`) to stop content bleeding through (clean bar); safe-area aware height.
+- Sa Mesa km stepper now renders ONLY in map view.
+- Map screen: radius pills replaced by the same km stepper (`map-radius-minus`/`map-radius-value`/`map-radius-plus`, 50–500 step 50, default 100, tap value → 100).
+- Mission content moved to i18n keys `about_tag`/`mission_tagline`/`mission_title`/`mission_body` (it/en/de/fr/es). `missione.tsx` and `intro.tsx` now use them, the local transparent `LOGO`, a single font (Poppins) and fully centered text — so the "La Nostra Missione" page translates in all languages.
 
 

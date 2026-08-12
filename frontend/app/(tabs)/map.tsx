@@ -23,7 +23,7 @@ export default function MapScreen() {
   const router = useRouter();
   const { lang, apiFetch } = useAuth();
   const [center, setCenter] = useState(DEFAULT_LOC);
-  const [radiusKm, setRadiusKm] = useState(30);
+  const [radiusKm, setRadiusKm] = useState(100);
   const [events, setEvents] = useState<EventT[]>([]);
   const [moods, setMoods] = useState<MoodT[]>([]);
   const [activeMoods, setActiveMoods] = useState<Set<string>>(new Set());
@@ -126,17 +126,27 @@ export default function MapScreen() {
           }}
         />
 
-        <View style={styles.radiusPills}>
-          {[30, 100, 200, 300, 500].map((r) => (
-            <Pressable
-              key={r}
-              onPress={() => setRadiusKm(r)}
-              style={[styles.radPill, radiusKm === r && styles.radPillActive]}
-              testID={`radius-${r}`}
-            >
-              <Text style={[styles.radText, radiusKm === r && styles.radTextActive]}>{r}km</Text>
-            </Pressable>
-          ))}
+        <View style={styles.stepperRow}>
+          <Pressable
+            onPress={() => setRadiusKm((v) => Math.max(50, v - 50))}
+            disabled={radiusKm <= 50}
+            style={[styles.stepBtn, radiusKm <= 50 && styles.stepBtnDisabled]}
+            testID="map-radius-minus"
+          >
+            <Ionicons name="remove" size={22} color={radiusKm <= 50 ? colors.muted : colors.brandPrimary} />
+          </Pressable>
+          <Pressable onPress={() => setRadiusKm(100)} style={styles.stepValue} testID="map-radius-value">
+            <Ionicons name="location" size={15} color={colors.brandPrimary} />
+            <Text style={styles.stepValueText}>{radiusKm} km</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setRadiusKm((v) => Math.min(500, v + 50))}
+            disabled={radiusKm >= 500}
+            style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]}
+            testID="map-radius-plus"
+          >
+            <Ionicons name="add" size={22} color={radiusKm >= 500 ? colors.muted : colors.brandPrimary} />
+          </Pressable>
         </View>
       </View>
 
@@ -272,14 +282,11 @@ const styles = StyleSheet.create({
   listMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   listPrice: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
   emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.xxl },
-  radiusPills: { flexDirection: "row", gap: spacing.sm },
-  radPill: {
-    paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill,
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary,
-  },
-  radPillActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
-  radText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
-  radTextActive: { color: colors.onSurfaceInverse },
+  stepperRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: 2 },
+  stepBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary },
+  stepBtnDisabled: { borderColor: colors.border, backgroundColor: colors.surfaceTertiary },
+  stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 40, paddingHorizontal: spacing.lg, borderRadius: 20, backgroundColor: colors.brandPrimary + "12", borderWidth: 1, borderColor: colors.brandPrimary + "40", justifyContent: "center" },
+  stepValueText: { fontFamily: font(600), fontSize: 16, color: colors.brandPrimary, letterSpacing: 0.5 },
   mapContainer: { flex: 1, position: "relative", marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: "hidden", marginBottom: 100 },
   map: { flex: 1, backgroundColor: colors.surfaceTertiary },
   loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(240,240,234,0.4)" },

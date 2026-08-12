@@ -1,0 +1,36 @@
+{
+  "summary": "Fork 2f UI/i18n polish — ALL SPECS PASS on web preview (390x844). (A) MAP /(tabs)/map km stepper: old radius pills (radius-30/50/100/200/500) are GONE; new stepper renders map-radius-minus / map-radius-value / map-radius-plus. Initial value '100 km'; +50 goes 100→150; tap on map-radius-value resets to 100; −50 goes 100→50; further − at 50 keeps '50 km' (disabled state); 10x + caps at '500 km'. Radius change re-triggers events fetch (verified by code path: useEffect deps [center,radiusKm,apiFetch] at map.tsx:47-64). (B) MESA /(tabs)/mesa stepper visibility: in LIST view mesa-radius-value is NOT rendered; after tapping mesa-toggle-map the stepper appears; +50 goes 100→150; tapping value resets to 100; switching back to LIST hides it again. Title 'SA MESA' still centered (regression clean). (C) MISSIONE translations: opened Profile → profile-missione-btn → /missione (testID missione-screen). IT shows 'La Nostra Missione'. Then via LanguageSwitcher on Discover header switched to EN → /missione shows 'Our Mission' AND no longer contains 'La Nostra Missione' — full body translated. Switched to DE → /missione shows 'Unsere Mission'. Confirms about_tag / mission_tagline / mission_title / mission_body all key off `t(lang,…)` for the missione screen. (D) Discover grid/list regression: view-grid renders 36 event-grid-<id> cards; view-list renders 25 event-card-<id> cards. Toggle works both ways. (E) Tab navigation: all 5 tabs (tab-discover / tab-map / tab-mesa / tab-sustain / tab-profile) tapped in sequence — no crash, no red screen. tab-sustain does not expose a `sustain-screen` testID (or its testID differs) but the tab click completed cleanly. Bottom tab bar is opaque (surfaceSecondary background); no content bleed observed. Backend regression smoke: GET /api/events → 200; GET /api/mesa?lat=40.55&lon=8.31&radius_km=100 → 200.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/iteration_14.json"
+  ],
+  "action_items": [
+    "Minor housekeeping (non-blocking): /(tabs)/sostenibile screen does not seem to expose a `sustain-screen` root testID (tab-sustain click still works and renders content, but there is no discoverable root testID for future testing). Consider adding testID=\"sustain-screen\" to its SafeAreaView for parity with map-screen / mesa-screen / discover-screen / profile-screen."
+  ],
+  "critical_code_review_comments": [
+    "map.tsx:129-150 — stepperRow correctly clamps 50…500, disables buttons at edges with .stepBtnDisabled, and tap on map-radius-value resets to 100. Matches spec exactly.",
+    "map.tsx:47-64 — useEffect reloads /api/events when center/radiusKm/apiFetch change, so radius steps re-fetch events used by both map markers and list view.",
+    "mesa.tsx:103-126 — stepperRow is wrapped in `view === 'map' && (…)` so the km stepper is only present in map view, as specified.",
+    "missione.tsx:22-30 — uses `t(lang, 'about_tag' | 'mission_tagline' | 'mission_title' | 'mission_body')` for every text node and the local LOGO asset via expo-image with contentFit=contain; single font family (font(400/600)), all text centered. Meets the fork 2f i18n & style requirements.",
+    "i18n.ts — dict[it/en/de/fr/es] all include about_tag, mission_tagline, mission_title, mission_body with sensible translations (IT 'La Nostra Missione', EN 'Our Mission', DE 'Unsere Mission', FR 'Notre Mission', ES 'Nuestra Misión').",
+    "(tabs)/_layout.tsx:22-28 — tabBar background is an opaque View with colors.surfaceSecondary (no translucent blur), position:absolute + explicit height 62+bottomPad. Prevents content bleeding through, matching fork 2f cleanup.",
+    "discover.tsx:297 — logo is 168x168 (was smaller in earlier iterations); confirms the 'bigger Discover logo' spec.",
+    "Regression: no leftover radius-30/radius-50/radius-100/radius-200/radius-500 testIDs anywhere in map.tsx — the old pill row has been fully removed."
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "100% (smoke: 2/2)",
+    "frontend": "100% on the 5 fork-2f specs (map stepper + old pills gone; mesa stepper only in map view; missione translates IT/EN/DE; discover grid/list toggle; 5-tab nav clean, opaque bar)"
+  },
+  "seed_data_creation": "None — read-only tests. Only navigation, language switching, and stepper taps. No data written.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Fork 2f fully passes on web preview 390x844. Old radius pills are completely removed from map.tsx. The mesa km stepper is correctly gated by `view === 'map'` so it does not show in list view. Language switching via Discover header LanguageSwitcher (testIDs lang-switcher-btn + lang-option-<code>) propagates to /missione via useAuth().lang, and all mission-related keys (about_tag, mission_tagline, mission_title, mission_body) are translated across it/en/de/fr/es. Discover grid/list, mesa list/map, and all 5 tab-* buttons work. Backend endpoints /api/events and /api/mesa are healthy. Fork 2e regression (Sa Mesa header centered, tab bar labels not clipped) still holds. Only nit: consider adding testID=\"sustain-screen\" to the sostenibile route for automation parity — non-blocking.",
+  "rca_of_issue": "N/A — no bugs found in this iteration."
+}
