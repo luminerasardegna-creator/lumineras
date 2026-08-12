@@ -1426,6 +1426,81 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
     return doc
 
 
+# --------------------- Event thread (public Q&A) ---------------------
+
+@api.get("/events/{event_id}/messages")
+async def event_messages(event_id: str):
+    ev = await db.events.find_one({"id": event_id}, {"_id": 0, "id": 1})
+    if not ev:
+        raise HTTPException(404, "Evento non trovato")
+    msgs = await db.event_messages.find({"event_id": event_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    return msgs
+
+
+@api.post("/events/{event_id}/messages")
+async def post_event_message(event_id: str, body: MesaMessageIn, user: dict = Depends(get_current_user)):
+    ev = await db.events.find_one({"id": event_id})
+    if not ev:
+        raise HTTPException(404, "Evento non trovato")
+    doc = {
+        "id": str(uuid.uuid4()),
+        "event_id": event_id,
+        "user_id": user["id"],
+        "user_name": user["name"],
+        "text": body.text.strip(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.event_messages.insert_one(dict(doc))
+    doc.pop("_id", None)
+    # notify other people who have posted in this thread
+    prior = await db.event_messages.find({"event_id": event_id}, {"_id": 0, "user_id": 1}).to_list(500)
+    others = [p["user_id"] for p in prior if p["user_id"] != user["id"]]
+    title = ev.get("title_it") or ev.get("title_en") or "Evento"
+    await _notify(others, "event_thread", f'Nuovo messaggio · {title}', f'{user["name"]}: {doc["text"][:60]}', None)
+    return doc
+
+
+# --------------------- Photo contest ---------------------
+
+class ContestUpdate(BaseModel):
+    instagram_handle: Optional[str] = None
+    prize: Optional[str] = None
+    active: Optional[bool] = None
+    winner_name: Optional[str] = None
+    winner_photo: Optional[str] = None
+    winner_week: Optional[str] = None
+
+
+async def _get_contest() -> dict:
+    doc = await db.contest.find_one({"id": "singleton"}, {"_id": 0})
+    if not doc:
+        doc = {
+            "id": "singleton",
+            "instagram_handle": "@lumi",
+            "prize": "",
+            "active": True,
+            "winner_name": "",
+            "winner_photo": "",
+            "winner_week": "",
+        }
+        await db.contest.insert_one(dict(doc))
+    return doc
+
+
+@api.get("/contest")
+async def get_contest():
+    return await _get_contest()
+
+
+@api.put("/contest")
+async def update_contest(body: ContestUpdate, admin: dict = Depends(require_admin)):
+    await _get_contest()
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if upd:
+        await db.contest.update_one({"id": "singleton"}, {"$set": upd})
+    return await _get_contest()
+
+
 # --------------------- Favorites ---------------------
 
 @api.get("/me/favorites")

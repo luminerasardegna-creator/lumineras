@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import React, { useEffect, useState, useCallback } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -17,6 +17,23 @@ export default function EventDetail() {
   const [pois, setPois] = useState<any[]>([]);
   const [moods, setMoods] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [messages, setMessages] = useState<{ id: string; user_id: string; user_name: string; text: string; created_at: string }[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const loadMessages = useCallback(async () => {
+    const r = await apiFetch(`/api/events/${id}/messages`);
+    if (r.ok) setMessages(await r.json());
+  }, [id, apiFetch]);
+
+  const sendMessage = async () => {
+    if (!user) { router.push("/auth"); return; }
+    if (!draft.trim()) return;
+    setSending(true);
+    const r = await apiFetch(`/api/events/${id}/messages`, { method: "POST", body: JSON.stringify({ text: draft.trim() }) });
+    if (r.ok) { setDraft(""); await loadMessages(); }
+    setSending(false);
+  };
 
   useEffect(() => {
     (async () => {
@@ -28,9 +45,10 @@ export default function EventDetail() {
       if (ev.ok) setEvent(await ev.json());
       if (po.ok) setPois(await po.json());
       if (mo.ok) setMoods(await mo.json());
+      await loadMessages();
       setLoading(false);
     })();
-  }, [id, apiFetch]);
+  }, [id, apiFetch, loadMessages]);
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>;
@@ -135,6 +153,55 @@ export default function EventDetail() {
               </ScrollView>
             </>
           )}
+
+          <View style={styles.threadHeader}>
+            <Ionicons name="chatbubbles-outline" size={18} color={colors.brandPrimary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.threadTitle}>{t(lang, "thread_title")}</Text>
+              <Text style={styles.threadSub}>{t(lang, "thread_sub")}</Text>
+            </View>
+            {messages.length > 0 && <Text style={styles.threadCount}>{messages.length}</Text>}
+          </View>
+
+          <View style={styles.threadBox} testID="event-thread">
+            {messages.length === 0 ? (
+              <Text style={styles.threadEmpty}>{t(lang, "thread_empty")}</Text>
+            ) : (
+              messages.map((m) => {
+                const mine = user && m.user_id === user.id;
+                return (
+                  <View key={m.id} style={[styles.msgRow, mine && styles.msgRowMine]}>
+                    <View style={[styles.msgBubble, mine && styles.msgBubbleMine]}>
+                      {!mine && <Text style={styles.msgAuthor}>{m.user_name}</Text>}
+                      <Text style={[styles.msgText, mine && styles.msgTextMine]}>{m.text}</Text>
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </View>
+
+          {user ? (
+            <View style={styles.threadInputRow}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                style={styles.threadInput}
+                placeholder={t(lang, "thread_placeholder")}
+                placeholderTextColor={colors.muted}
+                multiline
+                testID="thread-input"
+              />
+              <Pressable onPress={sendMessage} disabled={sending || !draft.trim()} style={[styles.threadSend, (sending || !draft.trim()) && { opacity: 0.5 }]} testID="thread-send">
+                {sending ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="send" size={16} color="#fff" />}
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable onPress={() => router.push("/auth")} style={styles.threadLoginBtn} testID="thread-login">
+              <Ionicons name="log-in-outline" size={16} color={colors.brandPrimary} />
+              <Text style={styles.threadLoginText}>{t(lang, "thread_login")}</Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
 
@@ -200,6 +267,24 @@ const styles = StyleSheet.create({
   poiKindText: { fontFamily: font(500), fontSize: 9, color: colors.onSurface, textTransform: "uppercase", letterSpacing: 0.5 },
   poiName: { fontFamily: font(500), fontSize: 13, color: colors.onSurface, marginTop: spacing.sm },
   poiDistance: { fontFamily: font(400), fontSize: 11, color: colors.onSurfaceTertiary },
+  threadHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xl },
+  threadTitle: { fontFamily: font(600), fontSize: 15, color: colors.onSurface },
+  threadSub: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
+  threadCount: { fontFamily: font(600), fontSize: 12, color: "#fff", backgroundColor: colors.brandPrimary, minWidth: 22, textAlign: "center", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill, overflow: "hidden" },
+  threadBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginTop: spacing.sm, gap: spacing.sm },
+  threadEmpty: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, textAlign: "center", paddingVertical: spacing.md },
+  msgRow: { alignItems: "flex-start" },
+  msgRowMine: { alignItems: "flex-end" },
+  msgBubble: { maxWidth: "85%", backgroundColor: colors.surfaceTertiary, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  msgBubbleMine: { backgroundColor: colors.brandPrimary },
+  msgAuthor: { fontFamily: font(600), fontSize: 11, color: colors.brandPrimary, marginBottom: 2 },
+  msgText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface },
+  msgTextMine: { color: colors.onBrandPrimary },
+  threadInputRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, marginTop: spacing.sm },
+  threadInput: { flex: 1, minHeight: 44, maxHeight: 120, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 14, color: colors.onSurface },
+  threadSend: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
+  threadLoginBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "18" },
+  threadLoginText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.surfaceSecondary, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   stickyContent: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   stickyLabel: { fontFamily: font(500), fontSize: 16, color: colors.onSurface },

@@ -75,9 +75,15 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Pressable>
 
+        <Pressable onPress={() => router.push("/contest")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-contest-btn">
+          <Ionicons name="camera-outline" size={20} color="#DD2A7B" />
+          <Text style={styles.rowBtnText}>{t(lang, "profile_contest")}</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+
         <Pressable onPress={() => router.push("/missione")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-missione-btn">
           <Ionicons name="sparkles-outline" size={20} color={colors.moodWild} />
-          <Text style={styles.rowBtnText}>La Nostra Missione</Text>
+          <Text style={styles.rowBtnText}>{t(lang, "mission_title")}</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Pressable>
 

@@ -173,6 +173,7 @@ export default function MapScreen() {
         <View style={styles.mapContainer}>
           {Platform.OS === "web" ? (
             <LumiWebMap
+              key={`map-web-${radiusKm}`}
               html={html}
               onSelect={(id) => {
                 const ev = filtered.find((x) => x.id === id);
@@ -181,6 +182,7 @@ export default function MapScreen() {
             />
           ) : (
             <WebView
+              key={`map-native-${radiusKm}`}
               ref={webRef}
               originWhitelist={["*"]}
               source={{ html }}
@@ -246,9 +248,10 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#F0F0EA;}
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],${radiusKm>50?9:radiusKm>20?10:12});
+var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
-L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#E05A47',weight:1,fillColor:'#E05A47',fillOpacity:0.06}).addTo(map);
+var circle=L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#E05A47',weight:1,fillColor:'#E05A47',fillOpacity:0.06}).addTo(map);
+map.fitBounds(circle.getBounds(),{padding:[24,24]});
 L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
 var data=${JSON.stringify(markers)};
 data.forEach(function(m){

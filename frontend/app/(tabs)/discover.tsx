@@ -162,6 +162,17 @@ export default function DiscoverScreen() {
         </View>
       </View>
 
+      <Pressable onPress={() => router.push("/contest")} style={styles.contestBanner} testID="discover-contest-banner">
+        <View style={styles.contestIcon}>
+          <Ionicons name="camera" size={18} color="#fff" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.contestTitle}>{t(lang, "contest_banner_title")}</Text>
+          <Text style={styles.contestSub}>{t(lang, "contest_banner_cta")}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.brandPrimary} />
+      </Pressable>
+
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
       ) : events.length === 0 ? (
@@ -330,6 +341,10 @@ const styles = StyleSheet.create({
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
   gridContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
   gridCard: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceTertiary },
+  contestBanner: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: "#DD2A7B14", borderWidth: 1, borderColor: "#DD2A7B44" },
+  contestIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#DD2A7B", alignItems: "center", justifyContent: "center" },
+  contestTitle: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },
+  contestSub: { fontFamily: font(400), fontSize: 12, color: "#DD2A7B" },
   gridDot: { position: "absolute", top: 5, left: 5, width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: "rgba(255,255,255,0.85)" },
   gridTitle: { position: "absolute", left: 4, right: 4, bottom: 4, color: "#FAFAF7", fontFamily: oswald(500), fontSize: 8.5, lineHeight: 10 },
   card: {

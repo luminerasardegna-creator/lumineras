@@ -84,4 +84,8 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - Map screen: radius pills replaced by the same km stepper (`map-radius-minus`/`map-radius-value`/`map-radius-plus`, 50–500 step 50, default 100, tap value → 100).
 - Mission content moved to i18n keys `about_tag`/`mission_tagline`/`mission_title`/`mission_body` (it/en/de/fr/es). `missione.tsx` and `intro.tsx` now use them, the local transparent `LOGO`, a single font (Poppins) and fully centered text — so the "La Nostra Missione" page translates in all languages.
 
+### Session Additions (fork 2g)
+- **Event discussion thread** — backend `GET /api/events/{id}/messages` (public) + `POST` (auth); notifies prior participants. UI: a "Discussione" section on the event detail (`event-thread`, `thread-input`, `thread-send`, or `thread-login` when logged out). Anyone with an account can ask questions.
+- **Photo contest** — backend singleton `GET /api/contest` (public) + `PUT /api/contest` (admin) with fields instagram_handle/prize/active/winner_name/winner_photo/winner_week. UI: dedicated `/contest` page (rules, IG handle, "Partecipa su Instagram" → instagram.com/<handle>, prize, weekly winner), a Discover banner (`discover-contest-banner`), a Profile entry (`profile-contest-btn`), and an Admin management block (`admin-contest-box`, testIDs contest-handle-input/contest-prize-input/contest-winner-input/contest-photo-input/contest-week-input/contest-save-btn). Default handle "@lumi" — admin sets the real one.
+
 
