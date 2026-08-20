@@ -48,7 +48,7 @@ export default function DiscoverScreen() {
   const GRID_COLS = 4;
   const GRID_GAP = spacing.sm;
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
-  const LOGO_W = Math.round(Dimensions.get("window").width / 3);
+  const LOGO_W = 88;
 
   useEffect(() => {
     (async () => {
@@ -112,7 +112,7 @@ export default function DiscoverScreen() {
           </Pressable>
         </View>
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W, height: LOGO_W }]} contentFit="contain" testID="header-logo" />
-        <Text style={styles.tagline}>{BRAND_CLAIM}</Text>
+        <Text style={styles.tagline}>{t(lang, "brand_claim")}</Text>
       </View>
 
       <View style={styles.chipRow}>
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   },
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
   logo: { marginTop: 2 },
-  tagline: { fontFamily: displayFont(), fontSize: 15, color: BRAND_GREEN, textAlign: "center", marginTop: 0, letterSpacing: 0.5 },
+  tagline: { fontFamily: displayFont(), fontSize: 12.5, lineHeight: 17, color: BRAND_GREEN, textAlign: "center", marginTop: 2, letterSpacing: 0.3, paddingHorizontal: spacing.lg },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {

@@ -1,0 +1,30 @@
+{
+  "summary": "Frontend-only smoke test for the LUMI global UI/typography overhaul (Poppins-only fonts, new brand green palette, small logo + localized brand claim on Discover, cleaned-up bottom tab bar). All 5 target scenarios pass. Font loading: document.fonts confirms Poppins_300/Poppins_400/Poppins_700 all reach status='loaded'; computed fontFamily on live DOM Text nodes returns Poppins_300 for the brand claim/tagline, Poppins_400 for chips/when-pills/tab labels/event meta and Poppins_700 for titles ('Contest Foto della settimana', 'Wave Festival') — no system fallbacks on any Text node inspected. Discover renders header with small logo (testID header-logo), localized IT tagline 'La tua guida ai migliori eventi della Sardegna: illumina le tue giornate sull'isola.', mood chips (mood-chip-all + per-mood), when pills (when_now/today/tonight/tomorrow/week), contest banner (discover-contest-banner) and list/grid toggle (view-list/view-grid); 16 event cards load from /api/events. All 5 bottom tabs (tab-discover, tab-map, tab-mesa, tab-sustain, tab-profile) navigate cleanly with no red/error screen. Tapping the first event card routes to /event/{id} and the detail screen renders without crash. Language switcher (lang-switcher-btn → lang-option-{code}) works for all five locales IT/EN/DE/FR/ES and the Discover brand claim updates accordingly for each ('Guiding You...', 'Wegweiser...', 'illuminez...', 'ilumina tus días...').",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "discover", "issues": ["Cosmetic: on portrait event cards the image itself contains bottom icons that visually sit near the overlay title (e.g. Wave Festival poster) — purely due to source image content, not a layout bug; overlay padding is fine."]}
+    ],
+    "react_native_issues": [
+      {"component": "console warnings", "issue": "Non-blocking DOM warnings: 'shadow*' style props are deprecated (use boxShadow) and 'props.pointerEvents is deprecated (use style.pointerEvents)'. Not related to this iteration but worth cleaning up. Reference: /app/frontend/app/(tabs)/discover.tsx styles.fab uses boxShadow already; other screens may still use shadow* props."}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "theme.ts: displayFont/serifFont/oswald/brandFont/titleFont/font helpers all correctly collapse to Poppins_300/400/700 as intended by the brand spec.",
+    "fonts.ts: useAppFonts wires Font.loadAsync for the three local Poppins .ttfs; _layout.tsx blocks render until appLoaded — correct pattern.",
+    "discover.tsx: uses t(lang,'brand_claim') for the tagline so language switching updates it live; BRAND_CLAIM constant is kept only for backwards-compat and not rendered.",
+    "(tabs)/_layout.tsx: borderTopWidth:0, elevation:0, shadowOpacity:0 correctly removes the top border on the tab bar; extra bottom padding pushes tabs down as intended.",
+    "LanguageSwitcher.tsx uses testID 'lang-option-{code}' (not 'lang-{code}'). The 'lang-{code}' testIDs also exist elsewhere (intro screen) — keep in mind for future tests."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend-only request)", "frontend": "100%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 17 verified the cosmetic global theme/font overhaul only. Poppins-only typography is confirmed loaded and applied across Discover (tagline, chips, when-pills, contest banner, event cards) and the bottom tab bar. Brand green (#629983 titles, #8EBCA4 buttons/links) is applied through colors.onSurface / colors.brandPrimary. Language switching updates brand_claim for all 5 languages. testIDs available on Discover: discover-screen, header-logo, header-notifications-btn, header-location-btn, lang-switcher-btn, lang-option-{it|en|de|fr|es}, mood-chip-{id|all}, when-{when_now|when_today|when_tonight|when_tomorrow|when_week}, view-list, view-grid, discover-contest-banner, event-card-{id}, event-grid-{id}, discover-fab-create. Tab testIDs: tab-discover/tab-map/tab-mesa/tab-sustain/tab-profile. No backend testing was performed per the review request.",
+  "rca_of_issue": "N/A — no failing scenarios."
+}

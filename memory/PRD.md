@@ -89,3 +89,6 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Photo contest** — backend singleton `GET /api/contest` (public) + `PUT /api/contest` (admin) with fields instagram_handle/prize/active/winner_name/winner_photo/winner_week. UI: dedicated `/contest` page (rules, IG handle, "Partecipa su Instagram" → instagram.com/<handle>, prize, weekly winner), a Discover banner (`discover-contest-banner`), a Profile entry (`profile-contest-btn`), and an Admin management block (`admin-contest-box`, testIDs contest-handle-input/contest-prize-input/contest-winner-input/contest-photo-input/contest-week-input/contest-save-btn). Default handle "@lumi" — admin sets the real one.
 
 
+
+### Session Additions (fork brand overhaul)
+- **Global brand overhaul (cosmetic)** — Typography is now **Poppins only** (Light/Regular/Bold) loaded locally from `assets/fonts/Poppins-*.ttf`; all font helpers in `src/theme.ts` (font/oswald/displayFont/titleFont/brandFont/serifFont) map to Poppins. Palette: text/titles/menus **#629983** (onSurface, BRAND_GREEN, active tab tint), links/buttons **#8EBCA4** (brandPrimary/brand). Discover logo shrunk to 88px; brand claim now localized via i18n key `brand_claim` (IT/EN/DE/FR/ES). Bottom tab bar cleaned (no top border, elevation/shadow 0, pushed down). Verified via testing_agent iteration_17 — no regressions.

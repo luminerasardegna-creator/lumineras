@@ -1,15 +1,15 @@
 // LUMI design tokens - Sardinia-inspired earthy palette
 export const colors = {
   surface: "#FAFAF7",
-  onSurface: "#1C1C1A",
+  onSurface: "#629983",
   surfaceSecondary: "#FFFFFF",
-  onSurfaceSecondary: "#1C1C1A",
+  onSurfaceSecondary: "#629983",
   surfaceTertiary: "#F0F0EA",
   onSurfaceTertiary: "#4A4A46",
   surfaceInverse: "#1C1C1A",
   onSurfaceInverse: "#FAFAF7",
-  brand: "#4B7A69",
-  brandPrimary: "#4B7A69",
+  brand: "#8EBCA4",
+  brandPrimary: "#8EBCA4",
   onBrandPrimary: "#FFFFFF",
   brandSecondary: "#7DAF96",
   brandTertiary: "#BEDCCD",
@@ -51,7 +51,7 @@ export const radius = {
 
 export const fonts = {
   regular: "Poppins_400",
-  medium: "Poppins_500",
+  medium: "Poppins_400",
 };
 
 // Official LUMI logo (brand asset) — local file
@@ -59,36 +59,36 @@ export const LOGO = require("../assets/images/lumi-logo.png");
 export const LOGO_URL =
   "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/5nhme7l8_LUMI%20%285%29.png";
 
-// Brand greens sampled from the LUMI logo
-export const BRAND_GREEN = "#4B7A69";       // dark green — "LUMI" text
-export const BRAND_GREEN_MED = "#7DAF96";   // medium green — circle
-export const BRAND_GREEN_LIGHT = "#BEDCCD"; // light green — highlights
+// New brand palette (RGB provided by the client)
+export const BRAND_GREEN = "#629983";       // text / titles / menus
+export const BRAND_GREEN_MED = "#8EBCA4";   // links / buttons
+export const BRAND_GREEN_LIGHT = "#BEDCCD"; // light highlights
 // Bordeaux / red-wine accent (Sa Mesa)
 export const BORDEAUX = "#8A3A40";
 
-// Body font: Poppins. Titles use titleFont (Raleway).
+// ── Global typography: Poppins ONLY (Light 300 / Regular 400 / Bold 700) ──
+// Every helper below maps to Poppins so the whole app uses a single family.
+// Body font.
 export const font = (weight: 400 | 500 | 600 = 400) =>
-  weight === 600 ? "Poppins_600" : weight === 500 ? "Poppins_500" : "Poppins_400";
+  weight >= 600 ? "Poppins_700" : "Poppins_400";
 
-// Condensed display font: Oswald (chips, when-pills, Sa Mesa headings)
-export const oswald = (weight: 400 | 500 | 600 | 700 = 500) => `Oswald_${weight}`;
+// Small chips / condensed labels (previously Oswald).
+export const oswald = (_weight: 400 | 500 | 600 | 700 = 500) => "Poppins_400";
 
-// Brand/display font for titles & branding. Temporary free stand-in (Marcellus)
-// for "Kompot Display" — swap the family here once the licensed font file is added.
-export const displayFont = () => "Marcellus_400";
+// Display / branding font (previously Marcellus).
+export const displayFont = () => "Poppins_300";
 
-// Fixed brand claim (English slogan, not translated)
+// Fixed brand claim (kept for backward compat; UI now uses localized i18n key).
 export const BRAND_CLAIM = "Light Up Your Island Days.";
 
-// Titles / headings: Raleway
-export const titleFont = (weight: 600 | 700 = 600) =>
-  weight === 700 ? "Raleway_700" : "Raleway_600";
+// Titles / headings (previously Raleway).
+export const titleFont = (_weight: 600 | 700 = 600) => "Poppins_700";
 
-// Brand name "Lumi": Dosis ExtraBold (800)
-export const brandFont = () => "Dosis_800";
+// Brand name "Lumi" (previously Dosis).
+export const brandFont = () => "Poppins_700";
 
-// Tagline / mission accents: Amiri Bold Italic
-export const serifFont = () => "Amiri_700_italic";
+// Tagline / mission accents (previously Amiri).
+export const serifFont = () => "Poppins_300";
 
 export const moodColor = (moodId: string): string => {
   switch (moodId) {

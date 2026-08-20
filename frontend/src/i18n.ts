@@ -3,6 +3,7 @@ export type Lang = "it" | "en" | "de" | "fr" | "es";
 const dict: Record<Lang, Record<string, string>> = {
   it: {
     tab_discover: "Scopri",
+    brand_claim: "La tua guida ai migliori eventi della Sardegna: illumina le tue giornate sull'isola.",
     tab_map: "Mappa",
     tab_submit: "Pubblica",
     tab_profile: "Profilo",
@@ -167,6 +168,7 @@ const dict: Record<Lang, Record<string, string>> = {
   },
   en: {
     tab_discover: "Discover",
+    brand_claim: "Guiding You to Sardinia's Best Events: Light Up Your Island Days.",
     tab_map: "Map",
     tab_submit: "Publish",
     tab_profile: "Profile",
@@ -331,6 +333,7 @@ const dict: Record<Lang, Record<string, string>> = {
   },
   de: {
     tab_discover: "Entdecken",
+    brand_claim: "Dein Wegweiser zu Sardiniens besten Events: Erhelle deine Inseltage.",
     tab_map: "Karte",
     tab_submit: "Erstellen",
     tab_profile: "Profil",
@@ -495,6 +498,7 @@ const dict: Record<Lang, Record<string, string>> = {
   },
   fr: {
     tab_discover: "Explorer",
+    brand_claim: "Votre guide vers les meilleurs événements de Sardaigne : illuminez vos journées sur l'île.",
     tab_map: "Carte",
     tab_submit: "Publier",
     tab_profile: "Profil",
@@ -659,6 +663,7 @@ const dict: Record<Lang, Record<string, string>> = {
   },
   es: {
     tab_discover: "Descubrir",
+    brand_claim: "Tu guía a los mejores eventos de Cerdeña: ilumina tus días en la isla.",
     tab_map: "Mapa",
     tab_submit: "Publicar",
     tab_profile: "Perfil",
