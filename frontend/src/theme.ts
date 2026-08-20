@@ -73,6 +73,13 @@ export const font = (weight: 400 | 500 | 600 = 400) =>
 // Condensed display font: Oswald (chips, when-pills, Sa Mesa headings)
 export const oswald = (weight: 400 | 500 | 600 | 700 = 500) => `Oswald_${weight}`;
 
+// Brand/display font for titles & branding. Temporary free stand-in (Marcellus)
+// for "Kompot Display" — swap the family here once the licensed font file is added.
+export const displayFont = () => "Marcellus_400";
+
+// Fixed brand claim (English slogan, not translated)
+export const BRAND_CLAIM = "Light Up Your Island Days.";
+
 // Titles / headings: Raleway
 export const titleFont = (weight: 600 | 700 = 600) =>
   weight === 700 ? "Raleway_700" : "Raleway_600";

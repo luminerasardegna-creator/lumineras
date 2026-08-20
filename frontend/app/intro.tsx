@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import * as SecureStore from "expo-secure-store";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, oswald, LOGO, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, oswald, displayFont, LOGO, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -49,10 +49,10 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#EAF3EE" },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xxl, alignItems: "center", justifyContent: "center", flexGrow: 1 },
   logo: { width: 150, height: 150 },
-  aboutTag: { fontFamily: oswald(700), fontSize: 22, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
+  aboutTag: { fontFamily: displayFont(), fontSize: 24, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
   what: { fontFamily: font(400), fontSize: 14, lineHeight: 22, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.md },
   divider: { width: 56, height: 3, borderRadius: 2, backgroundColor: BRAND_GREEN, marginVertical: spacing.lg },
-  missionTitle: { fontFamily: oswald(600), fontSize: 20, letterSpacing: 1, color: BRAND_GREEN, textAlign: "center", marginBottom: spacing.sm, textTransform: "uppercase" },
+  missionTitle: { fontFamily: displayFont(), fontSize: 22, letterSpacing: 1, color: BRAND_GREEN, textAlign: "center", marginBottom: spacing.sm, textTransform: "uppercase" },
   missionText: { fontFamily: font(400), fontSize: 13, lineHeight: 20, color: colors.onSurface, textAlign: "center" },
   cta: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,

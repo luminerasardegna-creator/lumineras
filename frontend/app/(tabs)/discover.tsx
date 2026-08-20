@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, brandFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, brandFont, oswald, displayFont, moodColor, LOGO, BRAND_GREEN, BRAND_CLAIM } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, moodLabelStacked, isAutoTranslated, Lang } from "@/src/i18n";
 import LanguageSwitcher from "@/src/components/LanguageSwitcher";
@@ -112,7 +112,7 @@ export default function DiscoverScreen() {
           </Pressable>
         </View>
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W, height: LOGO_W }]} contentFit="contain" testID="header-logo" />
-        <Text style={styles.tagline}>{t(lang, "discover_subtitle")}</Text>
+        <Text style={styles.tagline}>{BRAND_CLAIM}</Text>
       </View>
 
       <View style={styles.chipRow}>
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
   },
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
   logo: { marginTop: 2 },
-  tagline: { fontFamily: titleFont(600), fontSize: 13, color: BRAND_GREEN, textAlign: "center", marginTop: -2, letterSpacing: 0.3 },
+  tagline: { fontFamily: displayFont(), fontSize: 15, color: BRAND_GREEN, textAlign: "center", marginTop: 0, letterSpacing: 0.5 },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {

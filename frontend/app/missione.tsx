@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { colors, spacing, font, LOGO, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, font, displayFont, LOGO, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -38,9 +38,9 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20 },
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl, alignItems: "center" },
   logo: { width: 150, height: 150, marginTop: spacing.xs },
-  aboutTag: { fontFamily: font(600), fontSize: 20, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
+  aboutTag: { fontFamily: displayFont(), fontSize: 20, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
   tagline: { fontFamily: font(400), fontSize: 14, lineHeight: 22, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.md },
   divider: { width: 60, height: 3, borderRadius: 2, backgroundColor: BRAND_GREEN, marginVertical: spacing.lg },
-  missionTitle: { fontFamily: font(600), fontSize: 22, color: BRAND_GREEN, letterSpacing: 0.5, textAlign: "center", marginBottom: spacing.md },
+  missionTitle: { fontFamily: displayFont(), fontSize: 22, color: BRAND_GREEN, letterSpacing: 0.5, textAlign: "center", marginBottom: spacing.md },
   missionText: { fontFamily: font(400), fontSize: 14, lineHeight: 23, color: colors.onSurface, textAlign: "center" },
 });

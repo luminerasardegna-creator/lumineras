@@ -14,6 +14,7 @@ const FONT_URLS = {
   Oswald_500: "https://cdn.jsdelivr.net/fontsource/fonts/oswald@latest/latin-500-normal.ttf",
   Oswald_600: "https://cdn.jsdelivr.net/fontsource/fonts/oswald@latest/latin-600-normal.ttf",
   Oswald_700: "https://cdn.jsdelivr.net/fontsource/fonts/oswald@latest/latin-700-normal.ttf",
+  Marcellus_400: "https://cdn.jsdelivr.net/fontsource/fonts/marcellus@latest/latin-400-normal.ttf",
 };
 
 export function useAppFonts() {
