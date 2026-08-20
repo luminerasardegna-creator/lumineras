@@ -8,12 +8,12 @@ export const colors = {
   onSurfaceTertiary: "#4A4A46",
   surfaceInverse: "#1C1C1A",
   onSurfaceInverse: "#FAFAF7",
-  brand: "#E05A47",
-  brandPrimary: "#E05A47",
+  brand: "#4B7A69",
+  brandPrimary: "#4B7A69",
   onBrandPrimary: "#FFFFFF",
-  brandSecondary: "#F29C8B",
-  brandTertiary: "#F9DED9",
-  onBrandTertiary: "#8A2E1F",
+  brandSecondary: "#7DAF96",
+  brandTertiary: "#BEDCCD",
+  onBrandTertiary: "#2E4D40",
   success: "#4A7A59",
   onSuccess: "#FFFFFF",
   warning: "#DDA74F",
@@ -59,8 +59,10 @@ export const LOGO = require("../assets/images/lumi-logo.png");
 export const LOGO_URL =
   "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/5nhme7l8_LUMI%20%285%29.png";
 
-// Brand green sampled from the LUMI logo
-export const BRAND_GREEN = "#6FA98E";
+// Brand greens sampled from the LUMI logo
+export const BRAND_GREEN = "#4B7A69";       // dark green — "LUMI" text
+export const BRAND_GREEN_MED = "#7DAF96";   // medium green — circle
+export const BRAND_GREEN_LIGHT = "#BEDCCD"; // light green — highlights
 // Bordeaux / red-wine accent (Sa Mesa)
 export const BORDEAUX = "#8A3A40";
 
