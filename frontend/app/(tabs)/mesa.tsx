@@ -151,6 +151,12 @@ export default function MesaScreen() {
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120, gap: spacing.md }}
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+          ListHeaderComponent={
+            <View style={styles.introBox}>
+              <Text style={styles.introText}>{t(lang, "mesa_intro_1")}</Text>
+              <Text style={styles.introText}>{t(lang, "mesa_intro_2")}</Text>
+            </View>
+          }
           ListEmptyComponent={
             <View style={styles.centerPad}>
               <Ionicons name="restaurant-outline" size={56} color={colors.muted} />
@@ -232,4 +238,6 @@ const styles = StyleSheet.create({
   seatsBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
   seatsText: { fontFamily: font(500), fontSize: 11 },
   fab: { position: "absolute", right: spacing.lg, bottom: 112, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 8px rgba(0,0,0,0.2)", elevation: 6 },
+  introBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: BORDEAUX + "22", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.xs },
+  introText: { fontFamily: font(400), fontSize: 13.5, lineHeight: 20, color: BORDEAUX },
 });

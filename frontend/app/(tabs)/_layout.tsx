@@ -14,9 +14,10 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarShowLabel: true,
         tabBarActiveTintColor: colors.onSurface,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: font(500), fontSize: 11.5, marginTop: 2 },
+        tabBarLabelStyle: { fontFamily: font(500), fontSize: 11, marginTop: 2 },
         tabBarIconStyle: { marginTop: 2 },
         tabBarStyle: [
           styles.tabBar,

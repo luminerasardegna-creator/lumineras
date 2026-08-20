@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, brandFont, oswald, displayFont, moodColor, LOGO, BRAND_GREEN, BRAND_CLAIM } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, brandFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, moodLabelStacked, isAutoTranslated, Lang } from "@/src/i18n";
 import LanguageSwitcher from "@/src/components/LanguageSwitcher";
@@ -43,12 +43,12 @@ export default function DiscoverScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loc, setLoc] = useState<{ lat: number; lon: number; label: string }>(DEFAULT_LOC);
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
 
   const GRID_COLS = 4;
   const GRID_GAP = spacing.sm;
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
-  const LOGO_W = 88;
+  const LOGO_W = 78;
 
   useEffect(() => {
     (async () => {
@@ -111,8 +111,10 @@ export default function DiscoverScreen() {
             <Ionicons name="location-outline" size={18} color={colors.onSurface} />
           </Pressable>
         </View>
-        <Image source={LOGO} style={[styles.logo, { width: LOGO_W, height: LOGO_W }]} contentFit="contain" testID="header-logo" />
-        <Text style={styles.tagline}>{t(lang, "brand_claim")}</Text>
+        <View style={styles.brandRow}>
+          <Image source={LOGO} style={[styles.logo, { width: LOGO_W, height: LOGO_W }]} contentFit="contain" testID="header-logo" />
+          <Text style={styles.tagline}>{t(lang, "brand_claim")}</Text>
+        </View>
       </View>
 
       <View style={styles.chipRow}>
@@ -139,29 +141,19 @@ export default function DiscoverScreen() {
       </View>
 
       <View style={styles.whenRow}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.whenContent}>
-          {WHEN_OPTIONS.map((k) => {
-            const active = whenKey === k;
-            return (
-              <Pressable
-                key={k}
-                onPress={() => setWhenKey(k)}
-                style={[styles.whenPill, active && styles.whenPillActive]}
-                testID={`when-${k}`}
-              >
-                <Text style={[styles.whenText, active && styles.whenTextActive]}>{t(lang, k)}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-        <View style={styles.viewToggle}>
-          <Pressable onPress={() => setViewMode("list")} style={[styles.viewBtn, viewMode === "list" && styles.viewBtnActive]} testID="view-list">
-            <Ionicons name="list" size={16} color={viewMode === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
-          </Pressable>
-          <Pressable onPress={() => setViewMode("grid")} style={[styles.viewBtn, viewMode === "grid" && styles.viewBtnActive]} testID="view-grid">
-            <Ionicons name="grid" size={14} color={viewMode === "grid" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
-          </Pressable>
-        </View>
+        {WHEN_OPTIONS.map((k) => {
+          const active = whenKey === k;
+          return (
+            <Pressable
+              key={k}
+              onPress={() => setWhenKey(k)}
+              style={[styles.whenPill, active && styles.whenPillActive]}
+              testID={`when-${k}`}
+            >
+              <Text style={[styles.whenText, active && styles.whenTextActive]} numberOfLines={1}>{t(lang, k)}</Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       <Pressable onPress={() => router.push("/contest")} style={styles.contestBanner} testID="discover-contest-banner">
@@ -175,6 +167,18 @@ export default function DiscoverScreen() {
         <Ionicons name="chevron-forward" size={18} color={colors.brandPrimary} />
       </Pressable>
 
+      <View style={styles.toggleRow}>
+        <View style={styles.viewToggle}>
+          <Pressable onPress={() => setViewMode("list")} style={[styles.viewBtn, viewMode === "list" && styles.viewBtnActive]} testID="view-list">
+            <Ionicons name="list" size={16} color={viewMode === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+          </Pressable>
+          <Pressable onPress={() => setViewMode("grid")} style={[styles.viewBtn, viewMode === "grid" && styles.viewBtnActive]} testID="view-grid">
+            <Ionicons name="grid" size={14} color={viewMode === "grid" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.listWrap}>
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
       ) : events.length === 0 ? (
@@ -212,6 +216,8 @@ export default function DiscoverScreen() {
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
         />
       )}
+        <View pointerEvents="none" style={styles.greenFilter} />
+      </View>
 
       <Pressable
         onPress={() => router.push(user ? "/create-event" : "/auth")}
@@ -304,11 +310,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
-    alignItems: "center",
+    alignItems: "stretch",
   },
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
-  logo: { marginTop: 2 },
-  tagline: { fontFamily: displayFont(), fontSize: 12.5, lineHeight: 17, color: BRAND_GREEN, textAlign: "center", marginTop: 2, letterSpacing: 0.3, paddingHorizontal: spacing.lg },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
+  logo: {},
+  tagline: { flex: 1, fontFamily: titleFont(700), fontSize: 16, lineHeight: 21, color: BRAND_GREEN, textAlign: "left", textTransform: "uppercase", letterSpacing: 0.5 },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {
@@ -329,18 +336,21 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   chipText: { fontFamily: oswald(500), fontSize: 9, lineHeight: 11, letterSpacing: 0.6, textAlign: "center", color: colors.onSurfaceTertiary },
-  whenRow: { height: 42, marginBottom: spacing.sm, flexDirection: "row", alignItems: "center" },
+  whenRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   whenContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
-  viewToggle: { flexDirection: "row", gap: 2, marginRight: spacing.lg, marginLeft: spacing.xs, backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  viewBtn: { width: 30, height: 26, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  toggleRow: { alignItems: "center", marginBottom: spacing.sm },
+  viewToggle: { flexDirection: "row", gap: 2, backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  viewBtn: { width: 34, height: 26, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   viewBtnActive: { backgroundColor: colors.onSurface },
   whenPill: {
-    height: 30, paddingHorizontal: spacing.md, borderRadius: radius.pill,
-    backgroundColor: "transparent", alignItems: "center", justifyContent: "center", flexShrink: 0,
+    height: 28, paddingHorizontal: 6, borderRadius: radius.pill,
+    backgroundColor: "transparent", alignItems: "center", justifyContent: "center", flexShrink: 1,
   },
   whenPillActive: { backgroundColor: colors.onSurface },
-  whenText: { fontFamily: oswald(500), fontSize: 13, letterSpacing: 0.5, color: colors.onSurfaceTertiary },
+  whenText: { fontFamily: oswald(500), fontSize: 10.5, letterSpacing: 0.2, color: colors.onSurfaceTertiary },
   whenTextActive: { color: colors.onSurfaceInverse },
+  listWrap: { flex: 1, position: "relative" },
+  greenFilter: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(98,153,131,0.3)" },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
   gridContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
   gridCard: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceTertiary },
