@@ -147,6 +147,7 @@ class POIOut(BaseModel):
     distance_km: Optional[float] = None
     source_name: Optional[str] = None
     source_url: Optional[str] = None
+    city: Optional[str] = None
 
 
 class ModerationDecision(BaseModel):
@@ -457,12 +458,16 @@ async def list_events(
     when: Optional[str] = Query(None, description="today, tonight, tomorrow, week, all"),
     status_filter: str = "approved",
     category: Optional[str] = Query(None, description="'ticket' -> only ticketing events; default excludes them"),
+    city: Optional[str] = Query(None, description="filter by city name (matches location/address)"),
 ):
     q: dict = {}
     if status_filter != "all":
         q["status"] = status_filter
     if mood_id:
         q["mood_ids"] = mood_id
+    if city:
+        rx = {"$regex": city, "$options": "i"}
+        q["$or"] = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}]
     # Ticketing sources (BoxOffice / Orientare) live in their own category, hidden unless requested
     _ticket_rx = r"^(BoxOffice|Orientare)"
     if category == "ticket":
@@ -490,11 +495,13 @@ async def list_events(
 
     results = []
     for d in docs:
-        if lat is not None and lon is not None:
+        if lat is not None and lon is not None and not city:
             dist = haversine_km(lat, lon, d["latitude"], d["longitude"])
             if dist > radius_km:
                 continue
             d["distance_km"] = round(dist, 2)
+        elif lat is not None and lon is not None:
+            d["distance_km"] = round(haversine_km(lat, lon, d["latitude"], d["longitude"]), 2)
         results.append(d)
 
     if lat is not None and lon is not None:
@@ -637,14 +644,18 @@ async def nearby_pois(event_id: str, radius_km: float = 15):
     out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
     # only keep POIs that have a verified reference link
     out = [p for p in out if p.get("source_url")]
-    return out[:10]
+    out = out[:10]
+    await _enrich_pois_photos(out)
+    return out
 
 
 @api.get("/pois", response_model=List[POIOut])
-async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon: Optional[float] = None):
+async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon: Optional[float] = None, city: Optional[str] = None):
     q: dict = {}
     if kind:
         q["kind"] = kind
+    if city:
+        q["city"] = {"$regex": city, "$options": "i"}
     pois = await db.pois.find(q, {"_id": 0}).to_list(500)
     out = []
     for p in pois:
@@ -657,7 +668,60 @@ async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon
         out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
     else:
         out.sort(key=lambda x: (x.get("name") or ""))
+    await _enrich_pois_photos(out)
     return out
+
+
+class PoiUpsert(BaseModel):
+    name: str = Field(min_length=1)
+    kind: str = "attraction"
+    latitude: float
+    longitude: float
+    description: str = ""
+    source_name: Optional[str] = None
+    source_url: Optional[str] = None
+    city: Optional[str] = None
+    image_url: Optional[str] = None
+
+
+@api.get("/admin/pois", response_model=List[POIOut])
+async def admin_list_pois(kind: Optional[str] = None, _: dict = Depends(require_admin)):
+    q: dict = {}
+    if kind:
+        q["kind"] = kind
+    pois = await db.pois.find(q, {"_id": 0}).to_list(1000)
+    pois.sort(key=lambda x: (x.get("kind") or "", x.get("name") or ""))
+    return pois
+
+
+@api.post("/admin/pois", response_model=POIOut)
+async def admin_create_poi(body: PoiUpsert, _: dict = Depends(require_admin)):
+    doc = body.model_dump()
+    doc["id"] = f"adm-{uuid.uuid4().hex[:10]}"
+    if not doc.get("source_url"):
+        doc["source_url"] = f"https://www.openstreetmap.org/?mlat={doc['latitude']}&mlon={doc['longitude']}#map=16/{doc['latitude']}/{doc['longitude']}"
+        doc["source_name"] = doc.get("source_name") or "OpenStreetMap"
+    await db.pois.insert_one(dict(doc))
+    doc.pop("_id", None)
+    return doc
+
+
+@api.patch("/admin/pois/{poi_id}", response_model=POIOut)
+async def admin_update_poi(poi_id: str, body: PoiUpsert, _: dict = Depends(require_admin)):
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    await db.pois.update_one({"id": poi_id}, {"$set": upd})
+    r = await db.pois.find_one({"id": poi_id}, {"_id": 0})
+    if not r:
+        raise HTTPException(404, "POI not found")
+    return r
+
+
+@api.delete("/admin/pois/{poi_id}")
+async def admin_delete_poi(poi_id: str, _: dict = Depends(require_admin)):
+    res = await db.pois.delete_one({"id": poi_id})
+    if res.deleted_count == 0:
+        raise HTTPException(404, "POI not found")
+    return {"deleted": True}
 
 
 # --------------------- Admin ---------------------
@@ -1239,6 +1303,82 @@ async def _place_photo(lat: Optional[float], lon: Optional[float], name: str = "
 async def place_photo(lat: float, lon: float, name: str = ""):
     """Return {image: url|null} — a real nearby photo from Wikimedia when available."""
     return {"image": await _place_photo(lat, lon, name)}
+
+
+async def _wiki_photo_by_name(name: str) -> Optional[str]:
+    """Find a Wikimedia (it) thumbnail by page title search. Best-effort, no key."""
+    if not name:
+        return None
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "LUMIApp/1.0 (Sardinia tourism app)"}) as h:
+            r = await h.get(
+                "https://it.wikipedia.org/w/api.php",
+                params={
+                    "action": "query", "format": "json", "generator": "search",
+                    "gsrsearch": name, "gsrlimit": 3, "prop": "pageimages",
+                    "piprop": "thumbnail", "pithumbsize": 700,
+                },
+            )
+            if r.status_code != 200:
+                return None
+            pages = r.json().get("query", {}).get("pages", {})
+            best = sorted(pages.values(), key=lambda p: p.get("index", 99))
+            for p in best:
+                thumb = p.get("thumbnail", {}).get("source")
+                if thumb:
+                    return thumb
+    except Exception as e:
+        log.warning(f"wiki photo by name '{name}': {e}")
+    return None
+
+
+async def _poi_photo(poi: dict) -> Optional[str]:
+    """Return a real photo for a POI, using a persistent cache (place_photos)."""
+    if poi.get("image_url"):
+        return poi["image_url"]
+    key = poi.get("id") or f"{poi.get('latitude')},{poi.get('longitude')}"
+    cached = await db.place_photos.find_one({"key": key}, {"_id": 0})
+    if cached is not None:
+        return cached.get("image_url")
+    img = await _place_photo(poi.get("latitude"), poi.get("longitude"), poi.get("name", ""))
+    if not img:
+        img = await _wiki_photo_by_name(poi.get("name", ""))
+    await db.place_photos.update_one(
+        {"key": key},
+        {"$set": {"key": key, "image_url": img, "at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True,
+    )
+    return img
+
+
+async def _enrich_pois_photos(items: list) -> None:
+    """Fill image_url for POIs in-place, in parallel, using the photo cache."""
+    missing = [p for p in items if not p.get("image_url")]
+    if not missing:
+        return
+    try:
+        imgs = await asyncio.gather(*[_poi_photo(p) for p in missing])
+        for p, im in zip(missing, imgs):
+            if im:
+                p["image_url"] = im
+    except Exception as e:
+        log.warning(f"enrich pois photos: {e}")
+
+
+async def _enrich_museum_photos() -> None:
+    """One-off: persist Wikimedia photos on museum POIs missing an image."""
+    try:
+        museums = await db.pois.find(
+            {"kind": "museum", "$or": [{"image_url": {"$in": [None, ""]}}, {"image_url": {"$exists": False}}]},
+            {"_id": 0},
+        ).to_list(200)
+        for m in museums:
+            img = await _poi_photo(m)
+            if img:
+                await db.pois.update_one({"id": m["id"]}, {"$set": {"image_url": img}})
+    except Exception as e:
+        log.warning(f"enrich museum photos: {e}")
 
 
 # --------------------- Sa Mesa (community lunches) ---------------------
@@ -2671,8 +2811,10 @@ async def seed_db():
     ]
     for m in museums:
         m["kind"] = "museum"
-        m["image_url"] = m.get("image_url")
+        m["city"] = (m.get("description") or "").split(" · ")[0]
+        m.pop("image_url", None)  # never reset an already-enriched photo
         await db.pois.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
+    asyncio.create_task(_enrich_museum_photos())
 
     # Demo events (disabled: superseded by real imported + curated referenced events)
     # Also purge legacy demo/linkless events — only entries with a verified source link are kept.

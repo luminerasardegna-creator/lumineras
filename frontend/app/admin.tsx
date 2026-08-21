@@ -207,6 +207,9 @@ export default function AdminScreen() {
           <Text style={styles.title}>{t(lang, "admin_panel")}</Text>
           <Text style={styles.subtitle}>{events.length} pending</Text>
         </View>
+        <Pressable onPress={() => router.push("/admin-places")} style={styles.iconBtn} testID="admin-places-btn">
+          <Ionicons name="location" size={20} color={colors.brandPrimary} />
+        </Pressable>
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>

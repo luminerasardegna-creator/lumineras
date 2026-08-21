@@ -118,3 +118,9 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Museum icon**: switched to MaterialCommunityIcons `bank` (classical/Parthenon 🏛️ style) in Discover header, Museums list, POI card and event nearby-POI placeholder; map museum markers use a green 🏛️ pin.
 - **Museums on map**: map has a "Musei" category chip placed FIRST (before Tradizione e Cultura) via ListHeaderComponent; toggling it renders all museum POIs as markers (tap → /poi info card). `buildMapHtml` now takes a museums array.
 - **Google admin**: backend `ADMIN_EMAILS = {infochiaramela@gmail.com, admin@lumi.app}`; `/auth/session` (Emergent Google login) grants role=admin to these emails (existing users are elevated too). Admins can already edit/delete events, mesas, and manage imports.
+
+### Session Additions (fork — Wikimedia photos, city filter, admin places CRUD)
+- **Wikimedia photos**: `_place_photo` + new `_wiki_photo_by_name` (title-search fallback) + `_poi_photo` (persistent cache in `place_photos`) + `_enrich_pois_photos` (parallel). Museums get photos persisted on startup via `_enrich_museum_photos` (14/16 have real images). nearby-pois and /api/pois enrich photos in parallel.
+- **City filter**: `GET /api/events?city=` (matches location_name/address_complete/city, bypasses radius) and `GET /api/pois?kind=&city=`. Museums seeded with a `city` field (from description prefix). Frontend: city chips on Discover (events) and Museums screen (verified: Nuoro shows only 2 museums). POIOut has `city`.
+- **Admin Places CRUD**: `GET/POST/PATCH/DELETE /api/admin/pois` (admin-only, PoiUpsert). New screen `/app/frontend/app/admin-places.tsx` (list + add/edit modal + delete), opened via a location button in the Admin panel header. Delete uses window.confirm on web (Alert on native).
+- Museum cards + POI cards + POI info screen now render real photo thumbnails (icon placeholder as fallback).

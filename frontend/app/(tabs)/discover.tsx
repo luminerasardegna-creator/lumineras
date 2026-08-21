@@ -45,6 +45,7 @@ export default function DiscoverScreen() {
   const [loc, setLoc] = useState<{ lat: number; lon: number; label: string }>(DEFAULT_LOC);
   const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
   const [showTickets, setShowTickets] = useState(false);
+  const [city, setCity] = useState<string | null>(null);
 
   const GRID_COLS = 4;
   const GRID_GAP = spacing.sm;
@@ -78,11 +79,12 @@ export default function DiscoverScreen() {
     });
     if (selectedMood) params.set("mood_id", selectedMood);
     if (showTickets) params.set("category", "ticket");
+    if (city) params.set("city", city);
     const r = await apiFetch(`/api/events?${params.toString()}`);
     if (r.ok) setEvents(await r.json());
     setLoading(false);
     setRefreshing(false);
-  }, [loc, whenKey, selectedMood, showTickets, apiFetch]);
+  }, [loc, whenKey, selectedMood, showTickets, city, apiFetch]);
 
   useEffect(() => { setLoading(true); loadEvents(); }, [loadEvents]);
 
@@ -148,6 +150,17 @@ export default function DiscoverScreen() {
           })}
         </ScrollView>
       </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cityRow}>
+        {[null, "Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Alghero", "Pula", "Porto Torres"].map((c) => {
+          const active = city === c;
+          return (
+            <Pressable key={c ?? "all"} onPress={() => setCity(c)} style={[styles.cityChip, active && styles.cityChipActive]} testID={`city-${c ?? "all"}`}>
+              <Text style={[styles.cityText, active && styles.cityTextActive]}>{c ?? t(lang, "city_all")}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
       <View style={styles.whenRow}>
         {WHEN_OPTIONS.map((k) => {
@@ -339,6 +352,11 @@ const styles = StyleSheet.create({
   },
   chipText: { fontFamily: oswald(500), fontSize: 9, lineHeight: 11, letterSpacing: 0.6, textAlign: "center", color: colors.onSurfaceTertiary },
   whenRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
+  cityRow: { paddingHorizontal: spacing.lg, gap: spacing.xs, marginBottom: spacing.sm },
+  cityChip: { paddingHorizontal: spacing.md, height: 30, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center", marginRight: spacing.xs },
+  cityChipActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
+  cityText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  cityTextActive: { color: colors.onSurfaceInverse },
   whenContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
   toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   ticketChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, height: 32, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
