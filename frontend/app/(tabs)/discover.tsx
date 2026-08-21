@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, brandFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
@@ -110,7 +110,7 @@ export default function DiscoverScreen() {
             style={styles.locBtn}
             testID="header-museums-btn"
           >
-            <Ionicons name="business-outline" size={18} color={colors.onSurface} />
+            <MaterialCommunityIcons name="bank" size={18} color={colors.onSurface} />
           </Pressable>
           <Pressable
             onPress={() => router.push("/(tabs)/map")}

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linki
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -150,7 +150,11 @@ export default function EventDetail() {
                         <Image source={{ uri: p.image_url }} style={styles.poiImage} contentFit="cover" />
                       ) : (
                         <View style={[styles.poiImage, styles.poiImagePlaceholder]}>
-                          <Ionicons name={pIcon as any} size={30} color={colors.brandPrimary} />
+                          {p.kind === "museum" ? (
+                            <MaterialCommunityIcons name="bank" size={30} color={colors.brandPrimary} />
+                          ) : (
+                            <Ionicons name={pIcon as any} size={30} color={colors.brandPrimary} />
+                          )}
                         </View>
                       )}
                       <View style={styles.poiKindBadge}><Text style={styles.poiKindText}>{p.kind}</Text></View>

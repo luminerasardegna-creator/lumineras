@@ -111,3 +111,10 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Museums category**: 16 Sardinian museums/archaeological sites seeded into `db.pois` (kind="museum") with official site links + short IT descriptions. New `GET /api/pois?kind=&lat=&lon=` endpoint. New Museums browse screen `/app/frontend/app/museums.tsx` (opened from a museum icon in the Discover header).
 - **POI info card**: new `/app/frontend/app/poi/[id].tsx` scheda (image/icon, kind, distance, description, "Sito ufficiale" + "Apri nella mappa" buttons). Reached by tapping any nearby-POI card (data passed via router params, works for db + OSM POIs) and from the Museums list.
 - **Ticket category**: events from ticketing sources (BoxOffice / Orientare) are classified as category "ticket". `GET /api/events` excludes them by default and returns only them when `category=ticket`. Discover has a "Biglietti" toggle chip in the toggle row to show/hide them (57 ticket events).
+
+### Session Additions (fork — demo purge, exact POI links, museum map category, Google admin)
+- **Demo purge**: seeded demo POIs (poi-*) deleted on startup; only real museums remain in db.pois. Demo/linkless events already removed. Nearby places now come from real OSM data.
+- **Exact source pages**: `_overpass_pois` now sets source_url to the place's official `website` tag when present, otherwise the exact OSM node page (openstreetmap.org/node/{id}) — no more generic search links.
+- **Museum icon**: switched to MaterialCommunityIcons `bank` (classical/Parthenon 🏛️ style) in Discover header, Museums list, POI card and event nearby-POI placeholder; map museum markers use a green 🏛️ pin.
+- **Museums on map**: map has a "Musei" category chip placed FIRST (before Tradizione e Cultura) via ListHeaderComponent; toggling it renders all museum POIs as markers (tap → /poi info card). `buildMapHtml` now takes a museums array.
+- **Google admin**: backend `ADMIN_EMAILS = {infochiaramela@gmail.com, admin@lumi.app}`; `/auth/session` (Emergent Google login) grants role=admin to these emails (existing users are elevated too). Admins can already edit/delete events, mesas, and manage imports.

@@ -25,6 +25,8 @@ JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 JWT_EXPIRES_HOURS = int(os.environ.get("JWT_EXPIRES_HOURS", "168"))
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
+# Emails that are automatically granted admin role (e.g. on Google login)
+ADMIN_EMAILS = {"infochiaramela@gmail.com", "admin@lumi.app"}
 GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
 GOOGLE_CX = os.environ.get("GOOGLE_CX", "")
 
@@ -411,18 +413,19 @@ async def auth_session(body: SessionIn):
 
     existing = await db.users.find_one({"email": email})
     now_iso = datetime.now(timezone.utc).isoformat()
+    is_admin_email = email in ADMIN_EMAILS
     if existing:
         uid = existing["id"]
-        role = existing.get("role", "tourist")
+        role = "admin" if is_admin_email else existing.get("role", "tourist")
         final_name = existing.get("name") or name
         language = existing.get("language", "it")
         await db.users.update_one(
             {"id": uid},
-            {"$set": {"picture": picture or existing.get("picture"), "auth_provider": existing.get("auth_provider") or "google"}},
+            {"$set": {"picture": picture or existing.get("picture"), "auth_provider": existing.get("auth_provider") or "google", "role": role}},
         )
     else:
         uid = str(uuid.uuid4())
-        role = "tourist"
+        role = "admin" if is_admin_email else "tourist"
         final_name = name
         language = "it"
         await db.users.insert_one({
@@ -552,7 +555,6 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
 async def _overpass_pois(lat: float, lon: float, radius_km: float) -> list:
     """Fetch real nearby beaches / viewpoints / museums / historic attractions from OSM."""
     import httpx
-    from urllib.parse import quote
     r_m = int(min(radius_km, 25) * 1000)
     q = (
         f'[out:json][timeout:20];('
@@ -590,6 +592,11 @@ async def _overpass_pois(lat: float, lon: float, radius_km: float) -> list:
             kind, nm = "attraction", tags.get("name")
         if not nm:
             continue
+        website = tags.get("website") or tags.get("contact:website")
+        if website:
+            src_name, src_url = "Sito ufficiale", website
+        else:
+            src_name, src_url = "OpenStreetMap", f"https://www.openstreetmap.org/node/{el.get('id')}"
         out.append({
             "id": f"osm-{el.get('id')}",
             "name": nm,
@@ -599,8 +606,8 @@ async def _overpass_pois(lat: float, lon: float, radius_km: float) -> list:
             "description": tags.get("description", "") or "",
             "image_url": None,
             "distance_km": round(haversine_km(lat, lon, la, lo), 2),
-            "source_name": "Sardegna Turismo",
-            "source_url": f"https://www.sardegnaturismo.it/it/esplora?keys={quote(nm)}",
+            "source_name": src_name,
+            "source_url": src_url,
         })
     return out
 
@@ -2606,7 +2613,6 @@ async def root():
 # --------------------- Seed ---------------------
 
 async def seed_db():
-    from urllib.parse import quote
     # Moods
     moods = [
         {"id": "mood-tradition", "slug": "tradition", "name_it": "Tradizione & Cultura", "name_en": "Tradition & Culture", "name_de": "Tradition & Kultur", "name_fr": "Tradition & Culture", "name_es": "Tradición y Cultura", "icon": "book-outline", "color": "#C65A41"},
@@ -2641,21 +2647,8 @@ async def seed_db():
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
 
-    # POIs (Sardinia)
-    pois = [
-        {"id": "poi-1", "name": "Spiaggia di Maria Pia", "kind": "beach", "latitude": 40.5720, "longitude": 8.3020, "description": "Ampia spiaggia di sabbia dorata circondata da pinete.", "image_url": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800"},
-        {"id": "poi-2", "name": "Cala Dragunara", "kind": "cove", "latitude": 40.5876, "longitude": 8.1897, "description": "Piccola caletta con acqua cristallina vicino Capo Caccia.", "image_url": "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=800"},
-        {"id": "poi-3", "name": "Ristorante Al Tuguri", "kind": "restaurant", "latitude": 40.5583, "longitude": 8.3170, "description": "Cucina catalano-sarda nel centro storico di Alghero.", "image_url": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800"},
-        {"id": "poi-4", "name": "Grotta di Nettuno", "kind": "viewpoint", "latitude": 40.5610, "longitude": 8.1610, "description": "Spettacolare grotta marina raggiungibile via mare o scala del Cabirol.", "image_url": "https://images.unsplash.com/photo-1503756234508-e32369269deb?w=800"},
-        {"id": "poi-5", "name": "Bombarde Beach", "kind": "beach", "latitude": 40.5946, "longitude": 8.1998, "description": "Spiaggia turchese vicino Alghero, ideale per snorkeling.", "image_url": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800"},
-        {"id": "poi-6", "name": "Trattoria Lo Romani", "kind": "restaurant", "latitude": 40.5599, "longitude": 8.3168, "description": "Cucina tradizionale sarda con prodotti locali.", "image_url": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800"},
-        {"id": "poi-7", "name": "Spiaggia della Pelosa", "kind": "beach", "latitude": 40.9670, "longitude": 8.2143, "description": "Una delle spiagge più belle del Mediterraneo, a Stintino.", "image_url": "https://images.unsplash.com/photo-1509233725247-49e657c54213?w=800"},
-        {"id": "poi-8", "name": "Cala Goloritzé", "kind": "cove", "latitude": 40.1076, "longitude": 9.6801, "description": "Iconica caletta con l'arco naturale e la guglia calcarea.", "image_url": "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=800"},
-    ]
-    for p in pois:
-        p.setdefault("source_name", "Sardegna Turismo")
-        p.setdefault("source_url", f"https://www.sardegnaturismo.it/it/esplora?keys={quote(p['name'])}")
-        await db.pois.update_one({"id": p["id"]}, {"$set": p}, upsert=True)
+    # Demo POIs removed — nearby places now come from real OSM data with exact source pages.
+    await db.pois.delete_many({"id": {"$regex": "^poi-"}})
 
     # Musei di riferimento in Sardegna (schede con sito ufficiale) — categoria "museum"
     museums = [

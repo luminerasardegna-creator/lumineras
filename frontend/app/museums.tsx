@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -48,7 +48,7 @@ export default function MuseumsScreen() {
               style={styles.card}
               testID={`museum-${p.id}`}
             >
-              <View style={styles.cardIcon}><Ionicons name="business" size={20} color={BRAND_GREEN} /></View>
+              <View style={styles.cardIcon}><MaterialCommunityIcons name="bank" size={22} color={BRAND_GREEN} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle} numberOfLines={2}>{p.name}</Text>
                 {p.description ? <Text style={styles.cardDesc} numberOfLines={2}>{p.description}</Text> : null}

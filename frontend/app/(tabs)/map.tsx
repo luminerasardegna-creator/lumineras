@@ -3,10 +3,10 @@ import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform, FlatLis
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
 
@@ -18,6 +18,7 @@ type EventT = {
   start_datetime: string; is_free: boolean; price?: number;
 };
 type MoodT = { id: string; name_it: string; icon: string; color: string; [k: string]: any };
+type PoiT = { id: string; name: string; kind: string; description?: string; latitude: number; longitude: number; source_name?: string; source_url?: string; distance_km?: number; image_url?: string | null };
 
 export default function MapScreen() {
   const router = useRouter();
@@ -27,6 +28,8 @@ export default function MapScreen() {
   const [events, setEvents] = useState<EventT[]>([]);
   const [moods, setMoods] = useState<MoodT[]>([]);
   const [activeMoods, setActiveMoods] = useState<Set<string>>(new Set());
+  const [museums, setMuseums] = useState<PoiT[]>([]);
+  const [showMuseums, setShowMuseums] = useState(false);
   const [view, setView] = useState<"map" | "list">("map");
   const [selected, setSelected] = useState<EventT | null>(null);
   const [loading, setLoading] = useState(true);
@@ -48,6 +51,13 @@ export default function MapScreen() {
     (async () => {
       const r = await apiFetch("/api/moods");
       if (r.ok) { const m = await r.json(); setMoods(m); setActiveMoods(new Set(m.map((x: MoodT) => x.id))); }
+    })();
+  }, [apiFetch]);
+
+  useEffect(() => {
+    (async () => {
+      const r = await apiFetch("/api/pois?kind=museum");
+      if (r.ok) setMuseums(await r.json());
     })();
   }, [apiFetch]);
 
@@ -76,12 +86,17 @@ export default function MapScreen() {
     [events, activeMoods]
   );
 
-  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, filtered, lang as Lang), [center, radiusKm, filtered, lang]);
+  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, filtered, showMuseums ? museums : [], lang as Lang), [center, radiusKm, filtered, museums, showMuseums, lang]);
 
   const onMessage = (e: any) => {
     try {
       const msg = JSON.parse(e.nativeEvent.data);
       if (msg.type === "select") {
+        if (String(msg.id).startsWith("museum-")) {
+          const p = museums.find((x) => x.id === msg.id);
+          if (p) router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", image_url: p.image_url || "", lat: String(p.latitude), lon: String(p.longitude) } });
+          return;
+        }
         const ev = filtered.find((x) => x.id === msg.id);
         if (ev) setSelected(ev);
       }
@@ -114,6 +129,17 @@ export default function MapScreen() {
           data={moods}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.catRow}
+          ListHeaderComponent={
+            <Pressable
+              onPress={() => setShowMuseums((v) => !v)}
+              style={[styles.catChip, { marginRight: spacing.sm }, showMuseums && { backgroundColor: BRAND_GREEN + "22", borderColor: BRAND_GREEN }]}
+              testID="cat-museums"
+            >
+              <Ionicons name={showMuseums ? "checkbox" : "square-outline"} size={15} color={showMuseums ? BRAND_GREEN : colors.muted} />
+              <MaterialCommunityIcons name="bank" size={14} color={showMuseums ? BRAND_GREEN : colors.onSurfaceTertiary} />
+              <Text style={[styles.catText, showMuseums && { color: BRAND_GREEN }]}>{t(lang, "museums_title")}</Text>
+            </Pressable>
+          }
           renderItem={({ item }) => {
             const on = activeMoods.has(item.id);
             return (
@@ -229,7 +255,7 @@ export default function MapScreen() {
   );
 }
 
-function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT[], lang: Lang): string {
+function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT[], museums: PoiT[], lang: Lang): string {
   const markers = events.map((e) => ({
     id: e.id,
     lat: e.latitude,
@@ -237,6 +263,7 @@ function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT
     title: (lang === "en" ? e.title_en : lang === "de" ? e.title_de : lang === "fr" ? e.title_fr : lang === "es" ? e.title_es : null) || e.title_it,
     color: moodColor(e.mood_ids?.[0] || ""),
   }));
+  const museumMarkers = (museums || []).map((m) => ({ id: m.id, lat: m.latitude, lon: m.longitude }));
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -245,6 +272,7 @@ function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT
 <style>
 html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#F0F0EA;}
 .pin{border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:24px;height:24px;}
+.mpin{width:30px;height:30px;border-radius:50%;background:#629983;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;}
 .you{background:#1C1C1A;width:16px;height:16px;border-radius:50%;border:3px solid #E05A47;box-shadow:0 0 0 6px rgba(224,90,71,0.2);}
 </style></head><body>
 <div id="map"></div>
@@ -265,6 +293,13 @@ data.forEach(function(m){
   cluster.addLayer(mk);
 });
 map.addLayer(cluster);
+var museums=${JSON.stringify(museumMarkers)};
+museums.forEach(function(m){
+  var icon=L.divIcon({className:'',html:'<div class="mpin">🏛️</div>',iconSize:[30,30],iconAnchor:[15,15]});
+  var mk=L.marker([m.lat,m.lon],{icon:icon,zIndexOffset:1000});
+  mk.on('click',function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:m.id}));});
+  mk.addTo(map);
+});
 </script></body></html>`;
 }
 

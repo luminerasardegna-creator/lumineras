@@ -2,7 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
 import { t } from "@/src/i18n";
@@ -21,8 +21,12 @@ export default function PoiScreen() {
     source_url: string; distance_km: string; image_url: string; lat: string; lon: string;
   }>();
 
-  const icon = p.kind === "beach" ? "umbrella" : p.kind === "viewpoint" ? "telescope" : p.kind === "museum" ? "business" : p.kind === "restaurant" ? "restaurant" : "location";
+  const isMuseum = p.kind === "museum";
+  const icon = p.kind === "beach" ? "umbrella" : p.kind === "viewpoint" ? "telescope" : p.kind === "restaurant" ? "restaurant" : "location";
   const kindLabel = KIND_LABEL[p.kind as string] || p.kind;
+
+  const KindIcon = ({ size, color }: { size: number; color: string }) =>
+    isMuseum ? <MaterialCommunityIcons name="bank" size={size} color={color} /> : <Ionicons name={icon as any} size={size} color={color} />;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="poi-screen">
@@ -37,11 +41,11 @@ export default function PoiScreen() {
           <Image source={{ uri: p.image_url }} style={styles.hero} contentFit="cover" />
         ) : (
           <View style={[styles.hero, styles.heroPlaceholder]}>
-            <Ionicons name={icon as any} size={54} color={colors.brandPrimary} />
+            <KindIcon size={54} color={colors.brandPrimary} />
           </View>
         )}
 
-        <View style={styles.kindBadge}><Ionicons name={icon as any} size={12} color="#fff" /><Text style={styles.kindText}>{kindLabel}</Text></View>
+        <View style={styles.kindBadge}><KindIcon size={12} color="#fff" /><Text style={styles.kindText}>{kindLabel}</Text></View>
         <Text style={styles.title}>{p.name}</Text>
         {p.distance_km ? (
           <View style={styles.metaRow}>
