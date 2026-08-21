@@ -17,6 +17,7 @@ type Mesa = {
   restaurant_lat: number; restaurant_lon: number; restaurant_image?: string | null;
   datetime: string; seats_total: number; seats_taken: number;
   host_name: string; note: string; distance_km?: number;
+  local_food?: boolean; sustainability_avg?: number; sustainability_count?: number;
 };
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
@@ -26,6 +27,8 @@ function buildMesaMapHtml(lat: number, lon: number, radiusKm: number, tables: Me
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
 <style>
 html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#F0F0EA;}
 .pin{background:#8A3A40;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:22px;height:22px;}
@@ -33,16 +36,20 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#F0F0EA;}
 </style></head><body>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],${radiusKm > 100 ? 8 : radiusKm > 50 ? 9 : radiusKm > 20 ? 10 : 12});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
 L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
+var cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
 var data=${JSON.stringify(markers)};
 data.forEach(function(m){
   var icon=L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[22,22],iconAnchor:[11,22]});
-  var mk=L.marker([m.lat,m.lon],{icon:icon}).addTo(map);
+  var mk=L.marker([m.lat,m.lon],{icon:icon});
   mk.on('click',function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:m.id}));});
+  cluster.addLayer(mk);
 });
+map.addLayer(cluster);
 </script></body></html>`;
 }
 
@@ -190,6 +197,12 @@ export default function MesaScreen() {
                         {full ? t(lang, "mesa_full") : `${item.seats_taken}/${item.seats_total} ${t(lang, "mesa_seats")}`}
                       </Text>
                     </View>
+                    {item.local_food ? (
+                      <View style={styles.leafBadge}><Ionicons name="leaf" size={11} color={colors.success} /><Text style={styles.leafText}>{t(lang, "mesa_local_short")}</Text></View>
+                    ) : null}
+                    {(item.sustainability_count || 0) > 0 ? (
+                      <View style={styles.ratingBadge}><Ionicons name="star" size={11} color="#E0A93B" /><Text style={styles.ratingText}>{item.sustainability_avg} ({item.sustainability_count})</Text></View>
+                    ) : null}
                   </View>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.muted} />
@@ -234,9 +247,13 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: oswald(600), fontSize: 16, color: BORDEAUX, letterSpacing: 0.3 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, flex: 1 },
-  seatsRow: { flexDirection: "row", marginTop: spacing.sm },
+  seatsRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
   seatsBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
   seatsText: { fontFamily: font(500), fontSize: 11 },
+  leafBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
+  leafText: { fontFamily: font(500), fontSize: 10, color: colors.success },
+  ratingBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#E0A93B22", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
+  ratingText: { fontFamily: font(500), fontSize: 10, color: "#B07E1E" },
   fab: { position: "absolute", right: spacing.lg, bottom: 112, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 8px rgba(0,0,0,0.2)", elevation: 6 },
   introBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: BORDEAUX + "22", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.xs },
   introText: { fontFamily: font(400), fontSize: 13.5, lineHeight: 20, color: BORDEAUX },

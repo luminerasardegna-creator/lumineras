@@ -26,5 +26,5 @@ export default function Index() {
       </View>
     );
   }
-  return <Redirect href={seen ? "/(tabs)/discover" : "/intro"} />;
+  return <Redirect href={"/intro"} />;
 }

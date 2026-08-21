@@ -1,0 +1,36 @@
+{
+  "summary": "Iteration 18 (Sa Mesa sustainability rating + local_food flag + My Tables + map clustering) tested end-to-end. Backend: 11/11 pytest cases pass (create with local_food:true persists flag and returns sustainability_avg/count; POST /mesa/{id}/rate accepts 1-5 stars, upserts one rating per user, recomputes avg exactly (verified 4→4.0, +5→4.5, upsert to 2→3.5 with count staying at 2), rejects 0/6/-1/100 with 422, requires auth (403), returns 404 for unknown id; GET /mesa/{id} returns my_rating for the authed rater and null when the caller has not voted; GET /me/mesas returns {hosting, attending} correctly split by host_id with is_past:false on future tables and 401/403 without auth; GET /me/sustainability breakdown now exposes 'local_food' key and grows by +5 per joined local_food table on top of the existing +10 mesa bonus). Frontend (Expo web, mobile 390x844, logged in as turista@lumi.app): Sa Mesa list cards render Locale/di stagione leaf badge and star '3.5 (2)' badge from sustainability_avg/count; Sa Mesa detail eco card (testID mesa-eco-card) shows Locale/di stagione + 'Ancora nessun voto' → after tapping mesa-star-5 immediately updates to '★ 5 / 5 · 1 voti' and all 5 star icons switch to the highlighted amber color (5 occurrences of the filled star colour in DOM); Sa Mesa map (testID mesa-map) renders with leaflet.markercluster (has_cluster_css:true, markers rendered); Events map likewise renders a visible clickable cluster bubble (screenshot shows '2' cluster near Alghero); create-mesa 'Cibo locale e di stagione' toggle (testID mesa-local-food) is present and switches active class on tap; profile → 'I Miei Tavoli' entry (testID profile-mytables-btn) navigates to /my-tables which lists 14 rows in this account, correctly grouped under 'TAVOLI CHE ORGANIZZO' with badges (past table dimmed, Locale/di stagione leaf, and ★ 3 / ★ 3.5 rating chips visible).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "console warnings", "issue": "Non-blocking DOM warnings still present: '\"shadow*\" style props are deprecated (use \"boxShadow\")'. Pre-existing (also noted in iteration_17); no impact on this iteration's features. Reference: multiple screens using StyleSheet shadowColor/shadowOffset/shadowOpacity/shadowRadius (e.g. /app/frontend/app/(tabs)/mesa.tsx card styles)."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration18_mesa_rating_mytables.py",
+    "/app/test_reports/pytest/iteration_18.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py: _mesa_out() correctly defaults local_food/sustainability_avg/sustainability_count so legacy documents (without these fields) still serialize properly.",
+    "server.py: RatingIn uses Pydantic Field(ge=1, le=5) — invalid stars are rejected at validation time (422), no manual guard needed.",
+    "server.py: rate_mesa upserts on (mesa_id, user_id) so a user cannot inflate the count by rating twice; _recompute_mesa_rating re-reads all ratings and writes avg+count back on the mesa doc, keeping list endpoints cheap.",
+    "server.py: /me/mesas splits hosting/attending by host_id and adds an is_past boolean based on datetime<now — clean and O(N) over the user's tables.",
+    "server.py: /me/sustainability adds a 'local_food' bonus (5 per joined local_food table). Note: bonus is currently based on all joined local_food tables, not just future ones — matches the review request wording ('5 per joined local_food table') and the test confirmed +15 delta after a single join.",
+    "mesa.tsx list: cards conditionally render Locale/di stagione badge OR the rating badge (item.local_food ? ... : sustainability_count>0 ? ratingBadge : null). Confirmed both variants render in production data.",
+    "mesa/[id].tsx: rate() posts and locally re-sets mesa state from response so the eco card is updated immediately without an extra GET. Star coloring driven by mesa.my_rating.",
+    "map.tsx & (tabs)/mesa.tsx: leaflet.markercluster loaded from unpkg CDN (v1.5.3) inside the WebView srcdoc; cluster group uses maxClusterRadius:45 and showCoverageOnHover:false.",
+    "my-tables.tsx: correctly renders hosting + attending arrays with is_past dimming and per-card badges. Uses testID mytable-{id} for each row.",
+    "profile.tsx: 'I Miei Tavoli' entry (testID profile-mytables-btn) is placed right after 'I Miei Preferiti' — logical grouping."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100% (all 5 target frontend scenarios pass)"},
+  "seed_data_creation": "Test suite creates a fresh guest tourist and two mesa tables per module for rating flows (all prefixed with TEST_).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Iteration 18 (Sa Mesa sustainability rating, local_food flag, My Tables, map clustering) is fully validated. Key testIDs for future runs — Sa Mesa list: mesa-screen, mesa-card-{id}, mesa-toggle-list, mesa-toggle-map, mesa-map, mesa-fab-create. Detail: mesa-detail, mesa-eco-card, mesa-star-1..5, mesa-join-btn, mesa-leave-btn, mesa-edit-btn, mesa-delete-btn. Create: create-mesa-screen, mesa-local-food (toggle), mesa-save-btn, mesa-day-{n}, mesa-hour-{HH:MM}. Profile: profile-mytables-btn -> /my-tables (testID my-tables-screen, per-row mytable-{id}). Backend endpoints exercised & green: POST /api/mesa (with local_food), POST /api/mesa/{id}/rate, GET /api/mesa/{id} (auth+anon), GET /api/me/mesas, GET /api/me/sustainability. Leaflet.markercluster is loaded from unpkg CDN inside the WebView srcdoc; iframe scan can be used to assert cluster presence via marker-cluster CSS.",
+  "rca_of_issue": "N/A — all requested features verified working."
+}

@@ -39,6 +39,7 @@ export default function RootLayout() {
             <Stack.Screen name="create-mesa" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="mesa/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
             <Stack.Screen name="favorites" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="my-tables" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="notifications" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="classifica" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="aziende" options={{ animation: "slide_from_right" }} />

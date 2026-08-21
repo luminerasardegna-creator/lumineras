@@ -9,21 +9,21 @@ import { t } from "@/src/i18n";
 export default function TabsLayout() {
   const { lang } = useAuth();
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 12) + 12;
+  const bottomPad = Math.max(insets.bottom, 8);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarShowLabel: true,
+        tabBarShowLabel: false,
         tabBarActiveTintColor: colors.onSurface,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: font(500), fontSize: 11, marginTop: 2 },
         tabBarIconStyle: { marginTop: 2 },
         tabBarStyle: [
           styles.tabBar,
-          { height: 62 + bottomPad, paddingBottom: bottomPad },
+          { height: 56 + bottomPad, paddingBottom: bottomPad },
         ],
-        tabBarItemStyle: { paddingTop: 6 },
+        tabBarItemStyle: { paddingTop: 4 },
         tabBarBackground: () => (
           <View style={[StyleSheet.absoluteFill, styles.tabBg]} />
         ),
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   tabBg: { backgroundColor: colors.surfaceSecondary },
   tabBar: {
     borderTopWidth: 0,
-    paddingTop: 8,
+    paddingTop: 4,
     backgroundColor: colors.surfaceSecondary,
     position: "absolute",
     left: 0,

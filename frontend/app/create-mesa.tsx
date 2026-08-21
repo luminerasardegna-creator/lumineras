@@ -34,6 +34,7 @@ export default function CreateMesaScreen() {
   const [hour, setHour] = useState<number>(13);
   const [seats, setSeats] = useState(4);
   const [note, setNote] = useState("");
+  const [localFood, setLocalFood] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -47,6 +48,7 @@ export default function CreateMesaScreen() {
       setSelected({ id: "edit", name: m.restaurant_name, latitude: m.restaurant_lat, longitude: m.restaurant_lon, address: m.restaurant_address || "", distance_km: 0 });
       setSeats(m.seats_total);
       setNote(m.note || "");
+      setLocalFood(!!m.local_food);
       const md = new Date(m.datetime);
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const diff = Math.round((new Date(md.getFullYear(), md.getMonth(), md.getDate()).getTime() - today.getTime()) / 86400000);
@@ -112,6 +114,7 @@ export default function CreateMesaScreen() {
       datetime: d.toISOString(),
       seats_total: seats,
       note,
+      local_food: localFood,
     };
     const r = isEdit
       ? await apiFetch(`/api/mesa/${editId}`, { method: "PATCH", body: JSON.stringify(body) })
@@ -232,6 +235,17 @@ export default function CreateMesaScreen() {
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_note")}</Text>
           <TextInput value={note} onChangeText={setNote} style={[styles.input, { height: 70, textAlignVertical: "top" }]} multiline placeholder="Es: cucina di pesce, atmosfera informale..." placeholderTextColor={colors.muted} testID="mesa-note" />
 
+          <Pressable onPress={() => setLocalFood((v) => !v)} style={[styles.localBox, localFood && styles.localBoxActive]} testID="mesa-local-food">
+            <View style={[styles.localIcon, localFood && { backgroundColor: colors.success }]}>
+              <Ionicons name="leaf" size={18} color={localFood ? "#fff" : colors.success} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.localTitle}>{t(lang, "mesa_local_food")}</Text>
+              <Text style={styles.localHint}>{t(lang, "mesa_local_food_hint")}</Text>
+            </View>
+            <Ionicons name={localFood ? "checkmark-circle" : "ellipse-outline"} size={22} color={localFood ? colors.success : colors.muted} />
+          </Pressable>
+
           {msg && <Text style={styles.errorText}>{msg}</Text>}
           <View style={{ height: 40 }} />
         </ScrollView>
@@ -278,6 +292,11 @@ const styles = StyleSheet.create({
   stepVal: { fontFamily: font(500), fontSize: 18, color: colors.onSurface, minWidth: 28, textAlign: "center" },
   input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
   errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.md },
+  localBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  localBoxActive: { borderColor: colors.success, backgroundColor: colors.success + "10" },
+  localIcon: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: colors.success + "18", alignItems: "center", justifyContent: "center" },
+  localTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  localHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   saveBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
   saveText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },

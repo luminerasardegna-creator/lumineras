@@ -48,7 +48,7 @@ export default function DiscoverScreen() {
   const GRID_COLS = 4;
   const GRID_GAP = spacing.sm;
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
-  const LOGO_W = 78;
+  const LOGO_W = Math.round(Dimensions.get("window").width / 3);
 
   useEffect(() => {
     (async () => {
@@ -155,17 +155,6 @@ export default function DiscoverScreen() {
           );
         })}
       </View>
-
-      <Pressable onPress={() => router.push("/contest")} style={styles.contestBanner} testID="discover-contest-banner">
-        <View style={styles.contestIcon}>
-          <Ionicons name="camera" size={18} color="#fff" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.contestTitle}>{t(lang, "contest_banner_title")}</Text>
-          <Text style={styles.contestSub}>{t(lang, "contest_banner_cta")}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.brandPrimary} />
-      </Pressable>
 
       <View style={styles.toggleRow}>
         <View style={styles.viewToggle}>
@@ -315,7 +304,7 @@ const styles = StyleSheet.create({
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
   brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
   logo: {},
-  tagline: { flex: 1, fontFamily: titleFont(700), fontSize: 16, lineHeight: 21, color: BRAND_GREEN, textAlign: "left", textTransform: "uppercase", letterSpacing: 0.5 },
+  tagline: { flex: 1, fontFamily: titleFont(700), fontSize: 16, lineHeight: 21, color: BRAND_GREEN, textAlign: "left", textTransform: "uppercase", letterSpacing: 0.3 },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {
@@ -350,10 +339,10 @@ const styles = StyleSheet.create({
   whenText: { fontFamily: oswald(500), fontSize: 10.5, letterSpacing: 0.2, color: colors.onSurfaceTertiary },
   whenTextActive: { color: colors.onSurfaceInverse },
   listWrap: { flex: 1, position: "relative" },
-  greenFilter: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(98,153,131,0.3)" },
+  greenFilter: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(98,153,131,0.1)" },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
   gridContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
-  gridCard: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceTertiary },
+  gridCard: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceTertiary, borderWidth: 3, borderColor: BRAND_GREEN },
   contestBanner: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: "#DD2A7B14", borderWidth: 1, borderColor: "#DD2A7B44" },
   contestIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#DD2A7B", alignItems: "center", justifyContent: "center" },
   contestTitle: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },
@@ -362,6 +351,7 @@ const styles = StyleSheet.create({
   gridTitle: { position: "absolute", left: 4, right: 4, bottom: 4, color: "#FAFAF7", fontFamily: oswald(500), fontSize: 8.5, lineHeight: 10 },
   card: {
     height: 220, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surfaceTertiary,
+    borderWidth: 3, borderColor: BRAND_GREEN,
   },
   cardImage: { ...StyleSheet.absoluteFillObject },
   cardOverlay: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },

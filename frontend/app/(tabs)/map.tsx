@@ -240,6 +240,8 @@ function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
 <style>
 html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#F0F0EA;}
 .pin{border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:24px;height:24px;}
@@ -247,18 +249,22 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#F0F0EA;}
 </style></head><body>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
 var circle=L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#E05A47',weight:1,fillColor:'#E05A47',fillOpacity:0.06}).addTo(map);
 map.fitBounds(circle.getBounds(),{padding:[24,24]});
 L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
+var cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
 var data=${JSON.stringify(markers)};
 data.forEach(function(m){
   var icon=L.divIcon({className:'',html:'<div class="pin" style="background:'+m.color+'"></div>',iconSize:[24,24],iconAnchor:[12,12]});
-  var mk=L.marker([m.lat,m.lon],{icon:icon}).addTo(map);
+  var mk=L.marker([m.lat,m.lon],{icon:icon});
   mk.on('click',function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:m.id}));});
+  cluster.addLayer(mk);
 });
+map.addLayer(cluster);
 </script></body></html>`;
 }
 

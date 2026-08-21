@@ -63,6 +63,14 @@ export default function ProfileScreen() {
           </Pressable>
         )}
 
+        {user && (
+          <Pressable onPress={() => router.push("/my-tables")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-mytables-btn">
+            <Ionicons name="restaurant-outline" size={20} color={colors.moodFood} />
+            <Text style={styles.rowBtnText}>{t(lang, "my_tables")}</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
+        )}
+
         <Pressable onPress={() => router.push("/classifica")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-leaderboard-btn">
           <Ionicons name="trophy-outline" size={20} color={colors.onSurface} />
           <Text style={styles.rowBtnText}>{t(lang, "leaderboard")}</Text>
@@ -72,12 +80,6 @@ export default function ProfileScreen() {
         <Pressable onPress={() => router.push("/aziende")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-aziende-btn">
           <Ionicons name="business-outline" size={20} color={colors.onSurface} />
           <Text style={styles.rowBtnText}>{t(lang, "for_business")}</Text>
-          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-        </Pressable>
-
-        <Pressable onPress={() => router.push("/contest")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-contest-btn">
-          <Ionicons name="camera-outline" size={20} color="#DD2A7B" />
-          <Text style={styles.rowBtnText}>{t(lang, "profile_contest")}</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Pressable>
 

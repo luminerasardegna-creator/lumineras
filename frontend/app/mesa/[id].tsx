@@ -16,6 +16,7 @@ type Mesa = {
   datetime: string; seats_total: number; seats_taken: number;
   host_id: string; host_name: string; note: string;
   attendees: { id: string; name: string }[];
+  local_food?: boolean; sustainability_avg?: number; sustainability_count?: number; my_rating?: number | null;
 };
 
 const REMINDER_OPTS: { key: string; days: number }[] = [
@@ -103,6 +104,12 @@ export default function MesaDetail() {
     if (r.ok) setMesa(await r.json());
     else { const e = await r.json().catch(() => ({})); setErr(e.detail || "Errore"); }
     setActing(false);
+  };
+
+  const rate = async (stars: number) => {
+    if (!user) { router.push("/auth"); return; }
+    const r = await apiFetch(`/api/mesa/${id}/rate`, { method: "POST", body: JSON.stringify({ stars }) });
+    if (r.ok) setMesa(await r.json());
   };
 
   const [savingCal, setSavingCal] = useState(false);
@@ -238,6 +245,29 @@ export default function MesaDetail() {
           <Pressable onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${mesa.restaurant_lat}&mlon=${mesa.restaurant_lon}#map=17/${mesa.restaurant_lat}/${mesa.restaurant_lon}`)} testID="mesa-map-link">
             <Row icon="map-outline" text="Apri nella mappa" accent />
           </Pressable>
+        </View>
+
+        <View style={styles.ecoCard} testID="mesa-eco-card">
+          <View style={styles.ecoHead}>
+            <Ionicons name="leaf" size={16} color={colors.success} />
+            <Text style={styles.ecoTitle}>{t(lang, "mesa_sustainability")}</Text>
+            {mesa.local_food ? (
+              <View style={styles.localTag}><Ionicons name="leaf" size={11} color="#fff" /><Text style={styles.localTagText}>{t(lang, "mesa_local_short")}</Text></View>
+            ) : null}
+          </View>
+          {(mesa.sustainability_count || 0) > 0 ? (
+            <Text style={styles.ecoAvg}>★ {mesa.sustainability_avg} / 5 · {mesa.sustainability_count} {t(lang, "mesa_votes")}</Text>
+          ) : (
+            <Text style={styles.ecoAvg}>{t(lang, "mesa_no_votes")}</Text>
+          )}
+          <Text style={styles.ecoVoteLabel}>{t(lang, "mesa_rate_prompt")}</Text>
+          <View style={styles.starsRow}>
+            {[1, 2, 3, 4, 5].map((s) => (
+              <Pressable key={s} onPress={() => rate(s)} testID={`mesa-star-${s}`} hitSlop={6}>
+                <Ionicons name={(mesa.my_rating || 0) >= s ? "star" : "star-outline"} size={30} color="#E0A93B" />
+              </Pressable>
+            ))}
+          </View>
         </View>
 
         {canManage && (
@@ -426,4 +456,12 @@ const styles = StyleSheet.create({
   leaveText: { color: colors.error, fontFamily: font(500), fontSize: 15 },
   hostTag: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 10 },
   hostTagText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
+  ecoCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.success + "40", padding: spacing.md, marginTop: spacing.md },
+  ecoHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  ecoTitle: { fontFamily: font(600), fontSize: 14, color: colors.onSurface, flex: 1 },
+  localTag: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: colors.success, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
+  localTagText: { fontFamily: font(500), fontSize: 10, color: "#fff" },
+  ecoAvg: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: spacing.sm },
+  ecoVoteLabel: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: spacing.md },
+  starsRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
 });

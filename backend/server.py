@@ -25,6 +25,8 @@ JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 JWT_EXPIRES_HOURS = int(os.environ.get("JWT_EXPIRES_HOURS", "168"))
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
+GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
+GOOGLE_CX = os.environ.get("GOOGLE_CX", "")
 
 client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]
@@ -196,6 +198,7 @@ class MesaCreate(BaseModel):
     datetime: datetime
     seats_total: int = Field(ge=2, le=20)
     note: str = ""
+    local_food: bool = False
 
 
 class MesaOut(BaseModel):
@@ -214,6 +217,10 @@ class MesaOut(BaseModel):
     seats_taken: int = 0
     created_at: datetime
     distance_km: Optional[float] = None
+    local_food: bool = False
+    sustainability_avg: float = 0
+    sustainability_count: int = 0
+    my_rating: Optional[int] = None
 
 
 # --------------------- Utils ---------------------
@@ -1135,6 +1142,9 @@ async def place_photo(lat: float, lon: float, name: str = ""):
 def _mesa_out(doc: dict) -> dict:
     doc.pop("_id", None)
     doc["seats_taken"] = len(doc.get("attendees", []))
+    doc.setdefault("local_food", False)
+    doc.setdefault("sustainability_avg", 0)
+    doc.setdefault("sustainability_count", 0)
     return doc
 
 
@@ -1155,6 +1165,23 @@ async def list_mesa(lat: Optional[float] = None, lon: Optional[float] = None, ra
     return out
 
 
+@api.get("/me/mesas")
+async def my_mesas(user: dict = Depends(get_current_user)):
+    """Tables the user hosts or attends, split into upcoming and past."""
+    uid = user["id"]
+    docs = await db.mesa.find({"attendees.id": uid}, {"_id": 0}).sort("datetime", 1).to_list(500)
+    now = datetime.now(timezone.utc).isoformat()
+    hosting, attending = [], []
+    for d in docs:
+        m = _mesa_out(d)
+        m["is_past"] = (m.get("datetime") or "") < now if isinstance(m.get("datetime"), str) else False
+        if d.get("host_id") == uid:
+            hosting.append(m)
+        else:
+            attending.append(m)
+    return {"hosting": hosting, "attending": attending}
+
+
 @api.post("/mesa", response_model=MesaOut)
 async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
     mid = str(uuid.uuid4())
@@ -1169,6 +1196,9 @@ async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
         "datetime": body.datetime.isoformat(),
         "seats_total": body.seats_total,
         "note": body.note,
+        "local_food": body.local_food,
+        "sustainability_avg": 0,
+        "sustainability_count": 0,
         "host_id": user["id"],
         "host_name": user["name"],
         "attendees": [{"id": user["id"], "name": user["name"]}],
@@ -1191,11 +1221,46 @@ async def _fill_mesa_photo(mesa_id: str, lat: float, lon: float, name: str):
 
 
 @api.get("/mesa/{mesa_id}", response_model=MesaOut)
-async def get_mesa(mesa_id: str):
+async def get_mesa(mesa_id: str, user: Optional[dict] = Depends(get_current_user_optional)):
     d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Tavolo non trovato")
-    return _mesa_out(d)
+    out = _mesa_out(d)
+    if user:
+        mine = await db.mesa_ratings.find_one({"mesa_id": mesa_id, "user_id": user["id"]}, {"_id": 0})
+        out["my_rating"] = mine["stars"] if mine else None
+    return out
+
+
+class RatingIn(BaseModel):
+    stars: int = Field(ge=1, le=5)
+
+
+async def _recompute_mesa_rating(mesa_id: str) -> dict:
+    ratings = await db.mesa_ratings.find({"mesa_id": mesa_id}, {"_id": 0}).to_list(2000)
+    count = len(ratings)
+    avg = round(sum(r["stars"] for r in ratings) / count, 1) if count else 0
+    await db.mesa.update_one({"id": mesa_id}, {"$set": {"sustainability_avg": avg, "sustainability_count": count}})
+    return {"avg": avg, "count": count}
+
+
+@api.post("/mesa/{mesa_id}/rate", response_model=MesaOut)
+async def rate_mesa(mesa_id: str, body: RatingIn, user: dict = Depends(get_current_user)):
+    d = await db.mesa.find_one({"id": mesa_id})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    now = datetime.now(timezone.utc).isoformat()
+    await db.mesa_ratings.update_one(
+        {"mesa_id": mesa_id, "user_id": user["id"]},
+        {"$set": {"stars": body.stars, "updated_at": now},
+         "$setOnInsert": {"id": str(uuid.uuid4()), "mesa_id": mesa_id, "user_id": user["id"], "created_at": now}},
+        upsert=True,
+    )
+    stats = await _recompute_mesa_rating(mesa_id)
+    d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
+    out = _mesa_out(d)
+    out["my_rating"] = body.stars
+    return out
 
 
 @api.post("/mesa/{mesa_id}/join", response_model=MesaOut)
@@ -1238,6 +1303,7 @@ class MesaUpdate(BaseModel):
     datetime: Optional[datetime] = None
     seats_total: Optional[int] = Field(default=None, ge=2, le=20)
     note: Optional[str] = None
+    local_food: Optional[bool] = None
 
 
 @api.patch("/mesa/{mesa_id}", response_model=MesaOut)
@@ -1260,6 +1326,8 @@ async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_c
         upd["datetime"] = body.datetime.isoformat()
     if body.note is not None:
         upd["note"] = body.note
+    if body.local_food is not None:
+        upd["local_food"] = body.local_food
     if body.seats_total is not None:
         taken = len(d.get("attendees", []))
         if body.seats_total < taken:
@@ -1561,7 +1629,10 @@ async def _compute_sustainability(user: dict) -> dict:
         green_fav = await db.events.count_documents({"id": {"$in": ev_ids}, "mood_ids": GREEN_MOOD})
     green_pts = green_fav * 10
 
-    points = pledge_pts + mesa_pts + green_pts
+    local_food_joined = await db.mesa.count_documents({"attendees.id": uid, "local_food": True})
+    local_bonus = local_food_joined * 5
+
+    points = pledge_pts + mesa_pts + green_pts + local_bonus
     current = BADGE_LEVELS[0]
     nxt = None
     for i, lv in enumerate(BADGE_LEVELS):
@@ -1570,7 +1641,7 @@ async def _compute_sustainability(user: dict) -> dict:
             nxt = BADGE_LEVELS[i + 1] if i + 1 < len(BADGE_LEVELS) else None
     return {
         "points": points,
-        "breakdown": {"pledges": pledge_pts, "mesa": mesa_pts, "green_events": green_pts},
+        "breakdown": {"pledges": pledge_pts, "mesa": mesa_pts, "green_events": green_pts, "local_food": local_bonus},
         "pledges": pledges,
         "level": current,
         "next_level": nxt,
@@ -1634,7 +1705,9 @@ async def leaderboard(lang: str = "it", user: Optional[dict] = Depends(get_curre
         # mesa this month (as attendee, table datetime within month)
         mesa_docs = await db.mesa.find({"attendees.id": uid, "datetime": {"$gte": month_start.isoformat()}}, {"_id": 0, "id": 1}).to_list(1000)
         mpts = len(mesa_docs) * 10
-        points = pledges + gpts + mpts
+        lf_docs = await db.mesa.count_documents({"attendees.id": uid, "local_food": True, "datetime": {"$gte": month_start.isoformat()}})
+        lf_pts = lf_docs * 5
+        points = pledges + gpts + mpts + lf_pts
         if points <= 0:
             continue
         # level
@@ -1771,7 +1844,7 @@ for _cat in ["concerto", "teatro", "danza", "festival"]:
     })
 
 MAX_PER_SOURCE = 12
-IMPORT_INTERVAL_HOURS = 12
+IMPORT_INTERVAL_HOURS = 6
 _import_state = {"running": False, "last_run": None, "last_result": None}
 
 _BROWSER_HEADERS = {
@@ -2115,6 +2188,96 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
     return created
 
 
+GOOGLE_QUERIES = [
+    "eventi Sardegna",
+    "concerti Sardegna",
+    "sagre e feste Sardegna",
+    "festival Sardegna",
+    "eventi Cagliari",
+    "eventi Sassari",
+    "eventi Olbia",
+    "eventi Alghero",
+]
+GOOGLE_MAX_PAGES_PER_QUERY = 3   # result links to open per query
+GOOGLE_MAX_EVENTS_PER_PAGE = 4   # events to extract per page
+
+
+async def _google_search(q: str, num: int = 5) -> list:
+    """Query the Google Custom Search JSON API. Returns [{title,link,snippet}].
+    No-ops (returns []) when GOOGLE_API_KEY / GOOGLE_CX are not configured."""
+    if not (GOOGLE_API_KEY and GOOGLE_CX):
+        return []
+    import httpx
+    params = {
+        "q": q, "cx": GOOGLE_CX, "key": GOOGLE_API_KEY,
+        "num": max(1, min(10, num)), "start": 1,
+        "dateRestrict": "m3", "gl": "it", "hl": "it", "lr": "lang_it", "safe": "active",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as h:
+            r = await h.get("https://www.googleapis.com/customsearch/v1", params=params)
+        if r.status_code != 200:
+            log.warning(f"google search {r.status_code} for '{q}'")
+            return []
+        body = r.json()
+        if "error" in body:
+            log.warning(f"google search error for '{q}'")
+            return []
+        return [
+            {"title": it.get("title"), "link": it.get("link"), "snippet": it.get("snippet")}
+            for it in body.get("items", []) if it.get("link")
+        ]
+    except Exception as e:
+        log.warning(f"google search exception '{q}': {e}")
+        return []
+
+
+async def _import_google(moods: list, admin_id: Optional[str]) -> int:
+    """Discover Sardinia events via Google, AI-extract them, store as PENDING
+    with the origin page saved as source. Skips gracefully without API keys."""
+    if not (GOOGLE_API_KEY and GOOGLE_CX and EMERGENT_LLM_KEY):
+        log.info("Google import skipped: missing GOOGLE_API_KEY/GOOGLE_CX or LLM key")
+        return 0
+    from urllib.parse import urlparse
+    created = 0
+    seen_urls: set = set()
+    for q in GOOGLE_QUERIES:
+        results = await _google_search(q, num=5)
+        for item in results[:GOOGLE_MAX_PAGES_PER_QUERY]:
+            url = item.get("link")
+            if not url or url in seen_urls:
+                continue
+            seen_urls.add(url)
+            # skip pages we already imported before
+            if await db.events.find_one({"source_url": url}, {"_id": 1}):
+                continue
+            meta = await _fetch_url_meta(url)
+            text = meta.get("text") or item.get("snippet") or ""
+            if not text or len(text) < 40:
+                continue
+            try:
+                parsed_list = await _ai_extract_events(text + "\n\nURL: " + url, moods, multiple=True)
+            except Exception as e:
+                log.warning(f"google AI extract {url}: {e}")
+                continue
+            domain = urlparse(url).netloc.replace("www.", "")
+            for parsed in parsed_list[:GOOGLE_MAX_EVENTS_PER_PAGE]:
+                try:
+                    if not parsed.get("title_it"):
+                        continue
+                    doc = await _build_pending_event(parsed, moods, admin_id, meta.get("image"))
+                    await db.events.update_one(
+                        {"id": doc["id"]},
+                        {"$set": {"source": "google_import", "source_name": f"Google · {domain}", "source_url": url}},
+                    )
+                    asyncio.create_task(translate_event_bg(doc["id"], doc["title_it"], doc.get("description_it", "")))
+                    created += 1
+                except Exception as e:
+                    log.warning(f"google build event: {e}")
+    log.info(f"Google import created {created} pending events")
+    return created
+
+
 async def run_site_import() -> dict:
     if _import_state["running"]:
         return {"skipped": "already running"}
@@ -2164,6 +2327,14 @@ async def run_site_import() -> dict:
                     log.warning(f"import_one {u}: {e}")
             per_source[src["name"]] = {"created": created, "found": len(urls)}
             total += created
+        # Google Custom Search discovery (imported as PENDING; gated on API keys)
+        try:
+            g_created = await _import_google(moods, admin_id)
+            if GOOGLE_API_KEY and GOOGLE_CX:
+                per_source["Google"] = {"created": g_created, "mode": "google"}
+            total += g_created
+        except Exception as e:
+            log.warning(f"google import: {e}")
         result = {"total": total, "per_source": per_source, "at": now.isoformat()}
         await db.import_runs.insert_one({"id": str(uuid.uuid4()), **result})
         _import_state["last_run"] = now.isoformat()
@@ -2201,7 +2372,23 @@ async def admin_import_status(_: dict = Depends(require_admin)):
         "last_result": _import_state["last_result"],
         "sources": [s["name"] for s in IMPORT_SOURCES],
         "interval_hours": IMPORT_INTERVAL_HOURS,
+        "google_enabled": bool(GOOGLE_API_KEY and GOOGLE_CX),
     }
+
+
+@api.post("/admin/import-google/run")
+async def admin_run_google_import(background: BackgroundTasks, _: dict = Depends(require_admin)):
+    """Manually trigger a Google Custom Search discovery run (pending events)."""
+    if not (GOOGLE_API_KEY and GOOGLE_CX):
+        raise HTTPException(400, "Google non configurato: mancano GOOGLE_API_KEY / GOOGLE_CX")
+
+    async def _job():
+        moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+        admin = await db.users.find_one({"email": "admin@lumi.app"})
+        await _import_google(moods, admin["id"] if admin else None)
+
+    background.add_task(_job)
+    return {"status": "started"}
 
 
 class ICalImportIn(BaseModel):
