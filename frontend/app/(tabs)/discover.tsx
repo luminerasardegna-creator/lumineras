@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
   brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
   logo: {},
-  tagline: { flex: 1, fontFamily: titleFont(700), fontSize: 16, lineHeight: 21, color: BRAND_GREEN, textAlign: "left", textTransform: "uppercase", letterSpacing: 0.3 },
+  tagline: { flex: 1, fontFamily: titleFont(700), fontSize: 16, lineHeight: 21, color: BRAND_GREEN, textAlign: "center", textTransform: "uppercase", letterSpacing: 0.3 },
   headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   locBtn: {

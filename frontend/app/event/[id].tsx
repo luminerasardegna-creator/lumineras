@@ -142,14 +142,23 @@ export default function EventDetail() {
             <>
               <Text style={styles.sectionTitle}>{t(lang, "nearby_pois")}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.lg }}>
-                {pois.map((p) => (
-                  <View key={p.id} style={styles.poiCard} testID={`poi-${p.id}`}>
-                    <Image source={{ uri: p.image_url }} style={styles.poiImage} contentFit="cover" />
-                    <View style={styles.poiKindBadge}><Text style={styles.poiKindText}>{p.kind}</Text></View>
-                    <Text style={styles.poiName} numberOfLines={2}>{p.name}</Text>
-                    <Text style={styles.poiDistance}>{p.distance_km?.toFixed(1)} km</Text>
-                  </View>
-                ))}
+                {pois.map((p) => {
+                  const pIcon = p.kind === "beach" ? "umbrella-outline" : p.kind === "viewpoint" ? "telescope-outline" : p.kind === "museum" ? "business-outline" : p.kind === "restaurant" ? "restaurant-outline" : "location-outline";
+                  return (
+                    <Pressable key={p.id} style={styles.poiCard} testID={`poi-${p.id}`} onPress={() => p.source_url && Linking.openURL(p.source_url)}>
+                      {p.image_url ? (
+                        <Image source={{ uri: p.image_url }} style={styles.poiImage} contentFit="cover" />
+                      ) : (
+                        <View style={[styles.poiImage, styles.poiImagePlaceholder]}>
+                          <Ionicons name={pIcon as any} size={30} color={colors.brandPrimary} />
+                        </View>
+                      )}
+                      <View style={styles.poiKindBadge}><Text style={styles.poiKindText}>{p.kind}</Text></View>
+                      <Text style={styles.poiName} numberOfLines={2}>{p.name}</Text>
+                      <Text style={styles.poiDistance}>{p.distance_km?.toFixed(1)} km</Text>
+                    </Pressable>
+                  );
+                })}
               </ScrollView>
             </>
           )}
@@ -263,6 +272,7 @@ const styles = StyleSheet.create({
   sourceText: { flex: 1, fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   poiCard: { width: 160, gap: 4 },
   poiImage: { width: 160, height: 100, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
+  poiImagePlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: colors.brandPrimary + "18" },
   poiKindBadge: { position: "absolute", top: 8, left: 8, backgroundColor: "rgba(255,255,255,0.9)", paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
   poiKindText: { fontFamily: font(500), fontSize: 9, color: colors.onSurface, textTransform: "uppercase", letterSpacing: 0.5 },
   poiName: { fontFamily: font(500), fontSize: 13, color: colors.onSurface, marginTop: spacing.sm },

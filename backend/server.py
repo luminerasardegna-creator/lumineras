@@ -137,12 +137,14 @@ class EventOut(BaseModel):
 class POIOut(BaseModel):
     id: str
     name: str
-    kind: str  # beach, restaurant, cove, viewpoint
+    kind: str  # beach, restaurant, cove, viewpoint, museum, attraction
     latitude: float
     longitude: float
     description: str = ""
     image_url: Optional[str] = None
     distance_km: Optional[float] = None
+    source_name: Optional[str] = None
+    source_url: Optional[str] = None
 
 
 class ModerationDecision(BaseModel):
@@ -540,20 +542,86 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
     return doc
 
 
+async def _overpass_pois(lat: float, lon: float, radius_km: float) -> list:
+    """Fetch real nearby beaches / viewpoints / museums / historic attractions from OSM."""
+    import httpx
+    from urllib.parse import quote
+    r_m = int(min(radius_km, 25) * 1000)
+    q = (
+        f'[out:json][timeout:20];('
+        f'node["natural"="beach"](around:{r_m},{lat},{lon});'
+        f'node["tourism"~"attraction|viewpoint|museum|artwork"]["name"](around:{r_m},{lat},{lon});'
+        f'node["historic"]["name"](around:{r_m},{lat},{lon});'
+        f');out 40;'
+    )
+    try:
+        async with httpx.AsyncClient(timeout=25.0) as h:
+            resp = await h.post(
+                "https://overpass-api.de/api/interpreter",
+                data={"data": q},
+                headers={"User-Agent": "LUMI-App/1.0 (events near POI)"},
+            )
+        data = resp.json()
+    except Exception as e:
+        log.warning(f"overpass pois: {e}")
+        return []
+    out = []
+    for el in data.get("elements", []):
+        tags = el.get("tags", {})
+        la, lo = el.get("lat"), el.get("lon")
+        if la is None or lo is None:
+            continue
+        if tags.get("natural") == "beach":
+            kind, nm = "beach", tags.get("name") or "Spiaggia"
+        elif tags.get("tourism") == "viewpoint":
+            kind, nm = "viewpoint", tags.get("name") or "Punto panoramico"
+        elif tags.get("tourism") == "museum":
+            kind, nm = "museum", tags.get("name")
+        elif tags.get("historic"):
+            kind, nm = "attraction", tags.get("name")
+        else:
+            kind, nm = "attraction", tags.get("name")
+        if not nm:
+            continue
+        out.append({
+            "id": f"osm-{el.get('id')}",
+            "name": nm,
+            "kind": kind,
+            "latitude": la,
+            "longitude": lo,
+            "description": tags.get("description", "") or "",
+            "image_url": None,
+            "distance_km": round(haversine_km(lat, lon, la, lo), 2),
+            "source_name": "Sardegna Turismo",
+            "source_url": f"https://www.sardegnaturismo.it/it/esplora?keys={quote(nm)}",
+        })
+    return out
+
+
 @api.get("/events/{event_id}/nearby-pois", response_model=List[POIOut])
 async def nearby_pois(event_id: str, radius_km: float = 15):
     ev = await db.events.find_one({"id": event_id}, {"_id": 0})
     if not ev:
         raise HTTPException(404, "Event not found")
-    pois = await db.pois.find({}, {"_id": 0}).to_list(500)
+    lat, lon = ev["latitude"], ev["longitude"]
     out = []
+    pois = await db.pois.find({}, {"_id": 0}).to_list(500)
     for p in pois:
-        d = haversine_km(ev["latitude"], ev["longitude"], p["latitude"], p["longitude"])
+        d = haversine_km(lat, lon, p["latitude"], p["longitude"])
         if d <= radius_km:
             p["distance_km"] = round(d, 2)
             out.append(p)
-    out.sort(key=lambda x: x["distance_km"])
-    return out[:8]
+    # augment with real nearby beaches / attractions from OpenStreetMap
+    osm = await _overpass_pois(lat, lon, radius_km)
+    seen = {(p.get("name") or "").strip().lower() for p in out}
+    for p in osm:
+        key = (p.get("name") or "").strip().lower()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(p)
+    out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
+    return out[:10]
 
 
 # --------------------- Admin ---------------------
@@ -1831,6 +1899,15 @@ IMPORT_SOURCES = [
     {
         "name": "Salude & Trigu", "mode": "ical", "ics_url": SALUDE_ICS_URL, "region_hint": "Sardegna",
     },
+    # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
+    {"name": "Porto San Paolo Turismo", "mode": "ai_listing", "url": "https://www.portosanpaoloturismo360.it/news/", "region_hint": "Porto San Paolo, Olbia"},
+    {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
+    {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
+    {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
+    {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
+    {"name": "Ecomuseo Seulo", "mode": "ai_listing", "url": "https://www.ecomuseoseulo.it/", "region_hint": "Seulo, Nuoro"},
+    {"name": "Orientare Biglietti", "mode": "ai_listing", "url": "https://ticket.orientare.it/biglietti/", "region_hint": "Sardegna"},
+    {"name": "Musei Sardegna", "mode": "ai_listing", "url": "https://musei.sardegna.beniculturali.it", "region_hint": "Sardegna"},
 ]
 
 # BoxOffice Sardegna (ticketing) — 4 category listing pages, shared detail-link pattern
@@ -2278,6 +2355,46 @@ async def _import_google(moods: list, admin_id: Optional[str]) -> int:
     return created
 
 
+async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) -> int:
+    """Fetch a listing/news page and AI-extract multiple events directly from it.
+    Stored as APPROVED with the origin page saved as source."""
+    if not EMERGENT_LLM_KEY:
+        return 0
+    from urllib.parse import urlparse
+    url = src["url"]
+    meta = await _fetch_url_meta(url)
+    text = meta.get("text") or ""
+    if not text or len(text) < 60:
+        return 0
+    try:
+        parsed_list = await _ai_extract_events(
+            text[:8000] + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}",
+            moods, multiple=True,
+        )
+    except Exception as e:
+        log.warning(f"ai_listing extract {url}: {e}")
+        return 0
+    created = 0
+    for parsed in (parsed_list or [])[:MAX_PER_SOURCE]:
+        try:
+            title = (parsed.get("title_it") or "").strip()
+            if not title:
+                continue
+            if await db.events.find_one({"source_url": url, "title_it": title}, {"_id": 1}):
+                continue
+            doc = await _build_pending_event(parsed, moods, admin_id, meta.get("image"))
+            await db.events.update_one(
+                {"id": doc["id"]},
+                {"$set": {"status": "approved", "source": "site_import",
+                          "source_name": src["name"], "source_url": url}},
+            )
+            asyncio.create_task(translate_event_bg(doc["id"], doc["title_it"], doc.get("description_it", "")))
+            created += 1
+        except Exception as e:
+            log.warning(f"ai_listing build {url}: {e}")
+    return created
+
+
 async def run_site_import() -> dict:
     if _import_state["running"]:
         return {"skipped": "already running"}
@@ -2299,6 +2416,15 @@ async def run_site_import() -> dict:
                 except Exception as e:
                     log.warning(f"ical import {src['name']}: {e}")
                     per_source[src["name"]] = {"created": 0, "note": "ical error"}
+                total += created
+                continue
+            if src.get("mode") == "ai_listing":
+                try:
+                    created = await _import_listing_ai(src, moods, admin_id)
+                    per_source[src["name"]] = {"created": created, "mode": "ai_listing"}
+                except Exception as e:
+                    log.warning(f"ai_listing import {src['name']}: {e}")
+                    per_source[src["name"]] = {"created": 0, "note": "ai error"}
                 total += created
                 continue
             listing = await _http_get(src["url"])
