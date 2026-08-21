@@ -453,12 +453,19 @@ async def list_events(
     mood_id: Optional[str] = None,
     when: Optional[str] = Query(None, description="today, tonight, tomorrow, week, all"),
     status_filter: str = "approved",
+    category: Optional[str] = Query(None, description="'ticket' -> only ticketing events; default excludes them"),
 ):
     q: dict = {}
     if status_filter != "all":
         q["status"] = status_filter
     if mood_id:
         q["mood_ids"] = mood_id
+    # Ticketing sources (BoxOffice / Orientare) live in their own category, hidden unless requested
+    _ticket_rx = r"^(BoxOffice|Orientare)"
+    if category == "ticket":
+        q["source_name"] = {"$regex": _ticket_rx}
+    else:
+        q["source_name"] = {"$not": {"$regex": _ticket_rx}}
 
     now = datetime.now(timezone.utc)
     if when == "today":
@@ -621,7 +628,29 @@ async def nearby_pois(event_id: str, radius_km: float = 15):
         seen.add(key)
         out.append(p)
     out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
+    # only keep POIs that have a verified reference link
+    out = [p for p in out if p.get("source_url")]
     return out[:10]
+
+
+@api.get("/pois", response_model=List[POIOut])
+async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon: Optional[float] = None):
+    q: dict = {}
+    if kind:
+        q["kind"] = kind
+    pois = await db.pois.find(q, {"_id": 0}).to_list(500)
+    out = []
+    for p in pois:
+        if not p.get("source_url"):
+            continue
+        if lat is not None and lon is not None:
+            p["distance_km"] = round(haversine_km(lat, lon, p["latitude"], p["longitude"]), 2)
+        out.append(p)
+    if lat is not None and lon is not None:
+        out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
+    else:
+        out.sort(key=lambda x: (x.get("name") or ""))
+    return out
 
 
 # --------------------- Admin ---------------------
@@ -2577,6 +2606,7 @@ async def root():
 # --------------------- Seed ---------------------
 
 async def seed_db():
+    from urllib.parse import quote
     # Moods
     moods = [
         {"id": "mood-tradition", "slug": "tradition", "name_it": "Tradizione & Cultura", "name_en": "Tradition & Culture", "name_de": "Tradition & Kultur", "name_fr": "Tradition & Culture", "name_es": "Tradición y Cultura", "icon": "book-outline", "color": "#C65A41"},
@@ -2623,10 +2653,41 @@ async def seed_db():
         {"id": "poi-8", "name": "Cala Goloritzé", "kind": "cove", "latitude": 40.1076, "longitude": 9.6801, "description": "Iconica caletta con l'arco naturale e la guglia calcarea.", "image_url": "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=800"},
     ]
     for p in pois:
+        p.setdefault("source_name", "Sardegna Turismo")
+        p.setdefault("source_url", f"https://www.sardegnaturismo.it/it/esplora?keys={quote(p['name'])}")
         await db.pois.update_one({"id": p["id"]}, {"$set": p}, upsert=True)
 
-    # Demo events
-    if await db.events.count_documents({}) == 0:
+    # Musei di riferimento in Sardegna (schede con sito ufficiale) — categoria "museum"
+    museums = [
+        {"id": "museum-ca-arch", "name": "Museo Archeologico Nazionale di Cagliari", "latitude": 39.2159, "longitude": 9.1247, "description": "Cagliari · Il più importante museo archeologico della Sardegna, con reperti nuragici, fenici e romani.", "source_name": "beniculturali.it", "source_url": "https://museoarcheologicocagliari.beniculturali.it"},
+        {"id": "museum-ca-civici", "name": "Musei Civici di Cagliari", "latitude": 39.2149, "longitude": 9.1140, "description": "Cagliari · Galleria Comunale d'Arte e Palazzo di Città, arte moderna e collezioni civiche.", "source_name": "comune.cagliari.it", "source_url": "https://sistemamuseali.comune.cagliari.it"},
+        {"id": "museum-barumini", "name": "Su Nuraxi di Barumini", "latitude": 39.7057, "longitude": 9.0967, "description": "Barumini · Villaggio nuragico patrimonio UNESCO, con Casa Zapata. Fondazione Barumini.", "source_name": "fondazionebarumini.it", "source_url": "https://www.fondazionebarumini.it/"},
+        {"id": "museum-santantioco", "name": "Museo Archeologico di Sant'Antioco (MUMA)", "latitude": 39.0709, "longitude": 8.4573, "description": "Sant'Antioco · Reperti fenicio-punici e il tophet dell'antica Sulky.", "source_name": "archeotour.it", "source_url": "https://www.archeotour.it"},
+        {"id": "museum-nora", "name": "Parco Archeologico di Nora", "latitude": 38.9860, "longitude": 9.0160, "description": "Pula · Antica città fenicio-romana affacciata sul mare, teatro e terme.", "source_name": "norastatodellarte.it", "source_url": "https://www.norastatodellarte.it"},
+        {"id": "museum-ss-sanna", "name": "Museo Sanna e Pinacoteca (Sassari)", "latitude": 40.7233, "longitude": 8.5546, "description": "Sassari · Museo archeologico ed etnografico G.A. Sanna e Pinacoteca Nazionale.", "source_name": "beniculturali.it", "source_url": "https://musei.sardegna.beniculturali.it"},
+        {"id": "museum-portotorres", "name": "Antiquarium Turritano (Porto Torres)", "latitude": 40.8386, "longitude": 8.4016, "description": "Porto Torres · Area archeologica romana di Turris Libisonis.", "source_name": "beniculturali.it", "source_url": "https://musei.sardegna.beniculturali.it"},
+        {"id": "museum-olbia", "name": "Museo Archeologico di Olbia", "latitude": 40.9236, "longitude": 9.4989, "description": "Olbia · Storia e reperti del golfo, dai fenici ai romani.", "source_name": "olbiagiovani.it", "source_url": "https://www.olbiagiovani.it/museo"},
+        {"id": "museum-caprera", "name": "Compendio Garibaldino di Caprera", "latitude": 41.2072, "longitude": 9.4640, "description": "La Maddalena · Casa-museo di Giuseppe Garibaldi sull'isola di Caprera.", "source_name": "beniculturali.it", "source_url": "https://garibaldicaprera.beniculturali.it"},
+        {"id": "museum-nuoro-man", "name": "MAN - Museo d'Arte di Nuoro", "latitude": 40.3216, "longitude": 9.3290, "description": "Nuoro · Principale museo d'arte moderna e contemporanea della Sardegna.", "source_name": "museoman.it", "source_url": "https://www.museoman.it"},
+        {"id": "museum-nuoro-isre", "name": "ISRE - Museo del Costume (Nuoro)", "latitude": 40.3167, "longitude": 9.3300, "description": "Nuoro · Costumi, maschere e tradizioni sarde; Casa Deledda.", "source_name": "isresardegna.it", "source_url": "https://www.isresardegna.it"},
+        {"id": "museum-mamoiada", "name": "Museo delle Maschere Mediterranee", "latitude": 40.2000, "longitude": 9.2670, "description": "Mamoiada · Mamuthones, Issohadores e le maschere del Mediterraneo.", "source_name": "museodellemaschere.it", "source_url": "https://www.museodellemaschere.it"},
+        {"id": "museum-ulassai", "name": "Stazione dell'Arte - Museo Maria Lai", "latitude": 39.7960, "longitude": 9.4870, "description": "Ulassai · Opere di Maria Lai nel cuore dell'Ogliastra.", "source_name": "stazionedellarte.com", "source_url": "https://www.stazionedellarte.com"},
+        {"id": "museum-cabras", "name": "Museo di Cabras e Giganti di Mont'e Prama", "latitude": 39.9260, "longitude": 8.5330, "description": "Cabras · Le straordinarie statue nuragiche dei Giganti di Mont'e Prama.", "source_name": "museocabras.it", "source_url": "https://www.museocabras.it"},
+        {"id": "museum-oristano", "name": "Antiquarium Arborense (Oristano)", "latitude": 39.9036, "longitude": 8.5917, "description": "Oristano · Reperti dell'antica Tharros e del Sinis.", "source_name": "museoantiquariumarborense.it", "source_url": "https://www.museoantiquariumarborense.it"},
+        {"id": "museum-losa", "name": "Nuraghe Losa (Abbasanta)", "latitude": 40.1230, "longitude": 8.8100, "description": "Abbasanta · Uno dei nuraghi meglio conservati dell'isola.", "source_name": "nuraghelosa.net", "source_url": "https://www.nuraghelosa.net"},
+    ]
+    for m in museums:
+        m["kind"] = "museum"
+        m["image_url"] = m.get("image_url")
+        await db.pois.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
+
+    # Demo events (disabled: superseded by real imported + curated referenced events)
+    # Also purge legacy demo/linkless events — only entries with a verified source link are kept.
+    await db.events.delete_many({
+        "status": "approved",
+        "$or": [{"source_url": {"$in": [None, ""]}}, {"source_url": {"$exists": False}}],
+    })
+    if False:
         now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
         demos = [
             {

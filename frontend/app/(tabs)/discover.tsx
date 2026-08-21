@@ -44,6 +44,7 @@ export default function DiscoverScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loc, setLoc] = useState<{ lat: number; lon: number; label: string }>(DEFAULT_LOC);
   const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
+  const [showTickets, setShowTickets] = useState(false);
 
   const GRID_COLS = 4;
   const GRID_GAP = spacing.sm;
@@ -76,11 +77,12 @@ export default function DiscoverScreen() {
       radius_km: "80", when,
     });
     if (selectedMood) params.set("mood_id", selectedMood);
+    if (showTickets) params.set("category", "ticket");
     const r = await apiFetch(`/api/events?${params.toString()}`);
     if (r.ok) setEvents(await r.json());
     setLoading(false);
     setRefreshing(false);
-  }, [loc, whenKey, selectedMood, apiFetch]);
+  }, [loc, whenKey, selectedMood, showTickets, apiFetch]);
 
   useEffect(() => { setLoading(true); loadEvents(); }, [loadEvents]);
 
@@ -102,6 +104,13 @@ export default function DiscoverScreen() {
           >
             <Ionicons name="notifications-outline" size={18} color={colors.onSurface} />
             {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/museums")}
+            style={styles.locBtn}
+            testID="header-museums-btn"
+          >
+            <Ionicons name="business-outline" size={18} color={colors.onSurface} />
           </Pressable>
           <Pressable
             onPress={() => router.push("/(tabs)/map")}
@@ -157,6 +166,10 @@ export default function DiscoverScreen() {
       </View>
 
       <View style={styles.toggleRow}>
+        <Pressable onPress={() => setShowTickets((v) => !v)} style={[styles.ticketChip, showTickets && styles.ticketChipActive]} testID="toggle-tickets">
+          <Ionicons name="ticket-outline" size={14} color={showTickets ? colors.onSurfaceInverse : colors.onSurface} />
+          <Text style={[styles.ticketChipText, showTickets && { color: colors.onSurfaceInverse }]}>{t(lang, "tickets_category")}</Text>
+        </Pressable>
         <View style={styles.viewToggle}>
           <Pressable onPress={() => setViewMode("list")} style={[styles.viewBtn, viewMode === "list" && styles.viewBtnActive]} testID="view-list">
             <Ionicons name="list" size={16} color={viewMode === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
@@ -327,7 +340,10 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: oswald(500), fontSize: 9, lineHeight: 11, letterSpacing: 0.6, textAlign: "center", color: colors.onSurfaceTertiary },
   whenRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   whenContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
-  toggleRow: { alignItems: "center", marginBottom: spacing.sm },
+  toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
+  ticketChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, height: 32, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  ticketChipActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
+  ticketChipText: { fontFamily: font(500), fontSize: 12, color: colors.onSurface },
   viewToggle: { flexDirection: "row", gap: 2, backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   viewBtn: { width: 34, height: 26, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   viewBtnActive: { backgroundColor: colors.onSurface },

@@ -1,0 +1,78 @@
+import React, { useCallback, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, useFocusEffect } from "expo-router";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
+
+type Poi = {
+  id: string; name: string; kind: string; description?: string;
+  latitude: number; longitude: number; source_name?: string; source_url?: string; distance_km?: number; image_url?: string | null;
+};
+
+const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
+
+export default function MuseumsScreen() {
+  const router = useRouter();
+  const { lang, apiFetch } = useAuth();
+  const [items, setItems] = useState<Poi[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    const r = await apiFetch(`/api/pois?kind=museum&lat=${DEFAULT_LOC.lat}&lon=${DEFAULT_LOC.lon}`);
+    if (r.ok) setItems(await r.json());
+    setLoading(false);
+  }, [apiFetch]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="museums-screen">
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="museums-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Text style={styles.headerTitle}>{t(lang, "museums_title")}</Text>
+        <View style={{ width: 40 }} />
+      </View>
+      <Text style={styles.subtitle}>{t(lang, "museums_subtitle")}</Text>
+
+      {loading ? (
+        <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.scroll}>
+          {items.map((p) => (
+            <Pressable
+              key={p.id}
+              onPress={() => router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", image_url: p.image_url || "", lat: String(p.latitude), lon: String(p.longitude) } })}
+              style={styles.card}
+              testID={`museum-${p.id}`}
+            >
+              <View style={styles.cardIcon}><Ionicons name="business" size={20} color={BRAND_GREEN} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cardTitle} numberOfLines={2}>{p.name}</Text>
+                {p.description ? <Text style={styles.cardDesc} numberOfLines={2}>{p.description}</Text> : null}
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          ))}
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 20, color: BRAND_GREEN },
+  subtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: 2, marginBottom: spacing.sm },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  scroll: { paddingHorizontal: spacing.lg, paddingBottom: 40 },
+  card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
+  cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: BRAND_GREEN + "18", alignItems: "center", justifyContent: "center" },
+  cardTitle: { fontFamily: font(600), fontSize: 15, color: colors.onSurface },
+  cardDesc: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 3 },
+});

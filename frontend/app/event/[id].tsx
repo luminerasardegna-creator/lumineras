@@ -145,7 +145,7 @@ export default function EventDetail() {
                 {pois.map((p) => {
                   const pIcon = p.kind === "beach" ? "umbrella-outline" : p.kind === "viewpoint" ? "telescope-outline" : p.kind === "museum" ? "business-outline" : p.kind === "restaurant" ? "restaurant-outline" : "location-outline";
                   return (
-                    <Pressable key={p.id} style={styles.poiCard} testID={`poi-${p.id}`} onPress={() => p.source_url && Linking.openURL(p.source_url)}>
+                    <Pressable key={p.id} style={styles.poiCard} testID={`poi-${p.id}`} onPress={() => router.push({ pathname: "/poi/[id]", params: { id: String(p.id), name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", image_url: p.image_url || "", lat: String(p.latitude), lon: String(p.longitude) } })}>
                       {p.image_url ? (
                         <Image source={{ uri: p.image_url }} style={styles.poiImage} contentFit="cover" />
                       ) : (
