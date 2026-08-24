@@ -8,6 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 import math
+import re
 import uuid
 import asyncio
 from pathlib import Path
@@ -462,6 +463,7 @@ async def list_events(
     status_filter: str = "approved",
     category: Optional[str] = Query(None, description="'ticket' -> only ticketing events; default excludes them"),
     city: Optional[str] = Query(None, description="filter by city name (matches location/address)"),
+    search_q: Optional[str] = Query(None, alias="q", description="text search in title/description/location"),
 ):
     q: dict = {}
     if status_filter != "all":
@@ -475,6 +477,17 @@ async def list_events(
     if city:
         rx = {"$regex": city, "$options": "i"}
         q["$or"] = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}]
+    if search_q:
+        srx = {"$regex": re.escape(search_q.strip()), "$options": "i"}
+        text_or = [
+            {"title_it": srx}, {"title_en": srx},
+            {"description_it": srx}, {"description_en": srx},
+            {"location_name": srx},
+        ]
+        if "$or" in q:
+            q["$and"] = [{"$or": q.pop("$or")}, {"$or": text_or}]
+        else:
+            q["$or"] = text_or
     # Ticketing sources (BoxOffice / Orientare) live in their own category, hidden unless requested
     _ticket_rx = r"^(BoxOffice|Orientare)"
     if category == "ticket":
@@ -502,7 +515,7 @@ async def list_events(
 
     results = []
     for d in docs:
-        if lat is not None and lon is not None and not city:
+        if lat is not None and lon is not None and not city and not search_q:
             dist = haversine_km(lat, lon, d["latitude"], d["longitude"])
             if dist > radius_km:
                 continue
@@ -658,13 +671,32 @@ async def nearby_pois(event_id: str, radius_km: float = 15):
     return out
 
 
+class UISettingsIn(BaseModel):
+    banner_crop: int = Field(default=7, ge=0, le=60)
+
+
+@api.get("/settings/ui")
+async def get_ui_settings():
+    doc = await db.settings.find_one({"id": "ui"}, {"_id": 0})
+    return {"banner_crop": (doc or {}).get("banner_crop", 7)}
+
+
+@api.put("/admin/settings/ui")
+async def update_ui_settings(body: UISettingsIn, _: dict = Depends(require_admin)):
+    await db.settings.update_one({"id": "ui"}, {"$set": {"banner_crop": body.banner_crop}}, upsert=True)
+    return {"banner_crop": body.banner_crop}
+
+
 @api.get("/pois", response_model=List[POIOut])
-async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon: Optional[float] = None, city: Optional[str] = None):
+async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon: Optional[float] = None, city: Optional[str] = None, search_q: Optional[str] = Query(None, alias="q")):
     q: dict = {}
     if kind:
         q["kind"] = kind
     if city:
         q["city"] = {"$regex": city, "$options": "i"}
+    if search_q:
+        srx = {"$regex": re.escape(search_q.strip()), "$options": "i"}
+        q["$or"] = [{"name": srx}, {"description": srx}]
     pois = await db.pois.find(q, {"_id": 0}).to_list(500)
     out = []
     for p in pois:

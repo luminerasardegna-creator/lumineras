@@ -1,15 +1,40 @@
-import React from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, Pressable, ScrollView, Dimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
 
+const BANNER = require("../../assets/discover-banner.png");
+
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, lang, setLang, logout } = useAuth();
+  const { user, lang, setLang, logout, apiFetch } = useAuth();
+  const [bannerCrop, setBannerCrop] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (user?.role !== "admin") return;
+    (async () => {
+      try {
+        const r = await apiFetch("/api/settings/ui");
+        if (r.ok) { const d = await r.json(); setBannerCrop(typeof d.banner_crop === "number" ? d.banner_crop : 7); }
+      } catch { /* silent */ }
+    })();
+  }, [user?.role, apiFetch]);
+
+  const saveCrop = (v: number) => {
+    const clamped = Math.max(0, Math.min(60, v));
+    setBannerCrop(clamped);
+    apiFetch("/api/admin/settings/ui", { method: "PUT", body: JSON.stringify({ banner_crop: clamped }) }).catch(() => {});
+  };
+
+  const previewW = Dimensions.get("window").width - spacing.lg * 4;
+  const previewScale = previewW / Dimensions.get("window").width;
+  const crop = bannerCrop ?? 7;
+  const cropPx = crop * previewScale;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="profile-screen">
@@ -97,6 +122,42 @@ export default function ProfileScreen() {
               <Text style={styles.rowBtnText}>{t(lang, "admin_panel")}</Text>
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
             </Pressable>
+
+            <View style={[styles.rowBtn, styles.cropCard]} testID="banner-crop-card">
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                <Ionicons name="crop-outline" size={18} color={colors.onSurface} />
+                <Text style={styles.rowBtnText}>{t(lang, "banner_crop")}</Text>
+              </View>
+              <Text style={styles.cropHint}>{t(lang, "banner_crop_hint")}</Text>
+              <View style={[styles.cropPreview, { width: previewW, height: previewW / 1.75 }]}>
+                <Image
+                  source={BANNER}
+                  style={{ marginLeft: -cropPx, marginTop: -cropPx, width: previewW + cropPx * 2, height: (previewW + cropPx * 2) / 1.75 }}
+                  contentFit="cover"
+                />
+              </View>
+              <View style={styles.cropStepper}>
+                <Pressable
+                  onPress={() => saveCrop(crop - 2)}
+                  disabled={bannerCrop === null || crop <= 0}
+                  style={[styles.cropBtn, (bannerCrop === null || crop <= 0) && styles.cropBtnDisabled]}
+                  testID="banner-crop-minus"
+                >
+                  <Ionicons name="remove" size={20} color={crop <= 0 ? colors.muted : colors.brandPrimary} />
+                </Pressable>
+                <View style={styles.cropValue} testID="banner-crop-value">
+                  <Text style={styles.cropValueText}>{bannerCrop === null ? "…" : `${crop} px`}</Text>
+                </View>
+                <Pressable
+                  onPress={() => saveCrop(crop + 2)}
+                  disabled={bannerCrop === null || crop >= 60}
+                  style={[styles.cropBtn, (bannerCrop === null || crop >= 60) && styles.cropBtnDisabled]}
+                  testID="banner-crop-plus"
+                >
+                  <Ionicons name="add" size={20} color={crop >= 60 ? colors.muted : colors.brandPrimary} />
+                </Pressable>
+              </View>
+            </View>
           </>
         )}
 
@@ -144,5 +205,13 @@ const styles = StyleSheet.create({
     padding: spacing.md, borderWidth: 1, borderColor: colors.border,
   },
   rowBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  cropCard: { flexDirection: "column", alignItems: "stretch", marginTop: spacing.md, gap: spacing.sm },
+  cropHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, lineHeight: 17 },
+  cropPreview: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceTertiary, alignSelf: "center" },
+  cropStepper: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: spacing.xs },
+  cropBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary },
+  cropBtnDisabled: { borderColor: colors.border, backgroundColor: colors.surfaceTertiary },
+  cropValue: { minWidth: 80, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.brandPrimary + "12", borderWidth: 1, borderColor: colors.brandPrimary + "40", paddingHorizontal: spacing.md },
+  cropValueText: { fontFamily: font(600), fontSize: 15, color: colors.brandPrimary },
   footer: { textAlign: "center", fontFamily: font(400), fontSize: 11, color: colors.muted, marginTop: spacing.xl },
 });

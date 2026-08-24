@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform, FlatList } from "react-native";
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform, FlatList, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
@@ -33,7 +33,14 @@ export default function MapScreen() {
   const [view, setView] = useState<"map" | "list">("map");
   const [selected, setSelected] = useState<EventT | null>(null);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const webRef = useRef<WebView>(null);
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQ(search.trim()), 400);
+    return () => clearTimeout(id);
+  }, [search]);
 
   useEffect(() => {
     (async () => {
@@ -67,11 +74,12 @@ export default function MapScreen() {
       const params = new URLSearchParams({
         lat: String(center.lat), lon: String(center.lon), radius_km: String(radiusKm), when: "week",
       });
+      if (debouncedQ) params.set("q", debouncedQ);
       const r = await apiFetch(`/api/events?${params.toString()}`);
       if (r.ok) setEvents(await r.json());
       setLoading(false);
     })();
-  }, [center, radiusKm, apiFetch]);
+  }, [center, radiusKm, debouncedQ, apiFetch]);
 
   const toggleMood = (id: string) => {
     setActiveMoods((prev) => {
@@ -86,7 +94,14 @@ export default function MapScreen() {
     [events, activeMoods]
   );
 
-  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, filtered, showMuseums ? museums : [], lang as Lang), [center, radiusKm, filtered, museums, showMuseums, lang]);
+  const shownMuseums = useMemo(() => {
+    if (!showMuseums) return [];
+    if (!debouncedQ) return museums;
+    const qq = debouncedQ.toLowerCase();
+    return museums.filter((m) => (m.name || "").toLowerCase().includes(qq));
+  }, [showMuseums, museums, debouncedQ]);
+
+  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, filtered, shownMuseums, lang as Lang), [center, radiusKm, filtered, shownMuseums, lang]);
 
   const onMessage = (e: any) => {
     try {
@@ -121,6 +136,25 @@ export default function MapScreen() {
               <Text style={[styles.toggleText, view === "map" && styles.toggleTextActive]}>{t(lang, "view_map")}</Text>
             </Pressable>
           </View>
+        </View>
+
+        <View style={styles.searchBar} testID="map-search-bar">
+          <Ionicons name="search" size={16} color={colors.onSurfaceTertiary} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t(lang, "search_placeholder")}
+            placeholderTextColor={colors.muted}
+            style={styles.searchInput}
+            returnKeyType="search"
+            autoCorrect={false}
+            testID="map-search-input"
+          />
+          {search.length > 0 && (
+            <Pressable onPress={() => setSearch("")} hitSlop={8} testID="map-search-clear">
+              <Ionicons name="close-circle" size={18} color={colors.muted} />
+            </Pressable>
+          )}
         </View>
 
         <FlatList
@@ -311,6 +345,13 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headerTitle: { fontFamily: titleFont(700), fontSize: 22, color: colors.onSurface },
+  searchBar: {
+    flexDirection: "row", alignItems: "center", gap: spacing.sm,
+    paddingHorizontal: spacing.md, height: 40,
+    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border,
+    backgroundColor: colors.surfaceSecondary,
+  },
+  searchInput: { flex: 1, fontFamily: font(400), fontSize: 14, color: colors.onSurface, paddingVertical: 0 },
   toggle: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 3 },
   toggleBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   toggleActive: { backgroundColor: colors.onSurface },

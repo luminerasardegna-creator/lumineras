@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
-  ActivityIndicator, RefreshControl, Dimensions, Modal,
+  ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -58,6 +58,10 @@ export default function DiscoverScreen() {
   const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
   const [city, setCity] = useState<string | null>(null);
   const [recos, setRecos] = useState<any[]>([]);
+  const [search, setSearch] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [poiResults, setPoiResults] = useState<any[]>([]);
+  const [bannerCrop, setBannerCrop] = useState(7);
 
   const GRID_COLS = 4;
   const GRID_GAP = spacing.sm;
@@ -92,17 +96,42 @@ export default function DiscoverScreen() {
     });
     if (selectedMoods.length) params.set("mood_id", selectedMoods.join(","));
     if (city) params.set("city", city);
+    if (debouncedQ) { params.set("q", debouncedQ); params.set("radius_km", "500"); }
     const r = await apiFetch(`/api/events?${params.toString()}`);
     if (r.ok) setEvents(await r.json());
     setLoading(false);
     setRefreshing(false);
-  }, [loc, whenKey, selectedMoods, city, apiFetch]);
+  }, [loc, whenKey, selectedMoods, city, debouncedQ, apiFetch]);
 
   useEffect(() => { setLoading(true); loadEvents(); }, [loadEvents]);
 
   const onRefresh = () => { setRefreshing(true); loadEvents(); };
 
-  useFocusEffect(useCallback(() => { refreshNotifications(); }, [refreshNotifications]));
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQ(search.trim()), 400);
+    return () => clearTimeout(id);
+  }, [search]);
+
+  useEffect(() => {
+    if (!debouncedQ) { setPoiResults([]); return; }
+    (async () => {
+      try {
+        const params = new URLSearchParams({ q: debouncedQ, lat: String(loc.lat), lon: String(loc.lon) });
+        const r = await apiFetch(`/api/pois?${params.toString()}`);
+        if (r.ok) setPoiResults((await r.json()).slice(0, 10));
+      } catch { /* silent */ }
+    })();
+  }, [debouncedQ, loc.lat, loc.lon, apiFetch]);
+
+  useFocusEffect(useCallback(() => {
+    refreshNotifications();
+    (async () => {
+      try {
+        const r = await apiFetch("/api/settings/ui");
+        if (r.ok) { const d = await r.json(); if (typeof d.banner_crop === "number") setBannerCrop(d.banner_crop); }
+      } catch { /* silent */ }
+    })();
+  }, [refreshNotifications, apiFetch]));
 
   useEffect(() => {
     (async () => {
@@ -132,6 +161,31 @@ export default function DiscoverScreen() {
     </View>
   ) : null;
 
+  const placesHeader = debouncedQ && poiResults.length > 0 ? (
+    <View style={styles.recoWrap} testID="search-places">
+      <View style={styles.recoHead}>
+        <Ionicons name="location" size={14} color={BRAND_GREEN} />
+        <Text style={styles.recoTitle}>{t(lang, "search_places")}</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recoRow}>
+        {poiResults.map((p) => (
+          <Pressable
+            key={p.id}
+            onPress={() => router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", image_url: p.image_url || "", lat: String(p.latitude), lon: String(p.longitude) } })}
+            style={styles.recoCard}
+            testID={`place-${p.id}`}
+          >
+            <Image source={{ uri: p.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=600" }} style={styles.recoImg} contentFit="cover" />
+            <Text style={styles.recoCardTitle} numberOfLines={2}>{p.name}</Text>
+            {p.distance_km != null ? <Text style={styles.recoReason}>{Number(p.distance_km).toFixed(1)} km</Text> : null}
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  ) : null;
+
+  const listHeader = <>{placesHeader}{debouncedQ ? null : recoHeader}</>;
+
   const DOVE_CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Pula", "Porto Torres"];
   const toggleMood = (id: string) => setSelectedMoods((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   const filtersActive = selectedMoods.length > 0 || !!city || whenKey !== "when_now";
@@ -151,7 +205,7 @@ export default function DiscoverScreen() {
           {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
         </Pressable>
       </View>
-      <Image source={BANNER} style={[styles.banner, { width: SCREEN_W + 14, height: (SCREEN_W + 14) / 1.75 }]} contentFit="cover" testID="discover-banner" />
+      <Image source={BANNER} style={[styles.banner, { marginLeft: -bannerCrop, marginRight: -bannerCrop, width: SCREEN_W + bannerCrop * 2, height: (SCREEN_W + bannerCrop * 2) / 1.75 }]} contentFit="cover" testID="discover-banner" />
 
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
@@ -210,6 +264,25 @@ export default function DiscoverScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <View style={styles.searchBar} testID="discover-search-bar">
+        <Ionicons name="search" size={16} color={colors.onSurfaceTertiary} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t(lang, "search_placeholder")}
+          placeholderTextColor={colors.muted}
+          style={styles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+          testID="discover-search-input"
+        />
+        {search.length > 0 && (
+          <Pressable onPress={() => setSearch("")} hitSlop={8} testID="discover-search-clear">
+            <Ionicons name="close-circle" size={18} color={colors.muted} />
+          </Pressable>
+        )}
+      </View>
 
       <View style={styles.filterBar} onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
         <Pressable
@@ -300,6 +373,7 @@ export default function DiscoverScreen() {
           contentContainerStyle={styles.emptyWrap}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
+          {placesHeader}
           <Ionicons name="compass-outline" size={56} color={colors.muted} />
           <Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>
         </ScrollView>
@@ -311,7 +385,7 @@ export default function DiscoverScreen() {
           numColumns={GRID_COLS}
           columnWrapperStyle={{ gap: GRID_GAP }}
           contentContainerStyle={styles.gridContent}
-          ListHeaderComponent={recoHeader}
+          ListHeaderComponent={listHeader}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
             <GridCard event={item} moods={moods} lang={lang as Lang} size={cellW} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
@@ -324,7 +398,7 @@ export default function DiscoverScreen() {
           data={events}
           keyExtractor={(e) => e.id}
           contentContainerStyle={styles.listContent}
-          ListHeaderComponent={recoHeader}
+          ListHeaderComponent={listHeader}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
             <EventCard event={item} moods={moods} lang={lang as Lang} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
@@ -430,9 +504,18 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   banner: {
-    marginLeft: -7,
-    marginRight: -7,
     marginBottom: spacing.sm,
+  },
+  searchBar: {
+    flexDirection: "row", alignItems: "center", gap: spacing.sm,
+    marginHorizontal: spacing.lg, marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md, height: 42,
+    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border,
+    backgroundColor: colors.surfaceSecondary,
+  },
+  searchInput: {
+    flex: 1, fontFamily: font(400), fontSize: 14, color: colors.onSurface,
+    paddingVertical: 0,
   },
   logo: {},
   claimBox: {
