@@ -185,6 +185,25 @@ export default function DiscoverScreen() {
               <Text style={styles.menuItemText}>{t(lang, "ai_itinerary")}</Text>
             </Pressable>
             <View style={styles.menuDivider} />
+            <Text style={styles.menuSectionLabel}>{t(lang, "categories")}</Text>
+            <View style={styles.catRow}>
+              {moodChips.map((c) => {
+                const active = selectedMood === c.id;
+                const color = c.id ? moodColor(c.id) : colors.onSurface;
+                return (
+                  <Pressable
+                    key={String(c.id)}
+                    onPress={() => { setSelectedMood(c.id as any); setMenuOpen(false); }}
+                    style={[styles.catChip, active && { borderColor: color, backgroundColor: color + "18" }]}
+                    testID={`menu-cat-${c.id ?? "all"}`}
+                  >
+                    {c.id ? <View style={[styles.catDot, { backgroundColor: color }]} /> : null}
+                    <Text style={[styles.catText, active && { color }]}>{c.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.menuDivider} />
             <Text style={styles.menuSectionLabel}>{t(lang, "language")}</Text>
             <View style={styles.langRow}>
               {LANGS.map((l) => {
@@ -445,6 +464,10 @@ const styles = StyleSheet.create({
   menuDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xs },
   menuSectionLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, paddingHorizontal: spacing.sm, marginTop: spacing.xs, marginBottom: spacing.xs },
   langRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, paddingHorizontal: spacing.xs },
+  catRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, paddingHorizontal: spacing.xs, marginBottom: spacing.xs },
+  catChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.sm, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  catDot: { width: 8, height: 8, borderRadius: 4 },
+  catText: { fontFamily: font(500), fontSize: 12, color: colors.onSurface },
   langChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   langChipActive: { borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "33" },
   langFlag: { fontSize: 14 },
