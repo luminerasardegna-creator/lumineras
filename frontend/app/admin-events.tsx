@@ -20,9 +20,13 @@ export default function AdminEventsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
+  const [importedOnly, setImportedOnly] = useState(false);
 
-  const load = useCallback(async (q?: string) => {
-    const qs = q && q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+  const load = useCallback(async (q?: string, imp?: boolean) => {
+    const params = new URLSearchParams();
+    if (q && q.trim()) params.set("q", q.trim());
+    if (imp) params.set("imported", "1");
+    const qs = params.toString() ? `?${params.toString()}` : "";
     const r = await apiFetch(`/api/admin/events/all${qs}`);
     if (r.ok) setEvents(await r.json());
     else setEvents([]);
@@ -31,12 +35,12 @@ export default function AdminEventsScreen() {
   }, [apiFetch]);
 
   useEffect(() => { load(); }, [load]);
-  useFocusEffect(useCallback(() => { load(query); }, [load, query]));
+  useFocusEffect(useCallback(() => { load(query, importedOnly); }, [load, query, importedOnly]));
 
   useEffect(() => {
-    const tm = setTimeout(() => load(query), 350);
+    const tm = setTimeout(() => load(query, importedOnly), 350);
     return () => clearTimeout(tm);
-  }, [query, load]);
+  }, [query, importedOnly, load]);
 
   const doDelete = async (id: string) => {
     const r = await apiFetch(`/api/admin/events/${id}`, { method: "DELETE" });
@@ -93,12 +97,19 @@ export default function AdminEventsScreen() {
         )}
       </View>
 
+      <View style={styles.toggleWrap}>
+        <Pressable onPress={() => setImportedOnly((v) => !v)} style={[styles.impChip, importedOnly && styles.impChipActive]} testID="admin-events-imported-toggle">
+          <Ionicons name="cloud-download-outline" size={15} color={importedOnly ? "#fff" : colors.onSurface} />
+          <Text style={[styles.impChipText, importedOnly && { color: "#fff" }]}>{t(lang, "admin_imported_only")}</Text>
+        </Pressable>
+      </View>
+
       <FlatList
         data={loading ? [] : events}
         keyExtractor={(e) => e.id}
         contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40, gap: spacing.md }}
         ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(query); }} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(query, importedOnly); }} />}
         ListEmptyComponent={
           loading ? (
             <View style={styles.centerPad}><ActivityIndicator color={colors.brandPrimary} /></View>
@@ -113,7 +124,10 @@ export default function AdminEventsScreen() {
           const dt = item.start_datetime ? new Date(item.start_datetime) : null;
           return (
             <View style={styles.card} testID={`published-${item.id}`}>
-              <Image source={{ uri: item.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=400" }} style={styles.cardImg} contentFit="cover" />
+              <Pressable onPress={() => router.push({ pathname: "/edit-event/[id]", params: { id: item.id } })} testID={`img-published-${item.id}`}>
+                <Image source={{ uri: item.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=400" }} style={styles.cardImg} contentFit="cover" />
+                <View style={styles.imgEditBadge}><Ionicons name="camera" size={11} color="#fff" /></View>
+              </Pressable>
               <View style={styles.cardBody}>
                 <Text style={styles.cardTitle} numberOfLines={2}>{localizedTitle(lang as Lang, item)}</Text>
                 <Text style={styles.cardMeta} numberOfLines={1}>
@@ -160,6 +174,11 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   card: { flexDirection: "row", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   cardImg: { width: 80, height: 80, borderRadius: radius.sm, backgroundColor: colors.surfaceTertiary },
+  imgEditBadge: { position: "absolute", right: 4, bottom: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  toggleWrap: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
+  impChip: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  impChipActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
+  impChipText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
   cardBody: { flex: 1, gap: 4 },
   cardTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   cardMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },

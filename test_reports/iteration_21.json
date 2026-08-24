@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration 21 (object-storage upload, admin published-events CRUD, multi-mood OR filter, Discover header banner, filter-reset button, admin-events UI) tested end-to-end. Backend pytest: 14/14 passed (test_iteration21_upload_admin_events_multimood.py). Frontend Expo web preview (mobile 390x844) verified via Playwright with admin token injected into localStorage. All 6 requested features work as specified.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* deprecation warnings", "issue": "Pre-existing DOM warnings ('shadow*' style props deprecated, use 'boxShadow'). Non-blocking, carried over from prior iterations."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration21_upload_admin_events_multimood.py",
+    "/app/test_reports/pytest/iteration_21.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py /api/admin/events/all response_model=EventOut strips the 'source' field; direct callers cannot verify a row's source from the response. The imported=1 filter still works server-side (Mongo query confirms narrowing), but if the UI ever needs to badge each row as 'imported' vs 'admin-created' it will need either a new field in EventOut or a separate flag (e.g. is_imported: bool). Not blocking today.",
+    "server.py /api/admin/events/all uses raw regex ($regex) on user input q — minor ReDoS surface for a very long input. Consider re.escape() or a text index. Not blocking.",
+    "server.py /api/admin/upload-image only enforces 8MB size cap and derives ext from content_type — but does not validate that the bytes are actually an image (e.g. Pillow verify). A malicious admin could upload arbitrary bytes named as .jpg. Low risk because endpoint is admin-only, but worth adding magic-bytes check for prod.",
+    "server.py /api/files/{path} exposes any path stored in object storage as public — this is by design for event photos but be aware ALL uploads under app/uploads/<admin-id>/ are publicly readable. If any private admin-only artifact is ever stored under the same key structure, it will leak. Consider a separate bucket or a 'public/' prefix.",
+    "discover.tsx dropdown-overlay is positioned at top:barBottom with the dropdown panel absolutely on top of it — a Playwright click on the overlay's testID (via center coordinates) actually hits the panel underneath. Real users tapping outside the panel works fine (verified). If you want the automated testID click to reliably close the dropdown, split the overlay into two halves or reduce its bounding box.",
+    "admin-events.tsx confirmDelete uses window.confirm on web, Alert.alert on native — good cross-platform pattern (same as iteration 19's admin-places fix).",
+    "admin-events.tsx load() debounces q/importedOnly on 350ms — good for search UX but the initial load fires twice on mount (useEffect + useFocusEffect); consider consolidating."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration21_upload_admin_events_multimood.py",
+    "/app/test_reports/pytest/iteration_21.xml",
+    "/app/test_reports/iteration_21.json"
+  ],
+  "success_rate": {"backend": "100% (14/14)", "frontend": "100% (6/6 features)"},
+  "seed_data_creation": "Backend test creates one 'TEST_iter21_delete_me' event via POST /api/events (admin auto-approved) → PATCHes image_url → DELETEs → verifies 404. Frontend test also created 'TEST_iter21_ui_delete' event to exercise the admin-events UI delete flow; row disappeared after tapping del-published-<id>.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "New testIDs verified this iteration — Discover: discover-banner (banner Image below the header replacing the claim), menu-assistant-btn, menu-itinerary-btn (in the 3-dot menu, together with menu-location-btn / menu-notifications-btn / menu-lang-{it,en,de,fr,es}); no 'Categorie' entry in menu. Filter reset: filter-reset row (Ionicon close-circle + 'Azzera filtri') renders below filter bar whenever filtersActive = (selectedMoods.length>0 || city || whenKey!=='when_now'). Filter selection UI: filter-cosa/dove/quando, opt-cosa-all / opt-cosa-<mood-id>, dropdown-overlay (full-screen backdrop starting below the filter bar), dropdown-cosa (the visible panel — sits ON TOP of the overlay). IMPORTANT for automation: clicking the testID 'dropdown-overlay' via .click() clicks its center which is under the dropdown panel and thus taps a mood item (typically opt-cosa-all → clears the selection). To close the dropdown in tests, either re-tap filter-cosa OR click at coordinates below the dropdown panel bounding box. Admin published events: /admin-events → admin-events-screen, admin-events-back, admin-events-search + admin-events-clear, admin-events-imported-toggle, and per row: img-published-<id> (tappable image → nav to /edit-event/[id]), edit-published-<id> (button → edit), del-published-<id> (button → window.confirm on web → DELETE api). Backend admin/upload-image endpoint: POST multipart 'file', returns {url: '/api/files/<path>'}. GET /api/files/<path> is public (no auth) and returns image/* content-type. Note: EventOut Pydantic model does NOT include 'source' field — server /admin/events/all filter works but source is not exposed in response. Multi-mood: /api/events?mood_id=A,B (comma) does OR via {\"$in\": [...]}.",
+  "rca_of_issue": "N/A — no bugs. One test artifact worth noting: initial Playwright attempt to close the dropdown by clicking testID 'dropdown-overlay' failed because Playwright's default click hits the element's center, which is covered by the dropdown panel. Retrying with either (a) re-tapping filter-cosa or (b) clicking outside the dropdown bounding box confirms the filter-reset button appears after selecting mood-cinema and disappears after tapping it (filters cleared)."
+}

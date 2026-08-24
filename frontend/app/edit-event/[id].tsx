@@ -10,7 +10,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
-import { pickFromGallery, takePhoto, openAppSettings, cameraSupported } from "@/src/image-picker";
+import { pickFromGallery, takePhoto, uploadImage, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
@@ -26,7 +26,7 @@ const TIME_PRESETS = [
 export default function EditEventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { lang, apiFetch } = useAuth();
+  const { lang, apiFetch, token } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,15 +47,25 @@ export default function EditEventScreen() {
   const [imageUrl, setImageUrl] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [permBlocked, setPermBlocked] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
+  const handlePicked = async (uri: string) => {
+    setPermBlocked(false);
+    setImageUrl(uri);
+    setUploading(true);
+    const hosted = await uploadImage(uri, token);
+    setUploading(false);
+    if (hosted) setImageUrl(hosted);
+    else setMsg("Upload immagine non riuscito");
+  };
   const onPickGallery = async () => {
     const res = await pickFromGallery();
-    if (res.uri) { setImageUrl(res.uri); setPermBlocked(false); }
+    if (res.uri) await handlePicked(res.uri);
     else if (res.blocked) setPermBlocked(true);
   };
   const onTakePhoto = async () => {
     const res = await takePhoto();
-    if (res.uri) { setImageUrl(res.uri); setPermBlocked(false); }
+    if (res.uri) await handlePicked(res.uri);
     else if (res.blocked) setPermBlocked(true);
   };
 
@@ -163,7 +173,15 @@ export default function EditEventScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {imageUrl ? (
-            <Image source={{ uri: imageUrl }} style={styles.preview} contentFit="cover" testID="edit-image-preview" />
+            <View>
+              <Image source={{ uri: imageUrl }} style={styles.preview} contentFit="cover" testID="edit-image-preview" />
+              {uploading && (
+                <View style={styles.uploadOverlay} testID="edit-uploading">
+                  <ActivityIndicator color="#fff" />
+                  <Text style={styles.uploadText}>Caricamento…</Text>
+                </View>
+              )}
+            </View>
           ) : (
             <View style={[styles.preview, styles.previewEmpty]}>
               <Ionicons name="image-outline" size={28} color={colors.muted} />
@@ -303,6 +321,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
   preview: { width: "100%", height: 160, borderRadius: radius.lg, backgroundColor: colors.surfaceTertiary, marginBottom: spacing.lg },
+  uploadOverlay: { position: "absolute", left: 0, right: 0, top: 0, height: 160, borderRadius: radius.lg, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", gap: 6 },
+  uploadText: { fontFamily: font(500), fontSize: 13, color: "#fff" },
   previewEmpty: { alignItems: "center", justifyContent: "center", gap: spacing.sm },
   previewEmptyText: { fontFamily: font(400), fontSize: 12, color: colors.muted },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },

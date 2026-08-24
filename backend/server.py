@@ -1,5 +1,7 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query, BackgroundTasks
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query, BackgroundTasks, UploadFile, File
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import Response
+from fastapi.concurrency import run_in_threadpool
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -785,9 +787,11 @@ async def admin_edit_event(event_id: str, body: EventEdit, background: Backgroun
 
 
 @api.get("/admin/events/all", response_model=List[EventOut])
-async def admin_all_events(q: Optional[str] = None, _: dict = Depends(require_admin)):
-    """List published (approved) events for admin management, optional text search."""
+async def admin_all_events(q: Optional[str] = None, imported: Optional[bool] = None, _: dict = Depends(require_admin)):
+    """List published (approved) events for admin management, optional text search / imported-only."""
     query: dict = {"status": "approved"}
+    if imported:
+        query["source"] = {"$in": ["site_import", "google_import", "social_import"]}
     if q:
         rx = {"$regex": q, "$options": "i"}
         query["$or"] = [{"title_it": rx}, {"location_name": rx}]
@@ -1333,6 +1337,84 @@ async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[
             row["distance_km"] = round(haversine_km(lat, lon, rlat, rlon), 2)
         out.append(row)
     return out[:limit]
+
+
+# --------------------- Object Storage (Emergent managed) ---------------------
+STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
+STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
+_APP_NAME = "lumi-sardegna"
+_storage_key = None
+
+
+def _init_storage():
+    global _storage_key
+    if _storage_key:
+        return _storage_key
+    import requests
+    resp = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_LLM_KEY}, timeout=30)
+    resp.raise_for_status()
+    _storage_key = resp.json()["storage_key"]
+    return _storage_key
+
+
+def _put_object(path: str, data: bytes, content_type: str) -> dict:
+    import requests
+    global _storage_key
+    key = _init_storage()
+    resp = requests.put(f"{STORAGE_URL}/objects/{path}",
+                        headers={"X-Storage-Key": key, "Content-Type": content_type}, data=data, timeout=120)
+    if resp.status_code == 503:
+        _storage_key = None
+        key = _init_storage()
+        resp = requests.put(f"{STORAGE_URL}/objects/{path}",
+                            headers={"X-Storage-Key": key, "Content-Type": content_type}, data=data, timeout=120)
+    resp.raise_for_status()
+    return resp.json()
+
+
+def _get_object(path: str):
+    import requests
+    global _storage_key
+    key = _init_storage()
+    resp = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": key}, timeout=60)
+    if resp.status_code == 503:
+        _storage_key = None
+        key = _init_storage()
+        resp = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": key}, timeout=60)
+    resp.raise_for_status()
+    return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
+
+
+@api.post("/admin/upload-image")
+async def admin_upload_image(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
+    """Admin uploads an image (event photo) to object storage; returns a public backend URL."""
+    data = await file.read()
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Immagine troppo grande (max 8MB)")
+    ext = "jpg"
+    ct = file.content_type or "image/jpeg"
+    if "png" in ct:
+        ext = "png"
+    elif "webp" in ct:
+        ext = "webp"
+    path = f"{_APP_NAME}/uploads/{admin['id']}/{uuid.uuid4()}.{ext}"
+    try:
+        await run_in_threadpool(_put_object, path, data, ct)
+    except Exception as e:
+        log.warning(f"upload-image error: {e}")
+        raise HTTPException(502, "Upload non riuscito")
+    return {"url": f"/api/files/{path}"}
+
+
+@api.get("/files/{path:path}")
+async def get_file(path: str):
+    """Public read for stored images (event photos are public content)."""
+    try:
+        content, ct = await run_in_threadpool(_get_object, path)
+    except Exception:
+        raise HTTPException(404, "File non trovato")
+    return Response(content=content, media_type=ct, headers={"Cache-Control": "public, max-age=86400"})
+
 
 
 async def _place_photo(lat: Optional[float], lon: Optional[float], name: str = "") -> Optional[str]:
@@ -3579,6 +3661,10 @@ async def on_startup():
     await seed_referenced_events()
     await retag_cinema_events()
     await backfill_translations()
+    try:
+        await run_in_threadpool(_init_storage)
+    except Exception as e:
+        log.warning(f"storage init failed (uploads disabled): {e}")
     asyncio.create_task(backfill_event_images())
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")

@@ -10,7 +10,7 @@ import { useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
-import { pickFromGallery, takePhoto, openAppSettings, cameraSupported } from "@/src/image-picker";
+import { pickFromGallery, takePhoto, uploadImage, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
@@ -27,7 +27,7 @@ const daysAhead = (n: number) => { const d = new Date(); d.setDate(d.getDate() +
 
 export default function CreateEventScreen() {
   const router = useRouter();
-  const { user, lang, apiFetch } = useAuth();
+  const { user, lang, apiFetch, token } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
@@ -44,6 +44,7 @@ export default function CreateEventScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [permBlocked, setPermBlocked] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     (async () => { const r = await apiFetch("/api/moods"); if (r.ok) setMoods(await r.json()); })();
@@ -68,12 +69,12 @@ export default function CreateEventScreen() {
 
   const onPickGallery = async () => {
     const res = await pickFromGallery();
-    if (res.uri) { setImageUrl(res.uri); setPermBlocked(false); }
+    if (res.uri) { setPermBlocked(false); setImageUrl(res.uri); setUploading(true); const h = await uploadImage(res.uri, token); setUploading(false); if (h) setImageUrl(h); }
     else if (res.blocked) setPermBlocked(true);
   };
   const onTakePhoto = async () => {
     const res = await takePhoto();
-    if (res.uri) { setImageUrl(res.uri); setPermBlocked(false); }
+    if (res.uri) { setPermBlocked(false); setImageUrl(res.uri); setUploading(true); const h = await uploadImage(res.uri, token); setUploading(false); if (h) setImageUrl(h); }
     else if (res.blocked) setPermBlocked(true);
   };
 
@@ -227,7 +228,10 @@ export default function CreateEventScreen() {
 
           <Field label={t(lang, "field_image")}>
             {imageUrl ? (
-              <Image source={{ uri: imageUrl }} style={styles.imgPreview} contentFit="cover" testID="create-image-preview" />
+              <View>
+                <Image source={{ uri: imageUrl }} style={styles.imgPreview} contentFit="cover" testID="create-image-preview" />
+                {uploading && <View style={styles.uploadOverlay} testID="create-uploading"><ActivityIndicator color="#fff" /></View>}
+              </View>
             ) : null}
             <View style={styles.photoRow}>
               <Pressable onPress={onPickGallery} style={styles.photoBtn} testID="pick-gallery">
@@ -312,6 +316,7 @@ const styles = StyleSheet.create({
   segText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
   segTextActive: { color: colors.onSurface },
   imgPreview: { width: "100%", height: 140, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary, marginBottom: spacing.sm },
+  uploadOverlay: { position: "absolute", left: 0, right: 0, top: 0, height: 140, borderRadius: radius.md, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
   photoRow: { flexDirection: "row", gap: spacing.sm },
   photoBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   photoBtnText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },

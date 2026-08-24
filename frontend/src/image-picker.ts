@@ -3,7 +3,8 @@ import { Linking, Platform } from "react-native";
 
 export type PickResult = { uri: string | null; blocked?: boolean; error?: string };
 
-// Returns a data URI (base64) so the image renders in Expo preview/mobile.
+const API = process.env.EXPO_PUBLIC_BACKEND_URL;
+
 export async function pickFromGallery(): Promise<PickResult> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
@@ -13,13 +14,10 @@ export async function pickFromGallery(): Promise<PickResult> {
     mediaTypes: ["images"],
     allowsEditing: true,
     aspect: [16, 9],
-    quality: 0.5,
-    base64: true,
+    quality: 0.6,
   });
   if (res.canceled || !res.assets?.[0]) return { uri: null };
-  const a = res.assets[0];
-  if (a.base64) return { uri: `data:image/jpeg;base64,${a.base64}` };
-  return { uri: a.uri };
+  return { uri: res.assets[0].uri };
 }
 
 export async function takePhoto(): Promise<PickResult> {
@@ -30,13 +28,34 @@ export async function takePhoto(): Promise<PickResult> {
   const res = await ImagePicker.launchCameraAsync({
     allowsEditing: true,
     aspect: [16, 9],
-    quality: 0.5,
-    base64: true,
+    quality: 0.6,
   });
   if (res.canceled || !res.assets?.[0]) return { uri: null };
-  const a = res.assets[0];
-  if (a.base64) return { uri: `data:image/jpeg;base64,${a.base64}` };
-  return { uri: a.uri };
+  return { uri: res.assets[0].uri };
+}
+
+// Uploads a local image URI to object storage via the backend; returns a hosted absolute URL.
+export async function uploadImage(uri: string, token: string | null): Promise<string | null> {
+  try {
+    const name = `photo_${Date.now()}.jpg`;
+    const form = new FormData();
+    if (Platform.OS === "web") {
+      const blob = await (await fetch(uri)).blob();
+      form.append("file", blob, name);
+    } else {
+      form.append("file", { uri, name, type: "image/jpeg" } as any);
+    }
+    const res = await fetch(`${API}/api/admin/upload-image`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d.url ? `${API}${d.url}` : null;
+  } catch {
+    return null;
+  }
 }
 
 export function openAppSettings() {

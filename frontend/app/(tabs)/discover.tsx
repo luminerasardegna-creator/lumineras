@@ -13,6 +13,8 @@ import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAN
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
+const BANNER = require("../../assets/discover-banner.png");
+
 const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "it", label: "Italiano", flag: "🇮🇹" },
   { code: "en", label: "English", flag: "🇬🇧" },
@@ -61,6 +63,7 @@ export default function DiscoverScreen() {
   const GRID_GAP = spacing.sm;
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
   const LOGO_W = Math.round(Dimensions.get("window").width / 5);
+  const SCREEN_W = Dimensions.get("window").width;
 
   useEffect(() => {
     (async () => {
@@ -131,14 +134,14 @@ export default function DiscoverScreen() {
 
   const DOVE_CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Pula", "Porto Torres"];
   const toggleMood = (id: string) => setSelectedMoods((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  const filtersActive = selectedMoods.length > 0 || !!city || whenKey !== "when_now";
+  const resetFilters = () => { setSelectedMoods([]); setCity(null); setWhenKey("when_now"); setActiveFilter(null); };
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
-        <Image source={LOGO} style={[styles.logo, { width: LOGO_W, height: LOGO_W }]} contentFit="contain" testID="header-logo" />
-        <View style={styles.claimBox}>
-          <Text style={styles.tagline} numberOfLines={2}>{t(lang, "brand_claim")}</Text>
-        </View>
+        <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.7, height: LOGO_W * 0.7 }]} contentFit="contain" testID="header-logo" />
+        <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => { refreshNotifications(); setMenuOpen(true); }}
           style={styles.menuBtn}
@@ -148,6 +151,7 @@ export default function DiscoverScreen() {
           {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
         </Pressable>
       </View>
+      <Image source={BANNER} style={[styles.banner, { width: SCREEN_W + 14, height: (SCREEN_W + 14) / 1.75 }]} contentFit="cover" testID="discover-banner" />
 
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
@@ -239,6 +243,13 @@ export default function DiscoverScreen() {
           <Ionicons name={viewMode === "grid" ? "list" : "grid"} size={16} color={colors.onSurface} />
         </Pressable>
       </View>
+
+      {filtersActive && (
+        <Pressable onPress={resetFilters} style={styles.resetRow} testID="filter-reset">
+          <Ionicons name="close-circle" size={16} color={BRAND_GREEN} />
+          <Text style={styles.resetText}>{t(lang, "reset_filters")}</Text>
+        </Pressable>
+      )}
 
       {activeFilter && (
         <>
@@ -414,10 +425,14 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
     paddingBottom: spacing.xs,
+  },
+  banner: {
+    marginLeft: -7,
+    marginRight: -7,
+    marginBottom: spacing.sm,
   },
   logo: {},
   claimBox: {
@@ -473,6 +488,8 @@ const styles = StyleSheet.create({
   filterCount: { minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
   filterCountText: { fontFamily: font(700), fontSize: 10, color: "#fff" },
   viewToggleBtn: { width: 40, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  resetRow: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", marginLeft: spacing.lg, marginTop: -2, marginBottom: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.brandTertiary + "22" },
+  resetText: { fontFamily: font(600), fontSize: 12, color: BRAND_GREEN },
   dropdownOverlay: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 10 },
   dropdown: { position: "absolute", left: spacing.lg, right: spacing.lg, zIndex: 11, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.xs, boxShadow: "0px 8px 20px rgba(0,0,0,0.16)", elevation: 10 },
   dropItem: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 12 },
