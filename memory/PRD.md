@@ -153,3 +153,9 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **DOVE = single city**: Tutte, Cagliari, Sassari, Nuoro, Oristano, Pula, Porto Torres (`opt-dove-<city>`). Selecting closes the dropdown.
 - **QUANDO = single time**: Adesso/Oggi/Stasera/Domani/Settimana (`opt-quando-<key>`). Selecting closes the dropdown.
 - Dropdown is an absolute panel positioned under the filter bar via `onLayout` (`barBottom`) with a full-width tap-outside overlay (`dropdown-overlay`). New i18n keys: `filter_what/where/when` (5 langs). Verified via screenshots (multi-select count, all 3 dropdowns).
+
+### Session Additions (fork — per-event source images)
+- **Events now use the image from their source site.** Root cause fixed: `_fetch_url_meta` previously stripped HTML to plain text, so the AI never saw `<img>` tags and every event from a page fell back to the single page-level og:image (or the generic frontend fallback).
+- `_fetch_url_meta` now also extracts a list of content images `{url, alt}` (absolute URLs via `urljoin`, filters logos/icons/svg/tiny), and returns them alongside og:image.
+- New helpers: `_clean_image_url` (accept only real http(s) image URLs) and `_image_catalog` (builds an "IMMAGINI DISPONIBILI" block). `_ai_store_from_text` appends the catalog to the AI input and validates the AI-chosen `image_url` against the page's real image set; the extraction prompt instructs Gemini to match each event to its own image (e.g. cinema poster by film title). `_build_pending_event` cleans image_url too.
+- **Backfill** `backfill_event_images` (startup background task) fills the source page's og:image for existing approved events missing an image (cached per source_url). Result: 299/319 events now carry a source-site image (was mostly a shared generic photo). No frontend change needed.

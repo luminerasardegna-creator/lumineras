@@ -846,9 +846,12 @@ async def _geocode(query: str) -> Optional[dict]:
 
 
 async def _fetch_url_meta(url: str) -> dict:
-    """Fetch a public URL and return {text, image} (og:image extracted if present)."""
+    """Fetch a public URL and return {text, image, images}.
+    - image: og:image / twitter:image (page-level, used as fallback)
+    - images: list of {url, alt} content images (absolute URLs) for per-event matching"""
     import httpx, re
-    out = {"text": "", "image": None}
+    from urllib.parse import urljoin
+    out = {"text": "", "image": None, "images": []}
     try:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as h:
             r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
@@ -863,8 +866,32 @@ async def _fetch_url_meta(url: str) -> dict:
             ]:
                 mm = re.search(pat, html, re.IGNORECASE)
                 if mm:
-                    out["image"] = mm.group(1)
+                    out["image"] = urljoin(url, mm.group(1).strip())
                     break
+            # content images with alt/title (for per-event image matching)
+            imgs, seen = [], set()
+            for m in re.finditer(r'<img\b[^>]*>', html, re.IGNORECASE):
+                tag = m.group(0)
+                srcm = re.search(r'(?:data-src|data-lazy-src|data-original|src)=["\']([^"\']+)["\']', tag, re.IGNORECASE)
+                if not srcm:
+                    continue
+                src = srcm.group(1).strip()
+                low = src.lower()
+                if src.startswith("data:") or any(b in low for b in ["logo", "icon", "sprite", "placeholder", "avatar", "favicon", ".svg", "blank.gif", "spacer", "pixel"]):
+                    continue
+                absu = urljoin(url, src)
+                if absu in seen:
+                    continue
+                seen.add(absu)
+                altm = re.search(r'alt=["\']([^"\']*)["\']', tag, re.IGNORECASE)
+                titlem = re.search(r'title=["\']([^"\']*)["\']', tag, re.IGNORECASE)
+                alt = ((altm.group(1) if altm else "") or (titlem.group(1) if titlem else "")).strip()
+                imgs.append({"url": absu, "alt": alt})
+                if len(imgs) >= 40:
+                    break
+            out["images"] = imgs
+            if out["image"] is None and imgs:
+                out["image"] = imgs[0]["url"]
             text = re.sub(r"<script[\s\S]*?</script>", " ", html)
             text = re.sub(r"<style[\s\S]*?</style>", " ", text)
             text = re.sub(r"<[^>]+>", " ", text)
@@ -878,6 +905,29 @@ async def _fetch_url_meta(url: str) -> dict:
 async def _fetch_url_text(url: str) -> str:
     meta = await _fetch_url_meta(url)
     return meta.get("text", "")
+
+
+def _clean_image_url(u) -> Optional[str]:
+    """Accept only real absolute http(s) image URLs."""
+    if not u or not isinstance(u, str):
+        return None
+    u = u.strip()
+    if not u.lower().startswith(("http://", "https://")):
+        return None
+    if u.lower().startswith("data:") or u.lower().endswith(".svg"):
+        return None
+    return u
+
+
+def _image_catalog(images: Optional[list]) -> str:
+    """Build an 'IMMAGINI DISPONIBILI' block for the AI to match images to events."""
+    if not images:
+        return ""
+    lines = []
+    for i, im in enumerate(images[:40], 1):
+        alt = (im.get("alt") or "").strip()[:120]
+        lines.append(f'{i}. {im["url"]} — alt: "{alt}"')
+    return "\n\nIMMAGINI DISPONIBILI (usa questi URL per image_url, scegli per corrispondenza con il titolo):\n" + "\n".join(lines)
 
 
 async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> list:
@@ -895,7 +945,7 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
         '"is_free": boolean, '
         '"price": number oppure null, '
         '"ticket_link": string oppure null, '
-        '"image_url": string oppure null, '
+        '"image_url": se in fondo al testo trovi un elenco "IMMAGINI DISPONIBILI", scegli l\'URL http(s) la cui didascalia/alt corrisponde meglio al titolo o soggetto dell\'evento (es. locandina del film o foto dell\'evento); usa null se nessuna è pertinente, '
         f'"mood_ids": array di massimo 2 id scelti tra [{mood_menu}], '
         '"time_preset": uno tra ["mattina","pomeriggio","aperitivo","sera","tutto_il_giorno"] oppure null'
         "}"
@@ -988,7 +1038,7 @@ async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallbac
         "is_free": is_free,
         "price": (float(price) if price and not is_free else None),
         "ticket_link": parsed.get("ticket_link"),
-        "image_url": parsed.get("image_url") or fallback_image,
+        "image_url": _clean_image_url(parsed.get("image_url")) or fallback_image,
         "mood_ids": mood_ids,
         "time_preset": parsed.get("time_preset"),
         "status": "pending",
@@ -1131,7 +1181,7 @@ async def _parsed_to_draft(parsed: dict, moods: list, fallback_image: Optional[s
         "is_free": is_free,
         "price": (float(price) if price and not is_free else None),
         "ticket_link": parsed.get("ticket_link"),
-        "image_url": parsed.get("image_url") or fallback_image,
+        "image_url": _clean_image_url(parsed.get("image_url")) or fallback_image,
         "mood_ids": mood_ids,
         "time_preset": parsed.get("time_preset"),
         "geocoded": geocoded_ok,
@@ -2645,9 +2695,10 @@ async def _import_google(moods: list, admin_id: Optional[str]) -> int:
     return created
 
 
-async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optional[str], fallback_image: Optional[str] = None) -> int:
+async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optional[str], fallback_image: Optional[str] = None, images: Optional[list] = None) -> int:
     """Extract multiple events from raw text with AI and store them as APPROVED.
-    Origin page saved as source; honours src['force_mood'] when set."""
+    Origin page saved as source; honours src['force_mood'] when set.
+    `images` (list of {url, alt}) lets the AI assign a per-event image from the source site."""
     if not EMERGENT_LLM_KEY:
         return 0
     text = (text or "").strip()
@@ -2655,9 +2706,11 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
         return 0
     url = src.get("url", "")
     src_url = src.get("source_url") or url
+    catalog = _image_catalog(images)
+    valid_imgs = {i["url"] for i in (images or [])}
     try:
         parsed_list = await _ai_extract_events(
-            text[:8000] + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}",
+            text[:8000] + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}" + catalog,
             moods, multiple=True,
         )
     except Exception as e:
@@ -2671,6 +2724,11 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
                 continue
             if await db.events.find_one({"source_url": src_url, "title_it": title}, {"_id": 1}):
                 continue
+            # keep AI-chosen image only if it is a real image URL from this page
+            img = _clean_image_url(parsed.get("image_url"))
+            if img and valid_imgs and img not in valid_imgs:
+                img = None
+            parsed["image_url"] = img
             doc = await _build_pending_event(parsed, moods, admin_id, fallback_image)
             upd = {"status": "approved", "source": "site_import",
                    "source_name": src["name"], "source_url": src_url}
@@ -2689,7 +2747,7 @@ async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) ->
     if not EMERGENT_LLM_KEY:
         return 0
     meta = await _fetch_url_meta(src["url"])
-    return await _ai_store_from_text(meta.get("text") or "", src, moods, admin_id, meta.get("image"))
+    return await _ai_store_from_text(meta.get("text") or "", src, moods, admin_id, meta.get("image"), meta.get("images"))
 
 
 async def _import_gsheet(src: dict, moods: list, admin_id: Optional[str]) -> int:
@@ -3475,6 +3533,30 @@ async def backfill_translations():
         log.warning(f"backfill_translations error: {e}")
 
 
+async def backfill_event_images():
+    """One-off: give events missing an image the og:image of their source page."""
+    try:
+        docs = await db.events.find(
+            {"status": "approved", "source_url": {"$nin": [None, ""]},
+             "$or": [{"image_url": {"$in": [None, ""]}}, {"image_url": {"$exists": False}}]},
+            {"_id": 0, "id": 1, "source_url": 1},
+        ).to_list(150)
+        cache, n = {}, 0
+        for e in docs:
+            su = e["source_url"]
+            if su not in cache:
+                meta = await _fetch_url_meta(su)
+                cache[su] = meta.get("image")
+            img = cache.get(su)
+            if img:
+                await db.events.update_one({"id": e["id"]}, {"$set": {"image_url": img}})
+                n += 1
+        if n:
+            log.info(f"Backfilled images for {n} events")
+    except Exception as ex:
+        log.warning(f"backfill_event_images: {ex}")
+
+
 async def retag_cinema_events():
     """One-off: move existing cinema/film events into the dedicated Cinema category."""
     try:
@@ -3497,6 +3579,7 @@ async def on_startup():
     await seed_referenced_events()
     await retag_cinema_events()
     await backfill_translations()
+    asyncio.create_task(backfill_event_images())
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")
 
