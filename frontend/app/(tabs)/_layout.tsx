@@ -14,14 +14,14 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarShowLabel: false,
+        tabBarShowLabel: true,
         tabBarActiveTintColor: colors.onSurface,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: font(500), fontSize: 11, marginTop: 2 },
+        tabBarLabelStyle: { fontFamily: font(500), fontSize: 10, marginTop: 2 },
         tabBarIconStyle: { marginTop: 2 },
         tabBarStyle: [
           styles.tabBar,
-          { height: 56 + bottomPad, paddingBottom: bottomPad },
+          { height: 62 + bottomPad, paddingBottom: bottomPad },
         ],
         tabBarItemStyle: { paddingTop: 4 },
         tabBarBackground: () => (

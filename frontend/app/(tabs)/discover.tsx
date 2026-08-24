@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
-  ActivityIndicator, RefreshControl, Dimensions,
+  ActivityIndicator, RefreshControl, Dimensions, Modal,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -12,7 +12,14 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, brandFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, moodLabelStacked, isAutoTranslated, Lang } from "@/src/i18n";
-import LanguageSwitcher from "@/src/components/LanguageSwitcher";
+
+const LANGS: { code: Lang; label: string; flag: string }[] = [
+  { code: "it", label: "Italiano", flag: "🇮🇹" },
+  { code: "en", label: "English", flag: "🇬🇧" },
+  { code: "de", label: "Deutsch", flag: "🇩🇪" },
+  { code: "fr", label: "Français", flag: "🇫🇷" },
+  { code: "es", label: "Español", flag: "🇪🇸" },
+];
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
 const WHEN_OPTIONS = ["when_now", "when_today", "when_tonight", "when_tomorrow", "when_week"] as const;
@@ -35,8 +42,9 @@ type EventT = {
 
 export default function DiscoverScreen() {
   const router = useRouter();
-  const { lang, apiFetch, user, unreadCount, refreshNotifications } = useAuth();
+  const { lang, setLang, apiFetch, user, unreadCount, refreshNotifications } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [selectedMood, setSelectedMood] = useState<string | null>(null);
   const [whenKey, setWhenKey] = useState<string>("when_now");
   const [events, setEvents] = useState<EventT[]>([]);
@@ -50,7 +58,7 @@ export default function DiscoverScreen() {
   const GRID_COLS = 4;
   const GRID_GAP = spacing.sm;
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
-  const LOGO_W = Math.round(Dimensions.get("window").width / 3);
+  const LOGO_W = Math.round(Dimensions.get("window").width / 5);
 
   useEffect(() => {
     (async () => {
@@ -97,36 +105,69 @@ export default function DiscoverScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
-        <View style={styles.headerTopRow}>
-          <LanguageSwitcher />
-          <Pressable
-            onPress={() => { refreshNotifications(); router.push(user ? "/notifications" : "/auth"); }}
-            style={styles.locBtn}
-            testID="header-notifications-btn"
-          >
-            <Ionicons name="notifications-outline" size={18} color={colors.onSurface} />
-            {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
-          </Pressable>
-          <Pressable
-            onPress={() => router.push("/museums")}
-            style={styles.locBtn}
-            testID="header-museums-btn"
-          >
-            <MaterialCommunityIcons name="bank" size={18} color={colors.onSurface} />
-          </Pressable>
-          <Pressable
-            onPress={() => router.push("/(tabs)/map")}
-            style={styles.locBtn}
-            testID="header-location-btn"
-          >
-            <Ionicons name="location-outline" size={18} color={colors.onSurface} />
-          </Pressable>
+        <Image source={LOGO} style={[styles.logo, { width: LOGO_W, height: LOGO_W }]} contentFit="contain" testID="header-logo" />
+        <View style={styles.claimBox}>
+          <Text style={styles.tagline} numberOfLines={2}>{t(lang, "brand_claim")}</Text>
         </View>
-        <View style={styles.brandRow}>
-          <Image source={LOGO} style={[styles.logo, { width: LOGO_W, height: LOGO_W }]} contentFit="contain" testID="header-logo" />
-          <Text style={styles.tagline}>{t(lang, "brand_claim")}</Text>
-        </View>
+        <Pressable
+          onPress={() => { refreshNotifications(); setMenuOpen(true); }}
+          style={styles.menuBtn}
+          testID="header-menu-btn"
+        >
+          <Ionicons name="ellipsis-vertical" size={20} color={colors.onSurface} />
+          {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
+        </Pressable>
       </View>
+
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+        <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
+          <Pressable style={styles.menuCard} onPress={(e) => e.stopPropagation?.()} testID="header-menu">
+            <Pressable
+              onPress={() => { setMenuOpen(false); router.push("/(tabs)/map"); }}
+              style={styles.menuItem}
+              testID="menu-location-btn"
+            >
+              <Ionicons name="location-outline" size={20} color={colors.onSurface} />
+              <Text style={styles.menuItemText}>{t(lang, "tab_map")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => { setMenuOpen(false); router.push(user ? "/notifications" : "/auth"); }}
+              style={styles.menuItem}
+              testID="menu-notifications-btn"
+            >
+              <Ionicons name="notifications-outline" size={20} color={colors.onSurface} />
+              <Text style={styles.menuItemText}>{t(lang, "notifications")}</Text>
+              {user && unreadCount > 0 && <View style={styles.menuBadge}><Text style={styles.menuBadgeText}>{unreadCount}</Text></View>}
+            </Pressable>
+            <Pressable
+              onPress={() => { setMenuOpen(false); router.push("/museums"); }}
+              style={styles.menuItem}
+              testID="menu-museums-btn"
+            >
+              <MaterialCommunityIcons name="bank" size={20} color={colors.onSurface} />
+              <Text style={styles.menuItemText}>Musei</Text>
+            </Pressable>
+            <View style={styles.menuDivider} />
+            <Text style={styles.menuSectionLabel}>{t(lang, "language")}</Text>
+            <View style={styles.langRow}>
+              {LANGS.map((l) => {
+                const active = lang === l.code;
+                return (
+                  <Pressable
+                    key={l.code}
+                    onPress={() => { setLang(l.code); setMenuOpen(false); }}
+                    style={[styles.langChip, active && styles.langChipActive]}
+                    testID={`menu-lang-${l.code}`}
+                  >
+                    <Text style={styles.langFlag}>{l.flag}</Text>
+                    <Text style={[styles.langCode, active && styles.langCodeActive]}>{l.code.toUpperCase()}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <View style={styles.chipRow}>
         <ScrollView
@@ -151,7 +192,7 @@ export default function DiscoverScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cityRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.cityScroll} contentContainerStyle={styles.cityRow}>
         {[null, "Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Alghero", "Pula", "Porto Torres"].map((c) => {
           const active = city === c;
           return (
@@ -322,25 +363,55 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.sm,
-    alignItems: "stretch",
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xs,
   },
-  headerTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.sm, alignSelf: "stretch" },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
   logo: {},
-  tagline: { flex: 1, fontFamily: titleFont(700), fontSize: 16, lineHeight: 21, color: BRAND_GREEN, textAlign: "center", textTransform: "uppercase", letterSpacing: 0.3 },
-  headerTitle: { fontFamily: brandFont(), fontSize: 30, color: BRAND_GREEN, letterSpacing: 1 },
-  headerSubtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
-  locBtn: {
+  claimBox: {
+    flex: 1,
+    backgroundColor: colors.brandTertiary + "40",
+    borderWidth: 1,
+    borderColor: colors.brandPrimary,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  tagline: { fontFamily: titleFont(700), fontSize: 13, lineHeight: 17, color: BRAND_GREEN, textAlign: "center", textTransform: "uppercase", letterSpacing: 0.3 },
+  menuBtn: {
     width: 40, height: 40, borderRadius: radius.pill,
     backgroundColor: colors.surfaceSecondary,
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
     alignItems: "center", justifyContent: "center",
   },
   badgeDot: { position: "absolute", top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brandPrimary, borderWidth: 1.5, borderColor: colors.surfaceSecondary },
-  chipRow: { height: 48, justifyContent: "center" },
+  menuBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.25)" },
+  menuCard: {
+    position: "absolute", top: 56, right: spacing.lg,
+    minWidth: 220,
+    backgroundColor: colors.surfaceSecondary,
+    borderRadius: radius.md,
+    borderWidth: 1, borderColor: colors.border,
+    padding: spacing.sm,
+    boxShadow: "0px 6px 16px rgba(0,0,0,0.18)",
+    elevation: 8,
+  },
+  menuItem: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.sm },
+  menuItemText: { flex: 1, fontFamily: font(500), fontSize: 15, color: colors.onSurface },
+  menuBadge: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
+  menuBadgeText: { fontFamily: font(600), fontSize: 11, color: colors.onBrandPrimary },
+  menuDivider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xs },
+  menuSectionLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, paddingHorizontal: spacing.sm, marginTop: spacing.xs, marginBottom: spacing.xs },
+  langRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, paddingHorizontal: spacing.xs },
+  langChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  langChipActive: { borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "33" },
+  langFlag: { fontSize: 14 },
+  langCode: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, letterSpacing: 0.3 },
+  langCodeActive: { color: colors.brandPrimary },
+  chipRow: { height: 40, justifyContent: "center" },
   chipRowContent: { paddingHorizontal: spacing.lg, gap: spacing.xs, alignItems: "center" },
   chip: {
     minHeight: 30, paddingHorizontal: spacing.sm, paddingVertical: 4,
@@ -351,14 +422,15 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   chipText: { fontFamily: oswald(500), fontSize: 9, lineHeight: 11, letterSpacing: 0.6, textAlign: "center", color: colors.onSurfaceTertiary },
-  whenRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
-  cityRow: { paddingHorizontal: spacing.lg, gap: spacing.xs, marginBottom: spacing.sm },
+  whenRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.xs },
+  cityScroll: { flexGrow: 0, flexShrink: 0 },
+  cityRow: { paddingHorizontal: spacing.lg, gap: spacing.xs, marginBottom: spacing.xs },
   cityChip: { paddingHorizontal: spacing.md, height: 30, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center", marginRight: spacing.xs },
   cityChipActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
   cityText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
   cityTextActive: { color: colors.onSurfaceInverse },
   whenContent: { paddingHorizontal: spacing.lg, gap: spacing.sm, alignItems: "center" },
-  toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
+  toggleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginBottom: spacing.xs },
   ticketChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, height: 32, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   ticketChipActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
   ticketChipText: { fontFamily: font(500), fontSize: 12, color: colors.onSurface },
@@ -374,8 +446,8 @@ const styles = StyleSheet.create({
   whenTextActive: { color: colors.onSurfaceInverse },
   listWrap: { flex: 1, position: "relative" },
   greenFilter: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(98,153,131,0.1)" },
-  listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
-  gridContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: spacing.sm },
+  listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: 0 },
+  gridContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: 0 },
   gridCard: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceTertiary, borderWidth: 3, borderColor: BRAND_GREEN },
   contestBanner: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: "#DD2A7B14", borderWidth: 1, borderColor: "#DD2A7B44" },
   contestIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#DD2A7B", alignItems: "center", justifyContent: "center" },

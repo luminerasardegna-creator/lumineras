@@ -124,3 +124,9 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **City filter**: `GET /api/events?city=` (matches location_name/address_complete/city, bypasses radius) and `GET /api/pois?kind=&city=`. Museums seeded with a `city` field (from description prefix). Frontend: city chips on Discover (events) and Museums screen (verified: Nuoro shows only 2 museums). POIOut has `city`.
 - **Admin Places CRUD**: `GET/POST/PATCH/DELETE /api/admin/pois` (admin-only, PoiUpsert). New screen `/app/frontend/app/admin-places.tsx` (list + add/edit modal + delete), opened via a location button in the Admin panel header. Delete uses window.confirm on web (Alert on native).
 - Museum cards + POI cards + POI info screen now render real photo thumbnails (icon placeholder as fallback).
+
+### Session Additions (fork — Discover header redesign + tab labels)
+- **Discover header restyled**: logo moved top-left; the localized brand claim (`brand_claim`) now sits in a rounded palette box (brandTertiary bg + brandPrimary border) center-aligned; museum/notification/location icons removed from the header row and replaced by a single top-right 3-dot menu (`header-menu-btn`).
+- **Header dropdown menu** (`header-menu`): top-right card with Mappa (`menu-location-btn`), Notifiche (`menu-notifications-btn`, shows unread count badge), Musei (`menu-museums-btn`), plus a LINGUA row of 5 language chips (`menu-lang-<code>`) that call setLang. Notification dot still shown on the menu trigger. LanguageSwitcher component no longer used on Discover.
+- **Reduced whitespace**: header logo shrunk (width/5), mood chip row 40px, filter rows marginBottom→xs, grid/list paddingTop→0, and the city ScrollView constrained (`flexGrow:0`) to fix a web layout gap.
+- **Bottom tab labels restored**: `(tabs)/_layout.tsx` `tabBarShowLabel: true` with Scopri / Mappa / Sa Mesa / Sostenibile / Profilo under each icon (bar height 62 + safe-area inset).
