@@ -8,6 +8,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
+import { ShareCardModal } from "@/src/components/MesaShareCard";
+
+const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 export default function EventDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,6 +25,7 @@ export default function EventDetail() {
   const [sending, setSending] = useState(false);
   const [aiDesc, setAiDesc] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const generateDesc = useCallback(async () => {
     if (!event) return;
@@ -76,20 +80,7 @@ export default function EventDetail() {
   const dateLabel = start.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "long", day: "numeric", month: "long" });
   const timeLabel = start.toLocaleTimeString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { hour: "2-digit", minute: "2-digit" });
 
-  const shareEvent = async () => {
-    const API = process.env.EXPO_PUBLIC_BACKEND_URL;
-    const link = `${API}/api/share/event/${event.id}`;
-    const message = `✨ ${localizedTitle(lang as Lang, event)}\n📅 ${dateLabel} · ${timeLabel}\n📍 ${event.location_name}\n${link}`;
-    try {
-      if (Platform.OS === "web") {
-        const navAny: any = typeof navigator !== "undefined" ? navigator : null;
-        if (navAny?.share) { await navAny.share({ title: `${localizedTitle(lang as Lang, event)} · LUMI`, text: message, url: link }); return; }
-        await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
-      } else {
-        await Share.share({ message, url: link, title: `${localizedTitle(lang as Lang, event)} · LUMI` });
-      }
-    } catch { /* user cancelled */ }
-  };
+  const shareEvent = () => setShareOpen(true);
 
   return (
     <View style={styles.container} testID="event-detail">
@@ -284,6 +275,16 @@ export default function EventDetail() {
           </Pressable>
         </View>
       </SafeAreaView>
+      <ShareCardModal
+        visible={shareOpen}
+        onClose={() => setShareOpen(false)}
+        lang={lang}
+        cardUrl={`${API}/api/share/event/${event.id}/card.png`}
+        link={`${API}/api/share/event/${event.id}`}
+        message={`✨ ${localizedTitle(lang as Lang, event)}\n📅 ${dateLabel} · ${timeLabel}\n📍 ${event.location_name}\n${API}/api/share/event/${event.id}`}
+        title={`${localizedTitle(lang as Lang, event)} · LUMI`}
+        testPrefix="event-sharecard"
+      />
     </View>
   );
 }

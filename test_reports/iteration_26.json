@@ -1,0 +1,36 @@
+{
+  "summary": "Iteration 26 (date filter in QUANDO dropdown + hero counter pill + event server-rendered share PNG card + bigger LUMI header) — all 4 new features and Sa Mesa regression verified end-to-end. BACKEND pytest 7/7 pass (test_iteration26_datefilter_hero_sharecard.py): GET /api/events/count -> {count: 98} (>0, week window, ticket sources excluded); GET /api/events?date=YYYY-MM-DD returns events whose start_datetime falls on that Europe/Rome day (verified via astimezone check); date=abc -> 400; date + mood_id combo -> 200; GET /api/share/event/{id}/card.png returns 200 image/png exact 1080x1350, ~40–80KB with photo embedded (event 4a0323c3-...); fake id -> 404; mesa card /api/share/mesa/db527ee0-.../card.png regression -> 200 image/png 1080x1350 (renderer refactor to _render_share_card intact). FRONTEND Playwright (mobile 390x844): (1) HEADER: header-logo (bigger LUMI, contentFit=contain) + header-tagline='Discover Events in Sardinia' both render on discover-screen. (2) HERO COUNTER: hero-week-count pill visible with text '98 eventi questa settimana'. (3) QUANDO CALENDAR: filter-quando opens dropdown containing 5 chips (opt-quando-when_now/when_today/when_tonight/when_tomorrow/when_week) + quando-calendar with month header; cal-prev on current month is inert (header unchanged after click); cal-next advances month (header changes); clicking a future day cal-day-2026-08-27 closes dropdown, QUANDO button label becomes '27 ago' (short date), and event grid updates to 24 cards for that day only; filter-reset restores QUANDO label to 'Quando' and clears date. (4) EVENT SHARE CARD: tapping event-share-btn on /event/{id} opens event-sharecard modal; <img> src = `${API}/api/share/event/{id}/card.png` (verified matches /card.png); event-sharecard-share on web triggers navigator.share without crash; event-sharecard-close dismisses modal. REGRESSION: mesa-share-{id} in /mesa list still opens mesa-sharecard modal with img src pointing to /api/share/mesa/{id}/card.png. No new deprecated packages introduced.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* / textShadow* / props.pointerEvents (DOM warnings)", "issue": "Pre-existing web console warnings carried from earlier iterations; non-blocking on web preview."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration26_datefilter_hero_sharecard.py",
+    "/app/test_reports/pytest/iteration_26.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py list_events (line 374-382): datetime.fromisoformat(date).date() accepts YYYY-MM-DD but also full ISO datetimes like '2026-08-27T10:00'; consider stricter validation with datetime.strptime(date, '%Y-%m-%d') to reject 'YYYY-MM-DDT...' inputs and produce cleaner 400s.",
+    "server.py events_count (line 417-427): the `when` param is accepted but only 'week' vs anything-else branches (1 day for non-week). The frontend only calls with default 'week'; consider tightening to a Literal['week','today'] with enum validation to avoid silent 1-day fallback.",
+    "server.py /api/share/event/{id}/card.png (line 1342+): like the mesa card it likely still sets Cache-Control: no-cache — since event content is fairly static, a short public max-age + ETag on updated_at would help Instagram/WhatsApp preview crawlers and reduce PIL CPU under bursts (same suggestion made for mesa in iter 25).",
+    "discover.tsx line 432+ (quando-calendar): month grid is rendered with Pressable per day even for past days; verify past-day Pressables have disabled + onPress no-op (visible in code as guard) so users don't accidentally trigger empty filters. Working as designed but consider adding accessibilityState={{disabled:true}} for a11y.",
+    "discover.tsx line 375-377 QUANDO label: shows the localised short date via toLocaleDateString('it-IT',{day,month}) when selectedDate is set; the trailing icon (\\uf232 in captured text) is the chevron/caret glyph — expected. No issue.",
+    "MesaShareCard.tsx ShareCardModal is now generic (used by both mesa and event via testPrefix). Good DRY reuse. Consider extracting into src/components/ShareCardModal.tsx and re-exporting from MesaShareCard.tsx for backward compat, so the filename matches its role."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration26_datefilter_hero_sharecard.py",
+    "/app/test_reports/pytest/iteration_26.xml",
+    "/app/test_reports/iteration_26.json"
+  ],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "100% (all 7 review points verified: header logo+tagline, hero counter pill '98 eventi questa settimana', QUANDO chips+calendar, cal-prev disabled on current month, cal-next advances, cal-day picks a future day → 24 events, filter-reset restores, event-share-btn opens event-sharecard with /card.png img, event-sharecard-share no-crash on web, event-sharecard-close works, mesa-sharecard regression OK)"},
+  "seed_data_creation": "None — read-only against existing events (98 approved this-week). Test mesa 'Trattoria Lo Romani' (id db527ee0-...) preserved. No import-sites/run triggered.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "New testIDs verified iter 26: header-logo (bigger LUMI logo), header-tagline ('Discover Events in Sardinia'), hero-week-count (green pill on hero, calls GET /api/events/count), quando-calendar, cal-prev, cal-next, cal-day-YYYY-MM-DD (per-day Pressable in the calendar grid), event-share-btn (on /event/{id} header), event-sharecard + event-sharecard-close + event-sharecard-share (modal in ShareCardModal, testPrefix='event-sharecard'). QUANDO chip testIDs use 'when_' prefix keys: opt-quando-when_now, opt-quando-when_today, opt-quando-when_tonight, opt-quando-when_tomorrow, opt-quando-when_week. Backend: GET /api/events/count?when=week returns {count:N}; GET /api/events?date=YYYY-MM-DD filters by Europe/Rome day and returns 400 on invalid; GET /api/share/event/{id}/card.png returns 1080x1350 PNG (~40-80KB, larger with embedded photo). Renderer unified as _render_share_card (used by both mesa and event). Intro screen: click [data-testid='intro-start'] if present after 3.5s wait.",
+  "rca_of_issue": "N/A — no bugs found. Note for future testers: opt-quando testIDs use the full state key like 'when_now' not 'now'. The QUANDO button textContent includes a trailing icon glyph (chevron) so check .startsWith() or substring-match rather than strict equality."
+}

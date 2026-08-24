@@ -66,6 +66,9 @@ export default function DiscoverScreen() {
   const [search, setSearch] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [poiResults, setPoiResults] = useState<any[]>([]);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [calMonth, setCalMonth] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
+  const [weekCount, setWeekCount] = useState<number | null>(null);
   const [heroIdx, setHeroIdx] = useState(0);
   const gridRef = useRef<FlatList<any>>(null);
   const emptyScrollRef = useRef<ScrollView>(null);
@@ -74,6 +77,15 @@ export default function DiscoverScreen() {
     const id = setInterval(() => setHeroIdx((i) => (i + 1) % HERO_IMAGES.length), 4500);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await apiFetch("/api/events/count?when=week");
+        if (r.ok) { const d = await r.json(); setWeekCount(d.count ?? null); }
+      } catch { /* silent */ }
+    })();
+  }, [apiFetch]);
 
   const GRID_COLS = 2;
   const GRID_GAP = spacing.sm;
@@ -108,11 +120,12 @@ export default function DiscoverScreen() {
     if (selectedMoods.length) params.set("mood_id", selectedMoods.join(","));
     if (city) params.set("city", city);
     if (debouncedQ) { params.set("q", debouncedQ); params.set("radius_km", "500"); }
+    if (selectedDate) { params.set("date", selectedDate); params.set("radius_km", "500"); }
     const r = await apiFetch(`/api/events?${params.toString()}`);
     if (r.ok) setEvents(await r.json());
     setLoading(false);
     setRefreshing(false);
-  }, [loc, whenKey, selectedMoods, city, debouncedQ, apiFetch]);
+  }, [loc, whenKey, selectedMoods, city, debouncedQ, selectedDate, apiFetch]);
 
   useEffect(() => { setLoading(true); loadEvents(); }, [loadEvents]);
 
@@ -197,6 +210,12 @@ export default function DiscoverScreen() {
       <Image source={HERO_IMAGES[heroIdx]} style={StyleSheet.absoluteFill} contentFit="cover" transition={900} testID="hero-image" />
       <View style={styles.heroOverlay} />
       <View style={styles.heroContent}>
+        {weekCount != null && weekCount > 0 && (
+          <View style={styles.heroCountPill} testID="hero-week-count">
+            <Ionicons name="sparkles" size={13} color="#fff" />
+            <Text style={styles.heroCountText}>{weekCount} {t(lang, "events_this_week")}</Text>
+          </View>
+        )}
         <Text style={styles.heroTitle} testID="hero-title">Events in Sardinia</Text>
         <Text style={styles.heroSubtitle}>{t(lang, "hero_subtitle")}</Text>
         <View style={styles.searchBar} testID="discover-search-bar">
@@ -238,13 +257,27 @@ export default function DiscoverScreen() {
 
   const DOVE_CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Pula", "Porto Torres"];
   const toggleMood = (id: string) => setSelectedMoods((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
-  const filtersActive = selectedMoods.length > 0 || !!city || whenKey !== "when_now";
-  const resetFilters = () => { setSelectedMoods([]); setCity(null); setWhenKey("when_now"); setActiveFilter(null); };
+  const filtersActive = selectedMoods.length > 0 || !!city || whenKey !== "when_now" || !!selectedDate;
+  const resetFilters = () => { setSelectedMoods([]); setCity(null); setWhenKey("when_now"); setSelectedDate(null); setActiveFilter(null); };
+
+  const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
+  const fmtISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const todayISO = fmtISO(new Date());
+  const calCells: (Date | null)[] = (() => {
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    const nDays = new Date(y, m + 1, 0).getDate();
+    return [...Array(lead).fill(null), ...Array.from({ length: nDays }, (_, i) => new Date(y, m, i + 1))];
+  })();
+  const weekDayLabels = Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i).toLocaleDateString(LOCALE, { weekday: "narrow" }));
+  const canPrevMonth = calMonth > new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
-        <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.7 + 4, height: LOGO_W * 0.7 + 4 }]} contentFit="contain" testID="header-logo" />
+        <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.92, height: LOGO_W * 0.92 }]} contentFit="contain" testID="header-logo" />
+        <Text style={styles.headerTagline} testID="header-tagline">Discover Events in Sardinia</Text>
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => { refreshNotifications(); setMenuOpen(true); }}
@@ -338,7 +371,11 @@ export default function DiscoverScreen() {
           style={[styles.filterBtn, activeFilter === "quando" && styles.filterBtnActive]}
           testID="filter-quando"
         >
-          <Text style={[styles.filterLabel, activeFilter === "quando" && styles.filterLabelActive]} numberOfLines={1}>{whenKey !== "when_now" ? t(lang, whenKey) : t(lang, "filter_when")}</Text>
+          <Text style={[styles.filterLabel, (activeFilter === "quando" || !!selectedDate) && styles.filterLabelActive]} numberOfLines={1}>
+            {selectedDate
+              ? new Date(selectedDate + "T12:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short" })
+              : whenKey !== "when_now" ? t(lang, whenKey) : t(lang, "filter_when")}
+          </Text>
           <Ionicons name={activeFilter === "quando" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
         </Pressable>
         <Pressable onPress={() => setViewMode((v) => (v === "grid" ? "list" : "grid"))} style={styles.viewToggleBtn} testID="view-toggle">
@@ -383,13 +420,61 @@ export default function DiscoverScreen() {
                 {city === c && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
               </Pressable>
             ))}
-            {activeFilter === "quando" && WHEN_OPTIONS.map((k) => (
-              <Pressable key={k} onPress={() => { setWhenKey(k); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-quando-${k}`}>
-                <Ionicons name="time-outline" size={16} color={colors.onSurfaceTertiary} />
-                <Text style={styles.dropText}>{t(lang, k)}</Text>
-                {whenKey === k && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
-              </Pressable>
-            ))}
+            {activeFilter === "quando" && (
+              <>
+                {WHEN_OPTIONS.map((k) => (
+                  <Pressable key={k} onPress={() => { setWhenKey(k); setSelectedDate(null); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-quando-${k}`}>
+                    <Ionicons name="time-outline" size={16} color={colors.onSurfaceTertiary} />
+                    <Text style={styles.dropText}>{t(lang, k)}</Text>
+                    {!selectedDate && whenKey === k && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                  </Pressable>
+                ))}
+                <View style={styles.calWrap} testID="quando-calendar">
+                  <View style={styles.calNavRow}>
+                    <Pressable
+                      disabled={!canPrevMonth}
+                      onPress={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))}
+                      hitSlop={8}
+                      testID="cal-prev"
+                    >
+                      <Ionicons name="chevron-back" size={18} color={canPrevMonth ? colors.onSurface : colors.muted} />
+                    </Pressable>
+                    <Text style={styles.calMonthText}>{calMonth.toLocaleDateString(LOCALE, { month: "long", year: "numeric" })}</Text>
+                    <Pressable
+                      onPress={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1))}
+                      hitSlop={8}
+                      testID="cal-next"
+                    >
+                      <Ionicons name="chevron-forward" size={18} color={colors.onSurface} />
+                    </Pressable>
+                  </View>
+                  <View style={styles.calGrid}>
+                    {weekDayLabels.map((w, i) => (
+                      <View key={`h${i}`} style={styles.calCell}><Text style={styles.calWeekDay}>{w}</Text></View>
+                    ))}
+                    {calCells.map((d, i) => {
+                      if (!d) return <View key={`e${i}`} style={styles.calCell} />;
+                      const iso = fmtISO(d);
+                      const past = iso < todayISO;
+                      const sel = selectedDate === iso;
+                      return (
+                        <Pressable
+                          key={iso}
+                          disabled={past}
+                          onPress={() => { setSelectedDate(sel ? null : iso); setActiveFilter(null); }}
+                          style={[styles.calCell, sel && styles.calCellSelected]}
+                          testID={`cal-day-${iso}`}
+                        >
+                          <Text style={[styles.calCellText, past && { color: colors.muted }, sel && { color: "#fff" }, iso === todayISO && !sel && { color: BRAND_GREEN, fontFamily: font(600) }]}>
+                            {d.getDate()}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              </>
+            )}
           </View>
         </>
       )}
@@ -565,6 +650,17 @@ const styles = StyleSheet.create({
   heroDots: { position: "absolute", bottom: 14, alignSelf: "center", flexDirection: "row", gap: 7 },
   heroDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.45)" },
   heroDotActive: { backgroundColor: "#FFFFFF", width: 18 },
+  heroCountPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(98,153,131,0.9)", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, marginBottom: -2 },
+  heroCountText: { fontFamily: font(500), fontSize: 12.5, color: "#fff" },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, marginLeft: spacing.sm, flexShrink: 1 },
+  calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
+  calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
+  calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
+  calGrid: { flexDirection: "row", flexWrap: "wrap" },
+  calCell: { width: `${100 / 7}%`, height: 34, alignItems: "center", justifyContent: "center", borderRadius: 17 },
+  calCellSelected: { backgroundColor: BRAND_GREEN },
+  calCellText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface },
+  calWeekDay: { fontFamily: font(600), fontSize: 11, color: colors.onSurfaceTertiary },
   sectionsWrap: { paddingHorizontal: spacing.lg },
   sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: "#1C1C1A", marginBottom: spacing.md },
   searchBar: {

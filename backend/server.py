@@ -338,6 +338,7 @@ async def list_events(
     category: Optional[str] = Query(None, description="'ticket' -> only ticketing events; default excludes them"),
     city: Optional[str] = Query(None, description="filter by city name (matches location/address)"),
     search_q: Optional[str] = Query(None, alias="q", description="text search in title/description/location"),
+    date: Optional[str] = Query(None, description="specific day YYYY-MM-DD (Europe/Rome)"),
 ):
     q: dict = {}
     if status_filter != "all":
@@ -370,7 +371,16 @@ async def list_events(
         q["source_name"] = {"$not": {"$regex": _ticket_rx}}
 
     now = datetime.now(timezone.utc)
-    if when == "today":
+    if date:
+        try:
+            day = datetime.fromisoformat(date).date()
+        except ValueError:
+            raise HTTPException(400, "date deve essere nel formato YYYY-MM-DD")
+        tz = ZoneInfo("Europe/Rome")
+        start = datetime(day.year, day.month, day.day, tzinfo=tz).astimezone(timezone.utc)
+        end = start + timedelta(days=1)
+        q["start_datetime"] = {"$gte": start.isoformat(), "$lte": end.isoformat()}
+    elif when == "today":
         end = (now.replace(hour=23, minute=59, second=59))
         q["start_datetime"] = {"$gte": now.isoformat(), "$lte": end.isoformat()}
     elif when == "tonight":
@@ -402,6 +412,19 @@ async def list_events(
         results.sort(key=lambda x: x.get("distance_km") or 0)
 
     return results
+
+
+@api.get("/events/count")
+async def events_count(when: str = "week"):
+    """Lightweight island-wide count of approved upcoming events (hero counter)."""
+    now = datetime.now(timezone.utc)
+    end = now + timedelta(days=7 if when == "week" else 1)
+    n = await db.events.count_documents({
+        "status": "approved",
+        "start_datetime": {"$gte": now.isoformat(), "$lte": end.isoformat()},
+        "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
+    })
+    return {"count": n}
 
 
 @api.get("/events/{event_id}", response_model=EventOut)
@@ -1175,8 +1198,8 @@ _FONT_DIR = Path(__file__).parent.parent / "frontend" / "assets" / "fonts"
 _LOGO_PATH = Path(__file__).parent.parent / "frontend" / "assets" / "images" / "lumi-logo-new.png"
 
 
-def _render_mesa_card(d: dict, link: str) -> bytes:
-    """Draw the Sa Mesa share card as a PNG (1080x1350, IG-friendly) with PIL."""
+def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None) -> bytes:
+    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL."""
     from PIL import Image as PImage, ImageDraw, ImageFont
     import io
     W, H = 1080, 1350
@@ -1222,41 +1245,54 @@ def _render_mesa_card(d: dict, link: str) -> bytes:
         dr.text(((W - tw) // 2, yy), text, font=fnt, fill=fill)
         return yy + th
 
-    y = _center("SA MESA · LUMI", f_brand, GREEN, y) + 70
+    y = _center(brand, f_brand, GREEN, y) + 70
 
     # title wrapped (max 3 lines)
-    title = d.get("restaurant_name") or "Sa Mesa"
-    words, lines, cur = title.split(), [], ""
+    words, lines_, cur = (title or "LUMI").split(), [], ""
     for w_ in words:
         test = (cur + " " + w_).strip()
         if dr.textbbox((0, 0), test, font=f_title)[2] > W - 160 and cur:
-            lines.append(cur)
+            lines_.append(cur)
             cur = w_
         else:
             cur = test
-    lines.append(cur)
-    for ln in lines[:3]:
+    lines_.append(cur)
+    for ln in lines_[:3]:
         y = _center(ln, f_title, DARK, y) + 26
     y += 30
 
-    # date in Italian
-    try:
-        dt = datetime.fromisoformat(str(d["datetime"]).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
-        dtxt = f"{_IT_DAYS[dt.weekday()]} {dt.day} {_IT_MONTHS[dt.month - 1]} · ore {dt.strftime('%H:%M')}"
-        y = _center(dtxt, f_date, GRAY, y) + 60
-    except Exception:
-        y += 20
+    if sub1:
+        y = _center(sub1, f_date, GRAY, y) + 60
 
-    # participants pill
-    taken = d.get("seats_taken") or len(d.get("attendees") or []) or 1
-    ptxt = f"{taken}/{d.get('seats_total', '?')} partecipanti"
-    bbox = dr.textbbox((0, 0), ptxt, font=f_people)
-    pw = bbox[2] - bbox[0] + 130
-    px, ph = (W - pw) // 2, 96
-    dr.rounded_rectangle([px, y, px + pw, y + ph], radius=ph // 2, fill="#DCEAE2")
-    dr.text((px + 90, y + (ph - (bbox[3] - bbox[1])) // 2 - bbox[1]), ptxt, font=f_people, fill=GREEN)
-    dr.ellipse([px + 40, y + ph // 2 - 14, px + 68, y + ph // 2 + 14], fill=GREEN)  # simple people dot
-    y += ph + 90
+    # optional photo (rounded, centered) if there is room
+    if photo:
+        try:
+            ph = PImage.open(io.BytesIO(photo)).convert("RGB")
+            avail = H - 200 - y - (110 if pill_txt else 0)
+            if avail >= 260:
+                target_h = min(int(avail), 420)
+                target_w = W - 200
+                ratio = max(target_w / ph.width, target_h / ph.height)
+                ph = ph.resize((int(ph.width * ratio), int(ph.height * ratio)))
+                left = (ph.width - target_w) // 2
+                top = (ph.height - target_h) // 2
+                ph = ph.crop((left, top, left + target_w, top + target_h))
+                mask = PImage.new("L", ph.size, 0)
+                ImageDraw.Draw(mask).rounded_rectangle([0, 0, ph.width, ph.height], radius=40, fill=255)
+                img.paste(ph, ((W - ph.width) // 2, y), mask)
+                y += ph.height + 50
+        except Exception:
+            pass
+
+    # optional pill (participants / location)
+    if pill_txt:
+        bbox = dr.textbbox((0, 0), pill_txt, font=f_people)
+        pw = bbox[2] - bbox[0] + 130
+        px, ph_ = (W - pw) // 2, 96
+        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#DCEAE2")
+        dr.text((px + 90, y + (ph_ - (bbox[3] - bbox[1])) // 2 - bbox[1]), pill_txt, font=f_people, fill=GREEN)
+        dr.ellipse([px + 40, y + ph_ // 2 - 14, px + 68, y + ph_ // 2 + 14], fill=GREEN)
+        y += ph_ + 90
 
     # link pill (auto-shrink font so the full link fits)
     ltxt = link.replace("https://", "").replace("http://", "")
@@ -1278,13 +1314,55 @@ def _render_mesa_card(d: dict, link: str) -> bytes:
     return buf.getvalue()
 
 
+def _it_datetime(iso: str, with_time: bool = True) -> str:
+    try:
+        dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
+        base = f"{_IT_DAYS[dt.weekday()]} {dt.day} {_IT_MONTHS[dt.month - 1]}"
+        return f"{base} · ore {dt.strftime('%H:%M')}" if with_time else base
+    except Exception:
+        return ""
+
+
 @api.get("/share/mesa/{mesa_id}/card.png")
 async def share_mesa_card(mesa_id: str, request: Request):
     d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Sa Mesa not found")
     base = _share_base(request)
-    png = await run_in_threadpool(_render_mesa_card, d, f"{base}/api/share/mesa/{mesa_id}")
+    taken = d.get("seats_taken") or len(d.get("attendees") or []) or 1
+    png = await run_in_threadpool(
+        _render_share_card,
+        "SA MESA · LUMI", d.get("restaurant_name") or "Sa Mesa", _it_datetime(d.get("datetime", "")),
+        f"{taken}/{d.get('seats_total', '?')} partecipanti",
+        f"{base}/api/share/mesa/{mesa_id}",
+    )
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@api.get("/share/event/{event_id}/card.png")
+async def share_event_card(event_id: str, request: Request):
+    d = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Event not found")
+    base = _share_base(request)
+    photo = None
+    img_url = _abs_img(base, d.get("image_url"))
+    if img_url:
+        try:
+            import httpx
+            async with httpx.AsyncClient(timeout=8, follow_redirects=True) as cx:
+                r = await cx.get(img_url)
+                if r.status_code == 200 and len(r.content) > 2000:
+                    photo = r.content
+        except Exception:
+            pass
+    png = await run_in_threadpool(
+        _render_share_card,
+        "LUMI · EVENTS IN SARDINIA", d.get("title_it") or "Evento", _it_datetime(d.get("start_datetime", "")),
+        (d.get("location_name") or "Sardegna")[:40],
+        f"{base}/api/share/event/{event_id}",
+        photo,
+    )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
