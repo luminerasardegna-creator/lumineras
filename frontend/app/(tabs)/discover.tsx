@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
   ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput,
@@ -13,7 +13,12 @@ import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAN
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
-const BANNER = require("../../assets/discover-banner.png");
+const HERO_IMAGES = [
+  require("../../assets/hero/goloritze.jpg"),
+  require("../../assets/hero/alghero.jpg"),
+  require("../../assets/hero/bosa.jpg"),
+];
+const HERO_H = 400;
 
 const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "it", label: "Italiano", flag: "🇮🇹" },
@@ -61,13 +66,19 @@ export default function DiscoverScreen() {
   const [search, setSearch] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [poiResults, setPoiResults] = useState<any[]>([]);
-  const [bannerCrop, setBannerCrop] = useState(7);
+  const [heroIdx, setHeroIdx] = useState(0);
+  const gridRef = useRef<FlatList<any>>(null);
+  const emptyScrollRef = useRef<ScrollView>(null);
 
-  const GRID_COLS = 4;
+  useEffect(() => {
+    const id = setInterval(() => setHeroIdx((i) => (i + 1) % HERO_IMAGES.length), 4500);
+    return () => clearInterval(id);
+  }, []);
+
+  const GRID_COLS = 2;
   const GRID_GAP = spacing.sm;
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
   const LOGO_W = Math.round(Dimensions.get("window").width / 5);
-  const SCREEN_W = Dimensions.get("window").width;
 
   useEffect(() => {
     (async () => {
@@ -123,15 +134,7 @@ export default function DiscoverScreen() {
     })();
   }, [debouncedQ, loc.lat, loc.lon, apiFetch]);
 
-  useFocusEffect(useCallback(() => {
-    refreshNotifications();
-    (async () => {
-      try {
-        const r = await apiFetch("/api/settings/ui");
-        if (r.ok) { const d = await r.json(); if (typeof d.banner_crop === "number") setBannerCrop(d.banner_crop); }
-      } catch { /* silent */ }
-    })();
-  }, [refreshNotifications, apiFetch]));
+  useFocusEffect(useCallback(() => { refreshNotifications(); }, [refreshNotifications]));
 
   useEffect(() => {
     (async () => {
@@ -184,7 +187,54 @@ export default function DiscoverScreen() {
     </View>
   ) : null;
 
-  const listHeader = <>{placesHeader}{debouncedQ ? null : recoHeader}</>;
+  const scrollToEvents = () => {
+    gridRef.current?.scrollToOffset({ offset: HERO_H - 40, animated: true });
+    emptyScrollRef.current?.scrollTo({ y: HERO_H - 40, animated: true });
+  };
+
+  const heroSection = (
+    <View style={styles.hero} testID="discover-hero">
+      <Image source={HERO_IMAGES[heroIdx]} style={StyleSheet.absoluteFill} contentFit="cover" transition={900} testID="hero-image" />
+      <View style={styles.heroOverlay} />
+      <View style={styles.heroContent}>
+        <Text style={styles.heroTitle} testID="hero-title">Events in Sardinia</Text>
+        <Text style={styles.heroSubtitle}>{t(lang, "hero_subtitle")}</Text>
+        <View style={styles.searchBar} testID="discover-search-bar">
+          <Ionicons name="search" size={16} color={colors.onSurfaceTertiary} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t(lang, "search_placeholder")}
+            placeholderTextColor={colors.muted}
+            style={styles.searchInput}
+            returnKeyType="search"
+            autoCorrect={false}
+            testID="discover-search-input"
+          />
+          {search.length > 0 && (
+            <Pressable onPress={() => setSearch("")} hitSlop={8} testID="discover-search-clear">
+              <Ionicons name="close-circle" size={18} color={colors.muted} />
+            </Pressable>
+          )}
+        </View>
+        <Pressable onPress={scrollToEvents} style={styles.heroCta} testID="hero-cta">
+          <Text style={styles.heroCtaText}>{t(lang, "hero_cta")}</Text>
+          <Ionicons name="arrow-down" size={16} color="#fff" />
+        </Pressable>
+      </View>
+      <View style={styles.heroDots}>
+        {HERO_IMAGES.map((_, i) => (
+          <View key={i} style={[styles.heroDot, i === heroIdx && styles.heroDotActive]} />
+        ))}
+      </View>
+    </View>
+  );
+
+  const featuredTitle = (
+    <Text style={styles.sectionTitle} testID="featured-title">{t(lang, "featured_events")}</Text>
+  );
+
+  const listHeader = <>{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
 
   const DOVE_CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Pula", "Porto Torres"];
   const toggleMood = (id: string) => setSelectedMoods((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
@@ -195,7 +245,6 @@ export default function DiscoverScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.7 + 4, height: LOGO_W * 0.7 + 4 }]} contentFit="contain" testID="header-logo" />
-        <Text style={styles.headerTagline} testID="header-tagline">Events in Sardinia</Text>
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => { refreshNotifications(); setMenuOpen(true); }}
@@ -206,17 +255,6 @@ export default function DiscoverScreen() {
           {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
         </Pressable>
       </View>
-      {(() => {
-        const bImgW = SCREEN_W + bannerCrop * 2;
-        const bImgH = bImgW / 1.75;
-        const bCut = Math.round(bImgH * 0.08); // trims 2/3 of the blue vertical padding
-        return (
-          <View style={[styles.banner, { width: SCREEN_W, height: bImgH - bCut * 2 }]}>
-            <Image source={BANNER} style={{ marginLeft: -bannerCrop, marginTop: -bCut, width: bImgW, height: bImgH }} contentFit="cover" testID="discover-banner" />
-          </View>
-        );
-      })()}
-
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
           <Pressable style={styles.menuCard} onPress={(e) => e.stopPropagation?.()} testID="header-menu">
@@ -274,25 +312,6 @@ export default function DiscoverScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-
-      <View style={styles.searchBar} testID="discover-search-bar">
-        <Ionicons name="search" size={16} color={colors.onSurfaceTertiary} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder={t(lang, "search_placeholder")}
-          placeholderTextColor={colors.muted}
-          style={styles.searchInput}
-          returnKeyType="search"
-          autoCorrect={false}
-          testID="discover-search-input"
-        />
-        {search.length > 0 && (
-          <Pressable onPress={() => setSearch("")} hitSlop={8} testID="discover-search-clear">
-            <Ionicons name="close-circle" size={18} color={colors.muted} />
-          </Pressable>
-        )}
-      </View>
 
       <View style={styles.filterBar} onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
         <Pressable
@@ -380,20 +399,25 @@ export default function DiscoverScreen() {
         <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
       ) : events.length === 0 ? (
         <ScrollView
-          contentContainerStyle={styles.emptyWrap}
+          ref={emptyScrollRef}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 120 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          {placesHeader}
-          <Ionicons name="compass-outline" size={56} color={colors.muted} />
-          <Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>
+          {heroSection}
+          <View style={styles.sectionsWrap}>{placesHeader}</View>
+          <View style={styles.emptyWrap}>
+            <Ionicons name="compass-outline" size={56} color={colors.muted} />
+            <Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>
+          </View>
         </ScrollView>
       ) : viewMode === "grid" ? (
         <FlatList
+          ref={gridRef}
           key="grid"
           data={events}
           keyExtractor={(e) => e.id}
           numColumns={GRID_COLS}
-          columnWrapperStyle={{ gap: GRID_GAP }}
+          columnWrapperStyle={{ gap: GRID_GAP, paddingHorizontal: spacing.lg }}
           contentContainerStyle={styles.gridContent}
           ListHeaderComponent={listHeader}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -404,6 +428,7 @@ export default function DiscoverScreen() {
         />
       ) : (
         <FlatList
+          ref={gridRef}
           key="list"
           data={events}
           keyExtractor={(e) => e.id}
@@ -411,12 +436,13 @@ export default function DiscoverScreen() {
           ListHeaderComponent={listHeader}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
-            <EventCard event={item} moods={moods} lang={lang as Lang} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
+            <View style={{ paddingHorizontal: spacing.lg }}>
+              <EventCard event={item} moods={moods} lang={lang as Lang} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
+            </View>
           )}
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
         />
       )}
-        <View pointerEvents="none" style={styles.greenFilter} />
       </View>
 
       <Pressable
@@ -489,41 +515,66 @@ function EventCard({ event, moods, lang, onPress }: { event: EventT; moods: Mood
 function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods: Mood[]; lang: Lang; size: number; onPress: () => void }) {
   const primaryMood = event.mood_ids?.[0];
   const moodObj = moods.find(m => m.id === primaryMood);
+  const start = new Date(event.start_datetime);
+  const dateLabel = start.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short" });
+  const timeLabel = start.toLocaleTimeString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { hour: "2-digit", minute: "2-digit" });
   return (
-    <Pressable onPress={onPress} style={[styles.gridCard, { width: size, height: size }]} testID={`event-grid-${event.id}`}>
-      <Image
-        source={{ uri: event.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=600" }}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-        transition={150}
-      />
-      <LinearGradient colors={["transparent", "rgba(28,28,26,0.9)"]} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
-      {moodObj && <View style={[styles.gridDot, { backgroundColor: moodObj.color }]} />}
-      <Text style={styles.gridTitle} numberOfLines={2}>{localizedTitle(lang, event)}</Text>
+    <Pressable onPress={onPress} style={[styles.gridCard, { width: size }]} testID={`event-grid-${event.id}`}>
+      <View style={{ height: size * 0.78 }}>
+        <Image
+          source={{ uri: event.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=600" }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={150}
+        />
+        {moodObj && <View style={[styles.gridBadge, { backgroundColor: moodObj.color }]}><Text style={styles.gridBadgeText}>{localizedMood(lang, moodObj)}</Text></View>}
+        {event.is_free && <View style={styles.gridFree}><Text style={styles.gridFreeText}>{lang === "en" ? "Free" : "Gratis"}</Text></View>}
+      </View>
+      <View style={styles.gridInfo}>
+        <Text style={styles.gridTitle} numberOfLines={2}>{localizedTitle(lang, event)}</Text>
+        <View style={styles.gridMetaRow}>
+          <Ionicons name="calendar-outline" size={12} color={BRAND_GREEN} />
+          <Text style={styles.gridDate}>{dateLabel} · {timeLabel}</Text>
+        </View>
+        <View style={styles.gridMetaRow}>
+          <Ionicons name="location-outline" size={12} color={colors.onSurfaceTertiary} />
+          <Text style={styles.gridPlace} numberOfLines={1}>{event.location_name}</Text>
+        </View>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
     paddingBottom: spacing.xs,
+    backgroundColor: "#FFFFFF",
   },
-  banner: {
-    marginBottom: spacing.sm,
-    overflow: "hidden",
-  },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, marginLeft: spacing.sm, letterSpacing: 0.3 },
+  hero: { height: HERO_H, marginBottom: spacing.md, backgroundColor: "#1C1C1A" },
+  heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(15,20,18,0.40)" },
+  heroContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, gap: spacing.md },
+  heroTitle: { fontFamily: titleFont(700), fontSize: 34, lineHeight: 40, color: "#FFFFFF", textAlign: "center", textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
+  heroSubtitle: { fontFamily: font(300), fontSize: 16, color: "rgba(255,255,255,0.92)", textAlign: "center", marginTop: -4 },
+  heroCta: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: BRAND_GREEN, paddingHorizontal: spacing.xl, paddingVertical: 13, borderRadius: radius.pill, marginTop: spacing.xs },
+  heroCtaText: { fontFamily: font(600), fontSize: 15, color: "#FFFFFF" },
+  heroDots: { position: "absolute", bottom: 14, alignSelf: "center", flexDirection: "row", gap: 7 },
+  heroDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.45)" },
+  heroDotActive: { backgroundColor: "#FFFFFF", width: 18 },
+  sectionsWrap: { paddingHorizontal: spacing.lg },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: "#1C1C1A", marginBottom: spacing.md },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: spacing.sm,
-    marginHorizontal: spacing.lg, marginBottom: spacing.sm,
-    paddingHorizontal: spacing.md, height: 42,
-    borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border,
-    backgroundColor: colors.surfaceSecondary,
+    alignSelf: "stretch",
+    paddingHorizontal: spacing.md, height: 46,
+    borderRadius: radius.pill,
+    backgroundColor: "#FFFFFF",
+    boxShadow: "0px 4px 14px rgba(0,0,0,0.18)",
+    elevation: 4,
   },
   searchInput: {
     flex: 1, fontFamily: font(400), fontSize: 14, color: colors.onSurface,
@@ -633,18 +684,31 @@ const styles = StyleSheet.create({
   recoCardTitle: { fontFamily: font(600), fontSize: 13, color: colors.onSurface, marginTop: 6, marginHorizontal: spacing.sm },
   recoReason: { fontFamily: font(400), fontSize: 11, color: BRAND_GREEN, marginTop: 2, marginHorizontal: spacing.sm },
   greenFilter: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(98,153,131,0.1)" },
-  listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: 0 },
-  gridContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: 0 },
-  gridCard: { borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.surfaceTertiary, borderWidth: 3, borderColor: BRAND_GREEN },
+  listContent: { paddingBottom: 120, paddingTop: 0 },
+  gridContent: { paddingBottom: 120, paddingTop: 0 },
+  gridCard: {
+    borderRadius: 16, overflow: "hidden", backgroundColor: "#FFFFFF",
+    borderWidth: 1, borderColor: "#ECECE8",
+    boxShadow: "0px 2px 10px rgba(0,0,0,0.06)",
+    elevation: 2,
+  },
+  gridBadge: { position: "absolute", top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
+  gridBadgeText: { color: "#FFF", fontFamily: font(500), fontSize: 9.5 },
+  gridFree: { position: "absolute", top: 8, right: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: "#FFFFFF" },
+  gridFreeText: { color: "#1C1C1A", fontFamily: font(600), fontSize: 9.5 },
+  gridInfo: { padding: spacing.sm, gap: 3 },
+  gridTitle: { fontFamily: font(600), fontSize: 13.5, lineHeight: 17, color: "#1C1C1A", minHeight: 34 },
+  gridMetaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  gridDate: { fontFamily: font(500), fontSize: 11.5, color: BRAND_GREEN },
+  gridPlace: { flex: 1, fontFamily: font(400), fontSize: 11.5, color: colors.onSurfaceTertiary },
   contestBanner: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: "#DD2A7B14", borderWidth: 1, borderColor: "#DD2A7B44" },
   contestIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#DD2A7B", alignItems: "center", justifyContent: "center" },
   contestTitle: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },
   contestSub: { fontFamily: font(400), fontSize: 12, color: "#DD2A7B" },
   gridDot: { position: "absolute", top: 5, left: 5, width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: "rgba(255,255,255,0.85)" },
-  gridTitle: { position: "absolute", left: 4, right: 4, bottom: 4, color: "#FAFAF7", fontFamily: oswald(500), fontSize: 8.5, lineHeight: 10 },
+  emptyWrap: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
   card: {
     height: 220, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surfaceTertiary,
-    borderWidth: 3, borderColor: BRAND_GREEN,
   },
   cardImage: { ...StyleSheet.absoluteFillObject },
   cardOverlay: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
@@ -668,7 +732,6 @@ const styles = StyleSheet.create({
   },
   freeBadgeText: { color: colors.onSurface, fontFamily: font(500), fontSize: 11 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  emptyWrap: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   fab: {
     position: "absolute", right: spacing.lg, bottom: 112,

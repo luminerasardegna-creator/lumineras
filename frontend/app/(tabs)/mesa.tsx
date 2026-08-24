@@ -11,6 +11,7 @@ import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX } from "@/sr
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
+import MesaShareCard from "@/src/components/MesaShareCard";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
@@ -62,6 +63,7 @@ export default function MesaScreen() {
   const [loc, setLoc] = useState(DEFAULT_LOC);
   const [radiusKm, setRadiusKm] = useState(100);
   const [view, setView] = useState<"list" | "map">("list");
+  const [shareMesa, setShareMesa] = useState<Mesa | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -205,12 +207,19 @@ export default function MesaScreen() {
                     ) : null}
                   </View>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                <View style={{ alignItems: "center", gap: spacing.sm }}>
+                  <Pressable onPress={() => setShareMesa(item)} hitSlop={6} style={styles.shareIconBtn} testID={`mesa-share-${item.id}`}>
+                    <Ionicons name="share-social-outline" size={16} color={colors.brandPrimary} />
+                  </Pressable>
+                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                </View>
               </Pressable>
             );
           }}
         />
       )}
+
+      <MesaShareCard mesa={shareMesa} visible={!!shareMesa} onClose={() => setShareMesa(null)} lang={lang} />
 
       <Pressable onPress={() => router.push(user ? "/create-mesa" : "/auth")} style={styles.fab} testID="mesa-fab-create">
         <Ionicons name="add" size={28} color={colors.onBrandPrimary} />
@@ -255,6 +264,7 @@ const styles = StyleSheet.create({
   ratingBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#E0A93B22", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
   ratingText: { fontFamily: font(500), fontSize: 10, color: "#B07E1E" },
   fab: { position: "absolute", right: spacing.lg, bottom: 112, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 8px rgba(0,0,0,0.2)", elevation: 6 },
+  shareIconBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.brandPrimary + "15", alignItems: "center", justifyContent: "center" },
   introBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: BORDEAUX + "22", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.xs },
   introText: { fontFamily: font(400), fontSize: 13.5, lineHeight: 20, color: BORDEAUX },
 });

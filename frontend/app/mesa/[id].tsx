@@ -8,6 +8,7 @@ import * as Calendar from "expo-calendar";
 import { colors, spacing, radius, font, oswald, BORDEAUX } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import MesaShareCard from "@/src/components/MesaShareCard";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
 
 type Mesa = {
@@ -172,22 +173,7 @@ export default function MesaDetail() {
     }
   };
 
-  const shareTable = async () => {
-    if (!mesa) return;
-    const API = process.env.EXPO_PUBLIC_BACKEND_URL;
-    const link = `${API}/api/share/mesa/${mesa.id}`;
-    const dtxt = new Date(mesa.datetime).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-    const message = `${t(lang, "mesa_share_msg")}\n🍽️ ${mesa.restaurant_name}\n📅 ${dtxt}\n${mesa.restaurant_address || ""}\n${link}`.trim();
-    try {
-      if (Platform.OS === "web") {
-        const navAny: any = typeof navigator !== "undefined" ? navigator : null;
-        if (navAny?.share) { await navAny.share({ title: "Sa Mesa · LUMI", text: message, url: link }); return; }
-        await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
-      } else {
-        await Share.share({ message, url: link, title: "Sa Mesa · LUMI" });
-      }
-    } catch { /* user cancelled */ }
-  };
+  const [shareOpen, setShareOpen] = useState(false);
 
   const canManage = !!user && !!mesa && (user.id === mesa.host_id || user.role === "admin");
 
@@ -306,7 +292,7 @@ export default function MesaDetail() {
               </>
             )}
           </Pressable>
-          <Pressable onPress={shareTable} style={styles.shareBtn} testID="mesa-share-btn">
+          <Pressable onPress={() => setShareOpen(true)} style={styles.shareBtn} testID="mesa-share-btn">
             <Ionicons name="share-social" size={18} color={colors.onSurface} />
             <Text style={styles.shareText}>{t(lang, "mesa_share")}</Text>
           </Pressable>
@@ -388,6 +374,7 @@ export default function MesaDetail() {
           </Pressable>
         )}
       </SafeAreaView>
+      <MesaShareCard mesa={mesa} visible={shareOpen} onClose={() => setShareOpen(false)} lang={lang} />
     </SafeAreaView>
   );
 }

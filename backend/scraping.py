@@ -1,0 +1,314 @@
+"""Scraping & AI extraction helpers: geocoding, URL fetching, AI event parsing, draft building."""
+import re
+import uuid
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+from typing import Optional
+from core import db, log, EMERGENT_LLM_KEY, haversine_km
+
+# --------------------- Social AI Import ---------------------
+
+async def _geocode(query: str) -> Optional[dict]:
+    """Return {lat, lon, display_name} for a place query via Nominatim, or None."""
+    import httpx
+    if not query:
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as h:
+            r = await h.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={"q": query, "format": "json", "limit": 1, "countrycodes": "it"},
+                headers={"User-Agent": "LUMI-App/1.0"},
+            )
+            if r.status_code != 200:
+                return None
+            data = r.json()
+            if not data:
+                return None
+            it = data[0]
+            return {"lat": float(it["lat"]), "lon": float(it["lon"]), "display_name": it.get("display_name", query)}
+    except Exception:
+        return None
+
+
+async def _fetch_url_meta(url: str) -> dict:
+    """Fetch a public URL and return {text, image, images}.
+    - image: og:image / twitter:image (page-level, used as fallback)
+    - images: list of {url, alt} content images (absolute URLs) for per-event matching"""
+    import httpx
+    from urllib.parse import urljoin
+    out = {"text": "", "image": None, "images": []}
+    try:
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as h:
+            r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
+            if r.status_code != 200:
+                return out
+            html = r.text
+            # og:image / twitter:image
+            for pat in [
+                r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
+                r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
+                r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)["\']',
+            ]:
+                mm = re.search(pat, html, re.IGNORECASE)
+                if mm:
+                    out["image"] = urljoin(url, mm.group(1).strip())
+                    break
+            # content images with alt/title (for per-event image matching)
+            imgs, seen = [], set()
+            for m in re.finditer(r'<img\b[^>]*>', html, re.IGNORECASE):
+                tag = m.group(0)
+                srcm = re.search(r'(?:data-src|data-lazy-src|data-original|src)=["\']([^"\']+)["\']', tag, re.IGNORECASE)
+                if not srcm:
+                    continue
+                src = srcm.group(1).strip()
+                low = src.lower()
+                if src.startswith("data:") or any(b in low for b in ["logo", "icon", "sprite", "placeholder", "avatar", "favicon", ".svg", "blank.gif", "spacer", "pixel"]):
+                    continue
+                absu = urljoin(url, src)
+                if absu in seen:
+                    continue
+                seen.add(absu)
+                altm = re.search(r'alt=["\']([^"\']*)["\']', tag, re.IGNORECASE)
+                titlem = re.search(r'title=["\']([^"\']*)["\']', tag, re.IGNORECASE)
+                alt = ((altm.group(1) if altm else "") or (titlem.group(1) if titlem else "")).strip()
+                imgs.append({"url": absu, "alt": alt})
+                if len(imgs) >= 40:
+                    break
+            out["images"] = imgs
+            if out["image"] is None and imgs:
+                out["image"] = imgs[0]["url"]
+            text = re.sub(r"<script[\s\S]*?</script>", " ", html)
+            text = re.sub(r"<style[\s\S]*?</style>", " ", text)
+            text = re.sub(r"<[^>]+>", " ", text)
+            text = re.sub(r"\s+", " ", text)
+            out["text"] = text[:6000]
+            return out
+    except Exception:
+        return out
+
+
+async def _fetch_url_text(url: str) -> str:
+    meta = await _fetch_url_meta(url)
+    return meta.get("text", "")
+
+
+def _clean_image_url(u) -> Optional[str]:
+    """Accept only real absolute http(s) image URLs."""
+    if not u or not isinstance(u, str):
+        return None
+    u = u.strip()
+    if not u.lower().startswith(("http://", "https://")):
+        return None
+    if u.lower().startswith("data:") or u.lower().endswith(".svg"):
+        return None
+    return u
+
+
+def _image_catalog(images: Optional[list]) -> str:
+    """Build an 'IMMAGINI DISPONIBILI' block for the AI to match images to events."""
+    if not images:
+        return ""
+    lines = []
+    for i, im in enumerate(images[:40], 1):
+        alt = (im.get("alt") or "").strip()[:120]
+        lines.append(f'{i}. {im["url"]} — alt: "{alt}"')
+    return "\n\nIMMAGINI DISPONIBILI (usa questi URL per image_url, scegli per corrispondenza con il titolo):\n" + "\n".join(lines)
+
+
+async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> list:
+    """Run the LLM to extract one or many events from raw social text. Returns list of parsed dicts."""
+    import json
+    mood_menu = ", ".join([f'{m["id"]} = {m["name_it"]}' for m in moods])
+    now = datetime.now(timezone.utc)
+    event_schema = (
+        "{"
+        '"title_it": string, '
+        '"description_it": string, '
+        '"start_datetime": string ISO8601 con timezone (es 2026-07-10T19:00:00+02:00) oppure null, '
+        '"location_query": string (nome luogo/indirizzo/citta da geocodificare, includi la citta se nota) oppure null, '
+        '"location_name": string (nome breve del luogo) oppure null, '
+        '"is_free": boolean, '
+        '"price": number oppure null, '
+        '"ticket_link": string oppure null, '
+        '"image_url": se in fondo al testo trovi un elenco "IMMAGINI DISPONIBILI", scegli l\'URL http(s) la cui didascalia/alt corrisponde meglio al titolo o soggetto dell\'evento (es. locandina del film o foto dell\'evento); usa null se nessuna è pertinente, '
+        f'"mood_ids": array di massimo 2 id scelti tra [{mood_menu}], '
+        '"time_preset": uno tra ["mattina","pomeriggio","aperitivo","sera","tutto_il_giorno"] oppure null'
+        "}"
+    )
+    if multiple:
+        shape = f'un ARRAY JSON di oggetti evento. Ogni oggetto ha questo schema: {event_schema}. Se il testo contiene piu eventi distinti, crea un oggetto per ciascuno.'
+    else:
+        shape = f'un singolo oggetto JSON con questo schema: {event_schema}'
+    system = (
+        "Sei un assistente che estrae dettagli di eventi da post social (italiano) e restituisce SOLO JSON valido. "
+        "Non inventare informazioni non presenti; usa null se manca un dato. "
+        f"La data/ora attuale di riferimento è {now.isoformat()} (fuso UTC). Se il post indica solo un giorno/ora senza anno, assumi la prossima occorrenza futura. "
+        f"Restituisci {shape} Rispondi con SOLO il JSON, senza testo aggiuntivo, senza markdown."
+    )
+    from emergentintegrations.llm.chat import LlmChat, UserMessage
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"social-{uuid.uuid4()}",
+        system_message=system,
+    ).with_model("gemini", "gemini-2.5-flash")
+    resp = await chat.send_message(UserMessage(text=source_text))
+
+    txt = (resp or "").strip()
+    txt = re.sub(r"^```(?:json)?", "", txt).strip()
+    txt = re.sub(r"```$", "", txt).strip()
+    if multiple:
+        m = re.search(r"\[[\s\S]*\]", txt)
+        if not m:
+            # maybe single object returned; wrap it
+            mo = re.search(r"\{[\s\S]*\}", txt)
+            if not mo:
+                return []
+            try:
+                return [json.loads(mo.group(0))]
+            except Exception:
+                return []
+        try:
+            arr = json.loads(m.group(0))
+            return arr if isinstance(arr, list) else []
+        except Exception:
+            return []
+    else:
+        m = re.search(r"\{[\s\S]*\}", txt)
+        if not m:
+            return []
+        try:
+            return [json.loads(m.group(0))]
+        except Exception:
+            return []
+
+
+async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallback_image: Optional[str] = None) -> dict:
+    """Turn a parsed dict into a persisted pending event doc. Geocodes location."""
+    now = datetime.now(timezone.utc)
+    lat, lon, addr = None, None, ""
+    geocoded_ok = False
+    loc_q = parsed.get("location_query") or parsed.get("location_name")
+    if loc_q:
+        geo = await _geocode(loc_q)
+        if geo:
+            lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
+            geocoded_ok = True
+    if lat is None:
+        lat, lon = 40.5580, 8.3180
+        addr = addr or "Sardegna (da verificare)"
+
+    start_iso = parsed.get("start_datetime")
+    try:
+        start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
+    except Exception:
+        start_dt = now + timedelta(days=1)
+
+    valid_mood_ids = {m["id"] for m in moods}
+    mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid_mood_ids][:2]
+
+    is_free = bool(parsed.get("is_free", True))
+    price = parsed.get("price")
+    eid = str(uuid.uuid4())
+    doc = {
+        "id": eid,
+        "title_it": parsed.get("title_it") or "Evento importato",
+        "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
+        "description_it": parsed.get("description_it") or "",
+        "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
+        "start_datetime": start_dt.isoformat(),
+        "end_datetime": None,
+        "latitude": lat, "longitude": lon,
+        "location_name": parsed.get("location_name") or (loc_q or "Da verificare"),
+        "address_complete": addr,
+        "is_free": is_free,
+        "price": (float(price) if price and not is_free else None),
+        "ticket_link": parsed.get("ticket_link"),
+        "image_url": _clean_image_url(parsed.get("image_url")) or fallback_image,
+        "mood_ids": mood_ids,
+        "time_preset": parsed.get("time_preset"),
+        "status": "pending",
+        "source": "social_import",
+        "created_by": admin_id,
+        "created_at": now.isoformat(),
+    }
+    await db.events.insert_one(dict(doc))
+    doc.pop("_id", None)
+    doc["_geocoded"] = geocoded_ok
+    return doc
+
+
+# --------------------- Import Preview & Confirm (with duplicate detection) ---------------------
+
+async def _find_duplicate(title: str, start_iso: Optional[str], lat: float, lon: float) -> Optional[dict]:
+    import re as _re
+    from datetime import datetime as _dt
+    d = None
+    if start_iso:
+        try:
+            d = _dt.fromisoformat(str(start_iso).replace("Z", "+00:00"))
+        except Exception:
+            d = None
+    tw = set(_re.findall(r"\w+", (title or "").lower()))
+    candidates = await db.events.find({"status": {"$in": ["pending", "approved"]}}, {"_id": 0}).to_list(2000)
+    for c in candidates:
+        cw = set(_re.findall(r"\w+", (c.get("title_it") or "").lower()))
+        sim = (len(tw & cw) / max(1, len(tw | cw))) if (tw and cw) else 0
+        close = False
+        if lat and c.get("latitude"):
+            close = haversine_km(lat, lon, c["latitude"], c["longitude"]) < 2
+        same_day = False
+        if d and c.get("start_datetime"):
+            try:
+                cd = _dt.fromisoformat(str(c["start_datetime"]).replace("Z", "+00:00"))
+                same_day = cd.date() == d.date()
+            except Exception:
+                pass
+        if sim >= 0.6 or (close and same_day and sim >= 0.3):
+            return {"id": c["id"], "title": c.get("title_it")}
+    return None
+
+
+async def _parsed_to_draft(parsed: dict, moods: list, fallback_image: Optional[str]) -> dict:
+    """Build an unsaved draft dict (geocoded) + duplicate flag."""
+    now = datetime.now(timezone.utc)
+    lat, lon, addr = None, None, ""
+    geocoded_ok = False
+    loc_q = parsed.get("location_query") or parsed.get("location_name")
+    if loc_q:
+        geo = await _geocode(loc_q)
+        if geo:
+            lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
+            geocoded_ok = True
+    if lat is None:
+        lat, lon = 40.5580, 8.3180
+        addr = addr or "Sardegna (da verificare)"
+
+    start_iso = parsed.get("start_datetime")
+    try:
+        start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
+    except Exception:
+        start_dt = now + timedelta(days=1)
+
+    valid = {m["id"] for m in moods}
+    mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid][:2]
+    is_free = bool(parsed.get("is_free", True))
+    price = parsed.get("price")
+    dup = await _find_duplicate(parsed.get("title_it") or "", start_dt.isoformat(), lat, lon)
+    return {
+        "title_it": parsed.get("title_it") or "Evento importato",
+        "description_it": parsed.get("description_it") or "",
+        "start_datetime": start_dt.isoformat(),
+        "latitude": lat, "longitude": lon,
+        "location_name": parsed.get("location_name") or (loc_q or "Da verificare"),
+        "address_complete": addr,
+        "is_free": is_free,
+        "price": (float(price) if price and not is_free else None),
+        "ticket_link": parsed.get("ticket_link"),
+        "image_url": _clean_image_url(parsed.get("image_url")) or fallback_image,
+        "mood_ids": mood_ids,
+        "time_preset": parsed.get("time_preset"),
+        "geocoded": geocoded_ok,
+        "duplicate_of": dup,
+    }
+

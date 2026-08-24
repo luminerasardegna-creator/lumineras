@@ -19,29 +19,27 @@ from zoneinfo import ZoneInfo
 import bcrypt
 import jwt
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / ".env")
 
-MONGO_URL = os.environ["MONGO_URL"]
-DB_NAME = os.environ["DB_NAME"]
-JWT_SECRET = os.environ["JWT_SECRET"]
-JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
-JWT_EXPIRES_HOURS = int(os.environ.get("JWT_EXPIRES_HOURS", "168"))
-EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
-# Emails that are automatically granted admin role (e.g. on Google login)
-ADMIN_EMAILS = {"infochiaramela@gmail.com", "admin@lumi.app"}
-GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
-GOOGLE_CX = os.environ.get("GOOGLE_CX", "")
-
-client = AsyncIOMotorClient(MONGO_URL)
-db = client[DB_NAME]
+from core import (
+    client, db, log,
+    EMERGENT_LLM_KEY, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX,
+    hash_password, verify_password, create_token,
+    get_current_user, get_current_user_optional, require_admin,
+    haversine_km, _strip_id,
+)
+from translate import translate_text, translate_event_bg
+from scraping import (
+    _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
+    _ai_extract_events, _build_pending_event, _find_duplicate, _parsed_to_draft,
+)
+from importer import (
+    IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
+    run_site_import, _import_scheduler, _import_ical_text, _import_google,
+)
+from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
 api = APIRouter(prefix="/api")
-bearer = HTTPBearer(auto_error=False)
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-log = logging.getLogger("lumi")
 
 
 # --------------------- Models ---------------------
@@ -232,130 +230,6 @@ class MesaOut(BaseModel):
     my_rating: Optional[int] = None
 
 
-# --------------------- Utils ---------------------
-
-def hash_password(pw: str) -> str:
-    return bcrypt.hashpw(pw.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-
-
-def verify_password(pw: str, hashed: str) -> bool:
-    try:
-        return bcrypt.checkpw(pw.encode("utf-8"), hashed.encode("utf-8"))
-    except Exception:
-        return False
-
-
-def create_token(user_id: str, role: str) -> str:
-    payload = {
-        "sub": user_id,
-        "role": role,
-        "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRES_HOURS),
-        "iat": datetime.now(timezone.utc),
-    }
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
-
-
-async def get_current_user(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)) -> dict:
-    if not cred:
-        raise HTTPException(status_code=401, detail="Missing token")
-    try:
-        payload = jwt.decode(cred.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
-    except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0, "password_hash": 0})
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-    return user
-
-
-async def get_current_user_optional(cred: Optional[HTTPAuthorizationCredentials] = Depends(bearer)) -> Optional[dict]:
-    if not cred:
-        return None
-    try:
-        return await get_current_user(cred)
-    except HTTPException:
-        return None
-
-
-async def require_admin(user: dict = Depends(get_current_user)) -> dict:
-    if user.get("role") != "admin":
-        raise HTTPException(status_code=403, detail="Admin only")
-    return user
-
-
-def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    R = 6371.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp = math.radians(lat2 - lat1)
-    dl = math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return 2 * R * math.asin(math.sqrt(a))
-
-
-def _strip_id(doc: dict) -> dict:
-    doc.pop("_id", None)
-    return doc
-
-
-# --------------------- Translation ---------------------
-
-async def translate_text(text: str, target_lang: str) -> str:
-    """Translate IT -> EN/DE/FR/ES using Emergent LLM (Gemini flash). Returns empty on failure."""
-    if not text or not EMERGENT_LLM_KEY:
-        return ""
-    try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        lang_name = {"en": "English", "de": "German", "fr": "French", "es": "Spanish"}.get(target_lang, target_lang)
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"trans-{uuid.uuid4()}",
-            system_message=f"You are a professional translator. Translate the Italian text to {lang_name}. Output ONLY the translated text: no preamble, no reasoning, no 'THOUGHTS', no explanations, no quotes.",
-        ).with_model("gemini", "gemini-3-flash-preview")
-        resp = await chat.send_message(UserMessage(text=text))
-        out = (resp or "").strip()
-        # defensive: some 'thinking' models may leak a reasoning block; keep only the final answer line
-        markers = ("THOUGHT", "THE USER WANTS", "LET'S TRANSLATE", "LET US TRANSLATE")
-        if any(mk in out.upper() for mk in markers):
-            lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
-            out = lines[-1] if lines else out
-            if out.upper().startswith(("TRANSLATION", "FINAL")) and ":" in out:
-                out = out.split(":", 1)[1].strip()
-        return out.strip().strip('"').strip()
-    except Exception as e:
-        log.warning(f"translate failed ({target_lang}): {e}")
-        return ""
-
-
-async def translate_event_bg(event_id: str, title_it: str, description_it: str):
-    """Fill missing localized title/description for all supported languages."""
-    try:
-        existing = await db.events.find_one({"id": event_id}, {"_id": 0}) or {}
-        langs = ["en", "de", "fr", "es"]
-
-        async def do(prefix: str, text: str, lg: str):
-            val = await translate_text(text, lg)
-            return prefix, lg, val
-
-        tasks = []
-        for lg in langs:
-            if not existing.get(f"title_{lg}") and title_it:
-                tasks.append(do("title", title_it, lg))
-            if description_it and not existing.get(f"description_{lg}"):
-                tasks.append(do("description", description_it, lg))
-        if not tasks:
-            return
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        updates: dict = {}
-        for res in results:
-            if isinstance(res, Exception):
-                continue
-            prefix, lg, val = res
-            if val:
-                updates[f"{prefix}_{lg}"] = val
-        if updates:
-            await db.events.update_one({"id": event_id}, {"$set": updates})
-    except Exception as e:
-        log.warning(f"translate_event_bg error: {e}")
 
 
 # --------------------- Auth ---------------------
@@ -866,237 +740,6 @@ async def admin_approve_all(_: dict = Depends(require_admin)):
     return {"approved": res.modified_count}
 
 
-# --------------------- Social AI Import ---------------------
-
-async def _geocode(query: str) -> Optional[dict]:
-    """Return {lat, lon, display_name} for a place query via Nominatim, or None."""
-    import httpx
-    if not query:
-        return None
-    try:
-        async with httpx.AsyncClient(timeout=8.0) as h:
-            r = await h.get(
-                "https://nominatim.openstreetmap.org/search",
-                params={"q": query, "format": "json", "limit": 1, "countrycodes": "it"},
-                headers={"User-Agent": "LUMI-App/1.0"},
-            )
-            if r.status_code != 200:
-                return None
-            data = r.json()
-            if not data:
-                return None
-            it = data[0]
-            return {"lat": float(it["lat"]), "lon": float(it["lon"]), "display_name": it.get("display_name", query)}
-    except Exception:
-        return None
-
-
-async def _fetch_url_meta(url: str) -> dict:
-    """Fetch a public URL and return {text, image, images}.
-    - image: og:image / twitter:image (page-level, used as fallback)
-    - images: list of {url, alt} content images (absolute URLs) for per-event matching"""
-    import httpx, re
-    from urllib.parse import urljoin
-    out = {"text": "", "image": None, "images": []}
-    try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as h:
-            r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
-            if r.status_code != 200:
-                return out
-            html = r.text
-            # og:image / twitter:image
-            for pat in [
-                r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
-                r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
-                r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)["\']',
-            ]:
-                mm = re.search(pat, html, re.IGNORECASE)
-                if mm:
-                    out["image"] = urljoin(url, mm.group(1).strip())
-                    break
-            # content images with alt/title (for per-event image matching)
-            imgs, seen = [], set()
-            for m in re.finditer(r'<img\b[^>]*>', html, re.IGNORECASE):
-                tag = m.group(0)
-                srcm = re.search(r'(?:data-src|data-lazy-src|data-original|src)=["\']([^"\']+)["\']', tag, re.IGNORECASE)
-                if not srcm:
-                    continue
-                src = srcm.group(1).strip()
-                low = src.lower()
-                if src.startswith("data:") or any(b in low for b in ["logo", "icon", "sprite", "placeholder", "avatar", "favicon", ".svg", "blank.gif", "spacer", "pixel"]):
-                    continue
-                absu = urljoin(url, src)
-                if absu in seen:
-                    continue
-                seen.add(absu)
-                altm = re.search(r'alt=["\']([^"\']*)["\']', tag, re.IGNORECASE)
-                titlem = re.search(r'title=["\']([^"\']*)["\']', tag, re.IGNORECASE)
-                alt = ((altm.group(1) if altm else "") or (titlem.group(1) if titlem else "")).strip()
-                imgs.append({"url": absu, "alt": alt})
-                if len(imgs) >= 40:
-                    break
-            out["images"] = imgs
-            if out["image"] is None and imgs:
-                out["image"] = imgs[0]["url"]
-            text = re.sub(r"<script[\s\S]*?</script>", " ", html)
-            text = re.sub(r"<style[\s\S]*?</style>", " ", text)
-            text = re.sub(r"<[^>]+>", " ", text)
-            text = re.sub(r"\s+", " ", text)
-            out["text"] = text[:6000]
-            return out
-    except Exception:
-        return out
-
-
-async def _fetch_url_text(url: str) -> str:
-    meta = await _fetch_url_meta(url)
-    return meta.get("text", "")
-
-
-def _clean_image_url(u) -> Optional[str]:
-    """Accept only real absolute http(s) image URLs."""
-    if not u or not isinstance(u, str):
-        return None
-    u = u.strip()
-    if not u.lower().startswith(("http://", "https://")):
-        return None
-    if u.lower().startswith("data:") or u.lower().endswith(".svg"):
-        return None
-    return u
-
-
-def _image_catalog(images: Optional[list]) -> str:
-    """Build an 'IMMAGINI DISPONIBILI' block for the AI to match images to events."""
-    if not images:
-        return ""
-    lines = []
-    for i, im in enumerate(images[:40], 1):
-        alt = (im.get("alt") or "").strip()[:120]
-        lines.append(f'{i}. {im["url"]} — alt: "{alt}"')
-    return "\n\nIMMAGINI DISPONIBILI (usa questi URL per image_url, scegli per corrispondenza con il titolo):\n" + "\n".join(lines)
-
-
-async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> list:
-    """Run the LLM to extract one or many events from raw social text. Returns list of parsed dicts."""
-    import json, re
-    mood_menu = ", ".join([f'{m["id"]} = {m["name_it"]}' for m in moods])
-    now = datetime.now(timezone.utc)
-    event_schema = (
-        "{"
-        '"title_it": string, '
-        '"description_it": string, '
-        '"start_datetime": string ISO8601 con timezone (es 2026-07-10T19:00:00+02:00) oppure null, '
-        '"location_query": string (nome luogo/indirizzo/citta da geocodificare, includi la citta se nota) oppure null, '
-        '"location_name": string (nome breve del luogo) oppure null, '
-        '"is_free": boolean, '
-        '"price": number oppure null, '
-        '"ticket_link": string oppure null, '
-        '"image_url": se in fondo al testo trovi un elenco "IMMAGINI DISPONIBILI", scegli l\'URL http(s) la cui didascalia/alt corrisponde meglio al titolo o soggetto dell\'evento (es. locandina del film o foto dell\'evento); usa null se nessuna è pertinente, '
-        f'"mood_ids": array di massimo 2 id scelti tra [{mood_menu}], '
-        '"time_preset": uno tra ["mattina","pomeriggio","aperitivo","sera","tutto_il_giorno"] oppure null'
-        "}"
-    )
-    if multiple:
-        shape = f'un ARRAY JSON di oggetti evento. Ogni oggetto ha questo schema: {event_schema}. Se il testo contiene piu eventi distinti, crea un oggetto per ciascuno.'
-    else:
-        shape = f'un singolo oggetto JSON con questo schema: {event_schema}'
-    system = (
-        "Sei un assistente che estrae dettagli di eventi da post social (italiano) e restituisce SOLO JSON valido. "
-        "Non inventare informazioni non presenti; usa null se manca un dato. "
-        f"La data/ora attuale di riferimento è {now.isoformat()} (fuso UTC). Se il post indica solo un giorno/ora senza anno, assumi la prossima occorrenza futura. "
-        f"Restituisci {shape} Rispondi con SOLO il JSON, senza testo aggiuntivo, senza markdown."
-    )
-    from emergentintegrations.llm.chat import LlmChat, UserMessage
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"social-{uuid.uuid4()}",
-        system_message=system,
-    ).with_model("gemini", "gemini-2.5-flash")
-    resp = await chat.send_message(UserMessage(text=source_text))
-
-    txt = (resp or "").strip()
-    txt = re.sub(r"^```(?:json)?", "", txt).strip()
-    txt = re.sub(r"```$", "", txt).strip()
-    if multiple:
-        m = re.search(r"\[[\s\S]*\]", txt)
-        if not m:
-            # maybe single object returned; wrap it
-            mo = re.search(r"\{[\s\S]*\}", txt)
-            if not mo:
-                return []
-            try:
-                return [json.loads(mo.group(0))]
-            except Exception:
-                return []
-        try:
-            arr = json.loads(m.group(0))
-            return arr if isinstance(arr, list) else []
-        except Exception:
-            return []
-    else:
-        m = re.search(r"\{[\s\S]*\}", txt)
-        if not m:
-            return []
-        try:
-            return [json.loads(m.group(0))]
-        except Exception:
-            return []
-
-
-async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallback_image: Optional[str] = None) -> dict:
-    """Turn a parsed dict into a persisted pending event doc. Geocodes location."""
-    now = datetime.now(timezone.utc)
-    lat, lon, addr = None, None, ""
-    geocoded_ok = False
-    loc_q = parsed.get("location_query") or parsed.get("location_name")
-    if loc_q:
-        geo = await _geocode(loc_q)
-        if geo:
-            lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
-            geocoded_ok = True
-    if lat is None:
-        lat, lon = 40.5580, 8.3180
-        addr = addr or "Sardegna (da verificare)"
-
-    start_iso = parsed.get("start_datetime")
-    try:
-        start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
-    except Exception:
-        start_dt = now + timedelta(days=1)
-
-    valid_mood_ids = {m["id"] for m in moods}
-    mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid_mood_ids][:2]
-
-    is_free = bool(parsed.get("is_free", True))
-    price = parsed.get("price")
-    eid = str(uuid.uuid4())
-    doc = {
-        "id": eid,
-        "title_it": parsed.get("title_it") or "Evento importato",
-        "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
-        "description_it": parsed.get("description_it") or "",
-        "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
-        "start_datetime": start_dt.isoformat(),
-        "end_datetime": None,
-        "latitude": lat, "longitude": lon,
-        "location_name": parsed.get("location_name") or (loc_q or "Da verificare"),
-        "address_complete": addr,
-        "is_free": is_free,
-        "price": (float(price) if price and not is_free else None),
-        "ticket_link": parsed.get("ticket_link"),
-        "image_url": _clean_image_url(parsed.get("image_url")) or fallback_image,
-        "mood_ids": mood_ids,
-        "time_preset": parsed.get("time_preset"),
-        "status": "pending",
-        "source": "social_import",
-        "created_by": admin_id,
-        "created_at": now.isoformat(),
-    }
-    await db.events.insert_one(dict(doc))
-    doc.pop("_id", None)
-    doc["_geocoded"] = geocoded_ok
-    return doc
-
 
 @api.post("/admin/import-social")
 async def import_social(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
@@ -1159,80 +802,6 @@ async def import_social_bulk(body: SocialImportIn, background: BackgroundTasks, 
             log.warning(f"bulk build error: {e}")
     return {"count": len(created), "events": created}
 
-
-# --------------------- Import Preview & Confirm (with duplicate detection) ---------------------
-
-async def _find_duplicate(title: str, start_iso: Optional[str], lat: float, lon: float) -> Optional[dict]:
-    import re as _re
-    from datetime import datetime as _dt
-    d = None
-    if start_iso:
-        try:
-            d = _dt.fromisoformat(str(start_iso).replace("Z", "+00:00"))
-        except Exception:
-            d = None
-    tw = set(_re.findall(r"\w+", (title or "").lower()))
-    candidates = await db.events.find({"status": {"$in": ["pending", "approved"]}}, {"_id": 0}).to_list(2000)
-    for c in candidates:
-        cw = set(_re.findall(r"\w+", (c.get("title_it") or "").lower()))
-        sim = (len(tw & cw) / max(1, len(tw | cw))) if (tw and cw) else 0
-        close = False
-        if lat and c.get("latitude"):
-            close = haversine_km(lat, lon, c["latitude"], c["longitude"]) < 2
-        same_day = False
-        if d and c.get("start_datetime"):
-            try:
-                cd = _dt.fromisoformat(str(c["start_datetime"]).replace("Z", "+00:00"))
-                same_day = cd.date() == d.date()
-            except Exception:
-                pass
-        if sim >= 0.6 or (close and same_day and sim >= 0.3):
-            return {"id": c["id"], "title": c.get("title_it")}
-    return None
-
-
-async def _parsed_to_draft(parsed: dict, moods: list, fallback_image: Optional[str]) -> dict:
-    """Build an unsaved draft dict (geocoded) + duplicate flag."""
-    now = datetime.now(timezone.utc)
-    lat, lon, addr = None, None, ""
-    geocoded_ok = False
-    loc_q = parsed.get("location_query") or parsed.get("location_name")
-    if loc_q:
-        geo = await _geocode(loc_q)
-        if geo:
-            lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
-            geocoded_ok = True
-    if lat is None:
-        lat, lon = 40.5580, 8.3180
-        addr = addr or "Sardegna (da verificare)"
-
-    start_iso = parsed.get("start_datetime")
-    try:
-        start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
-    except Exception:
-        start_dt = now + timedelta(days=1)
-
-    valid = {m["id"] for m in moods}
-    mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid][:2]
-    is_free = bool(parsed.get("is_free", True))
-    price = parsed.get("price")
-    dup = await _find_duplicate(parsed.get("title_it") or "", start_dt.isoformat(), lat, lon)
-    return {
-        "title_it": parsed.get("title_it") or "Evento importato",
-        "description_it": parsed.get("description_it") or "",
-        "start_datetime": start_dt.isoformat(),
-        "latitude": lat, "longitude": lon,
-        "location_name": parsed.get("location_name") or (loc_q or "Da verificare"),
-        "address_complete": addr,
-        "is_free": is_free,
-        "price": (float(price) if price and not is_free else None),
-        "ticket_link": parsed.get("ticket_link"),
-        "image_url": _clean_image_url(parsed.get("image_url")) or fallback_image,
-        "mood_ids": mood_ids,
-        "time_preset": parsed.get("time_preset"),
-        "geocoded": geocoded_ok,
-        "duplicate_of": dup,
-    }
 
 
 @api.post("/admin/import-social/preview")
@@ -1595,9 +1164,128 @@ async def share_mesa_page(mesa_id: str, request: Request):
         pass
     desc = f"🍽️ Sa Mesa · 📅 {dt} · 📍 {d.get('restaurant_address') or d.get('restaurant_name', '')}"
     return HTMLResponse(_share_html(
-        d.get("restaurant_name") or "Sa Mesa", desc, _abs_img(base, d.get("restaurant_image")),
+        d.get("restaurant_name") or "Sa Mesa", desc, f"{base}/api/share/mesa/{mesa_id}/card.png",
         f"{base}/mesa/{mesa_id}", f"{base}/api/share/mesa/{mesa_id}",
     ))
+
+
+_IT_DAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
+_IT_MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+_FONT_DIR = Path(__file__).parent.parent / "frontend" / "assets" / "fonts"
+_LOGO_PATH = Path(__file__).parent.parent / "frontend" / "assets" / "images" / "lumi-logo-new.png"
+
+
+def _render_mesa_card(d: dict, link: str) -> bytes:
+    """Draw the Sa Mesa share card as a PNG (1080x1350, IG-friendly) with PIL."""
+    from PIL import Image as PImage, ImageDraw, ImageFont
+    import io
+    W, H = 1080, 1350
+    GREEN, DARK, GRAY = "#629983", "#1C1C1A", "#6B6B66"
+    img = PImage.new("RGB", (W, H), "#FFFFFF")
+    # soft sage decorative curves (echoing the round logo)
+    overlay = PImage.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+    od.ellipse([W - 320, -260, W + 280, 340], fill=(142, 188, 164, 80))
+    od.ellipse([-300, H - 340, 320, H + 280], fill=(142, 188, 164, 62))
+    od.ellipse([-120, 470, 130, 720], outline=(142, 188, 164, 70), width=26)
+    od.ellipse([W - 120, H - 480, W - 70, H - 430], fill=(98, 153, 131, 90))
+    img = PImage.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+    dr = ImageDraw.Draw(img)
+
+    def _font(name: str, size: int):
+        try:
+            return ImageFont.truetype(str(_FONT_DIR / name), size)
+        except Exception:
+            return ImageFont.load_default()
+
+    f_brand = _font("Poppins-Bold.ttf", 38)
+    f_title = _font("Poppins-Bold.ttf", 78)
+    f_date = _font("Poppins-Regular.ttf", 40)
+    f_people = _font("Poppins-Bold.ttf", 44)
+    f_link = _font("Poppins-Regular.ttf", 30)
+
+    # logo centered top (white background made transparent)
+    try:
+        logo = PImage.open(_LOGO_PATH).convert("RGBA")
+        logo.thumbnail((250, 250))
+        logo.putdata([(r, g, b, 0) if r > 242 and g > 242 and b > 242 else (r, g, b, a) for r, g, b, a in logo.getdata()])
+        img.paste(logo, ((W - logo.width) // 2, 110), logo)
+        y = 110 + logo.height + 34
+    except Exception:
+        y = 200
+
+    def _center(text: str, fnt, fill, yy: int, ls: int = 0) -> int:
+        if ls:
+            text = (" " * 1).join(text)  # light letterspacing
+        bbox = dr.textbbox((0, 0), text, font=fnt)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        dr.text(((W - tw) // 2, yy), text, font=fnt, fill=fill)
+        return yy + th
+
+    y = _center("SA MESA · LUMI", f_brand, GREEN, y) + 70
+
+    # title wrapped (max 3 lines)
+    title = d.get("restaurant_name") or "Sa Mesa"
+    words, lines, cur = title.split(), [], ""
+    for w_ in words:
+        test = (cur + " " + w_).strip()
+        if dr.textbbox((0, 0), test, font=f_title)[2] > W - 160 and cur:
+            lines.append(cur)
+            cur = w_
+        else:
+            cur = test
+    lines.append(cur)
+    for ln in lines[:3]:
+        y = _center(ln, f_title, DARK, y) + 26
+    y += 30
+
+    # date in Italian
+    try:
+        dt = datetime.fromisoformat(str(d["datetime"]).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
+        dtxt = f"{_IT_DAYS[dt.weekday()]} {dt.day} {_IT_MONTHS[dt.month - 1]} · ore {dt.strftime('%H:%M')}"
+        y = _center(dtxt, f_date, GRAY, y) + 60
+    except Exception:
+        y += 20
+
+    # participants pill
+    taken = d.get("seats_taken") or len(d.get("attendees") or []) or 1
+    ptxt = f"{taken}/{d.get('seats_total', '?')} partecipanti"
+    bbox = dr.textbbox((0, 0), ptxt, font=f_people)
+    pw = bbox[2] - bbox[0] + 130
+    px, ph = (W - pw) // 2, 96
+    dr.rounded_rectangle([px, y, px + pw, y + ph], radius=ph // 2, fill="#DCEAE2")
+    dr.text((px + 90, y + (ph - (bbox[3] - bbox[1])) // 2 - bbox[1]), ptxt, font=f_people, fill=GREEN)
+    dr.ellipse([px + 40, y + ph // 2 - 14, px + 68, y + ph // 2 + 14], fill=GREEN)  # simple people dot
+    y += ph + 90
+
+    # link pill (auto-shrink font so the full link fits)
+    ltxt = link.replace("https://", "").replace("http://", "")
+    lsize = 30
+    while lsize > 16:
+        f_link = _font("Poppins-Regular.ttf", lsize)
+        bbox = dr.textbbox((0, 0), ltxt, font=f_link)
+        if bbox[2] - bbox[0] <= W - 210:
+            break
+        lsize -= 2
+    lw = min(bbox[2] - bbox[0] + 90, W - 120)
+    lx, lh = (W - lw) // 2, 74
+    ly = max(y, H - 170)
+    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill=GREEN)
+    dr.text((lx + 45, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill="#FFFFFF")
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+@api.get("/share/mesa/{mesa_id}/card.png")
+async def share_mesa_card(mesa_id: str, request: Request):
+    d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Sa Mesa not found")
+    base = _share_base(request)
+    png = await run_in_threadpool(_render_mesa_card, d, f"{base}/api/share/mesa/{mesa_id}")
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 
@@ -2449,720 +2137,6 @@ async def list_partner_leads(_: dict = Depends(require_admin)):
     return docs
 
 
-# --------------------- Automatic site event importer ---------------------
-
-SALUDE_ICS_URL = "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/0233znv5_salude-trigu-56a3676597d.ics"
-
-IMPORT_SOURCES = [
-    {
-        "name": "Sardegna Turismo", "mode": "links", "url": "https://www.sardegnaturismo.it/it/eventi",
-        "base": "https://www.sardegnaturismo.it",
-        "link_re": r'href="(/it/eventi/[a-z0-9\-]+)"', "region_hint": "Sardegna",
-    },
-    {
-        "name": "Turismo Sassari", "mode": "links", "url": "https://www.turismosassari.it/calendario-eventi",
-        "base": "https://www.turismosassari.it",
-        "link_re": r'href="(/calendario-eventi/[a-z0-9\-]+/[a-z0-9\-]+)"', "region_hint": "Sassari",
-    },
-    {
-        "name": "Spettacoli Sardegna", "mode": "links", "url": "https://www.spettacolisardegna.it/eventi/",
-        "base": "https://www.spettacolisardegna.it",
-        "link_re": r'href="(https?://[^"]*spettacolisardegna\.it/events/[a-z0-9\-]+)/?"', "region_hint": "Sardegna",
-    },
-    {
-        "name": "Sagritaly Sardegna", "mode": "links", "url": "https://sagritaly.com/regioni-sagre/sardegna/",
-        "base": "https://sagritaly.com",
-        "link_re": r'href="(https?://[^"]*sagritaly\.com/territorio/eventi-e-sagre/[a-z0-9\-]+)/?"', "region_hint": "Sardegna",
-    },
-    {
-        "name": "Il Tacco di Bacco (San Pantaleo)", "mode": "links", "url": "https://iltaccodibacco.it/san-pantaleo-di-olbia/",
-        "base": "https://iltaccodibacco.it",
-        "link_re": r'href="(https?://iltaccodibacco\.it/sardegna/eventi/(?:[0-9]{4}-[0-9]{2}-[0-9]{2}/[a-z0-9\-]+|[0-9]+\.html))/?"', "region_hint": "San Pantaleo, Olbia",
-    },
-    {
-        "name": "Salude & Trigu", "mode": "ical", "ics_url": SALUDE_ICS_URL, "region_hint": "Sardegna",
-    },
-    # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
-    {"name": "Porto San Paolo Turismo", "mode": "ai_listing", "url": "https://www.portosanpaoloturismo360.it/news/", "region_hint": "Porto San Paolo, Olbia"},
-    {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
-    {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
-    {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
-    {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
-    {"name": "Ecomuseo Seulo", "mode": "ai_listing", "url": "https://www.ecomuseoseulo.it/", "region_hint": "Seulo, Nuoro"},
-    {"name": "Orientare Biglietti", "mode": "ai_listing", "url": "https://ticket.orientare.it/biglietti/", "region_hint": "Sardegna"},
-    {"name": "Musei Sardegna", "mode": "ai_listing", "url": "https://musei.sardegna.beniculturali.it", "region_hint": "Sardegna"},
-    # ── New sources (Jun 2026) ──
-    {"name": "Florinas in Giallo", "mode": "ai_listing", "url": "https://florinasingiallo.com/", "region_hint": "Florinas, Sassari"},
-    {"name": "Cityplex Moderno (Cinema)", "mode": "ai_listing", "url": "https://cityplexmoderno.it/", "region_hint": "Sassari", "force_mood": "mood-cinema"},
-    {"name": "Cinema Teatro Olbia", "mode": "ai_listing", "url": "https://cinemateatroolbia.18tickets.it/", "region_hint": "Olbia", "force_mood": "mood-cinema"},
-    {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
-    {"name": "NuoroApp Cinema Multiplex", "mode": "ai_listing", "url": "https://web.nuoroapp.it/eventi-nuoro-2/c/0/i/61753844/cinema-nuoro-multiplex-programmazione-settimanale-2023", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
-    {"name": "NuoroApp Teatro", "mode": "ai_listing", "url": "https://web.nuoroapp.it/spettacoli-teatro-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "NuoroApp Mostre", "mode": "ai_listing", "url": "https://web.nuoroapp.it/mostre-e-esposizioni-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "NuoroApp Musica", "mode": "ai_listing", "url": "https://web.nuoroapp.it/musica-concerti-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "NuoroApp Cinema", "mode": "ai_listing", "url": "https://web.nuoroapp.it/cinema-nuoro/c/0", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
-    {"name": "NuoroApp Convegni", "mode": "ai_listing", "url": "https://web.nuoroapp.it/convegni-incontri-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "NuoroApp Feste", "mode": "ai_listing", "url": "https://web.nuoroapp.it/feste-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "The Space Cinema Quartucciu", "mode": "ai_listing", "url": "https://www.thespacecinema.it/cinema/quartucciu/al-cinema", "region_hint": "Quartucciu, Cagliari", "force_mood": "mood-cinema"},
-    {"name": "Organica Museo", "mode": "ai_listing", "url": "https://www.organicamuseo.it/", "region_hint": "Sardegna"},
-    {"name": "Musica sulle Bocche", "mode": "ai_listing", "url": "https://www.musicasullebocche.it/calendario-eventi/", "region_hint": "Santa Teresa Gallura", "force_mood": "mood-tradition"},
-    {"name": "Eventi Sardegna (Google Sheet)", "mode": "gsheet", "url": "https://docs.google.com/spreadsheets/d/1Q-K9WSnAqLYpbT0rZRpXAK6ppsqWnxmEaIXkSxHW-LQ/edit?gid=1320240910#gid=1320240910", "region_hint": "Sardegna"},
-    {"name": "Eventi Sardegna (Drive)", "mode": "gdrive", "url": "https://drive.google.com/file/d/19EQbSENIM2k9GuaxKMMFn5sxzGd162zW/view", "region_hint": "Sardegna"},
-]
-
-# BoxOffice Sardegna (ticketing) — 4 category listing pages, shared detail-link pattern
-_BOXOFFICE_LINK_RE = r'href="(/it/[a-z0-9\-]+\?occurrence=[0-9]+&(?:amp;)?event=[0-9]+)"'
-for _cat in ["concerto", "teatro", "danza", "festival"]:
-    IMPORT_SOURCES.append({
-        "name": f"BoxOffice Sardegna ({_cat})", "mode": "links",
-        "url": f"https://boxofficesardegna.it/it/{_cat}",
-        "base": "https://boxofficesardegna.it",
-        "link_re": _BOXOFFICE_LINK_RE, "region_hint": "Sardegna",
-    })
-
-MAX_PER_SOURCE = 12
-IMPORT_INTERVAL_HOURS = 6
-_import_state = {"running": False, "last_run": None, "last_result": None}
-
-_BROWSER_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "it-IT,it;q=0.9,en;q=0.8",
-}
-
-
-async def _http_get(url: str) -> str:
-    import httpx
-    try:
-        async with httpx.AsyncClient(timeout=12.0, follow_redirects=True, headers=_BROWSER_HEADERS) as h:
-            r = await h.get(url)
-            if r.status_code == 200:
-                body = r.text
-                # reject only obvious anti-bot challenge pages (short body mentioning captcha)
-                if len(body) < 2500 and "captcha" in body.lower():
-                    return ""
-                return body
-    except Exception as e:
-        log.warning(f"http_get {url}: {e}")
-    return ""
-
-
-def _parse_event_jsonld(html: str) -> Optional[dict]:
-    import re, json
-    blocks = re.findall(r'<script[^>]+application/ld\+json[^>]*>([\s\S]*?)</script>', html, re.I)
-    for b in blocks:
-        try:
-            data = json.loads(b.strip())
-        except Exception:
-            continue
-        items = data if isinstance(data, list) else [data]
-        expanded = []
-        for it in items:
-            expanded.append(it)
-            if isinstance(it, dict) and isinstance(it.get("@graph"), list):
-                expanded.extend(it["@graph"])
-        for it in expanded:
-            if not isinstance(it, dict):
-                continue
-            typ = it.get("@type")
-            if typ == "Event" or (isinstance(typ, list) and "Event" in typ):
-                return it
-    return None
-
-
-def _guess_moods(text: str) -> list:
-    t = (text or "").lower()
-    moods = []
-    # Cinema (film screenings) — dedicated category, checked FIRST
-    if any(k in t for k in ["cinema", "film", "proiezione", "pellicola", "multisala", "multiplex", "cineteatro", "rassegna cinematografica", "cortometraggio", "the space", "cityplex", "miramare"]):
-        moods.append("mood-cinema")
-    # Tradition & culture: concerts, theatre, dance, exhibitions, festivals
-    if any(k in t for k in ["concerto", "concert", "teatro", "theatre", "theater", "danza", "dance", "balletto", "mostra", "museo", "cultura", "tradizion", "storia", "arte", "festival", "rassegna", "folklor", "processione", "sfilata", "archeolog", "libro", "poesia", "classica", "lirica", "opera", "jazz", "coro", "spettacolo", "notte bianca", "notte dei", "falò", "sagra"]):
-        moods.append("mood-tradition")
-    # Food & wine
-    if any(k in t for k in ["sagra", "degustazion", "enogastro", "vino", "wine", "cibo", " food", "gastronom", "cucina", "cena", "pranzo", "birra", "beer", "street food", "cantina", "olio", "formaggio", "dolci", "sapori", "vernaccia"]):
-        moods.append("mood-food")
-    # Wild & active
-    if any(k in t for k in ["trekking", "escursion", "kayak", "canoa", "naturalist", "spiaggia", "bici", "ciclo", " sport", "cammin", "passeggiat", "outdoor", " vela", "diving", "snorkel", "arrampic", "sentiero", " gita", "grotta", "immersion"]):
-        moods.append("mood-wild")
-    # Nightlife: only explicit party / club terms
-    if any(k in t for k in ["dj set", "discoteca", "after party", "clubbing", "serata danzante", "silent disco", "aperitivo in musica", "beach party"]):
-        moods.append("mood-nightlife")
-    # dedupe preserving order
-    seen = []
-    for m in moods:
-        if m not in seen:
-            seen.append(m)
-    return seen[:2] or ["mood-tradition"]
-
-
-def _clean_html_text(s: str) -> str:
-    import re, html as _h
-    s = re.sub(r"<[^>]+>", " ", str(s or ""))
-    s = _h.unescape(s)
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def _ld_image(ld: dict) -> Optional[str]:
-    img = ld.get("image")
-    if isinstance(img, list) and img:
-        img = img[0]
-    if isinstance(img, str):
-        return img
-    if isinstance(img, dict):
-        return img.get("url")
-    return None
-
-
-def _ld_price(ld: dict):
-    offers = ld.get("offers")
-    if isinstance(offers, list) and offers:
-        offers = offers[0]
-    if isinstance(offers, dict):
-        p = offers.get("price")
-        try:
-            pv = float(p)
-            return (pv > 0, pv if pv > 0 else None)
-        except Exception:
-            return (True, None)
-    return (True, None)
-
-
-async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str]) -> Optional[str]:
-    """Fetch a single event detail page, build & insert an approved event. Returns event id or None."""
-    html = await _http_get(url)
-    if not html:
-        return None
-    now = datetime.now(timezone.utc)
-    ld = _parse_event_jsonld(html)
-
-    title = desc = ""
-    start_dt = None
-    end_dt = None
-    image = None
-    lat = lon = None
-    addr = ""
-    loc_name = ""
-    is_free = True
-    price = None
-
-    # og:image fallback
-    import re as _re
-    ogm = _re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', html, _re.I)
-    og_image = ogm.group(1) if ogm else None
-
-    if ld:
-        title = _clean_html_text(ld.get("name", ""))
-        desc = _clean_html_text(ld.get("description", ""))
-        image = _ld_image(ld) or og_image
-        for key, target in (("startDate", "start"), ("endDate", "end")):
-            v = ld.get(key)
-            if v:
-                try:
-                    dt = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
-                    if target == "start":
-                        start_dt = dt
-                    else:
-                        end_dt = dt
-                except Exception:
-                    pass
-        loc = ld.get("location")
-        if isinstance(loc, list) and loc:
-            loc = loc[0]
-        if isinstance(loc, dict):
-            loc_name = _clean_html_text(loc.get("name", ""))
-            geo = loc.get("geo") or {}
-            if isinstance(geo, dict):
-                try:
-                    lat = float(geo.get("latitude"))
-                    lon = float(geo.get("longitude"))
-                except Exception:
-                    lat = lon = None
-            a = loc.get("address")
-            if isinstance(a, dict):
-                addr = ", ".join([str(a.get(k)) for k in ["streetAddress", "addressLocality", "addressRegion"] if a.get(k)])
-            elif isinstance(a, str):
-                addr = _clean_html_text(a)
-        is_free, price = _ld_price(ld)
-        moods_ids = _guess_moods(f"{title} {desc}")
-    else:
-        # no structured data: use AI extraction on visible text + og:image
-        text = _clean_html_text(_re.sub(r"<(script|style)[\s\S]*?</\1>", " ", html))[:6000]
-        if len(text) < 60:
-            return None
-        text = f"{text}\n\nURL: {url}"
-        try:
-            parsed_list = await _ai_extract_events(text, moods, multiple=False)
-        except Exception:
-            return None
-        if not parsed_list:
-            return None
-        p = parsed_list[0]
-        title = (p.get("title_it") or "").strip()
-        desc = (p.get("description_it") or "").strip()
-        image = p.get("image_url") or og_image
-        loc_name = p.get("location_name") or p.get("location_query") or ""
-        sd = p.get("start_datetime")
-        if sd:
-            try:
-                start_dt = datetime.fromisoformat(str(sd).replace("Z", "+00:00"))
-            except Exception:
-                start_dt = None
-        is_free = bool(p.get("is_free", True))
-        pr = p.get("price")
-        price = float(pr) if pr and not is_free else None
-        valid = {m["id"] for m in moods}
-        moods_ids = [x for x in (p.get("mood_ids") or []) if x in valid][:2] or _guess_moods(f"{title} {desc}")
-
-    if not title or len(title) < 3:
-        return None
-    # source may force a specific category (e.g. cinema listing pages)
-    if src.get("force_mood"):
-        moods_ids = [src["force_mood"]]
-    # normalize any timezone-naive parsed datetimes to Europe/Rome (avoids naive/aware compare errors)
-    if start_dt is not None and start_dt.tzinfo is None:
-        start_dt = start_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
-    if end_dt is not None and end_dt.tzinfo is None:
-        end_dt = end_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
-    # skip only if we KNOW the event already ended
-    if end_dt is not None and end_dt < now - timedelta(hours=6):
-        return None
-    # ongoing / long-running events (exhibitions, festivals) may have a past start date:
-    # clamp to now so they still surface in the discovery feed
-    if start_dt is None:
-        start_dt = now + timedelta(days=1)
-    elif start_dt < now:
-        start_dt = now + timedelta(hours=1)
-
-    # geocode if coordinates missing
-    if lat is None:
-        query = ", ".join([x for x in [loc_name or addr, src["region_hint"], "Sardegna"] if x])
-        geo = await _geocode(query)
-        await asyncio.sleep(1.0)  # respect Nominatim rate limit
-        if geo:
-            lat, lon = geo["lat"], geo["lon"]
-            addr = addr or geo["display_name"]
-        else:
-            lat, lon = 40.5580, 8.3180  # Sardinia fallback
-
-    dup = await _find_duplicate(title, start_dt.isoformat(), lat, lon)
-    if dup:
-        return None
-
-    eid = str(uuid.uuid4())
-    doc = {
-        "id": eid,
-        "title_it": title, "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
-        "description_it": desc, "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
-        "start_datetime": start_dt.isoformat(),
-        "end_datetime": end_dt.isoformat() if end_dt else None,
-        "latitude": lat, "longitude": lon,
-        "location_name": loc_name or src["name"], "address_complete": addr,
-        "is_free": is_free, "price": price,
-        "ticket_link": url, "image_url": image,
-        "mood_ids": moods_ids, "time_preset": None,
-        "status": "pending", "source": "site_import",
-        "source_name": src["name"], "source_url": url,
-        "created_by": admin_id, "created_at": now.isoformat(),
-    }
-    await db.events.insert_one(dict(doc))
-    asyncio.create_task(translate_event_bg(eid, title, desc))
-    return eid
-
-
-def _ical_unescape(s: str) -> str:
-    return (s or "").replace("\\n", " ").replace("\\N", " ").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\").strip()
-
-
-async def _import_ical(src: dict, moods: list, admin_id: Optional[str]) -> int:
-    """Fetch an .ics (iCal) feed by URL and import its VEVENTs as approved events."""
-    txt = await _http_get(src["ics_url"])
-    if not txt:
-        return 0
-    return await _import_ical_text(txt, src, moods, admin_id)
-
-
-async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional[str]) -> int:
-    """Parse raw .ics (iCal) text and import VEVENTs as approved events."""
-    import re as _re
-    if not txt:
-        return 0
-    # unfold folded lines (continuation lines start with space or tab)
-    txt = txt.replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "")
-    blocks = _re.findall(r"BEGIN:VEVENT([\s\S]*?)END:VEVENT", txt)
-    now = datetime.now(timezone.utc)
-    tz_rome = ZoneInfo("Europe/Rome")
-    created = 0
-
-    def field(block: str, name: str) -> str:
-        m = _re.search(rf"^{name}(?:;[^:\n]*)?:(.*)$", block, _re.M)
-        return m.group(1).strip() if m else ""
-
-    def parse_dt(raw: str):
-        if not raw:
-            return None
-        raw = raw.strip()
-        try:
-            if raw.endswith("Z"):
-                return datetime.strptime(raw, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
-            if "T" in raw:
-                return datetime.strptime(raw, "%Y%m%dT%H%M%S").replace(tzinfo=tz_rome)
-            return datetime.strptime(raw, "%Y%m%d").replace(tzinfo=tz_rome)
-        except Exception:
-            return None
-
-    for block in blocks[:60]:
-        title = _ical_unescape(field(block, "SUMMARY"))
-        if not title or len(title) < 3:
-            continue
-        desc_raw = _ical_unescape(field(block, "DESCRIPTION"))
-        location = _ical_unescape(field(block, "LOCATION"))
-        url = field(block, "URL")
-        start_dt = parse_dt(field(block, "DTSTART"))
-        end_dt = parse_dt(field(block, "DTEND"))
-
-        # extract location from description if missing (format "📍 Place")
-        if not location and desc_raw:
-            m = _re.search(r"📍\s*([^\n]+)", desc_raw)
-            if m:
-                location = m.group(1).strip()
-        # clean description of emoji lines for a nicer text
-        desc = _re.sub(r"[📅📍🕒🎟️]", "", desc_raw).strip()
-
-        if end_dt is not None and end_dt < now - timedelta(hours=6):
-            continue
-        if start_dt is None:
-            start_dt = now + timedelta(days=1)
-        elif start_dt < now:
-            start_dt = now + timedelta(hours=1)
-
-        query = ", ".join([x for x in [location, src["region_hint"], "Sardegna"] if x])
-        geo = await _geocode(query)
-        await asyncio.sleep(1.0)
-        if geo:
-            lat, lon = geo["lat"], geo["lon"]
-            addr = geo["display_name"]
-        else:
-            lat, lon, addr = 40.5580, 8.3180, location
-
-        dup = await _find_duplicate(title, start_dt.isoformat(), lat, lon)
-        if dup:
-            continue
-
-        eid = str(uuid.uuid4())
-        doc = {
-            "id": eid,
-            "title_it": title, "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
-            "description_it": desc, "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
-            "start_datetime": start_dt.isoformat(),
-            "end_datetime": end_dt.isoformat() if end_dt else None,
-            "latitude": lat, "longitude": lon,
-            "location_name": location or src["name"], "address_complete": addr,
-            "is_free": True, "price": None,
-            "ticket_link": url or None, "image_url": None,
-            "mood_ids": _guess_moods(f"{title} {desc}"), "time_preset": None,
-            "status": "pending", "source": "site_import",
-            "source_name": src["name"], "source_url": url or src.get("ics_url"),
-            "created_by": admin_id, "created_at": now.isoformat(),
-        }
-        await db.events.insert_one(dict(doc))
-        asyncio.create_task(translate_event_bg(eid, title, desc))
-        created += 1
-    return created
-
-
-GOOGLE_QUERIES = [
-    "eventi Sardegna",
-    "concerti Sardegna",
-    "sagre e feste Sardegna",
-    "festival Sardegna",
-    "eventi Cagliari",
-    "eventi Sassari",
-    "eventi Olbia",
-    "eventi Alghero",
-]
-GOOGLE_MAX_PAGES_PER_QUERY = 3   # result links to open per query
-GOOGLE_MAX_EVENTS_PER_PAGE = 4   # events to extract per page
-
-
-async def _google_search(q: str, num: int = 5) -> list:
-    """Query the Google Custom Search JSON API. Returns [{title,link,snippet}].
-    No-ops (returns []) when GOOGLE_API_KEY / GOOGLE_CX are not configured."""
-    if not (GOOGLE_API_KEY and GOOGLE_CX):
-        return []
-    import httpx
-    params = {
-        "q": q, "cx": GOOGLE_CX, "key": GOOGLE_API_KEY,
-        "num": max(1, min(10, num)), "start": 1,
-        "dateRestrict": "m3", "gl": "it", "hl": "it", "lr": "lang_it", "safe": "active",
-    }
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as h:
-            r = await h.get("https://www.googleapis.com/customsearch/v1", params=params)
-        if r.status_code != 200:
-            log.warning(f"google search {r.status_code} for '{q}'")
-            return []
-        body = r.json()
-        if "error" in body:
-            log.warning(f"google search error for '{q}'")
-            return []
-        return [
-            {"title": it.get("title"), "link": it.get("link"), "snippet": it.get("snippet")}
-            for it in body.get("items", []) if it.get("link")
-        ]
-    except Exception as e:
-        log.warning(f"google search exception '{q}': {e}")
-        return []
-
-
-async def _import_google(moods: list, admin_id: Optional[str]) -> int:
-    """Discover Sardinia events via Google, AI-extract them, store as PENDING
-    with the origin page saved as source. Skips gracefully without API keys."""
-    if not (GOOGLE_API_KEY and GOOGLE_CX and EMERGENT_LLM_KEY):
-        log.info("Google import skipped: missing GOOGLE_API_KEY/GOOGLE_CX or LLM key")
-        return 0
-    from urllib.parse import urlparse
-    created = 0
-    seen_urls: set = set()
-    for q in GOOGLE_QUERIES:
-        results = await _google_search(q, num=5)
-        for item in results[:GOOGLE_MAX_PAGES_PER_QUERY]:
-            url = item.get("link")
-            if not url or url in seen_urls:
-                continue
-            seen_urls.add(url)
-            # skip pages we already imported before
-            if await db.events.find_one({"source_url": url}, {"_id": 1}):
-                continue
-            meta = await _fetch_url_meta(url)
-            text = meta.get("text") or item.get("snippet") or ""
-            if not text or len(text) < 40:
-                continue
-            try:
-                parsed_list = await _ai_extract_events(text + "\n\nURL: " + url, moods, multiple=True)
-            except Exception as e:
-                log.warning(f"google AI extract {url}: {e}")
-                continue
-            domain = urlparse(url).netloc.replace("www.", "")
-            for parsed in parsed_list[:GOOGLE_MAX_EVENTS_PER_PAGE]:
-                try:
-                    if not parsed.get("title_it"):
-                        continue
-                    doc = await _build_pending_event(parsed, moods, admin_id, meta.get("image"))
-                    await db.events.update_one(
-                        {"id": doc["id"]},
-                        {"$set": {"source": "google_import", "source_name": f"Google · {domain}", "source_url": url}},
-                    )
-                    asyncio.create_task(translate_event_bg(doc["id"], doc["title_it"], doc.get("description_it", "")))
-                    created += 1
-                except Exception as e:
-                    log.warning(f"google build event: {e}")
-    log.info(f"Google import created {created} pending events")
-    return created
-
-
-async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optional[str], fallback_image: Optional[str] = None, images: Optional[list] = None) -> int:
-    """Extract multiple events from raw text with AI and store them as APPROVED.
-    Origin page saved as source; honours src['force_mood'] when set.
-    `images` (list of {url, alt}) lets the AI assign a per-event image from the source site."""
-    if not EMERGENT_LLM_KEY:
-        return 0
-    text = (text or "").strip()
-    if len(text) < 60:
-        return 0
-    url = src.get("url", "")
-    src_url = src.get("source_url") or url
-    catalog = _image_catalog(images)
-    valid_imgs = {i["url"] for i in (images or [])}
-    try:
-        parsed_list = await _ai_extract_events(
-            text[:8000] + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}" + catalog,
-            moods, multiple=True,
-        )
-    except Exception as e:
-        log.warning(f"ai store extract {url}: {e}")
-        return 0
-    created = 0
-    for parsed in (parsed_list or [])[:MAX_PER_SOURCE]:
-        try:
-            title = (parsed.get("title_it") or "").strip()
-            if not title:
-                continue
-            if await db.events.find_one({"source_url": src_url, "title_it": title}, {"_id": 1}):
-                continue
-            # keep AI-chosen image only if it is a real image URL from this page
-            img = _clean_image_url(parsed.get("image_url"))
-            if img and valid_imgs and img not in valid_imgs:
-                img = None
-            parsed["image_url"] = img
-            doc = await _build_pending_event(parsed, moods, admin_id, fallback_image)
-            upd = {"status": "pending", "source": "site_import",
-                   "source_name": src["name"], "source_url": src_url}
-            if src.get("force_mood"):
-                upd["mood_ids"] = [src["force_mood"]]
-            await db.events.update_one({"id": doc["id"]}, {"$set": upd})
-            asyncio.create_task(translate_event_bg(doc["id"], doc["title_it"], doc.get("description_it", "")))
-            created += 1
-        except Exception as e:
-            log.warning(f"ai store build {url}: {e}")
-    return created
-
-
-async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) -> int:
-    """Fetch a listing/news page and AI-extract multiple events directly from it."""
-    if not EMERGENT_LLM_KEY:
-        return 0
-    meta = await _fetch_url_meta(src["url"])
-    return await _ai_store_from_text(meta.get("text") or "", src, moods, admin_id, meta.get("image"), meta.get("images"))
-
-
-async def _import_gsheet(src: dict, moods: list, admin_id: Optional[str]) -> int:
-    """Read a public Google Sheet as CSV and AI-extract events from its rows."""
-    import re, httpx
-    m = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", src["url"])
-    if not m:
-        return 0
-    sid = m.group(1)
-    gid_m = re.search(r"[#&?]gid=(\d+)", src["url"])
-    gid = gid_m.group(1) if gid_m else "0"
-    csv_url = f"https://docs.google.com/spreadsheets/d/{sid}/export?format=csv&gid={gid}"
-    try:
-        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as h:
-            r = await h.get(csv_url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
-            if r.status_code != 200:
-                return 0
-            text = r.text
-    except Exception as e:
-        log.warning(f"gsheet {src['url']}: {e}")
-        return 0
-    return await _ai_store_from_text(text, {**src, "source_url": src["url"]}, moods, admin_id)
-
-
-async def _import_gdrive(src: dict, moods: list, admin_id: Optional[str]) -> int:
-    """Download a public Google Drive file; AI-extract if it is text/CSV."""
-    import re, httpx
-    m = re.search(r"/file/d/([a-zA-Z0-9-_]+)", src["url"]) or re.search(r"[?&]id=([a-zA-Z0-9-_]+)", src["url"])
-    if not m:
-        return 0
-    fid = m.group(1)
-    dl = f"https://drive.google.com/uc?export=download&id={fid}"
-    try:
-        async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as h:
-            r = await h.get(dl, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
-            if r.status_code != 200:
-                return 0
-            ct = (r.headers.get("content-type") or "").lower()
-            if not any(x in ct for x in ["text", "csv", "json", "html"]):
-                return 0  # binary (pdf/xlsx) not reliably parseable as text
-            text = r.text
-    except Exception as e:
-        log.warning(f"gdrive {src['url']}: {e}")
-        return 0
-    return await _ai_store_from_text(text, {**src, "source_url": src["url"]}, moods, admin_id)
-
-
-async def run_site_import() -> dict:
-    if _import_state["running"]:
-        return {"skipped": "already running"}
-    _import_state["running"] = True
-    import re as _re
-    now = datetime.now(timezone.utc)
-    admin = await db.users.find_one({"email": "admin@lumi.app"})
-    admin_id = admin["id"] if admin else None
-    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
-    custom_sources = await db.import_sources.find({}, {"_id": 0}).to_list(200)
-    all_sources = IMPORT_SOURCES + [
-        {"name": c["name"], "mode": "ai_listing", "url": c["url"], "region_hint": c.get("region_hint", "Sardegna")}
-        for c in custom_sources
-    ]
-    per_source = {}
-    total = 0
-    try:
-        for src in all_sources:
-            created = 0
-            if src.get("mode") == "ical":
-                try:
-                    created = await _import_ical(src, moods, admin_id)
-                    per_source[src["name"]] = {"created": created, "mode": "ical"}
-                except Exception as e:
-                    log.warning(f"ical import {src['name']}: {e}")
-                    per_source[src["name"]] = {"created": 0, "note": "ical error"}
-                total += created
-                continue
-            if src.get("mode") == "ai_listing":
-                try:
-                    created = await _import_listing_ai(src, moods, admin_id)
-                    per_source[src["name"]] = {"created": created, "mode": "ai_listing"}
-                except Exception as e:
-                    log.warning(f"ai_listing import {src['name']}: {e}")
-                    per_source[src["name"]] = {"created": 0, "note": "ai error"}
-                total += created
-                continue
-            if src.get("mode") in ("gsheet", "gdrive"):
-                try:
-                    if src["mode"] == "gsheet":
-                        created = await _import_gsheet(src, moods, admin_id)
-                    else:
-                        created = await _import_gdrive(src, moods, admin_id)
-                    per_source[src["name"]] = {"created": created, "mode": src["mode"]}
-                except Exception as e:
-                    log.warning(f"{src['mode']} import {src['name']}: {e}")
-                    per_source[src["name"]] = {"created": 0, "note": f"{src['mode']} error"}
-                total += created
-                continue
-            listing = await _http_get(src["url"])
-            if not listing:
-                per_source[src["name"]] = {"created": 0, "note": "unreachable"}
-                continue
-            raw_links = _re.findall(src["link_re"], listing, _re.I)
-            urls = []
-            seen = set()
-            for l in raw_links:
-                full = l if l.startswith("http") else (src["base"] + l)
-                full = full.replace("&amp;", "&").split("#")[0].rstrip("/")
-                # skip the listing/base itself
-                if full.rstrip("/") == src["url"].rstrip("/") or full.rstrip("/") == src["base"].rstrip("/"):
-                    continue
-                if full not in seen:
-                    seen.add(full)
-                    urls.append(full)
-            urls = urls[:MAX_PER_SOURCE]
-            for u in urls:
-                try:
-                    eid = await _import_one(u, src, moods, admin_id)
-                    if eid:
-                        created += 1
-                except Exception as e:
-                    log.warning(f"import_one {u}: {e}")
-            per_source[src["name"]] = {"created": created, "found": len(urls)}
-            total += created
-        # Google Custom Search discovery (imported as PENDING; gated on API keys)
-        try:
-            g_created = await _import_google(moods, admin_id)
-            if GOOGLE_API_KEY and GOOGLE_CX:
-                per_source["Google"] = {"created": g_created, "mode": "google"}
-            total += g_created
-        except Exception as e:
-            log.warning(f"google import: {e}")
-        result = {"total": total, "per_source": per_source, "at": now.isoformat()}
-        await db.import_runs.insert_one({"id": str(uuid.uuid4()), **result})
-        _import_state["last_run"] = now.isoformat()
-        _import_state["last_result"] = result
-        log.info(f"Site import done: {result}")
-        return result
-    finally:
-        _import_state["running"] = False
-
-
-async def _import_scheduler():
-    await asyncio.sleep(25)  # let startup + seeding settle
-    while True:
-        try:
-            await run_site_import()
-        except Exception as e:
-            log.warning(f"import scheduler error: {e}")
-        await asyncio.sleep(IMPORT_INTERVAL_HOURS * 3600)
-
 
 @api.post("/admin/import-sites/run")
 async def admin_run_site_import(background: BackgroundTasks, _: dict = Depends(require_admin)):
@@ -3482,74 +2456,6 @@ async def seed_db():
         log.info(f"Seeded {len(demos)} demo events")
 
 
-# --------------------- AI Features (Gemini 3 Flash) ---------------------
-
-_LANG_NAME = {"it": "Italian", "en": "English", "de": "German", "fr": "French", "es": "Spanish"}
-
-
-async def _gemini_ask(system: str, prompt: str, session_prefix: str = "ai") -> str:
-    """One-shot Gemini 3 Flash call via the Emergent Universal key."""
-    if not EMERGENT_LLM_KEY:
-        return ""
-    try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"{session_prefix}-{uuid.uuid4()}",
-            system_message=system,
-        ).with_model("gemini", "gemini-3-flash-preview")
-        resp = await chat.send_message(UserMessage(text=prompt))
-        return (resp or "").strip()
-    except Exception as e:
-        log.warning(f"gemini ask ({session_prefix}): {e}")
-        return ""
-
-
-def _extract_json(txt: str):
-    import json, re
-    txt = re.sub(r"^```(?:json)?", "", (txt or "").strip()).strip()
-    txt = re.sub(r"```$", "", txt).strip()
-    m = re.search(r"[\[{][\s\S]*[\]}]", txt)
-    if not m:
-        return None
-    try:
-        return json.loads(m.group(0))
-    except Exception:
-        return None
-
-
-async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None, limit=40):
-    q = {"status": "approved", "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}}}
-    now = datetime.now(timezone.utc)
-    q["start_datetime"] = {"$gte": now.isoformat(), "$lte": (now + timedelta(days=10)).isoformat()}
-    if mood_id:
-        q["mood_ids"] = mood_id
-    if city:
-        rx = {"$regex": city, "$options": "i"}
-        q["$or"] = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}]
-    docs = await db.events.find(q, {"_id": 0}).sort("start_datetime", 1).to_list(300)
-    out = []
-    for d in docs:
-        if lat is not None and lon is not None and not city:
-            dist = haversine_km(lat, lon, d["latitude"], d["longitude"])
-            if dist > radius_km:
-                continue
-            d["distance_km"] = round(dist, 1)
-        out.append(d)
-    if lat is not None and lon is not None:
-        out.sort(key=lambda x: x.get("distance_km") or 0)
-    return out[:limit]
-
-
-def _events_brief(events, lang="it"):
-    lines = []
-    for e in events:
-        title = e.get(f"title_{lang}") or e.get("title_it")
-        dt = (e.get("start_datetime") or "")[:16].replace("T", " ")
-        price = "gratis" if e.get("is_free") else (f'{e.get("price")}€' if e.get("price") else "")
-        lines.append(f'- id={e["id"]} | "{title}" | {e.get("location_name","")} | {dt} | {price}')
-    return "\n".join(lines)
-
 
 class ItineraryIn(BaseModel):
     lang: str = "it"
@@ -3599,6 +2505,42 @@ async def ai_itinerary(body: ItineraryIn):
             step["event"] = {"id": ev["id"], "image_url": ev.get("image_url"), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
     steps = sorted(data.get("itinerary") or [], key=lambda s: s.get("day", 1))
     return {"summary": data.get("summary", ""), "itinerary": steps, "days": days}
+
+
+# --------------------- Saved itineraries ---------------------
+
+class ItinerarySaveIn(BaseModel):
+    summary: str = ""
+    days: int = Field(default=1, ge=1, le=3)
+    city: Optional[str] = None
+    steps: List[dict] = Field(default_factory=list)
+
+
+@api.post("/itineraries")
+async def save_itinerary(body: ItinerarySaveIn, user: dict = Depends(get_current_user)):
+    if not body.steps:
+        raise HTTPException(400, "Itinerario vuoto")
+    doc = {
+        "id": str(uuid.uuid4()), "user_id": user["id"],
+        "summary": body.summary, "days": body.days, "city": body.city,
+        "steps": body.steps[:30],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.itineraries.insert_one(dict(doc))
+    return {k: v for k, v in doc.items()}
+
+
+@api.get("/itineraries/my")
+async def my_itineraries(user: dict = Depends(get_current_user)):
+    return await db.itineraries.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+
+@api.delete("/itineraries/{itinerary_id}")
+async def delete_itinerary(itinerary_id: str, user: dict = Depends(get_current_user)):
+    res = await db.itineraries.delete_one({"id": itinerary_id, "user_id": user["id"]})
+    if res.deleted_count == 0:
+        raise HTTPException(404, "Itinerario non trovato")
+    return {"ok": True}
 
 
 @api.get("/ai/recommendations")

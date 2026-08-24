@@ -1,0 +1,141 @@
+import React, { useCallback, useState } from "react";
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, useFocusEffect } from "expo-router";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
+
+const SLOT_ICON: Record<string, string> = {
+  Mattina: "sunny-outline", Pomeriggio: "partly-sunny-outline", Aperitivo: "wine-outline", Sera: "moon-outline",
+};
+
+export default function MyItinerariesScreen() {
+  const router = useRouter();
+  const { lang, apiFetch, user } = useAuth();
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const r = await apiFetch("/api/itineraries/my");
+    if (r.ok) setItems(await r.json());
+    setLoading(false);
+    setRefreshing(false);
+  }, [apiFetch]);
+
+  useFocusEffect(useCallback(() => { if (user) load(); else setLoading(false); }, [user, load]));
+
+  const remove = async (id: string) => {
+    const r = await apiFetch(`/api/itineraries/${id}`, { method: "DELETE" });
+    if (r.ok) setItems((prev) => prev.filter((x) => x.id !== id));
+  };
+
+  const dateStr = (iso: string) =>
+    new Date(iso).toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT", { day: "2-digit", month: "short", year: "numeric" });
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="my-itineraries-screen">
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="myitin-back">
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+        <Text style={styles.title}>{t(lang, "my_itineraries")}</Text>
+        <Pressable onPress={() => router.push("/itinerary")} style={styles.iconBtn} testID="myitin-new">
+          <Ionicons name="add" size={22} color={BRAND_GREEN} />
+        </Pressable>
+      </View>
+
+      {loading ? (
+        <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(x) => x.id}
+          contentContainerStyle={{ padding: spacing.lg, paddingBottom: 60, gap: spacing.md }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+          ListEmptyComponent={
+            <View style={styles.center}>
+              <Ionicons name="trail-sign-outline" size={56} color={colors.muted} />
+              <Text style={styles.emptyText}>{t(lang, "itin_none")}</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const open = expanded === item.id;
+            return (
+              <View style={styles.card} testID={`saved-itin-${item.id}`}>
+                <Pressable onPress={() => setExpanded(open ? null : item.id)} style={styles.cardHead} testID={`saved-itin-head-${item.id}`}>
+                  <View style={styles.daysBadge}>
+                    <Text style={styles.daysBadgeText}>{item.days}{item.days > 1 ? "g" : "g"}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle} numberOfLines={1}>{item.city || "Sardegna"} · {t(lang, `itin_days_${item.days}`)}</Text>
+                    <Text style={styles.cardMeta}>{dateStr(item.created_at)} · {item.steps?.length || 0} {lang === "it" ? "tappe" : "stops"}</Text>
+                  </View>
+                  <Pressable onPress={() => remove(item.id)} hitSlop={8} testID={`saved-itin-delete-${item.id}`}>
+                    <Ionicons name="trash-outline" size={18} color={colors.error} />
+                  </Pressable>
+                  <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.muted} />
+                </Pressable>
+
+                {open && (
+                  <View style={styles.body}>
+                    {item.summary ? <Text style={styles.summary}>{item.summary}</Text> : null}
+                    {(item.steps || []).map((step: any, i: number) => (
+                      <React.Fragment key={i}>
+                        {item.days > 1 && (i === 0 || step.day !== item.steps[i - 1]?.day) && (
+                          <View style={styles.dayHeader}>
+                            <Ionicons name="calendar-outline" size={13} color={BRAND_GREEN} />
+                            <Text style={styles.dayHeaderText}>{t(lang, "itin_day")} {step.day}</Text>
+                          </View>
+                        )}
+                        <Pressable
+                          disabled={!step.event}
+                          onPress={() => step.event && router.push({ pathname: "/event/[id]", params: { id: step.event.id } })}
+                          style={styles.step}
+                        >
+                          <View style={styles.dot}><Ionicons name={(SLOT_ICON[step.time] || "time-outline") as any} size={12} color="#fff" /></View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.stepTime}>{step.time}</Text>
+                            <Text style={styles.stepTitle}>{step.title}</Text>
+                            {step.description ? <Text style={styles.stepDesc}>{step.description}</Text> : null}
+                          </View>
+                        </Pressable>
+                      </React.Fragment>
+                    ))}
+                  </View>
+                )}
+              </View>
+            );
+          }}
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: colors.onSurface },
+  center: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.xxxl },
+  emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
+  card: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md },
+  daysBadge: { width: 40, height: 40, borderRadius: 20, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
+  daysBadgeText: { fontFamily: font(600), fontSize: 14, color: "#fff" },
+  cardTitle: { fontFamily: font(500), fontSize: 15, color: colors.onSurface },
+  cardMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
+  body: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
+  summary: { fontFamily: font(400), fontSize: 13, lineHeight: 19, color: colors.onSurfaceSecondary, backgroundColor: colors.brandTertiary + "33", borderRadius: radius.md, padding: spacing.sm },
+  dayHeader: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4, backgroundColor: BRAND_GREEN + "15", alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
+  dayHeaderText: { fontFamily: font(600), fontSize: 11, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
+  step: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
+  dot: { width: 24, height: 24, borderRadius: 12, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center", marginTop: 2 },
+  stepTime: { fontFamily: font(600), fontSize: 10, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
+  stepTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  stepDesc: { fontFamily: font(400), fontSize: 12, lineHeight: 17, color: colors.onSurfaceTertiary, marginTop: 2 },
+});

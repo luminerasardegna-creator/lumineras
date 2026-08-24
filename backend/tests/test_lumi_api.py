@@ -11,9 +11,9 @@ class TestMoods:
         assert r.status_code == 200
         data = r.json()
         assert isinstance(data, list)
-        assert len(data) == 4, f"Expected 4 moods, got {len(data)}"
+        assert len(data) == 5, f"Expected 5 moods, got {len(data)}"
         keys = {m.get("slug") or m.get("id") or m.get("name") for m in data}
-        assert len(keys) == 4
+        assert len(keys) == 5
 
 
 # ---------- Auth ----------
