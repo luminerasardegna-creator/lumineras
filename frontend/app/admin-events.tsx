@@ -1,0 +1,172 @@
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator,
+  RefreshControl, TextInput, Platform, Alert,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, useFocusEffect } from "expo-router";
+import { colors, spacing, radius, font, moodColor } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t, localizedTitle, Lang } from "@/src/i18n";
+
+const EDIT_LABEL: Record<string, string> = { it: "Modifica", en: "Edit", de: "Bearbeiten", fr: "Modifier", es: "Editar" };
+
+export default function AdminEventsScreen() {
+  const router = useRouter();
+  const { user, lang, apiFetch } = useAuth();
+  const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const load = useCallback(async (q?: string) => {
+    const qs = q && q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+    const r = await apiFetch(`/api/admin/events/all${qs}`);
+    if (r.ok) setEvents(await r.json());
+    else setEvents([]);
+    setLoading(false);
+    setRefreshing(false);
+  }, [apiFetch]);
+
+  useEffect(() => { load(); }, [load]);
+  useFocusEffect(useCallback(() => { load(query); }, [load, query]));
+
+  useEffect(() => {
+    const tm = setTimeout(() => load(query), 350);
+    return () => clearTimeout(tm);
+  }, [query, load]);
+
+  const doDelete = async (id: string) => {
+    const r = await apiFetch(`/api/admin/events/${id}`, { method: "DELETE" });
+    if (r.ok) setEvents((prev) => prev.filter((e) => e.id !== id));
+  };
+
+  const confirmDelete = (id: string, title: string) => {
+    if (Platform.OS === "web") {
+      if (window.confirm(`${t(lang, "admin_delete_confirm")}\n\n${title}`)) doDelete(id);
+    } else {
+      Alert.alert(t(lang, "admin_delete_confirm"), title, [
+        { text: t(lang, "close"), style: "cancel" },
+        { text: t(lang, "admin_delete"), style: "destructive", onPress: () => doDelete(id) },
+      ]);
+    }
+  };
+
+  if (user?.role !== "admin") {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.center}>
+          <Text style={styles.errorText}>Admin only</Text>
+          <Pressable onPress={() => router.back()} style={styles.backBtn}><Text style={styles.backText}>{t(lang, "close")}</Text></Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="admin-events-screen">
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="admin-events-back">
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{t(lang, "admin_published")}</Text>
+          <Text style={styles.subtitle}>{events.length}</Text>
+        </View>
+      </View>
+
+      <View style={styles.searchWrap}>
+        <Ionicons name="search-outline" size={18} color={colors.muted} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          style={styles.searchInput}
+          placeholder={t(lang, "admin_search_events")}
+          placeholderTextColor={colors.muted}
+          autoCapitalize="none"
+          testID="admin-events-search"
+        />
+        {query.length > 0 && (
+          <Pressable onPress={() => setQuery("")} testID="admin-events-clear"><Ionicons name="close-circle" size={18} color={colors.muted} /></Pressable>
+        )}
+      </View>
+
+      <FlatList
+        data={loading ? [] : events}
+        keyExtractor={(e) => e.id}
+        contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40, gap: spacing.md }}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(query); }} />}
+        ListEmptyComponent={
+          loading ? (
+            <View style={styles.centerPad}><ActivityIndicator color={colors.brandPrimary} /></View>
+          ) : (
+            <View style={styles.centerPad}>
+              <Ionicons name="calendar-outline" size={56} color={colors.muted} />
+              <Text style={styles.emptyText}>{t(lang, "admin_no_events")}</Text>
+            </View>
+          )
+        }
+        renderItem={({ item }) => {
+          const dt = item.start_datetime ? new Date(item.start_datetime) : null;
+          return (
+            <View style={styles.card} testID={`published-${item.id}`}>
+              <Image source={{ uri: item.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=400" }} style={styles.cardImg} contentFit="cover" />
+              <View style={styles.cardBody}>
+                <Text style={styles.cardTitle} numberOfLines={2}>{localizedTitle(lang as Lang, item)}</Text>
+                <Text style={styles.cardMeta} numberOfLines={1}>
+                  {item.location_name}{dt ? ` · ${dt.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short" })}` : ""}
+                </Text>
+                <View style={styles.moodRow}>
+                  {(item.mood_ids || []).map((mid: string) => (
+                    <View key={mid} style={[styles.moodDot, { backgroundColor: moodColor(mid) }]} />
+                  ))}
+                  {item.source_name ? <Text style={styles.srcText} numberOfLines={1}>{item.source_name}</Text> : null}
+                </View>
+                <View style={styles.actions}>
+                  <Pressable onPress={() => confirmDelete(item.id, item.title_it)} style={[styles.actBtn, { borderColor: colors.error }]} testID={`del-published-${item.id}`}>
+                    <Ionicons name="trash-outline" size={16} color={colors.error} />
+                    <Text style={[styles.actText, { color: colors.error }]}>{t(lang, "admin_delete")}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => router.push({ pathname: "/edit-event/[id]", params: { id: item.id } })} style={[styles.actBtn, { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary }]} testID={`edit-published-${item.id}`}>
+                    <Ionicons name="create-outline" size={16} color="#fff" />
+                    <Text style={[styles.actText, { color: "#fff" }]}>{EDIT_LABEL[lang] || "Modifica"}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          );
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: font(500), fontSize: 22, color: colors.onSurface },
+  subtitle: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
+  searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  searchInput: { flex: 1, paddingVertical: 11, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
+  centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.xxxl },
+  errorText: { fontFamily: font(500), fontSize: 15, color: colors.error },
+  backBtn: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary },
+  backText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
+  emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
+  card: { flexDirection: "row", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
+  cardImg: { width: 80, height: 80, borderRadius: radius.sm, backgroundColor: colors.surfaceTertiary },
+  cardBody: { flex: 1, gap: 4 },
+  cardTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  cardMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
+  moodRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  moodDot: { width: 8, height: 8, borderRadius: 4 },
+  srcText: { fontFamily: font(400), fontSize: 10, color: colors.muted, marginLeft: 4, flex: 1 },
+  actions: { flexDirection: "row", gap: 6, marginTop: spacing.sm },
+  actBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, backgroundColor: colors.surfaceSecondary },
+  actText: { fontFamily: font(500), fontSize: 12 },
+});

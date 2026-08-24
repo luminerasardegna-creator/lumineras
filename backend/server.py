@@ -148,6 +148,7 @@ class POIOut(BaseModel):
     source_name: Optional[str] = None
     source_url: Optional[str] = None
     city: Optional[str] = None
+    recommended_for: List[str] = []
 
 
 class ModerationDecision(BaseModel):
@@ -646,6 +647,8 @@ async def nearby_pois(event_id: str, radius_km: float = 15):
     out = [p for p in out if p.get("source_url")]
     out = out[:10]
     await _enrich_pois_photos(out)
+    for p in out:
+        p["recommended_for"] = _recommended_for(p.get("kind"))
     return out
 
 
@@ -669,6 +672,8 @@ async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon
     else:
         out.sort(key=lambda x: (x.get("name") or ""))
     await _enrich_pois_photos(out)
+    for p in out:
+        p["recommended_for"] = _recommended_for(p.get("kind"))
     return out
 
 
@@ -773,6 +778,25 @@ async def admin_edit_event(event_id: str, body: EventEdit, background: Backgroun
     if title_changed or desc_changed:
         background.add_task(translate_event_bg, event_id, res["title_it"], res.get("description_it", ""))
     return res
+
+
+@api.get("/admin/events/all", response_model=List[EventOut])
+async def admin_all_events(q: Optional[str] = None, _: dict = Depends(require_admin)):
+    """List published (approved) events for admin management, optional text search."""
+    query: dict = {"status": "approved"}
+    if q:
+        rx = {"$regex": q, "$options": "i"}
+        query["$or"] = [{"title_it": rx}, {"location_name": rx}]
+    docs = await db.events.find(query, {"_id": 0}).sort("start_datetime", 1).to_list(500)
+    return docs
+
+
+@api.delete("/admin/events/{event_id}")
+async def admin_delete_event(event_id: str, _: dict = Depends(require_admin)):
+    res = await db.events.delete_one({"id": event_id})
+    if res.deleted_count == 0:
+        raise HTTPException(404, "Event not found")
+    return {"deleted": True}
 
 
 @api.post("/admin/events/{event_id}/moderate", response_model=EventOut)
@@ -1305,13 +1329,62 @@ async def place_photo(lat: float, lon: float, name: str = ""):
     return {"image": await _place_photo(lat, lon, name)}
 
 
+def _recommended_for(kind: str) -> list:
+    """Audience suggestions for a place, based on its kind."""
+    k = (kind or "").lower()
+    if k == "museum":
+        return ["adults", "children", "schools", "teachers", "families"]
+    if k in ("beach", "cove"):
+        return ["adults", "children", "families"]
+    if k == "viewpoint":
+        return ["adults", "families"]
+    if k == "restaurant":
+        return ["adults", "families"]
+    # attraction / historic / other
+    return ["adults", "children", "schools", "teachers", "families"]
+
+
+# WMO weather interpretation codes (Open-Meteo)
+_WEATHER_CODES = {
+    0: "clear", 1: "mainly_clear", 2: "partly_cloudy", 3: "overcast",
+    45: "fog", 48: "fog", 51: "drizzle", 53: "drizzle", 55: "drizzle",
+    56: "drizzle", 57: "drizzle", 61: "rain", 63: "rain", 65: "rain",
+    66: "rain", 67: "rain", 71: "snow", 73: "snow", 75: "snow", 77: "snow",
+    80: "showers", 81: "showers", 82: "showers", 85: "snow", 86: "snow",
+    95: "thunderstorm", 96: "thunderstorm", 99: "thunderstorm",
+}
+
+
+@api.get("/weather")
+async def weather(lat: float, lon: float):
+    """Current weather for a place via Open-Meteo (free, no key)."""
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as h:
+            r = await h.get(
+                "https://api.open-meteo.com/v1/forecast",
+                params={"latitude": lat, "longitude": lon, "current": "temperature_2m,weather_code", "timezone": "auto"},
+            )
+            data = r.json()
+        cur = data.get("current", {})
+        code = cur.get("weather_code")
+        return {
+            "temperature": cur.get("temperature_2m"),
+            "weather_code": code,
+            "condition": _WEATHER_CODES.get(code, "unknown"),
+        }
+    except Exception as e:
+        log.warning(f"weather error: {e}")
+        return {"temperature": None, "weather_code": None, "condition": "unknown"}
+
+
 async def _wiki_photo_by_name(name: str) -> Optional[str]:
     """Find a Wikimedia (it) thumbnail by page title search. Best-effort, no key."""
     if not name:
         return None
     import httpx
     try:
-        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "LUMIApp/1.0 (Sardinia tourism app)"}) as h:
+        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "LUMIApp/1.0 (+https://lumi.app; Sardinia tourism app)"}) as h:
             r = await h.get(
                 "https://it.wikipedia.org/w/api.php",
                 params={
@@ -1335,15 +1408,29 @@ async def _wiki_photo_by_name(name: str) -> Optional[str]:
 
 async def _poi_photo(poi: dict) -> Optional[str]:
     """Return a real photo for a POI, using a persistent cache (place_photos)."""
+    import re
     if poi.get("image_url"):
         return poi["image_url"]
     key = poi.get("id") or f"{poi.get('latitude')},{poi.get('longitude')}"
     cached = await db.place_photos.find_one({"key": key}, {"_id": 0})
     if cached is not None:
         return cached.get("image_url")
-    img = await _place_photo(poi.get("latitude"), poi.get("longitude"), poi.get("name", ""))
-    if not img:
-        img = await _wiki_photo_by_name(poi.get("name", ""))
+    name = poi.get("name", "")
+    kind = (poi.get("kind") or "").lower()
+    lat, lon = poi.get("latitude"), poi.get("longitude")
+    if kind in ("museum", "attraction"):
+        # museums/monuments: search by exact name first (more specific than geosearch)
+        img = await _wiki_photo_by_name(name)
+        if not img:
+            base = re.sub(r"\s*\(.*?\)\s*", " ", name).strip()
+            if base and base != name:
+                img = await _wiki_photo_by_name(base)
+        if not img:
+            img = await _place_photo(lat, lon, name)
+    else:
+        img = await _place_photo(lat, lon, name)
+        if not img:
+            img = await _wiki_photo_by_name(name)
     await db.place_photos.update_one(
         {"key": key},
         {"$set": {"key": key, "image_url": img, "at": datetime.now(timezone.utc).isoformat()}},
@@ -2084,6 +2171,23 @@ IMPORT_SOURCES = [
     {"name": "Ecomuseo Seulo", "mode": "ai_listing", "url": "https://www.ecomuseoseulo.it/", "region_hint": "Seulo, Nuoro"},
     {"name": "Orientare Biglietti", "mode": "ai_listing", "url": "https://ticket.orientare.it/biglietti/", "region_hint": "Sardegna"},
     {"name": "Musei Sardegna", "mode": "ai_listing", "url": "https://musei.sardegna.beniculturali.it", "region_hint": "Sardegna"},
+    # ── New sources (Jun 2026) ──
+    {"name": "Florinas in Giallo", "mode": "ai_listing", "url": "https://florinasingiallo.com/", "region_hint": "Florinas, Sassari"},
+    {"name": "Cityplex Moderno (Cinema)", "mode": "ai_listing", "url": "https://cityplexmoderno.it/", "region_hint": "Sassari", "force_mood": "mood-cinema"},
+    {"name": "Cinema Teatro Olbia", "mode": "ai_listing", "url": "https://cinemateatroolbia.18tickets.it/", "region_hint": "Olbia", "force_mood": "mood-cinema"},
+    {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
+    {"name": "NuoroApp Cinema Multiplex", "mode": "ai_listing", "url": "https://web.nuoroapp.it/eventi-nuoro-2/c/0/i/61753844/cinema-nuoro-multiplex-programmazione-settimanale-2023", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
+    {"name": "NuoroApp Teatro", "mode": "ai_listing", "url": "https://web.nuoroapp.it/spettacoli-teatro-nuoro/c/0", "region_hint": "Nuoro"},
+    {"name": "NuoroApp Mostre", "mode": "ai_listing", "url": "https://web.nuoroapp.it/mostre-e-esposizioni-nuoro/c/0", "region_hint": "Nuoro"},
+    {"name": "NuoroApp Musica", "mode": "ai_listing", "url": "https://web.nuoroapp.it/musica-concerti-nuoro/c/0", "region_hint": "Nuoro"},
+    {"name": "NuoroApp Cinema", "mode": "ai_listing", "url": "https://web.nuoroapp.it/cinema-nuoro/c/0", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
+    {"name": "NuoroApp Convegni", "mode": "ai_listing", "url": "https://web.nuoroapp.it/convegni-incontri-nuoro/c/0", "region_hint": "Nuoro"},
+    {"name": "NuoroApp Feste", "mode": "ai_listing", "url": "https://web.nuoroapp.it/feste-nuoro/c/0", "region_hint": "Nuoro"},
+    {"name": "The Space Cinema Quartucciu", "mode": "ai_listing", "url": "https://www.thespacecinema.it/cinema/quartucciu/al-cinema", "region_hint": "Quartucciu, Cagliari", "force_mood": "mood-cinema"},
+    {"name": "Organica Museo", "mode": "ai_listing", "url": "https://www.organicamuseo.it/", "region_hint": "Sardegna"},
+    {"name": "Musica sulle Bocche", "mode": "ai_listing", "url": "https://www.musicasullebocche.it/calendario-eventi/", "region_hint": "Santa Teresa Gallura", "force_mood": "mood-tradition"},
+    {"name": "Eventi Sardegna (Google Sheet)", "mode": "gsheet", "url": "https://docs.google.com/spreadsheets/d/1Q-K9WSnAqLYpbT0rZRpXAK6ppsqWnxmEaIXkSxHW-LQ/edit?gid=1320240910#gid=1320240910", "region_hint": "Sardegna"},
+    {"name": "Eventi Sardegna (Drive)", "mode": "gdrive", "url": "https://drive.google.com/file/d/19EQbSENIM2k9GuaxKMMFn5sxzGd162zW/view", "region_hint": "Sardegna"},
 ]
 
 # BoxOffice Sardegna (ticketing) — 4 category listing pages, shared detail-link pattern
@@ -2149,8 +2253,11 @@ def _parse_event_jsonld(html: str) -> Optional[dict]:
 def _guess_moods(text: str) -> list:
     t = (text or "").lower()
     moods = []
-    # Tradition & culture FIRST (highest priority): concerts, theatre, dance, exhibitions, festivals
-    if any(k in t for k in ["concerto", "concert", "teatro", "theatre", "theater", "danza", "dance", "balletto", "mostra", "museo", "cultura", "tradizion", "storia", "arte", "festival", "rassegna", "folklor", "processione", "sfilata", "archeolog", "libro", "poesia", "cinema", "film", "classica", "lirica", "opera", "jazz", "coro", "spettacolo", "notte bianca", "notte dei", "falò", "sagra"]):
+    # Cinema (film screenings) — dedicated category, checked FIRST
+    if any(k in t for k in ["cinema", "film", "proiezione", "pellicola", "multisala", "multiplex", "cineteatro", "rassegna cinematografica", "cortometraggio", "the space", "cityplex", "miramare"]):
+        moods.append("mood-cinema")
+    # Tradition & culture: concerts, theatre, dance, exhibitions, festivals
+    if any(k in t for k in ["concerto", "concert", "teatro", "theatre", "theater", "danza", "dance", "balletto", "mostra", "museo", "cultura", "tradizion", "storia", "arte", "festival", "rassegna", "folklor", "processione", "sfilata", "archeolog", "libro", "poesia", "classica", "lirica", "opera", "jazz", "coro", "spettacolo", "notte bianca", "notte dei", "falò", "sagra"]):
         moods.append("mood-tradition")
     # Food & wine
     if any(k in t for k in ["sagra", "degustazion", "enogastro", "vino", "wine", "cibo", " food", "gastronom", "cucina", "cena", "pranzo", "birra", "beer", "street food", "cantina", "olio", "formaggio", "dolci", "sapori", "vernaccia"]):
@@ -2289,6 +2396,9 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str])
 
     if not title or len(title) < 3:
         return None
+    # source may force a specific category (e.g. cinema listing pages)
+    if src.get("force_mood"):
+        moods_ids = [src["force_mood"]]
     # normalize any timezone-naive parsed datetimes to Europe/Rome (avoids naive/aware compare errors)
     if start_dt is not None and start_dt.tzinfo is None:
         start_dt = start_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
@@ -2531,24 +2641,23 @@ async def _import_google(moods: list, admin_id: Optional[str]) -> int:
     return created
 
 
-async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) -> int:
-    """Fetch a listing/news page and AI-extract multiple events directly from it.
-    Stored as APPROVED with the origin page saved as source."""
+async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optional[str], fallback_image: Optional[str] = None) -> int:
+    """Extract multiple events from raw text with AI and store them as APPROVED.
+    Origin page saved as source; honours src['force_mood'] when set."""
     if not EMERGENT_LLM_KEY:
         return 0
-    from urllib.parse import urlparse
-    url = src["url"]
-    meta = await _fetch_url_meta(url)
-    text = meta.get("text") or ""
-    if not text or len(text) < 60:
+    text = (text or "").strip()
+    if len(text) < 60:
         return 0
+    url = src.get("url", "")
+    src_url = src.get("source_url") or url
     try:
         parsed_list = await _ai_extract_events(
             text[:8000] + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}",
             moods, multiple=True,
         )
     except Exception as e:
-        log.warning(f"ai_listing extract {url}: {e}")
+        log.warning(f"ai store extract {url}: {e}")
         return 0
     created = 0
     for parsed in (parsed_list or [])[:MAX_PER_SOURCE]:
@@ -2556,19 +2665,72 @@ async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) ->
             title = (parsed.get("title_it") or "").strip()
             if not title:
                 continue
-            if await db.events.find_one({"source_url": url, "title_it": title}, {"_id": 1}):
+            if await db.events.find_one({"source_url": src_url, "title_it": title}, {"_id": 1}):
                 continue
-            doc = await _build_pending_event(parsed, moods, admin_id, meta.get("image"))
-            await db.events.update_one(
-                {"id": doc["id"]},
-                {"$set": {"status": "approved", "source": "site_import",
-                          "source_name": src["name"], "source_url": url}},
-            )
+            doc = await _build_pending_event(parsed, moods, admin_id, fallback_image)
+            upd = {"status": "approved", "source": "site_import",
+                   "source_name": src["name"], "source_url": src_url}
+            if src.get("force_mood"):
+                upd["mood_ids"] = [src["force_mood"]]
+            await db.events.update_one({"id": doc["id"]}, {"$set": upd})
             asyncio.create_task(translate_event_bg(doc["id"], doc["title_it"], doc.get("description_it", "")))
             created += 1
         except Exception as e:
-            log.warning(f"ai_listing build {url}: {e}")
+            log.warning(f"ai store build {url}: {e}")
     return created
+
+
+async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) -> int:
+    """Fetch a listing/news page and AI-extract multiple events directly from it."""
+    if not EMERGENT_LLM_KEY:
+        return 0
+    meta = await _fetch_url_meta(src["url"])
+    return await _ai_store_from_text(meta.get("text") or "", src, moods, admin_id, meta.get("image"))
+
+
+async def _import_gsheet(src: dict, moods: list, admin_id: Optional[str]) -> int:
+    """Read a public Google Sheet as CSV and AI-extract events from its rows."""
+    import re, httpx
+    m = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", src["url"])
+    if not m:
+        return 0
+    sid = m.group(1)
+    gid_m = re.search(r"[#&?]gid=(\d+)", src["url"])
+    gid = gid_m.group(1) if gid_m else "0"
+    csv_url = f"https://docs.google.com/spreadsheets/d/{sid}/export?format=csv&gid={gid}"
+    try:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as h:
+            r = await h.get(csv_url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
+            if r.status_code != 200:
+                return 0
+            text = r.text
+    except Exception as e:
+        log.warning(f"gsheet {src['url']}: {e}")
+        return 0
+    return await _ai_store_from_text(text, {**src, "source_url": src["url"]}, moods, admin_id)
+
+
+async def _import_gdrive(src: dict, moods: list, admin_id: Optional[str]) -> int:
+    """Download a public Google Drive file; AI-extract if it is text/CSV."""
+    import re, httpx
+    m = re.search(r"/file/d/([a-zA-Z0-9-_]+)", src["url"]) or re.search(r"[?&]id=([a-zA-Z0-9-_]+)", src["url"])
+    if not m:
+        return 0
+    fid = m.group(1)
+    dl = f"https://drive.google.com/uc?export=download&id={fid}"
+    try:
+        async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as h:
+            r = await h.get(dl, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
+            if r.status_code != 200:
+                return 0
+            ct = (r.headers.get("content-type") or "").lower()
+            if not any(x in ct for x in ["text", "csv", "json", "html"]):
+                return 0  # binary (pdf/xlsx) not reliably parseable as text
+            text = r.text
+    except Exception as e:
+        log.warning(f"gdrive {src['url']}: {e}")
+        return 0
+    return await _ai_store_from_text(text, {**src, "source_url": src["url"]}, moods, admin_id)
 
 
 async def run_site_import() -> dict:
@@ -2601,6 +2763,18 @@ async def run_site_import() -> dict:
                 except Exception as e:
                     log.warning(f"ai_listing import {src['name']}: {e}")
                     per_source[src["name"]] = {"created": 0, "note": "ai error"}
+                total += created
+                continue
+            if src.get("mode") in ("gsheet", "gdrive"):
+                try:
+                    if src["mode"] == "gsheet":
+                        created = await _import_gsheet(src, moods, admin_id)
+                    else:
+                        created = await _import_gdrive(src, moods, admin_id)
+                    per_source[src["name"]] = {"created": created, "mode": src["mode"]}
+                except Exception as e:
+                    log.warning(f"{src['mode']} import {src['name']}: {e}")
+                    per_source[src["name"]] = {"created": 0, "note": f"{src['mode']} error"}
                 total += created
                 continue
             listing = await _http_get(src["url"])
@@ -2759,6 +2933,7 @@ async def seed_db():
         {"id": "mood-wild", "slug": "wild", "name_it": "Wild & Active", "name_en": "Wild & Active", "name_de": "Wild & Aktiv", "name_fr": "Wild & Active", "name_es": "Wild & Active", "icon": "leaf-outline", "color": "#3A6B4E"},
         {"id": "mood-food", "slug": "food", "name_it": "Enogastronomia", "name_en": "Food & Wine", "name_de": "Essen & Wein", "name_fr": "Gastronomie & Vin", "name_es": "Gastronomía y Vino", "icon": "wine-outline", "color": "#8A3A40"},
         {"id": "mood-nightlife", "slug": "nightlife", "name_it": "Nightlife", "name_en": "Nightlife", "name_de": "Nachtleben", "name_fr": "Vie Nocturne", "name_es": "Vida Nocturna", "icon": "moon-outline", "color": "#DDA74F"},
+        {"id": "mood-cinema", "slug": "cinema", "name_it": "Cinema", "name_en": "Cinema", "name_de": "Kino", "name_fr": "Cinéma", "name_es": "Cine", "icon": "film-outline", "color": "#5B4B8A"},
     ]
     for m in moods:
         await db.moods.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
@@ -2814,6 +2989,9 @@ async def seed_db():
         m["city"] = (m.get("description") or "").split(" · ")[0]
         m.pop("image_url", None)  # never reset an already-enriched photo
         await db.pois.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
+    # Refresh museum photos using the improved name-based Wikimedia search (more specific)
+    await db.pois.update_many({"kind": "museum"}, {"$unset": {"image_url": ""}})
+    await db.place_photos.delete_many({"key": {"$regex": "^museum-"}})
     asyncio.create_task(_enrich_museum_photos())
 
     # Demo events (disabled: superseded by real imported + curated referenced events)
@@ -3074,10 +3252,27 @@ async def backfill_translations():
         log.warning(f"backfill_translations error: {e}")
 
 
+async def retag_cinema_events():
+    """One-off: move existing cinema/film events into the dedicated Cinema category."""
+    try:
+        rx = {"$regex": r"cinema|film|proiezione|multiplex|multisala|the space|cityplex|miramare", "$options": "i"}
+        docs = await db.events.find(
+            {"mood_ids": {"$ne": "mood-cinema"}, "$or": [{"title_it": rx}, {"description_it": rx}, {"source_name": rx}]},
+            {"_id": 0, "id": 1},
+        ).to_list(2000)
+        for d in docs:
+            await db.events.update_one({"id": d["id"]}, {"$set": {"mood_ids": ["mood-cinema"]}})
+        if docs:
+            log.info(f"Re-tagged {len(docs)} events as Cinema")
+    except Exception as e:
+        log.warning(f"retag_cinema_events error: {e}")
+
+
 @app.on_event("startup")
 async def on_startup():
     await seed_db()
     await seed_referenced_events()
+    await retag_cinema_events()
     await backfill_translations()
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")

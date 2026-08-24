@@ -6,10 +6,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, brandFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, moodLabelStacked, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -138,14 +138,6 @@ export default function DiscoverScreen() {
               <Ionicons name="notifications-outline" size={20} color={colors.onSurface} />
               <Text style={styles.menuItemText}>{t(lang, "notifications")}</Text>
               {user && unreadCount > 0 && <View style={styles.menuBadge}><Text style={styles.menuBadgeText}>{unreadCount}</Text></View>}
-            </Pressable>
-            <Pressable
-              onPress={() => { setMenuOpen(false); router.push("/museums"); }}
-              style={styles.menuItem}
-              testID="menu-museums-btn"
-            >
-              <MaterialCommunityIcons name="bank" size={20} color={colors.onSurface} />
-              <Text style={styles.menuItemText}>Musei</Text>
             </Pressable>
             <View style={styles.menuDivider} />
             <Text style={styles.menuSectionLabel}>{t(lang, "language")}</Text>
