@@ -194,7 +194,8 @@ export default function DiscoverScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
-        <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.7, height: LOGO_W * 0.7 }]} contentFit="contain" testID="header-logo" />
+        <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.7 + 4, height: LOGO_W * 0.7 + 4 }]} contentFit="contain" testID="header-logo" />
+        <Text style={styles.headerTagline} testID="header-tagline">Events in Sardinia</Text>
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => { refreshNotifications(); setMenuOpen(true); }}
@@ -205,7 +206,16 @@ export default function DiscoverScreen() {
           {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
         </Pressable>
       </View>
-      <Image source={BANNER} style={[styles.banner, { marginLeft: -bannerCrop, marginRight: -bannerCrop, width: SCREEN_W + bannerCrop * 2, height: (SCREEN_W + bannerCrop * 2) / 1.75 }]} contentFit="cover" testID="discover-banner" />
+      {(() => {
+        const bImgW = SCREEN_W + bannerCrop * 2;
+        const bImgH = bImgW / 1.75;
+        const bCut = Math.round(bImgH * 0.08); // trims 2/3 of the blue vertical padding
+        return (
+          <View style={[styles.banner, { width: SCREEN_W, height: bImgH - bCut * 2 }]}>
+            <Image source={BANNER} style={{ marginLeft: -bannerCrop, marginTop: -bCut, width: bImgW, height: bImgH }} contentFit="cover" testID="discover-banner" />
+          </View>
+        );
+      })()}
 
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
@@ -505,7 +515,9 @@ const styles = StyleSheet.create({
   },
   banner: {
     marginBottom: spacing.sm,
+    overflow: "hidden",
   },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, marginLeft: spacing.sm, letterSpacing: 0.3 },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: spacing.sm,
     marginHorizontal: spacing.lg, marginBottom: spacing.sm,

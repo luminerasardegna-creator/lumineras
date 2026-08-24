@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput, Share, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -76,6 +76,21 @@ export default function EventDetail() {
   const dateLabel = start.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "long", day: "numeric", month: "long" });
   const timeLabel = start.toLocaleTimeString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { hour: "2-digit", minute: "2-digit" });
 
+  const shareEvent = async () => {
+    const API = process.env.EXPO_PUBLIC_BACKEND_URL;
+    const link = `${API}/api/share/event/${event.id}`;
+    const message = `✨ ${localizedTitle(lang as Lang, event)}\n📅 ${dateLabel} · ${timeLabel}\n📍 ${event.location_name}\n${link}`;
+    try {
+      if (Platform.OS === "web") {
+        const navAny: any = typeof navigator !== "undefined" ? navigator : null;
+        if (navAny?.share) { await navAny.share({ title: `${localizedTitle(lang as Lang, event)} · LUMI`, text: message, url: link }); return; }
+        await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
+      } else {
+        await Share.share({ message, url: link, title: `${localizedTitle(lang as Lang, event)} · LUMI` });
+      }
+    } catch { /* user cancelled */ }
+  };
+
   return (
     <View style={styles.container} testID="event-detail">
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
@@ -90,11 +105,16 @@ export default function EventDetail() {
             <Pressable onPress={() => router.back()} style={styles.backBtn} testID="event-back-btn">
               <Ionicons name="chevron-back" size={22} color="#fff" />
             </Pressable>
-            {user && (
-              <Pressable onPress={() => toggleFavorite("event", event.id)} style={styles.backBtn} testID="event-fav-btn">
-                <Ionicons name={isFavorite("event", event.id) ? "heart" : "heart-outline"} size={22} color={isFavorite("event", event.id) ? colors.brandPrimary : "#fff"} />
+            <View style={{ flexDirection: "row", gap: spacing.sm }}>
+              <Pressable onPress={shareEvent} style={styles.backBtn} testID="event-share-btn">
+                <Ionicons name="share-social-outline" size={20} color="#fff" />
               </Pressable>
-            )}
+              {user && (
+                <Pressable onPress={() => toggleFavorite("event", event.id)} style={styles.backBtn} testID="event-fav-btn">
+                  <Ionicons name={isFavorite("event", event.id) ? "heart" : "heart-outline"} size={22} color={isFavorite("event", event.id) ? colors.brandPrimary : "#fff"} />
+                </Pressable>
+              )}
+            </View>
           </SafeAreaView>
           <View style={styles.heroBottom}>
             <View style={styles.moodBadgeRow}>

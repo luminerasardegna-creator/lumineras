@@ -174,15 +174,17 @@ export default function MesaDetail() {
 
   const shareTable = async () => {
     if (!mesa) return;
+    const API = process.env.EXPO_PUBLIC_BACKEND_URL;
+    const link = `${API}/api/share/mesa/${mesa.id}`;
     const dtxt = new Date(mesa.datetime).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-    const message = `${t(lang, "mesa_share_msg")}\n🍽️ ${mesa.restaurant_name}\n📅 ${dtxt}\n${mesa.restaurant_address || ""}`.trim();
+    const message = `${t(lang, "mesa_share_msg")}\n🍽️ ${mesa.restaurant_name}\n📅 ${dtxt}\n${mesa.restaurant_address || ""}\n${link}`.trim();
     try {
       if (Platform.OS === "web") {
         const navAny: any = typeof navigator !== "undefined" ? navigator : null;
-        if (navAny?.share) { await navAny.share({ title: "Sa Mesa · LUMI", text: message }); return; }
+        if (navAny?.share) { await navAny.share({ title: "Sa Mesa · LUMI", text: message, url: link }); return; }
         await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
       } else {
-        await Share.share({ message });
+        await Share.share({ message, url: link, title: "Sa Mesa · LUMI" });
       }
     } catch { /* user cancelled */ }
   };

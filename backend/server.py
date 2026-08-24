@@ -1,6 +1,6 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query, BackgroundTasks, UploadFile, File
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query, BackgroundTasks, UploadFile, File, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.responses import Response
+from fastapi.responses import Response, HTMLResponse
 from fastapi.concurrency import run_in_threadpool
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -856,6 +856,16 @@ async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depe
     return res
 
 
+@api.post("/admin/events/approve-all")
+async def admin_approve_all(_: dict = Depends(require_admin)):
+    """Approve every pending event coming from automatic/AI imports in one tap."""
+    res = await db.events.update_many(
+        {"status": "pending", "source": {"$in": ["site_import", "google_import", "social_import", "poster_import"]}},
+        {"$set": {"status": "approved"}},
+    )
+    return {"approved": res.modified_count}
+
+
 # --------------------- Social AI Import ---------------------
 
 async def _geocode(query: str) -> Optional[dict]:
@@ -1233,9 +1243,22 @@ async def import_social_preview(body: SocialImportIn, _: dict = Depends(require_
     raw = body.content.strip()
     source_text, fallback_image = raw, None
     if raw.lower().startswith("http://") or raw.lower().startswith("https://"):
+        low = raw.lower()
+        if "instagram.com" in low or "facebook.com" in low or "fb.watch" in low:
+            raise HTTPException(
+                422,
+                "I link Instagram/Facebook non sono leggibili automaticamente (richiedono il login). "
+                "Copia e incolla il TESTO del post qui sotto, oppure usa 'Carica locandina (AI)' con uno screenshot del post.",
+            )
         meta = await _fetch_url_meta(raw)
         fallback_image = meta.get("image")
         source_text = (meta.get("text") + "\n\nURL: " + raw) if meta.get("text") else raw
+        if not meta.get("text") or len(meta.get("text") or "") < 60:
+            raise HTTPException(
+                422,
+                "Impossibile leggere il contenuto di questo link (pagina protetta o vuota). "
+                "Copia e incolla il testo della pagina, oppure carica la locandina come immagine.",
+            )
     moods = await db.moods.find({}, {"_id": 0}).to_list(50)
     try:
         parsed_list = await _ai_extract_events(source_text, moods, multiple=True)
@@ -1281,6 +1304,63 @@ async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTas
         background.add_task(translate_event_bg, eid, doc["title_it"], doc["description_it"])
         created.append(eid)
     return {"count": len(created)}
+
+
+@api.post("/admin/import-poster")
+async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
+    """Admin uploads an event poster/flyer image; Gemini vision extracts event drafts.
+    The poster is stored on Object Storage and becomes the events' photo."""
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "AI non configurata")
+    data = await file.read()
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Immagine troppo grande (max 8MB)")
+    ct = file.content_type or "image/jpeg"
+    ext = "png" if "png" in ct else ("webp" if "webp" in ct else "jpg")
+    poster_url = None
+    try:
+        path = f"{_APP_NAME}/uploads/{admin['id']}/{uuid.uuid4()}.{ext}"
+        await run_in_threadpool(_put_object, path, data, ct)
+        poster_url = f"/api/files/{path}"
+    except Exception as e:
+        log.warning(f"poster upload: {e}")
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    import base64
+    b64 = base64.b64encode(data).decode()
+    mood_list = ", ".join(f'{m["id"]} ({m["name_it"]})' for m in moods)
+    today = datetime.now(timezone.utc).date().isoformat()
+    system = "You read Italian event posters/flyers for Sardinia events. Output ONLY valid JSON, no markdown."
+    prompt = (
+        f"Leggi questa locandina ed estrai gli eventi. Oggi è {today}: se manca l'anno usa la prossima data futura.\n"
+        'Restituisci un JSON array: [{"title_it": string, "description_it": string breve, '
+        '"start_datetime": string ISO 8601 con orario, "location_name": string, '
+        '"location_query": "luogo, città, Sardegna", "is_free": bool, "price": numero o null, '
+        f'"ticket_link": null, "mood_ids": array di massimo 2 tra [{mood_list}], "time_preset": null}}]'
+    )
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"poster-{uuid.uuid4()}",
+            system_message=system,
+        ).with_model("gemini", "gemini-3-flash-preview")
+        resp = await chat.send_message(UserMessage(text=prompt, file_contents=[ImageContent(image_base64=b64)]))
+    except Exception as e:
+        log.warning(f"poster AI: {e}")
+        raise HTTPException(502, "Errore lettura AI della locandina")
+    parsed_list = _extract_json((resp or "").strip()) or []
+    if isinstance(parsed_list, dict):
+        parsed_list = [parsed_list]
+    if not parsed_list:
+        raise HTTPException(422, "Nessun evento riconosciuto nella locandina")
+    drafts = []
+    for parsed in parsed_list[:10]:
+        try:
+            parsed["image_url"] = None  # always use the uploaded poster as photo
+            drafts.append(await _parsed_to_draft(parsed, moods, poster_url))
+        except Exception as e:
+            log.warning(f"poster draft: {e}")
+    return {"drafts": drafts, "poster_url": poster_url}
 
 
 # --------------------- Restaurants (Overpass / OSM) ---------------------
@@ -1446,6 +1526,78 @@ async def get_file(path: str):
     except Exception:
         raise HTTPException(404, "File non trovato")
     return Response(content=content, media_type=ct, headers={"Cache-Control": "public, max-age=86400"})
+
+
+# --------------------- Rich share pages (WhatsApp/social link previews) ---------------------
+
+def _share_base(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto", "https")
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+    return f"{proto}://{host}"
+
+
+def _share_html(title: str, desc: str, image: Optional[str], target_url: str, page_url: str) -> str:
+    import html as _h
+    t = _h.escape(title or "LUMI")
+    d = _h.escape((desc or "")[:200])
+    og_img = f'<meta property="og:image" content="{_h.escape(image)}"/>\n<meta name="twitter:image" content="{_h.escape(image)}"/>' if image else ""
+    return f"""<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{t} · LUMI</title>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="LUMI · Sardinia"/>
+<meta property="og:title" content="{t}"/>
+<meta property="og:description" content="{d}"/>
+{og_img}
+<meta property="og:url" content="{page_url}"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta http-equiv="refresh" content="0;url={target_url}"/>
+</head><body style="font-family:sans-serif;background:#E4F0F6;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;height:100vh;margin:0">
+<p style="color:#1C1C1A;font-size:16px;text-align:center;padding:0 24px">{t}</p>
+<a href="{target_url}" style="background:#629983;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold">Apri in LUMI</a>
+</body></html>"""
+
+
+def _abs_img(base: str, img: Optional[str]) -> Optional[str]:
+    if not img:
+        return None
+    return img if img.startswith("http") else f"{base}{img}"
+
+
+@api.get("/share/event/{event_id}", response_class=HTMLResponse)
+async def share_event_page(event_id: str, request: Request):
+    d = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Event not found")
+    base = _share_base(request)
+    dt = ""
+    try:
+        dt = datetime.fromisoformat(d["start_datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y %H:%M")
+    except Exception:
+        pass
+    desc = f"📅 {dt} · 📍 {d.get('location_name', '')}"
+    return HTMLResponse(_share_html(
+        d.get("title_it") or "Evento", desc, _abs_img(base, d.get("image_url")),
+        f"{base}/event/{event_id}", f"{base}/api/share/event/{event_id}",
+    ))
+
+
+@api.get("/share/mesa/{mesa_id}", response_class=HTMLResponse)
+async def share_mesa_page(mesa_id: str, request: Request):
+    d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Sa Mesa not found")
+    base = _share_base(request)
+    dt = ""
+    try:
+        dt = datetime.fromisoformat(d["datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y %H:%M")
+    except Exception:
+        pass
+    desc = f"🍽️ Sa Mesa · 📅 {dt} · 📍 {d.get('restaurant_address') or d.get('restaurant_name', '')}"
+    return HTMLResponse(_share_html(
+        d.get("restaurant_name") or "Sa Mesa", desc, _abs_img(base, d.get("restaurant_image")),
+        f"{base}/mesa/{mesa_id}", f"{base}/api/share/mesa/{mesa_id}",
+    ))
 
 
 
@@ -2609,7 +2761,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str])
         "is_free": is_free, "price": price,
         "ticket_link": url, "image_url": image,
         "mood_ids": moods_ids, "time_preset": None,
-        "status": "approved", "source": "site_import",
+        "status": "pending", "source": "site_import",
         "source_name": src["name"], "source_url": url,
         "created_by": admin_id, "created_at": now.isoformat(),
     }
@@ -2709,7 +2861,7 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
             "is_free": True, "price": None,
             "ticket_link": url or None, "image_url": None,
             "mood_ids": _guess_moods(f"{title} {desc}"), "time_preset": None,
-            "status": "approved", "source": "site_import",
+            "status": "pending", "source": "site_import",
             "source_name": src["name"], "source_url": url or src.get("ics_url"),
             "created_by": admin_id, "created_at": now.isoformat(),
         }
@@ -2844,7 +2996,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
                 img = None
             parsed["image_url"] = img
             doc = await _build_pending_event(parsed, moods, admin_id, fallback_image)
-            upd = {"status": "approved", "source": "site_import",
+            upd = {"status": "pending", "source": "site_import",
                    "source_name": src["name"], "source_url": src_url}
             if src.get("force_mood"):
                 upd["mood_ids"] = [src["force_mood"]]
@@ -2918,10 +3070,15 @@ async def run_site_import() -> dict:
     admin = await db.users.find_one({"email": "admin@lumi.app"})
     admin_id = admin["id"] if admin else None
     moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    custom_sources = await db.import_sources.find({}, {"_id": 0}).to_list(200)
+    all_sources = IMPORT_SOURCES + [
+        {"name": c["name"], "mode": "ai_listing", "url": c["url"], "region_hint": c.get("region_hint", "Sardegna")}
+        for c in custom_sources
+    ]
     per_source = {}
     total = 0
     try:
-        for src in IMPORT_SOURCES:
+        for src in all_sources:
             created = 0
             if src.get("mode") == "ical":
                 try:
@@ -3018,14 +3175,57 @@ async def admin_run_site_import(background: BackgroundTasks, _: dict = Depends(r
 
 @api.get("/admin/import-sites/status")
 async def admin_import_status(_: dict = Depends(require_admin)):
+    custom = await db.import_sources.find({}, {"_id": 0}).to_list(200)
     return {
         "running": _import_state["running"],
         "last_run": _import_state["last_run"],
         "last_result": _import_state["last_result"],
-        "sources": [s["name"] for s in IMPORT_SOURCES],
+        "sources": [s["name"] for s in IMPORT_SOURCES] + [c["name"] for c in custom],
         "interval_hours": IMPORT_INTERVAL_HOURS,
         "google_enabled": bool(GOOGLE_API_KEY and GOOGLE_CX),
     }
+
+
+class ImportSourceIn(BaseModel):
+    name: str = Field(min_length=2)
+    url: str = Field(min_length=8)
+    region_hint: str = "Sardegna"
+
+
+@api.get("/admin/import-sources")
+async def admin_list_import_sources(_: dict = Depends(require_admin)):
+    custom = await db.import_sources.find({}, {"_id": 0}).sort("created_at", 1).to_list(200)
+    return {
+        "builtin": [{"name": s["name"], "url": s.get("url") or s.get("ics_url", ""), "mode": s.get("mode")} for s in IMPORT_SOURCES],
+        "custom": custom,
+    }
+
+
+@api.post("/admin/import-sources")
+async def admin_add_import_source(body: ImportSourceIn, _: dict = Depends(require_admin)):
+    url = body.url.strip()
+    if not url.lower().startswith("http"):
+        raise HTTPException(400, "URL non valido (deve iniziare con http)")
+    norm = url.rstrip("/")
+    if await db.import_sources.find_one({"url": {"$in": [url, norm, norm + "/"]}}):
+        raise HTTPException(409, "Sito già presente nella lista")
+    if any((s.get("url") or "").rstrip("/") == norm for s in IMPORT_SOURCES):
+        raise HTTPException(409, "Sito già incluso tra le sorgenti predefinite")
+    doc = {
+        "id": str(uuid.uuid4()), "name": body.name.strip(), "url": url,
+        "region_hint": (body.region_hint or "Sardegna").strip() or "Sardegna",
+        "mode": "ai_listing", "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.import_sources.insert_one(dict(doc))
+    return {k: v for k, v in doc.items()}
+
+
+@api.delete("/admin/import-sources/{source_id}")
+async def admin_delete_import_source(source_id: str, _: dict = Depends(require_admin)):
+    res = await db.import_sources.delete_one({"id": source_id})
+    if res.deleted_count == 0:
+        raise HTTPException(404, "Sorgente non trovata")
+    return {"ok": True}
 
 
 @api.post("/admin/import-google/run")
@@ -3358,36 +3558,47 @@ class ItineraryIn(BaseModel):
     date: Optional[str] = None
     lat: Optional[float] = None
     lon: Optional[float] = None
+    days: int = Field(default=1, ge=1, le=3)
 
 
 @api.post("/ai/itinerary")
 async def ai_itinerary(body: ItineraryIn):
-    """Generate a one-day Sardinia itinerary from real upcoming events."""
+    """Generate a 1-3 day Sardinia itinerary from real upcoming events."""
     if not EMERGENT_LLM_KEY:
         raise HTTPException(503, "AI non configurata")
-    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id)
+    days = max(1, min(3, body.days))
+    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60)
     if not events:
-        return {"summary": "", "itinerary": []}
+        return {"summary": "", "itinerary": [], "days": days}
     lang_name = _LANG_NAME.get(body.lang, "Italian")
     system = (
-        f"You are LUMI, a Sardinia travel planner. Build a realistic single-day itinerary using ONLY the events provided. "
+        f"You are LUMI, a Sardinia travel planner. Build a realistic {days}-day itinerary using ONLY the events provided. "
         f"Reply in {lang_name}. Output ONLY valid JSON, no markdown."
     )
+    day_hint = (
+        "Organizza le tappe su un solo giorno." if days == 1
+        else f"Organizza le tappe su {days} giorni consecutivi partendo da oggi/domani: eventi in giorni diversi vanno in giornate diverse; raggruppa per vicinanza geografica."
+    )
     prompt = (
-        f"Città: {body.city or 'qualsiasi'}. Giorno: {body.date or 'oggi'}.\n"
+        f"Città: {body.city or 'qualsiasi'}. Giorno di partenza: {body.date or 'oggi'}. Durata: {days} giorni.\n"
         f"Eventi disponibili:\n{_events_brief(events, body.lang)}\n\n"
         'Restituisci JSON: {"summary": stringa breve, "itinerary": '
-        '[{"time":"Mattina|Pomeriggio|Aperitivo|Sera","event_id":stringa o null,"title":stringa,"description":stringa breve}]}. '
-        "Scegli 3-5 tappe coerenti per orario e vicinanza. Usa event_id reali dalla lista quando corrispondono."
+        '[{"day": numero da 1 a ' + str(days) + ',"time":"Mattina|Pomeriggio|Aperitivo|Sera","event_id":stringa o null,"title":stringa,"description":stringa breve}]}. '
+        f"{day_hint} Scegli 3-5 tappe per giorno, coerenti per orario e vicinanza. Usa event_id reali dalla lista quando corrispondono."
     )
     raw = await _gemini_ask(system, prompt, "itinerary")
     data = _extract_json(raw) or {}
     by_id = {e["id"]: e for e in events}
     for step in (data.get("itinerary") or []):
+        try:
+            step["day"] = max(1, min(days, int(step.get("day") or 1)))
+        except Exception:
+            step["day"] = 1
         ev = by_id.get(step.get("event_id"))
         if ev:
             step["event"] = {"id": ev["id"], "image_url": ev.get("image_url"), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
-    return {"summary": data.get("summary", ""), "itinerary": data.get("itinerary") or []}
+    steps = sorted(data.get("itinerary") or [], key=lambda s: s.get("day", 1))
+    return {"summary": data.get("summary", ""), "itinerary": steps, "days": days}
 
 
 @api.get("/ai/recommendations")

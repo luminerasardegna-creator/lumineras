@@ -5,13 +5,16 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
+import { pickFromGallery } from "@/src/image-picker";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
+const API = process.env.EXPO_PUBLIC_BACKEND_URL;
+
 export default function AdminScreen() {
   const router = useRouter();
-  const { user, lang, apiFetch } = useAuth();
+  const { user, lang, apiFetch, token } = useAuth();
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -29,6 +32,96 @@ export default function AdminScreen() {
   const [contest, setContest] = useState<any>(null);
   const [contestSaving, setContestSaving] = useState(false);
   const [contestMsg, setContestMsg] = useState<string | null>(null);
+  const [customSources, setCustomSources] = useState<any[]>([]);
+  const [srcName, setSrcName] = useState("");
+  const [srcUrl, setSrcUrl] = useState("");
+  const [srcAdding, setSrcAdding] = useState(false);
+  const [srcMsg, setSrcMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [posterLoading, setPosterLoading] = useState(false);
+  const [posterMsg, setPosterMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [approvingAll, setApprovingAll] = useState(false);
+
+  const loadSources = useCallback(async () => {
+    const r = await apiFetch("/api/admin/import-sources");
+    if (r.ok) { const d = await r.json(); setCustomSources(d.custom || []); }
+  }, [apiFetch]);
+
+  const addSource = async () => {
+    if (srcName.trim().length < 2 || srcUrl.trim().length < 8) return;
+    setSrcAdding(true);
+    setSrcMsg(null);
+    try {
+      const r = await apiFetch("/api/admin/import-sources", {
+        method: "POST",
+        body: JSON.stringify({ name: srcName.trim(), url: srcUrl.trim() }),
+      });
+      if (r.ok) {
+        setSrcName(""); setSrcUrl("");
+        setSrcMsg({ ok: true, text: "✓ Sito aggiunto: verrà scansionato ad ogni import" });
+        await loadSources();
+      } else {
+        const err = await r.json().catch(() => ({}));
+        setSrcMsg({ ok: false, text: err.detail || "Errore aggiunta sito" });
+      }
+    } catch { setSrcMsg({ ok: false, text: "Errore di rete" }); }
+    finally { setSrcAdding(false); }
+  };
+
+  const removeSource = async (id: string) => {
+    const r = await apiFetch(`/api/admin/import-sources/${id}`, { method: "DELETE" });
+    if (r.ok) setCustomSources((prev) => prev.filter((s) => s.id !== id));
+  };
+
+  const uploadPoster = async () => {
+    setPosterMsg(null);
+    const picked = await pickFromGallery();
+    if (!picked.uri) return;
+    setPosterLoading(true);
+    try {
+      const form = new FormData();
+      const name = `poster_${Date.now()}.jpg`;
+      if (Platform.OS === "web") {
+        const blob = await (await fetch(picked.uri)).blob();
+        form.append("file", blob, name);
+      } else {
+        form.append("file", { uri: picked.uri, name, type: "image/jpeg" } as any);
+      }
+      const r = await fetch(`${API}/api/admin/import-poster`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      if (r.ok) {
+        const data = await r.json();
+        const newDrafts = (data.drafts || []).map((d: any) => ({
+          ...d,
+          image_url: d.image_url && !String(d.image_url).startsWith("http") ? `${API}${d.image_url}` : d.image_url,
+        }));
+        if (newDrafts.length === 0) { setPosterMsg({ ok: false, text: "Nessun evento riconosciuto nella locandina" }); return; }
+        setDrafts((prev) => {
+          const merged = [...prev, ...newDrafts];
+          const sel: Record<number, boolean> = {};
+          merged.forEach((d: any, i: number) => { sel[i] = !d.duplicate_of; });
+          setSelectedDrafts(sel);
+          return merged;
+        });
+        setPosterMsg({ ok: true, text: `✓ ${newDrafts.length} evento/i letti dalla locandina: controlla l'anteprima e conferma` });
+      } else {
+        const err = await r.json().catch(() => ({}));
+        setPosterMsg({ ok: false, text: err.detail || "Errore lettura locandina" });
+      }
+    } catch { setPosterMsg({ ok: false, text: "Errore di rete" }); }
+    finally { setPosterLoading(false); }
+  };
+
+  const approveAll = async () => {
+    setApprovingAll(true);
+    try {
+      const r = await apiFetch("/api/admin/events/approve-all", { method: "POST" });
+      if (r.ok) await load();
+    } catch { /* silent */ }
+    finally { setApprovingAll(false); }
+  };
 
   const loadContest = useCallback(async () => {
     const r = await apiFetch("/api/contest");
@@ -85,7 +178,7 @@ export default function AdminScreen() {
     setRefreshing(false);
   }, [apiFetch]);
 
-  useEffect(() => { load(); loadSiteStatus(); loadContest(); }, [load, loadSiteStatus, loadContest]);
+  useEffect(() => { load(); loadSiteStatus(); loadContest(); loadSources(); }, [load, loadSiteStatus, loadContest, loadSources]);
 
   const moderate = async (id: string, action: "approve" | "reject") => {
     const r = await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action }) });
@@ -230,7 +323,56 @@ export default function AdminScreen() {
                 <Ionicons name="globe-outline" size={16} color={colors.moodWild} />
                 <Text style={styles.importTitle}>Import automatico dai siti</Text>
               </View>
-              <Text style={styles.importHint}>Gli eventi vengono importati e pubblicati automaticamente da Sardegna Turismo, Turismo Sassari, Hello Olbia e Salude &amp; Trigu (ogni {siteStatus?.interval_hours ?? 12}h).</Text>
+              <Text style={styles.importHint}>Gli eventi vengono importati automaticamente ogni {siteStatus?.interval_hours ?? 12}h da {siteStatus?.sources?.length ?? "molti"} siti e messi <Text style={{ fontFamily: font(600) }}>in attesa di approvazione</Text>: controlla foto e dati qui sotto prima di pubblicarli.</Text>
+              {customSources.length > 0 && (
+                <View style={styles.siteResult} testID="custom-sources-list">
+                  {customSources.map((s) => (
+                    <View key={s.id} style={styles.siteRow}>
+                      <Text style={styles.siteName} numberOfLines={1}>{s.name} · {s.url.replace(/^https?:\/\//, "")}</Text>
+                      <Pressable onPress={() => removeSource(s.id)} hitSlop={8} testID={`remove-source-${s.id}`}>
+                        <Ionicons name="trash-outline" size={16} color={colors.error} />
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              )}
+              <Text style={styles.fieldLabel}>Aggiungi un sito alla lista</Text>
+              <TextInput
+                value={srcName}
+                onChangeText={setSrcName}
+                style={styles.fieldInput}
+                placeholder="Nome (es. Comune di Bosa)"
+                placeholderTextColor={colors.muted}
+                testID="source-name-input"
+              />
+              <TextInput
+                value={srcUrl}
+                onChangeText={setSrcUrl}
+                style={[styles.fieldInput, { marginTop: spacing.sm }]}
+                placeholder="https://... (pagina con la lista eventi)"
+                placeholderTextColor={colors.muted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                testID="source-url-input"
+              />
+              <Pressable
+                onPress={addSource}
+                disabled={srcAdding || srcName.trim().length < 2 || srcUrl.trim().length < 8}
+                style={[styles.srcAddBtn, (srcAdding || srcName.trim().length < 2 || srcUrl.trim().length < 8) && { opacity: 0.5 }]}
+                testID="source-add-btn"
+              >
+                {srcAdding ? <ActivityIndicator color={colors.moodWild} /> : (
+                  <>
+                    <Ionicons name="add-circle-outline" size={16} color={colors.moodWild} />
+                    <Text style={styles.srcAddText}>Aggiungi sito</Text>
+                  </>
+                )}
+              </Pressable>
+              {srcMsg && (
+                <View style={[styles.importToast, { backgroundColor: srcMsg.ok ? colors.success + "18" : colors.error + "18" }]}>
+                  <Text style={[styles.importToastText, { color: srcMsg.ok ? colors.success : colors.error }]}>{srcMsg.text}</Text>
+                </View>
+              )}
               {siteStatus?.last_result && (
                 <View style={styles.siteResult} testID="site-import-result">
                   {Object.entries(siteStatus.last_result.per_source || {}).map(([name, v]: any) => (
@@ -358,7 +500,7 @@ export default function AdminScreen() {
                 <Ionicons name="sparkles" size={16} color={colors.brandPrimary} />
                 <Text style={styles.importTitle}>Import da Social (AI)</Text>
               </View>
-              <Text style={styles.importHint}>Incolla il testo di uno o più post Facebook/Instagram o un link. L&apos;AI estrae le bozze e le mostri in anteprima prima di crearle. Per i siti bloccati (Alghero Turismo, Hello Olbia…) copia il testo della pagina e incollalo qui.</Text>
+              <Text style={styles.importHint}>Incolla il testo di uno o più post Facebook/Instagram o un link. L&apos;AI estrae le bozze e le mostri in anteprima prima di crearle. I link Instagram/Facebook non sono leggibili: incolla il testo del post oppure carica la locandina qui sotto.</Text>
               <TextInput
                 value={importText}
                 onChangeText={setImportText}
@@ -376,6 +518,19 @@ export default function AdminScreen() {
                   </>
                 )}
               </Pressable>
+              <Pressable onPress={uploadPoster} disabled={posterLoading} style={[styles.posterBtn, posterLoading && { opacity: 0.6 }]} testID="poster-upload-btn">
+                {posterLoading ? <ActivityIndicator color={colors.brandPrimary} /> : (
+                  <>
+                    <Ionicons name="image-outline" size={16} color={colors.brandPrimary} />
+                    <Text style={styles.posterBtnText}>Carica locandina (AI)</Text>
+                  </>
+                )}
+              </Pressable>
+              {posterMsg && (
+                <View style={[styles.importToast, { backgroundColor: posterMsg.ok ? colors.success + "18" : colors.error + "18" }]}>
+                  <Text style={[styles.importToastText, { color: posterMsg.ok ? colors.success : colors.error }]}>{posterMsg.text}</Text>
+                </View>
+              )}
 
               {drafts.length > 0 && (
                 <View style={styles.previewWrap} testID="import-preview-list">
@@ -417,7 +572,19 @@ export default function AdminScreen() {
                   <Text style={[styles.importToastText, { color: importMsg.ok ? colors.success : colors.error }]}>{importMsg.text}</Text>
                 </View>
               )}
-              <Text style={styles.pendingLabel}>In attesa di approvazione · {events.length}</Text>
+              <View style={styles.pendingHead}>
+                <Text style={styles.pendingLabel}>In attesa di approvazione · {events.length}</Text>
+                {events.length > 0 && (
+                  <Pressable onPress={approveAll} disabled={approvingAll} style={[styles.approveAllBtn, approvingAll && { opacity: 0.6 }]} testID="approve-all-btn">
+                    {approvingAll ? <ActivityIndicator size="small" color="#fff" /> : (
+                      <>
+                        <Ionicons name="checkmark-done" size={14} color="#fff" />
+                        <Text style={styles.approveAllText}>Approva tutti</Text>
+                      </>
+                    )}
+                  </Pressable>
+                )}
+              </View>
             </View>
             </View>
           }
@@ -492,7 +659,14 @@ const styles = StyleSheet.create({
   importBtnText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 14 },
   importToast: { padding: spacing.md, borderRadius: radius.md, marginTop: spacing.md },
   importToastText: { fontFamily: font(500), fontSize: 13 },
-  pendingLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg },
+  pendingLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1 },
+  pendingHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.lg },
+  approveAllBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 7 },
+  approveAllText: { color: "#fff", fontFamily: font(500), fontSize: 12 },
+  srcAddBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.moodWild + "55", borderRadius: radius.pill, paddingVertical: 11, marginTop: spacing.sm, backgroundColor: colors.surface },
+  srcAddText: { fontFamily: font(500), fontSize: 13, color: colors.moodWild },
+  posterBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.brandPrimary + "55", borderRadius: radius.pill, paddingVertical: 11, marginTop: spacing.sm, backgroundColor: colors.surface },
+  posterBtnText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   contestBox: { backgroundColor: "#DD2A7B10", borderRadius: radius.lg, borderWidth: 1, borderColor: "#DD2A7B33", padding: spacing.md, marginBottom: spacing.md },
   fieldLabel: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: spacing.sm, marginBottom: 4 },
   fieldInput: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 14, color: colors.onSurface },

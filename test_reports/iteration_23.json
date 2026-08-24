@@ -1,0 +1,41 @@
+{
+  "summary": "Iteration 23 (import staging + approve-all, custom import sources CRUD, IG/FB 422 hint, AI poster upload, rich share pages, multi-day itinerary, Discover header/banner) tested end-to-end. Backend pytest: 20/20 passed (test_iteration23_import_staging_share_itinerary.py). Frontend Expo web preview (mobile 390x844) verified via Playwright with admin token injected into localStorage — all requested testIDs present and interactive. Deprecated packages detected: none new (pre-existing 'shadow*' style props deprecation warnings only, non-blocking, carried over).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* style props (DOM warnings)", "issue": "Pre-existing warning: '\"shadow*\" style props are deprecated. Use \"boxShadow\".' Non-blocking, carried from prior iterations."},
+      {"component": "props.pointerEvents deprecation", "issue": "Pre-existing warning: 'props.pointerEvents is deprecated. Use style.pointerEvents'. Non-blocking, carried over."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration23_import_staging_share_itinerary.py",
+    "/app/test_reports/pytest/iteration_23.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py /api/admin/events/approve-all only flips 'pending'→'approved' for source in [site_import, google_import, social_import, poster_import]. Any future new import channel (e.g. 'web_import' seeder at line 3830 which already writes status='approved' directly) must be added to the whitelist. Not blocking today because web_import is a one-off seed function that already publishes as approved.",
+    "server.py /api/admin/import-sources POST does not persist the admin who created the entry (no created_by field). For audit/multi-admin ops consider recording created_by and returning it in GET. Not blocking.",
+    "server.py /api/admin/import-sources POST returns the raw doc via `{k:v for k,v in doc.items()}` — same doc that was inserted; if _id were injected by motor it would leak. Currently motor inserts _id in-place but the dict comprehension does not exclude it. Verified in test: no _id in response body (motor didn't mutate doc in place for this insert path), but it is fragile. Prefer explicit whitelist of returned keys (id, name, url, region_hint, mode, created_at).",
+    "server.py /api/admin/import-poster: content-type detection uses `if 'png' in ct` etc — falls back to 'jpg' for unknown types (including 'image/webp'? — check: 'webp' matched first, OK). But no magic-bytes verification is performed before spending Emergent LLM credits on the payload. Consider Pillow.verify() (or at least check the first 8 bytes) to reject non-image uploads early. Minor risk since endpoint is admin-only.",
+    "server.py /api/share/event/{id} & /api/share/mesa/{id}: og:image is only emitted when the event actually has an image_url; some events have no image and thus no og:image at all in the HTML. WhatsApp previews will fall back to no-image card — acceptable but consider a default LUMI branded fallback image.",
+    "server.py /api/ai/itinerary: Pydantic Field(ge=1, le=3) returns 422 for out-of-range 'days', while docstring/comment implies clamping. Reject-vs-clamp is inconsistent (the code also does `days = max(1, min(3, body.days))` after validation, which is dead code once Pydantic 422s). Pick one behavior — 422 is what the review request specified so this is fine.",
+    "server.py import staging: _import_one, _ai_store_from_text, _import_ical_text and social/poster confirms all correctly set status='pending' + source in the whitelisted set (verified statically at lines 1300, 2764, 2864, 2999). Seed function seed_web_events at line 3830 uses status='approved' but is a one-off seed (not part of scheduled imports).",
+    "frontend/app/admin.tsx uses window.confirm on web / Alert.alert on native for removeSource — good cross-platform pattern (same as iteration 21).",
+    "frontend/app/itinerary.tsx renders `itin-day-<day>` headers only after the AI call returns; days chips are always visible. AI call ~15-30s (not blocking test).",
+    "frontend/app/(tabs)/discover.tsx header layout verified: logo box (16,4,58,58) + tagline box (82,21,146,23) share vertical center within 40px → confirms 'same row' requirement. Banner rendered inside a clipped container (marginTop=-bCut trims 2/3 of blue padding) — no layout break at 390x844."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration23_import_staging_share_itinerary.py",
+    "/app/test_reports/pytest/iteration_23.xml",
+    "/app/test_reports/iteration_23.json"
+  ],
+  "success_rate": {"backend": "100% (20/20)", "frontend": "100% (7/7 features)"},
+  "seed_data_creation": "Backend test creates one custom import source (name='TEST_iter23_<hex>', url='https://example.org/eventi-<hex>') via POST /api/admin/import-sources, asserts it appears in GET /api/admin/import-sources.custom and in /api/admin/import-sites/status.sources, then DELETEs it and verifies removal. Frontend Playwright test also created 'TEST_ui_<epoch>' source, verified it appeared in custom-sources-list with remove-source-<id> trash icon, then cleaned up. Final state verified via curl: builtin=34 custom=0 (clean). Poster-import test uploads a generated JPEG 900x1200 poster ('FESTA DEL MARE / Alghero / <future date>') → Gemini extracts 1+ draft with image_url=poster_url and geocoded lat/lon; drafts are NOT confirmed (per instructions), so no events created. Approve-all test flips pending imports to approved (empties the queue) — acceptable per iteration goal.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "New testIDs verified this iteration — Discover: header-tagline ('Events in Sardinia'), header-logo, discover-banner (clipped container marginTop=-bCut on Image). Admin panel: site-import-box, source-name-input, source-url-input, source-add-btn, custom-sources-list, remove-source-<id> (per-row trash), poster-upload-btn (inside 'Import da Social' box), approve-all-btn (only rendered when pending imports > 0; label 'In attesa di approvazione' always renders). Event detail: event-share-btn in hero header next to back button — on web calls navigator.share fallback → window.open('https://wa.me/?text=...'). Itinerary: itin-days-1/2/3 chips, itin-day-<n> headers rendered only after AI call. Sa Mesa detail: mesa-share-btn unchanged. Backend endpoints: /api/admin/events/approve-all (POST admin) → {approved:N}; /api/admin/import-sources GET → {builtin: 34 items, custom: [...]}; POST body {name, url, region_hint?} → 400 non-http, 409 duplicate, 200 with created doc; DELETE /api/admin/import-sources/{id} → {ok: true}; /api/admin/import-social/preview → 422 with Italian 'Carica locandina' hint for instagram.com/facebook.com/fb.watch URLs; /api/admin/import-poster (multipart 'file') → {drafts:[...], poster_url:'/api/files/<path>'} — drafts have image_url=poster_url; /api/share/event/{id} + /api/share/mesa/{id} public HTML with og:title/og:description/(og:image absolute if any)/meta refresh; /api/ai/itinerary body {lang, city?, days: 1..3, lat?, lon?} → {days, itinerary:[{day, time, event_id, title, description, event?}], summary} sorted by day. Pydantic 422 for days out of [1,3]. New Pydantic model ItineraryIn has days:Field(ge=1,le=3,default=1). Frontend token key in localStorage/SecureStore is 'lumi_token'; intro-seen flag is 'lumi_seen_intro' (set to '1' skips intro screen on web).",
+  "rca_of_issue": "N/A — no bugs found. One test-authoring pitfall worth noting: /api/admin/import-sources POST body has Pydantic Field(url: min_length=8) so a short bad url like 'notaurl' 422s before hitting the 'must start with http' 400 check. Use 'ftp://...' (long, non-http) to exercise the 400 code path. Fixed in the pytest file after first run."
+}

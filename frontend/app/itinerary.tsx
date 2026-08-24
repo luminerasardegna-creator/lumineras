@@ -20,8 +20,9 @@ export default function ItineraryScreen() {
   const router = useRouter();
   const { lang, apiFetch } = useAuth();
   const [city, setCity] = useState<string | null>(null);
+  const [days, setDays] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ summary: string; itinerary: any[] } | null>(null);
+  const [result, setResult] = useState<{ summary: string; itinerary: any[]; days?: number } | null>(null);
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
 
   useEffect(() => {
@@ -42,7 +43,7 @@ export default function ItineraryScreen() {
     try {
       const r = await apiFetch("/api/ai/itinerary", {
         method: "POST",
-        body: JSON.stringify({ lang, city, lat: loc?.lat, lon: loc?.lon }),
+        body: JSON.stringify({ lang, city, days, lat: loc?.lat, lon: loc?.lon }),
       });
       if (r.ok) setResult(await r.json());
       else setResult({ summary: "", itinerary: [] });
@@ -76,6 +77,15 @@ export default function ItineraryScreen() {
           ))}
         </View>
 
+        <Text style={styles.label}>{t(lang, "itin_days")}</Text>
+        <View style={styles.cityWrap}>
+          {[1, 2, 3].map((d) => (
+            <Pressable key={d} onPress={() => setDays(d)} style={[styles.cityChip, days === d && styles.cityChipActive]} testID={`itin-days-${d}`}>
+              <Text style={[styles.cityText, days === d && styles.cityTextActive]}>{t(lang, `itin_days_${d}`)}</Text>
+            </Pressable>
+          ))}
+        </View>
+
         <Pressable onPress={generate} disabled={loading} style={[styles.genBtn, loading && { opacity: 0.6 }]} testID="itinerary-generate">
           {loading ? <ActivityIndicator color="#fff" /> : (
             <>
@@ -96,32 +106,39 @@ export default function ItineraryScreen() {
             <View style={styles.resultWrap} testID="itinerary-result">
               {result.summary ? <Text style={styles.summary}>{result.summary}</Text> : null}
               {result.itinerary.map((step, i) => (
-                <Pressable
-                  key={i}
-                  disabled={!step.event}
-                  onPress={() => step.event && router.push({ pathname: "/event/[id]", params: { id: step.event.id } })}
-                  style={styles.step}
-                  testID={`itin-step-${i}`}
-                >
-                  <View style={styles.timeline}>
-                    <View style={styles.dot}><Ionicons name={(SLOT_ICON[step.time] || "time-outline") as any} size={14} color="#fff" /></View>
-                    {i < result.itinerary.length - 1 && <View style={styles.line} />}
-                  </View>
-                  <View style={styles.stepBody}>
-                    <Text style={styles.stepTime}>{step.time}</Text>
-                    <Text style={styles.stepTitle}>{step.title}</Text>
-                    {step.description ? <Text style={styles.stepDesc}>{step.description}</Text> : null}
-                    {step.event?.image_url ? (
-                      <Image source={{ uri: step.event.image_url }} style={styles.stepImg} contentFit="cover" />
-                    ) : null}
-                    {step.event ? (
-                      <View style={styles.eventTag}>
-                        <Ionicons name="ticket-outline" size={12} color={BRAND_GREEN} />
-                        <Text style={styles.eventTagText} numberOfLines={1}>{step.event.location_name}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </Pressable>
+                <React.Fragment key={i}>
+                  {(result.days ?? 1) > 1 && (i === 0 || step.day !== result.itinerary[i - 1]?.day) && (
+                    <View style={styles.dayHeader} testID={`itin-day-${step.day}`}>
+                      <Ionicons name="calendar-outline" size={14} color={BRAND_GREEN} />
+                      <Text style={styles.dayHeaderText}>{t(lang, "itin_day")} {step.day}</Text>
+                    </View>
+                  )}
+                  <Pressable
+                    disabled={!step.event}
+                    onPress={() => step.event && router.push({ pathname: "/event/[id]", params: { id: step.event.id } })}
+                    style={styles.step}
+                    testID={`itin-step-${i}`}
+                  >
+                    <View style={styles.timeline}>
+                      <View style={styles.dot}><Ionicons name={(SLOT_ICON[step.time] || "time-outline") as any} size={14} color="#fff" /></View>
+                      {i < result.itinerary.length - 1 && <View style={styles.line} />}
+                    </View>
+                    <View style={styles.stepBody}>
+                      <Text style={styles.stepTime}>{step.time}</Text>
+                      <Text style={styles.stepTitle}>{step.title}</Text>
+                      {step.description ? <Text style={styles.stepDesc}>{step.description}</Text> : null}
+                      {step.event?.image_url ? (
+                        <Image source={{ uri: step.event.image_url }} style={styles.stepImg} contentFit="cover" />
+                      ) : null}
+                      {step.event ? (
+                        <View style={styles.eventTag}>
+                          <Ionicons name="ticket-outline" size={12} color={BRAND_GREEN} />
+                          <Text style={styles.eventTagText} numberOfLines={1}>{step.event.location_name}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                </React.Fragment>
               ))}
             </View>
           )
@@ -150,6 +167,8 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xxxl },
   emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
   resultWrap: { marginTop: spacing.xl },
+  dayHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.md, marginTop: spacing.sm, backgroundColor: BRAND_GREEN + "15", alignSelf: "flex-start", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
+  dayHeaderText: { fontFamily: font(600), fontSize: 13, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
   summary: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceSecondary, backgroundColor: colors.brandTertiary + "33", borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
   step: { flexDirection: "row", gap: spacing.md },
   timeline: { alignItems: "center", width: 30 },
