@@ -146,3 +146,10 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Smart recommendations**: `GET /api/ai/recommendations` → "Consigliati per te" carousel (ListHeaderComponent `ai-recos`) on Discover.
 - **AI descriptions**: `POST /api/ai/describe` → "Genera descrizione con AI" button (`ai-desc-btn`) on event detail when description missing.
 - All AI endpoints no-op gracefully without EMERGENT_LLM_KEY. Verified end-to-end via screenshots + curl.
+
+### Session Additions (fork — Discover filter redesign: COSA / DOVE / QUANDO)
+- **Discover filters replaced** with 3 dropdown buttons + a grid/list view toggle icon (`filter-cosa`, `filter-dove`, `filter-quando`, `view-toggle`). Old mood/city/when chip rows and the tickets toggle were removed; the CATEGORIE section was removed from the top-right hamburger menu (now redundant).
+- **COSA = multi-select categories** (`selectedMoods: string[]`, toggle, count badge). Sends comma-separated `mood_id` to `/api/events`; backend `list_events` now splits `mood_id` on commas → `$in` query for multiple ids (single id kept as exact match). Options: Tutti + all 5 moods with colored dots (`opt-cosa-<id>`, `opt-cosa-all`).
+- **DOVE = single city**: Tutte, Cagliari, Sassari, Nuoro, Oristano, Pula, Porto Torres (`opt-dove-<city>`). Selecting closes the dropdown.
+- **QUANDO = single time**: Adesso/Oggi/Stasera/Domani/Settimana (`opt-quando-<key>`). Selecting closes the dropdown.
+- Dropdown is an absolute panel positioned under the filter bar via `onLayout` (`barBottom`) with a full-width tap-outside overlay (`dropdown-overlay`). New i18n keys: `filter_what/where/when` (5 langs). Verified via screenshots (multi-select count, all 3 dropdowns).

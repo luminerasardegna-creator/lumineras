@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
   ActivityIndicator, RefreshControl, Dimensions, Modal,
@@ -11,7 +11,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { t, localizedTitle, localizedDesc, localizedMood, moodLabelStacked, isAutoTranslated, Lang } from "@/src/i18n";
+import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
 const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "it", label: "Italiano", flag: "🇮🇹" },
@@ -45,14 +45,15 @@ export default function DiscoverScreen() {
   const { lang, setLang, apiFetch, user, unreadCount, refreshNotifications } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedMood, setSelectedMood] = useState<string | null>(null);
+  const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
+  const [activeFilter, setActiveFilter] = useState<"cosa" | "dove" | "quando" | null>(null);
+  const [barBottom, setBarBottom] = useState(0);
   const [whenKey, setWhenKey] = useState<string>("when_now");
   const [events, setEvents] = useState<EventT[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loc, setLoc] = useState<{ lat: number; lon: number; label: string }>(DEFAULT_LOC);
   const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
-  const [showTickets, setShowTickets] = useState(false);
   const [city, setCity] = useState<string | null>(null);
   const [recos, setRecos] = useState<any[]>([]);
 
@@ -86,14 +87,13 @@ export default function DiscoverScreen() {
       lat: String(loc.lat), lon: String(loc.lon),
       radius_km: "80", when,
     });
-    if (selectedMood) params.set("mood_id", selectedMood);
-    if (showTickets) params.set("category", "ticket");
+    if (selectedMoods.length) params.set("mood_id", selectedMoods.join(","));
     if (city) params.set("city", city);
     const r = await apiFetch(`/api/events?${params.toString()}`);
     if (r.ok) setEvents(await r.json());
     setLoading(false);
     setRefreshing(false);
-  }, [loc, whenKey, selectedMood, showTickets, city, apiFetch]);
+  }, [loc, whenKey, selectedMoods, city, apiFetch]);
 
   useEffect(() => { setLoading(true); loadEvents(); }, [loadEvents]);
 
@@ -129,7 +129,8 @@ export default function DiscoverScreen() {
     </View>
   ) : null;
 
-  const moodChips = useMemo(() => [{ id: null, label: t(lang, "all_moods") }, ...moods.map(m => ({ id: m.id, label: localizedMood(lang as Lang, m) }))], [moods, lang]);
+  const DOVE_CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Pula", "Porto Torres"];
+  const toggleMood = (id: string) => setSelectedMoods((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
@@ -185,25 +186,6 @@ export default function DiscoverScreen() {
               <Text style={styles.menuItemText}>{t(lang, "ai_itinerary")}</Text>
             </Pressable>
             <View style={styles.menuDivider} />
-            <Text style={styles.menuSectionLabel}>{t(lang, "categories")}</Text>
-            <View style={styles.catRow}>
-              {moodChips.map((c) => {
-                const active = selectedMood === c.id;
-                const color = c.id ? moodColor(c.id) : colors.onSurface;
-                return (
-                  <Pressable
-                    key={String(c.id)}
-                    onPress={() => { setSelectedMood(c.id as any); setMenuOpen(false); }}
-                    style={[styles.catChip, active && { borderColor: color, backgroundColor: color + "18" }]}
-                    testID={`menu-cat-${c.id ?? "all"}`}
-                  >
-                    {c.id ? <View style={[styles.catDot, { backgroundColor: color }]} /> : null}
-                    <Text style={[styles.catText, active && { color }]}>{c.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <View style={styles.menuDivider} />
             <Text style={styles.menuSectionLabel}>{t(lang, "language")}</Text>
             <View style={styles.langRow}>
               {LANGS.map((l) => {
@@ -225,70 +207,79 @@ export default function DiscoverScreen() {
         </Pressable>
       </Modal>
 
-      <View style={styles.chipRow}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRowContent}
+      <View style={styles.filterBar} onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
+        <Pressable
+          onPress={() => setActiveFilter(activeFilter === "cosa" ? null : "cosa")}
+          style={[styles.filterBtn, (activeFilter === "cosa" || selectedMoods.length > 0) && styles.filterBtnActive]}
+          testID="filter-cosa"
         >
-          {moodChips.map((c) => {
-            const active = selectedMood === c.id;
-            const color = c.id ? moodColor(c.id) : colors.onSurface;
-            return (
-              <Pressable
-                key={String(c.id)}
-                onPress={() => setSelectedMood(c.id as any)}
-                style={[styles.chip, active && { borderColor: color, backgroundColor: color + "12" }]}
-                testID={`mood-chip-${c.id ?? "all"}`}
-              >
-                <Text style={[styles.chipText, active && { color }]}>{moodLabelStacked(c.label)}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.cityScroll} contentContainerStyle={styles.cityRow}>
-        {[null, "Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Alghero", "Pula", "Porto Torres"].map((c) => {
-          const active = city === c;
-          return (
-            <Pressable key={c ?? "all"} onPress={() => setCity(c)} style={[styles.cityChip, active && styles.cityChipActive]} testID={`city-${c ?? "all"}`}>
-              <Text style={[styles.cityText, active && styles.cityTextActive]}>{c ?? t(lang, "city_all")}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      <View style={styles.whenRow}>
-        {WHEN_OPTIONS.map((k) => {
-          const active = whenKey === k;
-          return (
-            <Pressable
-              key={k}
-              onPress={() => setWhenKey(k)}
-              style={[styles.whenPill, active && styles.whenPillActive]}
-              testID={`when-${k}`}
-            >
-              <Text style={[styles.whenText, active && styles.whenTextActive]} numberOfLines={1}>{t(lang, k)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.toggleRow}>
-        <Pressable onPress={() => setShowTickets((v) => !v)} style={[styles.ticketChip, showTickets && styles.ticketChipActive]} testID="toggle-tickets">
-          <Ionicons name="ticket-outline" size={14} color={showTickets ? colors.onSurfaceInverse : colors.onSurface} />
-          <Text style={[styles.ticketChipText, showTickets && { color: colors.onSurfaceInverse }]}>{t(lang, "tickets_category")}</Text>
+          <Text style={[styles.filterLabel, (activeFilter === "cosa" || selectedMoods.length > 0) && styles.filterLabelActive]}>{t(lang, "filter_what")}</Text>
+          <View style={styles.filterEnd}>
+            {selectedMoods.length > 0 && <View style={styles.filterCount}><Text style={styles.filterCountText}>{selectedMoods.length}</Text></View>}
+            <Ionicons name={activeFilter === "cosa" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
+          </View>
         </Pressable>
-        <View style={styles.viewToggle}>
-          <Pressable onPress={() => setViewMode("list")} style={[styles.viewBtn, viewMode === "list" && styles.viewBtnActive]} testID="view-list">
-            <Ionicons name="list" size={16} color={viewMode === "list" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
-          </Pressable>
-          <Pressable onPress={() => setViewMode("grid")} style={[styles.viewBtn, viewMode === "grid" && styles.viewBtnActive]} testID="view-grid">
-            <Ionicons name="grid" size={14} color={viewMode === "grid" ? colors.onSurfaceInverse : colors.onSurfaceTertiary} />
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={() => setActiveFilter(activeFilter === "dove" ? null : "dove")}
+          style={[styles.filterBtn, (activeFilter === "dove" || !!city) && styles.filterBtnActive]}
+          testID="filter-dove"
+        >
+          <Text style={[styles.filterLabel, (activeFilter === "dove" || !!city) && styles.filterLabelActive]} numberOfLines={1}>{city || t(lang, "filter_where")}</Text>
+          <Ionicons name={activeFilter === "dove" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
+        </Pressable>
+        <Pressable
+          onPress={() => setActiveFilter(activeFilter === "quando" ? null : "quando")}
+          style={[styles.filterBtn, activeFilter === "quando" && styles.filterBtnActive]}
+          testID="filter-quando"
+        >
+          <Text style={[styles.filterLabel, activeFilter === "quando" && styles.filterLabelActive]} numberOfLines={1}>{whenKey !== "when_now" ? t(lang, whenKey) : t(lang, "filter_when")}</Text>
+          <Ionicons name={activeFilter === "quando" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
+        </Pressable>
+        <Pressable onPress={() => setViewMode((v) => (v === "grid" ? "list" : "grid"))} style={styles.viewToggleBtn} testID="view-toggle">
+          <Ionicons name={viewMode === "grid" ? "list" : "grid"} size={16} color={colors.onSurface} />
+        </Pressable>
       </View>
+
+      {activeFilter && (
+        <>
+          <Pressable style={[styles.dropdownOverlay, { top: barBottom }]} onPress={() => setActiveFilter(null)} testID="dropdown-overlay" />
+          <View style={[styles.dropdown, { top: barBottom + 2 }]} testID={`dropdown-${activeFilter}`}>
+            {activeFilter === "cosa" && (
+              <>
+                <Pressable onPress={() => { setSelectedMoods([]); }} style={styles.dropItem} testID="opt-cosa-all">
+                  <Ionicons name="apps-outline" size={16} color={colors.onSurfaceTertiary} />
+                  <Text style={styles.dropText}>{t(lang, "all_moods")}</Text>
+                  {selectedMoods.length === 0 && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                </Pressable>
+                {moods.map((m) => {
+                  const on = selectedMoods.includes(m.id);
+                  return (
+                    <Pressable key={m.id} onPress={() => toggleMood(m.id)} style={styles.dropItem} testID={`opt-cosa-${m.id}`}>
+                      <View style={[styles.dropDot, { backgroundColor: moodColor(m.id) }]} />
+                      <Text style={styles.dropText}>{localizedMood(lang as Lang, m)}</Text>
+                      {on && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                    </Pressable>
+                  );
+                })}
+              </>
+            )}
+            {activeFilter === "dove" && [null, ...DOVE_CITIES].map((c) => (
+              <Pressable key={c ?? "all"} onPress={() => { setCity(c); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-dove-${c ?? "all"}`}>
+                <Ionicons name="location-outline" size={16} color={colors.onSurfaceTertiary} />
+                <Text style={styles.dropText}>{c ?? t(lang, "city_all")}</Text>
+                {city === c && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+              </Pressable>
+            ))}
+            {activeFilter === "quando" && WHEN_OPTIONS.map((k) => (
+              <Pressable key={k} onPress={() => { setWhenKey(k); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-quando-${k}`}>
+                <Ionicons name="time-outline" size={16} color={colors.onSurfaceTertiary} />
+                <Text style={styles.dropText}>{t(lang, k)}</Text>
+                {whenKey === k && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+              </Pressable>
+            ))}
+          </View>
+        </>
+      )}
 
       <View style={styles.listWrap}>
       {loading ? (
@@ -473,6 +464,20 @@ const styles = StyleSheet.create({
   langFlag: { fontSize: 14 },
   langCode: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, letterSpacing: 0.3 },
   langCodeActive: { color: colors.brandPrimary },
+  filterBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  filterBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4, paddingHorizontal: spacing.md, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  filterBtnActive: { borderColor: BRAND_GREEN, backgroundColor: colors.brandTertiary + "22" },
+  filterLabel: { fontFamily: font(600), fontSize: 13, color: colors.onSurface, textTransform: "uppercase", letterSpacing: 0.3 },
+  filterLabelActive: { color: BRAND_GREEN },
+  filterEnd: { flexDirection: "row", alignItems: "center", gap: 4 },
+  filterCount: { minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
+  filterCountText: { fontFamily: font(700), fontSize: 10, color: "#fff" },
+  viewToggleBtn: { width: 40, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" },
+  dropdownOverlay: { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 10 },
+  dropdown: { position: "absolute", left: spacing.lg, right: spacing.lg, zIndex: 11, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.xs, boxShadow: "0px 8px 20px rgba(0,0,0,0.16)", elevation: 10 },
+  dropItem: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 12 },
+  dropDot: { width: 14, height: 14, borderRadius: 7 },
+  dropText: { flex: 1, fontFamily: font(500), fontSize: 15, color: colors.onSurface },
   chipRow: { height: 40, justifyContent: "center" },
   chipRowContent: { paddingHorizontal: spacing.lg, gap: spacing.xs, alignItems: "center" },
   chip: {

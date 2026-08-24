@@ -465,7 +465,11 @@ async def list_events(
     if status_filter != "all":
         q["status"] = status_filter
     if mood_id:
-        q["mood_ids"] = mood_id
+        ids = [m for m in mood_id.split(",") if m]
+        if len(ids) == 1:
+            q["mood_ids"] = ids[0]
+        elif len(ids) > 1:
+            q["mood_ids"] = {"$in": ids}
     if city:
         rx = {"$regex": city, "$options": "i"}
         q["$or"] = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}]
