@@ -20,6 +20,21 @@ export default function EventDetail() {
   const [messages, setMessages] = useState<{ id: string; user_id: string; user_name: string; text: string; created_at: string }[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [aiDesc, setAiDesc] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const generateDesc = useCallback(async () => {
+    if (!event) return;
+    setAiLoading(true);
+    try {
+      const r = await apiFetch("/api/ai/describe", {
+        method: "POST",
+        body: JSON.stringify({ event_id: event.id, lang }),
+      });
+      if (r.ok) { const d = await r.json(); setAiDesc(d.description || ""); }
+    } catch { /* silent */ }
+    finally { setAiLoading(false); }
+  }, [event, lang, apiFetch]);
 
   const loadMessages = useCallback(async () => {
     const r = await apiFetch(`/api/events/${id}/messages`);
@@ -122,7 +137,22 @@ export default function EventDetail() {
               <Text style={styles.sectionTitle}>{t(lang as Lang, "field_desc")}</Text>
               <Text style={styles.desc}>{localizedDesc(lang as Lang, event)}</Text>
             </>
-          ) : null}
+          ) : (
+            <>
+              <Text style={styles.sectionTitle}>{t(lang as Lang, "field_desc")}</Text>
+              {aiDesc ? (
+                <>
+                  <Text style={styles.desc}>{aiDesc}</Text>
+                  <View style={styles.aiTag}><Ionicons name="sparkles" size={11} color={colors.brandPrimary} /><Text style={styles.aiTagText}>{t(lang as Lang, "ai_badge")}</Text></View>
+                </>
+              ) : (
+                <Pressable onPress={generateDesc} disabled={aiLoading} style={styles.aiDescBtn} testID="ai-desc-btn">
+                  {aiLoading ? <ActivityIndicator size="small" color={colors.brandPrimary} /> : <Ionicons name="sparkles-outline" size={16} color={colors.brandPrimary} />}
+                  <Text style={styles.aiDescText}>{t(lang as Lang, "ai_desc_generate")}</Text>
+                </Pressable>
+              )}
+            </>
+          )}
 
           {event.source_name ? (
             <Pressable
@@ -271,6 +301,10 @@ const styles = StyleSheet.create({
   transBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.brandTertiary + "22", borderWidth: 1, borderColor: colors.brandTertiary + "55" },
   transBadgeText: { fontFamily: font(500), fontSize: 11, color: colors.brandPrimary, letterSpacing: 0.3 },
   sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg, marginBottom: spacing.sm },
+  aiDescBtn: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderWidth: 1, borderColor: colors.brandPrimary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 8 },
+  aiDescText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
+  aiTag: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 6, backgroundColor: colors.brandTertiary + "44", paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },
+  aiTagText: { fontFamily: font(500), fontSize: 10, color: colors.brandPrimary, letterSpacing: 0.5 },
   desc: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurface },
   sourceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, backgroundColor: colors.brandTertiary + "40", borderRadius: radius.md },
   sourceText: { flex: 1, fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },

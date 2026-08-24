@@ -3106,6 +3106,225 @@ async def seed_db():
         log.info(f"Seeded {len(demos)} demo events")
 
 
+# --------------------- AI Features (Gemini 3 Flash) ---------------------
+
+_LANG_NAME = {"it": "Italian", "en": "English", "de": "German", "fr": "French", "es": "Spanish"}
+
+
+async def _gemini_ask(system: str, prompt: str, session_prefix: str = "ai") -> str:
+    """One-shot Gemini 3 Flash call via the Emergent Universal key."""
+    if not EMERGENT_LLM_KEY:
+        return ""
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"{session_prefix}-{uuid.uuid4()}",
+            system_message=system,
+        ).with_model("gemini", "gemini-3-flash-preview")
+        resp = await chat.send_message(UserMessage(text=prompt))
+        return (resp or "").strip()
+    except Exception as e:
+        log.warning(f"gemini ask ({session_prefix}): {e}")
+        return ""
+
+
+def _extract_json(txt: str):
+    import json, re
+    txt = re.sub(r"^```(?:json)?", "", (txt or "").strip()).strip()
+    txt = re.sub(r"```$", "", txt).strip()
+    m = re.search(r"[\[{][\s\S]*[\]}]", txt)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(0))
+    except Exception:
+        return None
+
+
+async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None, limit=40):
+    q = {"status": "approved", "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}}}
+    now = datetime.now(timezone.utc)
+    q["start_datetime"] = {"$gte": now.isoformat(), "$lte": (now + timedelta(days=10)).isoformat()}
+    if mood_id:
+        q["mood_ids"] = mood_id
+    if city:
+        rx = {"$regex": city, "$options": "i"}
+        q["$or"] = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}]
+    docs = await db.events.find(q, {"_id": 0}).sort("start_datetime", 1).to_list(300)
+    out = []
+    for d in docs:
+        if lat is not None and lon is not None and not city:
+            dist = haversine_km(lat, lon, d["latitude"], d["longitude"])
+            if dist > radius_km:
+                continue
+            d["distance_km"] = round(dist, 1)
+        out.append(d)
+    if lat is not None and lon is not None:
+        out.sort(key=lambda x: x.get("distance_km") or 0)
+    return out[:limit]
+
+
+def _events_brief(events, lang="it"):
+    lines = []
+    for e in events:
+        title = e.get(f"title_{lang}") or e.get("title_it")
+        dt = (e.get("start_datetime") or "")[:16].replace("T", " ")
+        price = "gratis" if e.get("is_free") else (f'{e.get("price")}€' if e.get("price") else "")
+        lines.append(f'- id={e["id"]} | "{title}" | {e.get("location_name","")} | {dt} | {price}')
+    return "\n".join(lines)
+
+
+class ItineraryIn(BaseModel):
+    lang: str = "it"
+    city: Optional[str] = None
+    mood_id: Optional[str] = None
+    date: Optional[str] = None
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+
+
+@api.post("/ai/itinerary")
+async def ai_itinerary(body: ItineraryIn):
+    """Generate a one-day Sardinia itinerary from real upcoming events."""
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "AI non configurata")
+    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id)
+    if not events:
+        return {"summary": "", "itinerary": []}
+    lang_name = _LANG_NAME.get(body.lang, "Italian")
+    system = (
+        f"You are LUMI, a Sardinia travel planner. Build a realistic single-day itinerary using ONLY the events provided. "
+        f"Reply in {lang_name}. Output ONLY valid JSON, no markdown."
+    )
+    prompt = (
+        f"Città: {body.city or 'qualsiasi'}. Giorno: {body.date or 'oggi'}.\n"
+        f"Eventi disponibili:\n{_events_brief(events, body.lang)}\n\n"
+        'Restituisci JSON: {"summary": stringa breve, "itinerary": '
+        '[{"time":"Mattina|Pomeriggio|Aperitivo|Sera","event_id":stringa o null,"title":stringa,"description":stringa breve}]}. '
+        "Scegli 3-5 tappe coerenti per orario e vicinanza. Usa event_id reali dalla lista quando corrispondono."
+    )
+    raw = await _gemini_ask(system, prompt, "itinerary")
+    data = _extract_json(raw) or {}
+    by_id = {e["id"]: e for e in events}
+    for step in (data.get("itinerary") or []):
+        ev = by_id.get(step.get("event_id"))
+        if ev:
+            step["event"] = {"id": ev["id"], "image_url": ev.get("image_url"), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
+    return {"summary": data.get("summary", ""), "itinerary": data.get("itinerary") or []}
+
+
+@api.get("/ai/recommendations")
+async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] = None, lang: str = "it", city: Optional[str] = None):
+    """AI-picked 'recommended for you' events near the user."""
+    if not EMERGENT_LLM_KEY:
+        return {"items": []}
+    events = await _upcoming_events_near(lat, lon, city=city, limit=30)
+    if len(events) < 3:
+        return {"items": []}
+    lang_name = _LANG_NAME.get(lang, "Italian")
+    system = f"You are LUMI recommending Sardinia events. Reply in {lang_name}. Output ONLY valid JSON, no markdown."
+    prompt = (
+        f"Eventi disponibili vicino all'utente:\n{_events_brief(events, lang)}\n\n"
+        'Scegli i 5 migliori e più vari. Restituisci JSON array: [{"event_id":stringa,"reason":stringa molto breve max 8 parole}].'
+    )
+    raw = await _gemini_ask(system, prompt, "recs")
+    arr = _extract_json(raw) or []
+    by_id = {e["id"]: e for e in events}
+    items = []
+    for r in (arr if isinstance(arr, list) else [])[:5]:
+        ev = by_id.get(r.get("event_id"))
+        if not ev:
+            continue
+        items.append({
+            "event_id": ev["id"],
+            "reason": r.get("reason", ""),
+            "title": ev.get(f"title_{lang}") or ev.get("title_it"),
+            "image_url": ev.get("image_url"),
+            "location_name": ev.get("location_name"),
+            "start_datetime": ev.get("start_datetime"),
+        })
+    return {"items": items}
+
+
+class DescribeIn(BaseModel):
+    lang: str = "it"
+    event_id: Optional[str] = None
+    name: Optional[str] = None
+    kind: Optional[str] = None
+    location_name: Optional[str] = None
+
+
+@api.post("/ai/describe")
+async def ai_describe(body: DescribeIn):
+    """Generate a short tourism description for an event or place."""
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "AI non configurata")
+    name = body.name
+    loc = body.location_name or ""
+    if body.event_id:
+        ev = await db.events.find_one({"id": body.event_id}, {"_id": 0})
+        if ev:
+            name = name or ev.get("title_it")
+            loc = loc or ev.get("location_name", "")
+    if not name:
+        raise HTTPException(400, "name o event_id richiesto")
+    lang_name = _LANG_NAME.get(body.lang, "Italian")
+    system = (
+        f"You write short, engaging tourism descriptions for Sardinia. Reply in {lang_name}. "
+        "Output ONLY the description text (2-3 sentences), no preamble, no quotes."
+    )
+    prompt = (
+        f'Descrivi in modo invitante: "{name}"'
+        + (f" a {loc}" if loc else "")
+        + (f" (tipo: {body.kind})" if body.kind else "")
+        + ". Massimo 45 parole."
+    )
+    text = (await _gemini_ask(system, prompt, "describe")).strip().strip('"')
+    return {"description": text}
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1)
+    session_id: Optional[str] = None
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    lang: str = "it"
+
+
+@api.post("/ai/chat")
+async def ai_chat(body: ChatIn, user: Optional[dict] = Depends(get_current_user_optional)):
+    """Travel-assistant chatbot that recommends events/places from the app."""
+    if not EMERGENT_LLM_KEY:
+        raise HTTPException(503, "AI non configurata")
+    sid = body.session_id or str(uuid.uuid4())
+    history = await db.ai_chats.find({"session_id": sid}, {"_id": 0}).sort("at", 1).to_list(20)
+    events = await _upcoming_events_near(body.lat, body.lon, limit=25)
+    lang_name = _LANG_NAME.get(body.lang, "Italian")
+    system = (
+        f"You are LUMI, a friendly Sardinia travel assistant. Reply in {lang_name}, concise and warm. "
+        "Recommend events/places from the provided list when relevant (mention names, place and time); "
+        "if nothing fits, give useful general Sardinia advice. Never invent events."
+    )
+    convo = ""
+    for h in history[-8:]:
+        convo += f'{h["role"].upper()}: {h["content"]}\n'
+    prompt = (
+        f"Eventi vicini disponibili:\n{_events_brief(events, body.lang)}\n\n"
+        + (f"Conversazione precedente:\n{convo}\n" if convo else "")
+        + f"UTENTE: {body.message}\nASSISTENTE:"
+    )
+    reply = await _gemini_ask(system, prompt, "chat")
+    now = datetime.now(timezone.utc).isoformat()
+    uid = (user or {}).get("id")
+    await db.ai_chats.insert_many([
+        {"id": str(uuid.uuid4()), "session_id": sid, "role": "user", "content": body.message, "at": now, "user_id": uid},
+        {"id": str(uuid.uuid4()), "session_id": sid, "role": "assistant", "content": reply, "at": now, "user_id": uid},
+    ])
+    return {"session_id": sid, "reply": reply}
+
+
+
 # --------------------- App wiring ---------------------
 
 app.include_router(api)

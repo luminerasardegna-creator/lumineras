@@ -54,6 +54,7 @@ export default function DiscoverScreen() {
   const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
   const [showTickets, setShowTickets] = useState(false);
   const [city, setCity] = useState<string | null>(null);
+  const [recos, setRecos] = useState<any[]>([]);
 
   const GRID_COLS = 4;
   const GRID_GAP = spacing.sm;
@@ -100,6 +101,34 @@ export default function DiscoverScreen() {
 
   useFocusEffect(useCallback(() => { refreshNotifications(); }, [refreshNotifications]));
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const params = new URLSearchParams({ lat: String(loc.lat), lon: String(loc.lon), lang });
+        const r = await apiFetch(`/api/ai/recommendations?${params.toString()}`);
+        if (r.ok) { const d = await r.json(); setRecos(d.items || []); }
+      } catch { /* silent */ }
+    })();
+  }, [loc.lat, loc.lon, lang, apiFetch]);
+
+  const recoHeader = recos.length > 0 ? (
+    <View style={styles.recoWrap} testID="ai-recos">
+      <View style={styles.recoHead}>
+        <Ionicons name="sparkles" size={14} color={BRAND_GREEN} />
+        <Text style={styles.recoTitle}>{t(lang, "ai_recommended")}</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recoRow}>
+        {recos.map((rc) => (
+          <Pressable key={rc.event_id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: rc.event_id } })} style={styles.recoCard} testID={`reco-${rc.event_id}`}>
+            <Image source={{ uri: rc.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=600" }} style={styles.recoImg} contentFit="cover" />
+            <Text style={styles.recoCardTitle} numberOfLines={2}>{rc.title}</Text>
+            {rc.reason ? <Text style={styles.recoReason} numberOfLines={2}>{rc.reason}</Text> : null}
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  ) : null;
+
   const moodChips = useMemo(() => [{ id: null, label: t(lang, "all_moods") }, ...moods.map(m => ({ id: m.id, label: localizedMood(lang as Lang, m) }))], [moods, lang]);
 
   return (
@@ -138,6 +167,22 @@ export default function DiscoverScreen() {
               <Ionicons name="notifications-outline" size={20} color={colors.onSurface} />
               <Text style={styles.menuItemText}>{t(lang, "notifications")}</Text>
               {user && unreadCount > 0 && <View style={styles.menuBadge}><Text style={styles.menuBadgeText}>{unreadCount}</Text></View>}
+            </Pressable>
+            <Pressable
+              onPress={() => { setMenuOpen(false); router.push("/assistant"); }}
+              style={styles.menuItem}
+              testID="menu-assistant-btn"
+            >
+              <Ionicons name="sparkles-outline" size={20} color={colors.onSurface} />
+              <Text style={styles.menuItemText}>{t(lang, "ai_assistant")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => { setMenuOpen(false); router.push("/itinerary"); }}
+              style={styles.menuItem}
+              testID="menu-itinerary-btn"
+            >
+              <Ionicons name="trail-sign-outline" size={20} color={colors.onSurface} />
+              <Text style={styles.menuItemText}>{t(lang, "ai_itinerary")}</Text>
             </Pressable>
             <View style={styles.menuDivider} />
             <Text style={styles.menuSectionLabel}>{t(lang, "language")}</Text>
@@ -245,6 +290,7 @@ export default function DiscoverScreen() {
           numColumns={GRID_COLS}
           columnWrapperStyle={{ gap: GRID_GAP }}
           contentContainerStyle={styles.gridContent}
+          ListHeaderComponent={recoHeader}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
             <GridCard event={item} moods={moods} lang={lang as Lang} size={cellW} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
@@ -257,6 +303,7 @@ export default function DiscoverScreen() {
           data={events}
           keyExtractor={(e) => e.id}
           contentContainerStyle={styles.listContent}
+          ListHeaderComponent={recoHeader}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
             <EventCard event={item} moods={moods} lang={lang as Lang} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
@@ -437,6 +484,14 @@ const styles = StyleSheet.create({
   whenText: { fontFamily: oswald(500), fontSize: 10.5, letterSpacing: 0.2, color: colors.onSurfaceTertiary },
   whenTextActive: { color: colors.onSurfaceInverse },
   listWrap: { flex: 1, position: "relative" },
+  recoWrap: { marginBottom: spacing.md },
+  recoHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
+  recoTitle: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.3 },
+  recoRow: { gap: spacing.md, paddingBottom: 2 },
+  recoCard: { width: 160, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, overflow: "hidden", paddingBottom: spacing.sm },
+  recoImg: { width: "100%", height: 96, backgroundColor: colors.surfaceTertiary },
+  recoCardTitle: { fontFamily: font(600), fontSize: 13, color: colors.onSurface, marginTop: 6, marginHorizontal: spacing.sm },
+  recoReason: { fontFamily: font(400), fontSize: 11, color: BRAND_GREEN, marginTop: 2, marginHorizontal: spacing.sm },
   greenFilter: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(98,153,131,0.1)" },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: 0 },
   gridContent: { paddingHorizontal: spacing.lg, paddingBottom: 120, paddingTop: 0 },

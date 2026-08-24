@@ -1,0 +1,145 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ScrollView,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import * as Location from "expo-location";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
+
+type Msg = { role: "user" | "assistant"; content: string };
+
+export default function AssistantScreen() {
+  const router = useRouter();
+  const { lang, apiFetch } = useAuth();
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    setMessages([{ role: "assistant", content: t(lang, "ai_intro") }]);
+  }, [lang]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status === "granted") {
+          const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        }
+      } catch { /* silent */ }
+    })();
+  }, []);
+
+  const scrollToEnd = useCallback(() => {
+    requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+  }, []);
+
+  const send = async () => {
+    const text = input.trim();
+    if (!text || sending) return;
+    setInput("");
+    setMessages((m) => [...m, { role: "user", content: text }]);
+    setSending(true);
+    scrollToEnd();
+    try {
+      const r = await apiFetch("/api/ai/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: text, session_id: sessionId, lang, lat: loc?.lat, lon: loc?.lon }),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        setSessionId(data.session_id);
+        setMessages((m) => [...m, { role: "assistant", content: data.reply || "…" }]);
+      } else {
+        setMessages((m) => [...m, { role: "assistant", content: "⚠️" }]);
+      }
+    } catch {
+      setMessages((m) => [...m, { role: "assistant", content: "⚠️" }]);
+    } finally {
+      setSending(false);
+      scrollToEnd();
+    }
+  };
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="assistant-screen">
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="assistant-back">
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+        <View style={styles.headerTitleWrap}>
+          <Text style={styles.title}>{t(lang, "ai_assistant")}</Text>
+          <Text style={styles.subtitle}>{t(lang, "ai_assistant_sub")}</Text>
+        </View>
+        <View style={styles.aiBadge}><Ionicons name="sparkles" size={13} color="#fff" /></View>
+      </View>
+
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.scroll}
+          onContentSizeChange={scrollToEnd}
+          keyboardShouldPersistTaps="handled"
+        >
+          {messages.map((m, i) => (
+            <View key={i} style={[styles.bubble, m.role === "user" ? styles.userBubble : styles.aiBubble]} testID={`msg-${m.role}-${i}`}>
+              <Text style={[styles.bubbleText, m.role === "user" && styles.userText]}>{m.content}</Text>
+            </View>
+          ))}
+          {sending && (
+            <View style={[styles.bubble, styles.aiBubble, styles.thinking]}>
+              <ActivityIndicator size="small" color={BRAND_GREEN} />
+              <Text style={styles.thinkingText}>{t(lang, "ai_thinking")}</Text>
+            </View>
+          )}
+        </ScrollView>
+
+        <View style={styles.inputBar}>
+          <TextInput
+            value={input}
+            onChangeText={setInput}
+            style={styles.input}
+            placeholder={t(lang, "ai_ask_ph")}
+            placeholderTextColor={colors.muted}
+            multiline
+            onSubmitEditing={send}
+            testID="assistant-input"
+          />
+          <Pressable onPress={send} disabled={sending || !input.trim()} style={[styles.sendBtn, (sending || !input.trim()) && { opacity: 0.5 }]} testID="assistant-send">
+            <Ionicons name="arrow-up" size={20} color="#fff" />
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  headerTitleWrap: { flex: 1 },
+  title: { fontFamily: titleFont(700), fontSize: 18, color: colors.onSurface },
+  subtitle: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
+  aiBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
+  scroll: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
+  bubble: { maxWidth: "85%", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg },
+  aiBubble: { alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderTopLeftRadius: 4 },
+  userBubble: { alignSelf: "flex-end", backgroundColor: BRAND_GREEN, borderTopRightRadius: 4 },
+  bubbleText: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurface },
+  userText: { color: "#fff" },
+  thinking: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  thinkingText: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary },
+  inputBar: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.surface },
+  input: { flex: 1, maxHeight: 120, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
+});

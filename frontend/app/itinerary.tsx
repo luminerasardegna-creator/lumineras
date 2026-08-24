@@ -1,0 +1,165 @@
+import React, { useEffect, useState } from "react";
+import {
+  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import * as Location from "expo-location";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
+
+const CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Alghero"];
+const SLOT_ICON: Record<string, string> = {
+  Mattina: "sunny-outline", Pomeriggio: "partly-sunny-outline", Aperitivo: "wine-outline", Sera: "moon-outline",
+};
+
+export default function ItineraryScreen() {
+  const router = useRouter();
+  const { lang, apiFetch } = useAuth();
+  const [city, setCity] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{ summary: string; itinerary: any[] } | null>(null);
+  const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status === "granted") {
+          const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        }
+      } catch { /* silent */ }
+    })();
+  }, []);
+
+  const generate = async () => {
+    setLoading(true);
+    setResult(null);
+    try {
+      const r = await apiFetch("/api/ai/itinerary", {
+        method: "POST",
+        body: JSON.stringify({ lang, city, lat: loc?.lat, lon: loc?.lon }),
+      });
+      if (r.ok) setResult(await r.json());
+      else setResult({ summary: "", itinerary: [] });
+    } catch {
+      setResult({ summary: "", itinerary: [] });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="itinerary-screen">
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="itinerary-back">
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+        <Text style={styles.title}>{t(lang, "ai_itinerary_title")}</Text>
+        <View style={styles.aiBadge}><Ionicons name="sparkles" size={13} color="#fff" /></View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Text style={styles.label}>{t(lang, "ai_choose_city")}</Text>
+        <View style={styles.cityWrap}>
+          <Pressable onPress={() => setCity(null)} style={[styles.cityChip, city === null && styles.cityChipActive]} testID="itin-city-all">
+            <Text style={[styles.cityText, city === null && styles.cityTextActive]}>{t(lang, "city_all")}</Text>
+          </Pressable>
+          {CITIES.map((c) => (
+            <Pressable key={c} onPress={() => setCity(c)} style={[styles.cityChip, city === c && styles.cityChipActive]} testID={`itin-city-${c}`}>
+              <Text style={[styles.cityText, city === c && styles.cityTextActive]}>{c}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Pressable onPress={generate} disabled={loading} style={[styles.genBtn, loading && { opacity: 0.6 }]} testID="itinerary-generate">
+          {loading ? <ActivityIndicator color="#fff" /> : (
+            <>
+              <Ionicons name="sparkles-outline" size={18} color="#fff" />
+              <Text style={styles.genText}>{t(lang, "ai_generate")}</Text>
+            </>
+          )}
+        </Pressable>
+
+        {loading && (
+          <Text style={styles.thinking}>{t(lang, "ai_thinking")}</Text>
+        )}
+
+        {result && (
+          result.itinerary.length === 0 ? (
+            <View style={styles.empty}><Ionicons name="cloud-offline-outline" size={44} color={colors.muted} /><Text style={styles.emptyText}>{t(lang, "ai_no_result")}</Text></View>
+          ) : (
+            <View style={styles.resultWrap} testID="itinerary-result">
+              {result.summary ? <Text style={styles.summary}>{result.summary}</Text> : null}
+              {result.itinerary.map((step, i) => (
+                <Pressable
+                  key={i}
+                  disabled={!step.event}
+                  onPress={() => step.event && router.push({ pathname: "/event/[id]", params: { id: step.event.id } })}
+                  style={styles.step}
+                  testID={`itin-step-${i}`}
+                >
+                  <View style={styles.timeline}>
+                    <View style={styles.dot}><Ionicons name={(SLOT_ICON[step.time] || "time-outline") as any} size={14} color="#fff" /></View>
+                    {i < result.itinerary.length - 1 && <View style={styles.line} />}
+                  </View>
+                  <View style={styles.stepBody}>
+                    <Text style={styles.stepTime}>{step.time}</Text>
+                    <Text style={styles.stepTitle}>{step.title}</Text>
+                    {step.description ? <Text style={styles.stepDesc}>{step.description}</Text> : null}
+                    {step.event?.image_url ? (
+                      <Image source={{ uri: step.event.image_url }} style={styles.stepImg} contentFit="cover" />
+                    ) : null}
+                    {step.event ? (
+                      <View style={styles.eventTag}>
+                        <Ionicons name="ticket-outline" size={12} color={BRAND_GREEN} />
+                        <Text style={styles.eventTagText} numberOfLines={1}>{step.event.location_name}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          )
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: colors.onSurface },
+  aiBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
+  scroll: { padding: spacing.lg, paddingBottom: 60 },
+  label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
+  cityWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.lg },
+  cityChip: { paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  cityChipActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
+  cityText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
+  cityTextActive: { color: colors.onSurfaceInverse },
+  genBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: BRAND_GREEN, borderRadius: radius.pill, paddingVertical: 14 },
+  genText: { fontFamily: font(600), fontSize: 15, color: "#fff" },
+  thinking: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.lg },
+  empty: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xxxl },
+  emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
+  resultWrap: { marginTop: spacing.xl },
+  summary: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceSecondary, backgroundColor: colors.brandTertiary + "33", borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
+  step: { flexDirection: "row", gap: spacing.md },
+  timeline: { alignItems: "center", width: 30 },
+  dot: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
+  line: { flex: 1, width: 2, backgroundColor: colors.border, marginVertical: 2 },
+  stepBody: { flex: 1, paddingBottom: spacing.lg },
+  stepTime: { fontFamily: font(600), fontSize: 12, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
+  stepTitle: { fontFamily: titleFont(700), fontSize: 16, color: colors.onSurface, marginTop: 2 },
+  stepDesc: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 4 },
+  stepImg: { width: "100%", height: 120, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.surfaceTertiary },
+  eventTag: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.sm, alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  eventTagText: { fontFamily: font(500), fontSize: 11, color: colors.onSurface, maxWidth: 200 },
+});

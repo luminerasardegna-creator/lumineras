@@ -138,3 +138,11 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **More specific place photos**: `_poi_photo` now searches Wikimedia by exact name FIRST for museums/attractions (strips parentheses as fallback), then geosearch. Fixed `_wiki_photo_by_name` User-Agent (added contact URL) which was returning 403. Startup clears + re-enriches museum photos → 14-16/16 have real images.
 - **Admin: manage published events**: `GET /api/admin/events/all?q=` (approved, searchable) + `DELETE /api/admin/events/{id}`; PATCH already edited any event. New screen `/admin-events.tsx` (search + edit→/edit-event/[id] + delete with confirm), opened via `admin-events-btn` in the Admin header.
 - **New event sources**: added Florinas in Giallo, Cityplex Moderno, Cinema Teatro Olbia, Cinema Miramare Alghero, NuoroApp (Teatro/Mostre/Musica/Cinema/Convegni/Feste + Multiplex), The Space Quartucciu, Organica Museo, Musica sulle Bocche (all `ai_listing`; cinema sources carry `force_mood: mood-cinema`), plus new `gsheet` mode (reads a public Google Sheet as CSV → AI extract) and `gdrive` mode (downloads a public Drive file, AI-extracts only if text/CSV, skips binary). Shared `_ai_store_from_text` helper; `run_site_import` dispatches gsheet/gdrive. Verified via testing_agent iteration_20 — all pass, no regressions.
+
+### Session Additions (fork — Gemini AI features)
+- **Gemini 3 Flash** (`gemini-3-flash-preview`) via Emergent Universal key powers 4 features (all 5 langs). Helpers: `_gemini_ask`, `_extract_json`, `_upcoming_events_near`, `_events_brief`.
+- **Assistant chatbot**: `POST /api/ai/chat` (nearby events + history in `db.ai_chats`). UI `/app/frontend/app/assistant.tsx`, menu `menu-assistant-btn`.
+- **Itinerary generator**: `POST /api/ai/itinerary` (one-day plan from real events, timeline). UI `/app/frontend/app/itinerary.tsx`, menu `menu-itinerary-btn`.
+- **Smart recommendations**: `GET /api/ai/recommendations` → "Consigliati per te" carousel (ListHeaderComponent `ai-recos`) on Discover.
+- **AI descriptions**: `POST /api/ai/describe` → "Genera descrizione con AI" button (`ai-desc-btn`) on event detail when description missing.
+- All AI endpoints no-op gracefully without EMERGENT_LLM_KEY. Verified end-to-end via screenshots + curl.
