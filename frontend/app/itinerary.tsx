@@ -10,6 +10,9 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import { ShareCardModal } from "@/src/components/MesaShareCard";
+
+const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 const CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Alghero"];
 const SLOT_ICON: Record<string, string> = {
@@ -24,6 +27,8 @@ export default function ItineraryScreen() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [result, setResult] = useState<{ summary: string; itinerary: any[]; days?: number } | null>(null);
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
 
@@ -43,6 +48,7 @@ export default function ItineraryScreen() {
     setLoading(true);
     setResult(null);
     setSaved(false);
+    setSavedId(null);
     try {
       const r = await apiFetch("/api/ai/itinerary", {
         method: "POST",
@@ -70,7 +76,7 @@ export default function ItineraryScreen() {
         method: "POST",
         body: JSON.stringify({ summary: result.summary, days: result.days ?? days, city, steps }),
       });
-      if (r.ok) setSaved(true);
+      if (r.ok) { const d = await r.json(); setSavedId(d.id || null); setSaved(true); }
     } catch { /* silent */ }
     finally { setSaving(false); }
   };
@@ -126,14 +132,22 @@ export default function ItineraryScreen() {
           ) : (
             <View style={styles.resultWrap} testID="itinerary-result">
               {result.summary ? <Text style={styles.summary}>{result.summary}</Text> : null}
-              <Pressable onPress={saveItinerary} disabled={saving || saved} style={[styles.saveBtn, (saving || saved) && { opacity: 0.7 }]} testID="itinerary-save">
-                {saving ? <ActivityIndicator color={BRAND_GREEN} /> : (
-                  <>
-                    <Ionicons name={saved ? "checkmark-circle" : "bookmark-outline"} size={16} color={BRAND_GREEN} />
-                    <Text style={styles.saveText}>{saved ? t(lang, "itin_saved") : t(lang, "itin_save")}</Text>
-                  </>
+              <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                <Pressable onPress={saveItinerary} disabled={saving || saved} style={[styles.saveBtn, { flex: 1 }, (saving || saved) && { opacity: 0.7 }]} testID="itinerary-save">
+                  {saving ? <ActivityIndicator color={BRAND_GREEN} /> : (
+                    <>
+                      <Ionicons name={saved ? "checkmark-circle" : "bookmark-outline"} size={16} color={BRAND_GREEN} />
+                      <Text style={styles.saveText}>{saved ? t(lang, "itin_saved") : t(lang, "itin_save")}</Text>
+                    </>
+                  )}
+                </Pressable>
+                {saved && savedId && (
+                  <Pressable onPress={() => setShareOpen(true)} style={styles.shareItinBtn} testID="itinerary-share">
+                    <Ionicons name="share-social" size={16} color="#fff" />
+                    <Text style={styles.shareItinText}>{t(lang, "share")}</Text>
+                  </Pressable>
                 )}
-              </Pressable>
+              </View>
               {result.itinerary.map((step, i) => (
                 <React.Fragment key={i}>
                   {(result.days ?? 1) > 1 && (i === 0 || step.day !== result.itinerary[i - 1]?.day) && (
@@ -173,6 +187,18 @@ export default function ItineraryScreen() {
           )
         )}
       </ScrollView>
+      {savedId && (
+        <ShareCardModal
+          visible={shareOpen}
+          onClose={() => setShareOpen(false)}
+          lang={lang}
+          cardUrl={`${API}/api/share/itinerary/${savedId}/card.png`}
+          link={`${API}/api/share/itinerary/${savedId}`}
+          message={`🗺️ ${t(lang, "my_itineraries")} · ${city || "Sardegna"} · LUMI\n${API}/api/share/itinerary/${savedId}`}
+          title="Itinerario · LUMI"
+          testPrefix="itin-sharecard"
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -198,6 +224,8 @@ const styles = StyleSheet.create({
   resultWrap: { marginTop: spacing.xl },
   saveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: BRAND_GREEN, borderRadius: radius.pill, paddingVertical: 12, marginBottom: spacing.lg, backgroundColor: BRAND_GREEN + "10" },
   saveText: { fontFamily: font(600), fontSize: 14, color: BRAND_GREEN },
+  shareItinBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: spacing.lg, marginBottom: spacing.lg, backgroundColor: BRAND_GREEN },
+  shareItinText: { fontFamily: font(600), fontSize: 14, color: "#fff" },
   dayHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.md, marginTop: spacing.sm, backgroundColor: BRAND_GREEN + "15", alignSelf: "flex-start", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   dayHeaderText: { fontFamily: font(600), fontSize: 13, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
   summary: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceSecondary, backgroundColor: colors.brandTertiary + "33", borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },

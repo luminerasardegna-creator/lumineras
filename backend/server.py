@@ -1198,7 +1198,7 @@ _FONT_DIR = Path(__file__).parent.parent / "frontend" / "assets" / "fonts"
 _LOGO_PATH = Path(__file__).parent.parent / "frontend" / "assets" / "images" / "lumi-logo-new.png"
 
 
-def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None) -> bytes:
+def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None, extra_lines: Optional[List[str]] = None) -> bytes:
     """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL."""
     from PIL import Image as PImage, ImageDraw, ImageFont
     import io
@@ -1263,6 +1263,14 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
 
     if sub1:
         y = _center(sub1, f_date, GRAY, y) + 60
+
+    # optional extra lines (e.g. itinerary steps)
+    if extra_lines:
+        f_line = _font("Poppins-Regular.ttf", 34)
+        for el in extra_lines[:6]:
+            txt = el if len(el) <= 46 else el[:45] + "…"
+            y = _center(txt, f_line, DARK, y) + 22
+        y += 40
 
     # optional photo (rounded, centered) if there is room
     if photo:
@@ -1362,6 +1370,45 @@ async def share_event_card(event_id: str, request: Request):
         (d.get("location_name") or "Sardegna")[:40],
         f"{base}/api/share/event/{event_id}",
         photo,
+    )
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@api.get("/share/itinerary/{itinerary_id}", response_class=HTMLResponse)
+async def share_itinerary_page(itinerary_id: str, request: Request):
+    d = await db.itineraries.find_one({"id": itinerary_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Itinerary not found")
+    base = _share_base(request)
+    days = d.get("days", 1)
+    title = f"Itinerario {d.get('city') or 'Sardegna'} · {days} {'giorno' if days == 1 else 'giorni'}"
+    return HTMLResponse(_share_html(
+        title, (d.get("summary") or "")[:180] or f"{len(d.get('steps') or [])} tappe create con LUMI AI",
+        f"{base}/api/share/itinerary/{itinerary_id}/card.png",
+        f"{base}/", f"{base}/api/share/itinerary/{itinerary_id}",
+    ))
+
+
+@api.get("/share/itinerary/{itinerary_id}/card.png")
+async def share_itinerary_card(itinerary_id: str, request: Request):
+    d = await db.itineraries.find_one({"id": itinerary_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Itinerary not found")
+    base = _share_base(request)
+    days = d.get("days", 1)
+    steps = d.get("steps") or []
+    lines = []
+    for s in steps[:6]:
+        prefix = f"G{s.get('day', 1)} · " if days > 1 else ""
+        lines.append(f"{prefix}{s.get('time', '')} — {s.get('title', '')}")
+    png = await run_in_threadpool(
+        _render_share_card,
+        "IL MIO ITINERARIO · LUMI", d.get("city") or "Sardegna",
+        f"{days} {'giorno' if days == 1 else 'giorni'} · {len(steps)} tappe",
+        None,
+        f"{base}/api/share/itinerary/{itinerary_id}",
+        None,
+        lines,
     )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 

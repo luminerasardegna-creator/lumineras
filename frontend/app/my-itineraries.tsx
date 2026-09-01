@@ -6,6 +6,9 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import { ShareCardModal } from "@/src/components/MesaShareCard";
+
+const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 const SLOT_ICON: Record<string, string> = {
   Mattina: "sunny-outline", Pomeriggio: "partly-sunny-outline", Aperitivo: "wine-outline", Sera: "moon-outline",
@@ -18,6 +21,7 @@ export default function MyItinerariesScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [shareItin, setShareItin] = useState<any | null>(null);
 
   const load = useCallback(async () => {
     const r = await apiFetch("/api/itineraries/my");
@@ -74,6 +78,9 @@ export default function MyItinerariesScreen() {
                     <Text style={styles.cardTitle} numberOfLines={1}>{item.city || "Sardegna"} · {t(lang, `itin_days_${item.days}`)}</Text>
                     <Text style={styles.cardMeta}>{dateStr(item.created_at)} · {item.steps?.length || 0} {lang === "it" ? "tappe" : "stops"}</Text>
                   </View>
+                  <Pressable onPress={() => setShareItin(item)} hitSlop={8} testID={`saved-itin-share-${item.id}`}>
+                    <Ionicons name="share-social-outline" size={18} color={BRAND_GREEN} />
+                  </Pressable>
                   <Pressable onPress={() => remove(item.id)} hitSlop={8} testID={`saved-itin-delete-${item.id}`}>
                     <Ionicons name="trash-outline" size={18} color={colors.error} />
                   </Pressable>
@@ -110,6 +117,19 @@ export default function MyItinerariesScreen() {
               </View>
             );
           }}
+        />
+      )}
+
+      {shareItin && (
+        <ShareCardModal
+          visible={!!shareItin}
+          onClose={() => setShareItin(null)}
+          lang={lang}
+          cardUrl={`${API}/api/share/itinerary/${shareItin.id}/card.png`}
+          link={`${API}/api/share/itinerary/${shareItin.id}`}
+          message={`🗺️ ${t(lang, "my_itineraries")} · ${shareItin.city || "Sardegna"} (${shareItin.days}g) · LUMI\n${API}/api/share/itinerary/${shareItin.id}`}
+          title="Itinerario · LUMI"
+          testPrefix="itin-sharecard"
         />
       )}
     </SafeAreaView>

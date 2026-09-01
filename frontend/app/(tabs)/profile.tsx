@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -72,12 +72,30 @@ export default function ProfileScreen() {
         )}
 
         {user && (
+          <Pressable onPress={() => router.push("/my-favorites")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-myfavorites-btn">
+            <Ionicons name="heart-outline" size={20} color="#E0645C" />
+            <Text style={styles.rowBtnText}>{t(lang, "my_favorites")}</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          </Pressable>
+        )}
+
+        {user && (
           <Pressable onPress={() => router.push("/my-itineraries")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-myitineraries-btn">
             <Ionicons name="trail-sign-outline" size={20} color={colors.brandPrimary} />
             <Text style={styles.rowBtnText}>{t(lang, "my_itineraries")}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         )}
+
+        <Pressable
+          onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")}
+          style={[styles.rowBtn, { marginTop: spacing.md }]}
+          testID="profile-instagram-btn"
+        >
+          <Ionicons name="logo-instagram" size={20} color="#C13584" />
+          <Text style={styles.rowBtnText}>{t(lang, "follow_instagram")}</Text>
+          <Ionicons name="open-outline" size={16} color={colors.muted} />
+        </Pressable>
 
         <Pressable onPress={() => router.push("/classifica")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-leaderboard-btn">
           <Ionicons name="trophy-outline" size={20} color={colors.onSurface} />

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
-  ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput,
+  ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput, Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -279,6 +279,13 @@ export default function DiscoverScreen() {
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.92, height: LOGO_W * 0.92 }]} contentFit="contain" testID="header-logo" />
         <Text style={styles.headerTagline} testID="header-tagline">Discover Events in Sardinia</Text>
         <View style={{ flex: 1 }} />
+        <Pressable
+          onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")}
+          style={styles.menuBtn}
+          testID="header-instagram-btn"
+        >
+          <Ionicons name="logo-instagram" size={20} color={colors.onSurface} />
+        </Pressable>
         <Pressable
           onPress={() => { refreshNotifications(); setMenuOpen(true); }}
           style={styles.menuBtn}

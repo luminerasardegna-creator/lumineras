@@ -1,0 +1,35 @@
+{
+  "summary": "Iteration 27 (Favorites highlight + Itinerary share card + Instagram links) - ALL green. BACKEND pytest 9/9 pass (test_iteration27_favorites_and_itinerary_share.py): POST /api/itineraries persists 4-step 2-day itinerary; GET /api/share/itinerary/{id}/card.png returns image/png exact 1080x1350 (~12-20KB with 4 step lines rendered as G1/G2 prefix); GET /api/share/itinerary/{id} HTML contains og:title with 'Alghero' and '2 giorni' plus og:image pointing to /card.png; both endpoints 404 on fake id; DELETE /api/itineraries/{id} cleanup verified via 404 on subsequent card fetch. Favorites: GET /api/me/favorites returns {event_ids, mesa_ids, events, mesa} shape; POST /api/me/favorites {item_type:'event', item_id:<real>} adds and event embedded in response events[]; DELETE /api/me/favorites/event/{id} removes; unauth returns 401/403. FRONTEND Playwright (mobile 390x844) 10/10 checks: (1) header-instagram-btn on Discover triggers window.open('https://www.instagram.com/luminerasardegna/'), (2) profile-myfavorites-btn present when logged in, (3) profile-instagram-btn present and opens same IG URL, (4) regression profile-mytables-btn + profile-myitineraries-btn still present, (5) /my-favorites shows fav-event-{id} row for the API-seeded favorite, (6) tapping row navigates to event detail (event-fav-btn visible), (7) logged-out /my-favorites renders empty state without crash, (8) saved-itin-share-{id} button present in /my-itineraries for seeded itinerary, (9) itin-sharecard modal opens on click, (10) modal <img> src = ${BASE}/api/share/itinerary/{id}/card.png and card visibly renders 4 steps (G1·10:00 Bastione San Remy, G1·13:00 Pranzo Marina, G2·09:00 Poetto beach, G2·18:00 Aperitivo Castello). Regression event/mesa share cards + calendar filter untouched (iteration 26 renderer _render_share_card reused). No new deprecated packages introduced.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "shadow* / textShadow* / props.pointerEvents (DOM warnings)", "issue": "Pre-existing web console warnings carried from earlier iterations; non-blocking."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration27_favorites_and_itinerary_share.py",
+    "/app/test_reports/pytest/iteration_27.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py POST /api/me/favorites (line 2050-2061): endpoint is idempotent-add only, not toggle - if item already exists it returns {ok:true} without removing. Frontend toggle logic must therefore call DELETE /api/me/favorites/{type}/{id} on unfavorite. Consider renaming to 'add_favorite' (already the fn name) or wiring a real POST-based toggle if the task description of 'POST toggles' becomes actual product requirement. Currently frontend event-fav-btn presumably handles both branches correctly via useFavorites hook.",
+    "server.py share_itinerary_card (line 1392-1413): steps truncated to first 6 (steps[:6]) via extra_lines. For 2-day itineraries with 4 steps this is fine; but a 3-day plan with 9 steps would silently drop last 3 - consider showing 'e altre N tappe...' footer line when len(steps) > 6.",
+    "my-favorites.tsx (line 34-35): 'now' captured at render-time; if the user keeps the screen open across midnight the today/tomorrow badges won't refresh until re-focus. useFocusEffect does refresh on tab return so acceptable, but adding a setInterval on lifecycle would harden.",
+    "my-favorites.tsx (line 107): past.slice(-10).reverse() renders max 10 past events; consider a 'Vedi tutti' link if past.length > 10 so users don't lose history.",
+    "share_itinerary_page (line 1377-1389): og:description falls back to '{n} tappe create con LUMI AI' - good, but if summary is empty and steps empty the message reads '0 tappe...'. Empty-steps itineraries can't be saved (POST rejects with 400) so this is defensive-only; still worth guarding with min(1, n)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration27_favorites_and_itinerary_share.py",
+    "/app/test_reports/pytest/iteration_27.xml",
+    "/app/test_reports/iteration_27.json"
+  ],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100% (10/10 review points)"},
+  "seed_data_creation": "Ephemeral: 1 favorite (event:5d6ed58d-...) and 1 itinerary (Cagliari 2g 4 tappe) created via API for the UI flow, both cleaned up via DELETE at end. Pytest suite also creates and cleans a TEST_iter27 Alghero itinerary.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "New testIDs verified iter 27: my-favorites-screen, myfav-back, fav-event-{eventId}, fav-badge-{eventId} (only shown when start_datetime is today/tomorrow), profile-myfavorites-btn (Profile), profile-instagram-btn (Profile), header-instagram-btn (Discover header), itinerary-share (green button in /itinerary after Save), itin-sharecard (ShareCardModal for itinerary, testPrefix), saved-itin-share-{itineraryId} (each row in /my-itineraries). Backend: POST /api/itineraries with {summary,days,city,steps:[{day,time,title}...]} returns full doc with id. GET /api/share/itinerary/{id}/card.png = 1080x1350 PNG (steps rendered as G{day}·HH:MM — title, prefixed only when days>1). GET /api/share/itinerary/{id} = HTML with og:title 'Itinerario {city} · {days} {giorno/giorni}' + og:image=/card.png. Both 404 on fake id. Favorites API is idempotent-add on POST + DELETE for removal. To seed for UI tests, login via /api/auth/login, inject token to localStorage as 'lumi_token', then reload. Intro screen: click [data-testid='intro-start'] if present after ~3s wait. On web, Linking.openURL translates to window.open (intercept via window.open shim to assert URL without navigating away).",
+  "rca_of_issue": "N/A - no bugs found. Note: profile-myfavorites-btn only renders when a user is authenticated (Profile guards it behind login state); tests must inject lumi_token before asserting."
+}

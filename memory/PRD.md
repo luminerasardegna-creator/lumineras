@@ -187,3 +187,9 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Card social eventi**: renderer generalizzato _render_share_card(brand,title,sub1,pill,link,photo) usato da /api/share/mesa/{id}/card.png e dal nuovo /api/share/event/{id}/card.png (con foto evento incorporata arrotondata se scaricabile). MesaShareCard.tsx ora esporta ShareCardModal generico (props cardUrl/link/message/title/testPrefix); event/[id].tsx apre il modal (event-sharecard) dal bottone condividi.
 - **Header**: logo LUMI ingrandito (LOGO_W*0.92) + testo "Discover Events in Sardinia" (header-tagline) sulla stessa riga.
 - Test: /app/test_reports/iteration_26.json — 7/7 backend, 7/7 flussi frontend, zero fix.
+
+## Iteration 27 — Preferiti in evidenza, card itinerario, Instagram (giugno 2026)
+- **Preferiti in evidenza**: nuova schermata /my-favorites (fav-event-<id>) che elenca gli eventi col cuore ordinati per data, badge verde "Oggi!/Domani" (fav-badge-<id>) per quelli imminenti, sezione "Passati" attenuata; riga "I miei preferiti" (profile-myfavorites-btn) nel Profilo. Usa GET/POST /api/me/favorites esistenti. i18n: my_favorites, fav_none, fav_today, fav_tomorrow, fav_past.
+- **Card itinerario condivisibile**: _render_share_card esteso con extra_lines (max 6 righe tappe); GET /api/share/itinerary/{id}/card.png (steps con prefisso G1/G2 se multi-day) + pagina og /api/share/itinerary/{id}. Share button dopo il salvataggio in itinerary.tsx (itinerary-share, richiede savedId) e su ogni card in my-itineraries.tsx (saved-itin-share-<id>), entrambi via ShareCardModal (itin-sharecard).
+- **Instagram**: link a https://www.instagram.com/luminerasardegna/ — icona nel header Scopri (header-instagram-btn) e riga "Seguici su Instagram" nel Profilo (profile-instagram-btn). i18n: follow_instagram.
+- Test: /app/test_reports/iteration_27.json — 9/9 backend, 10/10 frontend, zero fix.
