@@ -2332,6 +2332,19 @@ async def admin_run_google_import(background: BackgroundTasks, _: dict = Depends
     """Manually trigger a Google Custom Search discovery run (pending events)."""
     if not (GOOGLE_API_KEY and GOOGLE_CX):
         raise HTTPException(400, "Google non configurato: mancano GOOGLE_API_KEY / GOOGLE_CX")
+    # probe the API first so the admin sees a clear error (key restrictions, quota, ...)
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=12.0) as h:
+            r = await h.get("https://www.googleapis.com/customsearch/v1", params={"q": "eventi Sardegna", "cx": GOOGLE_CX, "key": GOOGLE_API_KEY, "num": 1})
+        body = r.json()
+        if r.status_code != 200 or "error" in body:
+            msg = (body.get("error") or {}).get("message", f"HTTP {r.status_code}")
+            raise HTTPException(422, f"Google Custom Search rifiuta la chiave: {msg[:180]} — controlla su console.cloud.google.com che la 'Custom Search API' sia abilitata e inclusa nelle restrizioni della chiave.")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(502, f"Impossibile contattare Google: {e}")
 
     async def _job():
         moods = await db.moods.find({}, {"_id": 0}).to_list(50)

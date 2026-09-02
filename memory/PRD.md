@@ -193,3 +193,9 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Card itinerario condivisibile**: _render_share_card esteso con extra_lines (max 6 righe tappe); GET /api/share/itinerary/{id}/card.png (steps con prefisso G1/G2 se multi-day) + pagina og /api/share/itinerary/{id}. Share button dopo il salvataggio in itinerary.tsx (itinerary-share, richiede savedId) e su ogni card in my-itineraries.tsx (saved-itin-share-<id>), entrambi via ShareCardModal (itin-sharecard).
 - **Instagram**: link a https://www.instagram.com/luminerasardegna/ — icona nel header Scopri (header-instagram-btn) e riga "Seguici su Instagram" nel Profilo (profile-instagram-btn). i18n: follow_instagram.
 - Test: /app/test_reports/iteration_27.json — 9/9 backend, 10/10 frontend, zero fix.
+
+## Iteration 28 — Attivazione Importer Google (giugno 2026)
+- Chiavi utente salvate in /app/backend/.env: GOOGLE_API_KEY=AIzaSyCSy... e GOOGLE_CX=f36aa8d20938c4a3c → google_enabled: true nello status admin.
+- PROBLEMA APERTO (lato utente): Google risponde 403 "Requests to this API customsearch ... are blocked" → la chiave ha restrizioni API che escludono la Custom Search API (o API non abilitata nel progetto giusto). L'utente deve, su console.cloud.google.com → Credenziali → chiave → "Restrizioni relative alle API", includere "Custom Search API" (o non limitare la chiave) e salvare.
+- Migliorato POST /api/admin/import-google/run: prima di avviare il job fa un probe alla CSE API e restituisce 422 con il messaggio d'errore Google chiaro (invece di fallire silenziosamente). Lo scheduler ignora con log.warning gli errori Google, quindi gli import dai siti continuano a funzionare.
+- Appena la chiave sarà sbloccata, l'import Google partirà automaticamente ad ogni run schedulato (eventi creati come PENDING da approvare).
