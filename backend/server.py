@@ -2682,18 +2682,37 @@ async def delete_itinerary(itinerary_id: str, user: dict = Depends(get_current_u
 
 
 @api.get("/ai/recommendations")
-async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] = None, lang: str = "it", city: Optional[str] = None):
-    """AI-picked 'recommended for you' events near the user."""
+async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] = None, lang: str = "it", city: Optional[str] = None, user: Optional[dict] = Depends(get_current_user_optional)):
+    """AI-picked 'recommended for you' events near the user, personalized on favorites."""
     if not EMERGENT_LLM_KEY:
         return {"items": []}
     events = await _upcoming_events_near(lat, lon, city=city, limit=30)
     if len(events) < 3:
         return {"items": []}
+    # taste profile from the user's favorite events (hearts)
+    taste = ""
+    fav_ids: set = set()
+    if user:
+        favs = await db.favorites.find({"user_id": user["id"], "item_type": "event"}, {"_id": 0, "item_id": 1}).to_list(200)
+        fav_ids = {f["item_id"] for f in favs}
+        if fav_ids:
+            fav_events = await db.events.find({"id": {"$in": list(fav_ids)}}, {"_id": 0, "title_it": 1, "mood_ids": 1, "location_name": 1}).to_list(50)
+            if fav_events:
+                taste = "Gusti dell'utente (eventi che ha salvato con il cuore):\n" + "\n".join(
+                    f"- {e.get('title_it', '')} (mood: {', '.join(e.get('mood_ids') or [])})" for e in fav_events[:12]
+                ) + "\n\n"
+            events = [e for e in events if e["id"] not in fav_ids] or events
+    if len(events) < 3:
+        return {"items": []}
     lang_name = _LANG_NAME.get(lang, "Italian")
     system = f"You are LUMI recommending Sardinia events. Reply in {lang_name}. Output ONLY valid JSON, no markdown."
     prompt = (
-        f"Eventi disponibili vicino all'utente:\n{_events_brief(events, lang)}\n\n"
-        'Scegli i 5 migliori e più vari. Restituisci JSON array: [{"event_id":stringa,"reason":stringa molto breve max 8 parole}].'
+        f"{taste}Eventi disponibili vicino all'utente:\n{_events_brief(events, lang)}\n\n"
+        'Scegli i 5 migliori e più vari'
+        + (" dando priorità a eventi simili ai gusti dell'utente (stessi mood, artisti o temi affini)" if taste else "")
+        + '. Restituisci JSON array: [{"event_id":stringa,"reason":stringa molto breve max 8 parole'
+        + (' che spieghi il legame coi suoi gusti quando c\'è' if taste else "")
+        + '}].'
     )
     raw = await _gemini_ask(system, prompt, "recs")
     arr = _extract_json(raw) or []
