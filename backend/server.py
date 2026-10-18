@@ -743,7 +743,7 @@ async def admin_no_link_events(_: dict = Depends(require_admin)):
         {"$set": {"status": "no_link"}},
     )
     docs = await db.events.find({"status": "no_link"}, {"_id": 0}).sort("created_at", -1).to_list(500)
-    return {"flagged_now": res.modified_count, "events": docs}
+    return {"flagged_now": res.modified_count, "events": docs, "broken_check": _BROKEN_CHECK}
 
 
 @api.delete("/admin/events/no-link")
@@ -751,6 +751,78 @@ async def admin_delete_no_link_events(_: dict = Depends(require_admin)):
     """Bulk-delete every event in the 'no link' section."""
     res = await db.events.delete_many({"status": "no_link"})
     return {"deleted": res.deleted_count}
+
+
+# Broken-link verification: links that exist but no longer respond.
+_BROKEN_CHECK = {"running": False, "checked": 0, "total": 0, "flagged": 0, "last_run": None}
+
+_BROWSER_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+
+
+async def _url_is_dead(client, url: str) -> bool:
+    """Conservative: dead only on DNS/connection failure or confirmed 404/410.
+    Timeouts, bot-blocks (403/429) and server errors get the benefit of the doubt."""
+    import httpx
+    try:
+        r = await client.head(url, follow_redirects=True)
+        if r.status_code in (404, 410) or (r.status_code >= 400 and r.status_code not in (401, 403, 405, 429)):
+            r = await client.get(url, follow_redirects=True)
+            return r.status_code in (404, 410)
+        return False
+    except (httpx.ConnectError, httpx.UnsupportedProtocol, httpx.InvalidURL):
+        return True
+    except Exception:
+        return False
+
+
+async def _broken_links_check_bg():
+    import httpx
+    _BROKEN_CHECK.update(running=True, checked=0, total=0, flagged=0)
+    try:
+        events = await db.events.find(
+            {"status": {"$in": ["approved", "pending"]}},
+            {"_id": 0, "id": 1, "source_url": 1, "ticket_link": 1},
+        ).to_list(5000)
+        # event -> its http links; check each distinct url once
+        ev_links: dict = {}
+        urls: set = set()
+        for e in events:
+            links = [u.strip() for u in (e.get("source_url"), e.get("ticket_link")) if u and u.strip().lower().startswith("http")]
+            if links:
+                ev_links[e["id"]] = links
+                urls.update(links)
+        _BROKEN_CHECK["total"] = len(urls)
+        dead: set = set()
+        sem = asyncio.Semaphore(12)
+        async with httpx.AsyncClient(timeout=10.0, headers={"User-Agent": _BROWSER_UA}) as client:
+            async def worker(u: str):
+                async with sem:
+                    if await _url_is_dead(client, u):
+                        dead.add(u)
+                _BROKEN_CHECK["checked"] += 1
+            await asyncio.gather(*(worker(u) for u in urls))
+        # an event is broken only if ALL of its links are dead
+        broken_ids = [eid for eid, links in ev_links.items() if all(u in dead for u in links)]
+        if broken_ids:
+            res = await db.events.update_many(
+                {"id": {"$in": broken_ids}},
+                {"$set": {"status": "no_link", "link_broken": True}},
+            )
+            _BROKEN_CHECK["flagged"] = res.modified_count
+    except Exception as e:
+        logging.getLogger(__name__).warning(f"broken link check failed: {e}")
+    finally:
+        _BROKEN_CHECK["last_run"] = datetime.now(timezone.utc).isoformat()
+        _BROKEN_CHECK["running"] = False
+
+
+@api.post("/admin/events/no-link/check-broken")
+async def admin_check_broken_links(background: BackgroundTasks, _: dict = Depends(require_admin)):
+    """Start the background verification of event links that no longer respond."""
+    if _BROKEN_CHECK["running"]:
+        return {"started": False, "running": True}
+    background.add_task(_broken_links_check_bg)
+    return {"started": True, "running": True}
 
 
 @api.delete("/admin/events/{event_id}")
@@ -766,7 +838,7 @@ async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depe
     new_status = "approved" if body.action == "approve" else "rejected"
     res = await db.events.find_one_and_update(
         {"id": event_id},
-        {"$set": {"status": new_status}},
+        {"$set": {"status": new_status}, "$unset": {"link_broken": ""}},
         projection={"_id": 0},
         return_document=True,
     )

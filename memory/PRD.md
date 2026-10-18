@@ -214,3 +214,9 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - Backend: GET /api/admin/events/no-link (esegue il check idempotente + ritorna {flagged_now, events}), DELETE /api/admin/events/no-link (elimina tutti). Route registrate PRIMA di /admin/events/{event_id} per evitare conflitti. Ripristino singolo via moderate approve; eliminazione singola via DELETE /admin/events/{id}.
 - Frontend admin.tsx: box rosso "Senza link esterno (no link) · N" tra Contest e Import Social, con "Esegui controllo", "Elimina tutti (N)", e per ogni evento bottoni ripristina (arrow-undo) ed elimina (trash). Check automatico al caricamento della schermata.
 - Verificato e2e: 8 vecchi eventi test flagged e eliminati in bulk; evento demo flagged dal check e cancellato singolarmente via UI.
+
+## Iteration 32 — Verifica link rotti nella sezione "no link" (giugno 2026)
+- Nuovo bottone "Verifica link rotti" (broken-check-btn) nella sezione no-link di /admin: POST /api/admin/events/no-link/check-broken avvia un task in background (httpx, 12 concorrenti, UA browser) che controlla tutti i link distinti degli eventi approved/pending (~286 link in ~35s).
+- Criterio conservativo: rotto solo per errore DNS/connessione o 404/410 confermato con GET; timeout/403/429/5xx = ok (evita falsi positivi). Un evento è flaggato solo se TUTTI i suoi link (source_url + ticket_link) sono morti → status "no_link" + link_broken=True.
+- Progresso live in GET /admin/events/no-link (campo broken_check: running/checked/total/flagged); la UI fa polling ogni 3s e mostra "X/Y controllati", poi messaggio di esito. Badge rosso "link rotto" sulle righe flaggate. Il ripristino (moderate approve) rimuove link_broken ($unset).
+- Verificato e2e: demo NXDOMAIN + demo 404 flaggati correttamente; trovati 2 eventi reali con dominio morto (salutetrigu.it) lasciati in sezione per decisione admin.

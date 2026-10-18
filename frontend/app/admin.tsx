@@ -44,6 +44,7 @@ export default function AdminScreen() {
   const [noLinkChecking, setNoLinkChecking] = useState(false);
   const [noLinkDeletingAll, setNoLinkDeletingAll] = useState(false);
   const [noLinkMsg, setNoLinkMsg] = useState<string | null>(null);
+  const [brokenCheck, setBrokenCheck] = useState<any>(null);
 
   const loadNoLink = useCallback(async (showMsg = false) => {
     setNoLinkChecking(true);
@@ -52,11 +53,34 @@ export default function AdminScreen() {
       if (r.ok) {
         const d = await r.json();
         setNoLink(d.events || []);
+        setBrokenCheck(d.broken_check || null);
         if (showMsg) setNoLinkMsg(d.flagged_now > 0 ? `✓ Controllo eseguito: ${d.flagged_now} nuovi eventi senza link spostati qui` : "✓ Controllo eseguito: nessun nuovo evento senza link");
+        return d;
       }
     } catch { /* silent */ }
     finally { setNoLinkChecking(false); }
+    return null;
   }, [apiFetch]);
+
+  const runBrokenCheck = async () => {
+    setNoLinkMsg(null);
+    try {
+      const r = await apiFetch("/api/admin/events/no-link/check-broken", { method: "POST" });
+      if (!r.ok) return;
+      setBrokenCheck((p: any) => ({ ...(p || {}), running: true, checked: 0, total: 0 }));
+      let tries = 0;
+      const poll = async () => {
+        const d = await loadNoLink();
+        if (d?.broken_check?.running && tries < 80) { tries += 1; setTimeout(poll, 3000); }
+        else if (d?.broken_check) {
+          setNoLinkMsg(d.broken_check.flagged > 0
+            ? `✓ Verifica completata: ${d.broken_check.flagged} eventi con link rotto spostati qui (${d.broken_check.total} link controllati)`
+            : `✓ Verifica completata: tutti i ${d.broken_check.total} link rispondono`);
+        }
+      };
+      setTimeout(poll, 3000);
+    } catch { /* silent */ }
+  };
 
   const deleteAllNoLink = async () => {
     setNoLinkDeletingAll(true);
@@ -557,7 +581,7 @@ export default function AdminScreen() {
                 <Ionicons name="unlink-outline" size={16} color={colors.error} />
                 <Text style={styles.importTitle}>Senza link esterno (no link) · {noLink.length}</Text>
               </View>
-              <Text style={styles.importHint}>Controllo interno: gli eventi che non hanno un link esterno (sito o biglietti) vengono tolti dalla pubblicazione e raccolti qui. Puoi eliminarli singolarmente, tutti insieme, oppure ripubblicarli.</Text>
+              <Text style={styles.importHint}>Controllo interno: gli eventi che non hanno un link esterno (sito o biglietti) vengono tolti dalla pubblicazione e raccolti qui. &quot;Verifica link rotti&quot; controlla anche i link che esistono ma non rispondono più (pagina rimossa o sito irraggiungibile).</Text>
               <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm }}>
                 <Pressable onPress={() => loadNoLink(true)} disabled={noLinkChecking} style={[styles.noLinkCheckBtn, noLinkChecking && { opacity: 0.6 }]} testID="no-link-check-btn">
                   {noLinkChecking ? <ActivityIndicator size="small" color={colors.error} /> : (
@@ -567,17 +591,28 @@ export default function AdminScreen() {
                     </>
                   )}
                 </Pressable>
-                {noLink.length > 0 && (
-                  <Pressable onPress={deleteAllNoLink} disabled={noLinkDeletingAll} style={[styles.noLinkDeleteAllBtn, noLinkDeletingAll && { opacity: 0.6 }]} testID="no-link-delete-all-btn">
-                    {noLinkDeletingAll ? <ActivityIndicator size="small" color="#fff" /> : (
-                      <>
-                        <Ionicons name="trash-outline" size={15} color="#fff" />
-                        <Text style={styles.noLinkDeleteAllText}>Elimina tutti ({noLink.length})</Text>
-                      </>
-                    )}
-                  </Pressable>
-                )}
+                <Pressable onPress={runBrokenCheck} disabled={!!brokenCheck?.running} style={[styles.noLinkCheckBtn, brokenCheck?.running && { opacity: 0.6 }]} testID="broken-check-btn">
+                  {brokenCheck?.running ? <ActivityIndicator size="small" color={colors.error} /> : (
+                    <>
+                      <Ionicons name="pulse-outline" size={15} color={colors.error} />
+                      <Text style={styles.noLinkCheckText}>Verifica link rotti</Text>
+                    </>
+                  )}
+                </Pressable>
               </View>
+              {brokenCheck?.running && (
+                <Text style={styles.brokenProgress} testID="broken-progress">Verifica link in corso… {brokenCheck.checked}/{brokenCheck.total || "?"} controllati</Text>
+              )}
+              {noLink.length > 0 && (
+                <Pressable onPress={deleteAllNoLink} disabled={noLinkDeletingAll} style={[styles.noLinkDeleteAllBtn, { marginTop: spacing.sm }, noLinkDeletingAll && { opacity: 0.6 }]} testID="no-link-delete-all-btn">
+                  {noLinkDeletingAll ? <ActivityIndicator size="small" color="#fff" /> : (
+                    <>
+                      <Ionicons name="trash-outline" size={15} color="#fff" />
+                      <Text style={styles.noLinkDeleteAllText}>Elimina tutti ({noLink.length})</Text>
+                    </>
+                  )}
+                </Pressable>
+              )}
               {noLinkMsg && (
                 <View style={[styles.importToast, { backgroundColor: colors.success + "18" }]}>
                   <Text style={[styles.importToastText, { color: colors.success }]}>{noLinkMsg}</Text>
@@ -592,6 +627,12 @@ export default function AdminScreen() {
                         <Text style={styles.draftMeta} numberOfLines={1}>
                           {e.location_name || "—"}{e.start_datetime ? ` · ${new Date(e.start_datetime).toLocaleDateString("it-IT", { day: "2-digit", month: "short" })}` : ""}
                         </Text>
+                        {e.link_broken && (
+                          <View style={styles.brokenBadge}>
+                            <Ionicons name="unlink-outline" size={10} color={colors.error} />
+                            <Text style={styles.brokenBadgeText}>link rotto</Text>
+                          </View>
+                        )}
                       </View>
                       <Pressable onPress={() => restoreNoLink(e.id)} hitSlop={6} style={styles.noLinkActBtn} testID={`no-link-restore-${e.id}`}>
                         <Ionicons name="arrow-undo-outline" size={17} color={colors.success} />
@@ -789,6 +830,9 @@ const styles = StyleSheet.create({
   noLinkDeleteAllText: { fontFamily: font(500), fontSize: 13, color: "#fff" },
   noLinkRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   noLinkActBtn: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  brokenProgress: { fontFamily: font(500), fontSize: 12, color: colors.error, marginTop: spacing.sm, textAlign: "center" },
+  brokenBadge: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 3, backgroundColor: colors.error + "18", alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },
+  brokenBadgeText: { fontFamily: font(500), fontSize: 10, color: colors.error },
   siteBox: { backgroundColor: colors.moodWild + "10", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodWild + "33", padding: spacing.md, marginBottom: spacing.md, gap: spacing.sm },
   siteResult: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.sm, gap: 4 },
   siteRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
