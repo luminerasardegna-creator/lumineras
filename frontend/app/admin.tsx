@@ -318,6 +318,22 @@ export default function AdminScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
           ListHeaderComponent={
             <View>
+            {events.length > 0 && (
+              <View style={styles.approveAllBar} testID="approve-all-topbar">
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                  <Ionicons name="hourglass-outline" size={18} color={colors.brandPrimary} />
+                  <Text style={styles.approveAllBarText}>{events.length} eventi in attesa</Text>
+                </View>
+                <Pressable onPress={approveAll} disabled={approvingAll} style={[styles.approveAllBtn, approvingAll && { opacity: 0.6 }]} testID="approve-all-top-btn">
+                  {approvingAll ? <ActivityIndicator size="small" color="#fff" /> : (
+                    <>
+                      <Ionicons name="checkmark-done" size={14} color="#fff" />
+                      <Text style={styles.approveAllText}>Approva tutti</Text>
+                    </>
+                  )}
+                </Pressable>
+              </View>
+            )}
             <View style={styles.siteBox} testID="site-import-box">
               <View style={styles.importHead}>
                 <Ionicons name="globe-outline" size={16} color={colors.moodWild} />
@@ -662,6 +678,8 @@ const styles = StyleSheet.create({
   pendingLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1 },
   pendingHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.lg },
   approveAllBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 7 },
+  approveAllBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.brandPrimary + "12", borderWidth: 1, borderColor: colors.brandPrimary + "35", borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
+  approveAllBarText: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },
   approveAllText: { color: "#fff", fontFamily: font(500), fontSize: 12 },
   srcAddBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.moodWild + "55", borderRadius: radius.pill, paddingVertical: 11, marginTop: spacing.sm, backgroundColor: colors.surface },
   srcAddText: { fontFamily: font(500), fontSize: 13, color: colors.moodWild },

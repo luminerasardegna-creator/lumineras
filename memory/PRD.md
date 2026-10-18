@@ -204,3 +204,7 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - /api/ai/recommendations ora accetta auth opzionale (get_current_user_optional): se l'utente è loggato costruisce un "profilo gusti" dai suoi eventi preferiti (titoli + mood da db.favorites), lo inserisce nel prompt Gemini con priorità a eventi affini, esclude dai suggerimenti gli eventi già salvati; le reason spiegano il legame coi gusti. Anonimi: comportamento invariato. Nessuna modifica frontend (apiFetch invia già il token).
 - Verificato con curl: 5 items personalizzati (lean cinema dopo aver salvato un evento cinema) e 5 items anonimi.
 - GOOGLE IMPORTER: ancora bloccato lato utente (403 API key restrictions) — riprovare quando l'utente salva le restrizioni della chiave su console.cloud.google.com.
+
+## Iteration 30 — Barra "Approva tutti" in cima alla Moderazione (giugno 2026)
+- Aggiunta barra prominente in testa alla schermata /admin (approve-all-topbar, visibile se ci sono pending): "N eventi in attesa" + bottone verde "Approva tutti" (approve-all-top-btn, stesso POST /api/admin/events/approve-all). Il bottone esistente vicino alla lista resta. Verificato via screenshot da admin loggato.
+- Nota: l'utente ha aggiunto una sorgente custom "Innois connessioni future" (mantenuta); rimossa sorgente di test TEST_dup.
