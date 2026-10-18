@@ -208,3 +208,9 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 ## Iteration 30 — Barra "Approva tutti" in cima alla Moderazione (giugno 2026)
 - Aggiunta barra prominente in testa alla schermata /admin (approve-all-topbar, visibile se ci sono pending): "N eventi in attesa" + bottone verde "Approva tutti" (approve-all-top-btn, stesso POST /api/admin/events/approve-all). Il bottone esistente vicino alla lista resta. Verificato via screenshot da admin loggato.
 - Nota: l'utente ha aggiunto una sorgente custom "Innois connessioni future" (mantenuta); rimossa sorgente di test TEST_dup.
+
+## Iteration 31 — Sezione moderazione "Senza link esterno (no link)" (giugno 2026)
+- Controllo interno: gli eventi senza un link esterno valido (né source_url né ticket_link che inizino con http/https, case-insensitive) vengono spostati in status "no_link" (tolti dalla pubblicazione) e raccolti in una sezione dedicata in /admin.
+- Backend: GET /api/admin/events/no-link (esegue il check idempotente + ritorna {flagged_now, events}), DELETE /api/admin/events/no-link (elimina tutti). Route registrate PRIMA di /admin/events/{event_id} per evitare conflitti. Ripristino singolo via moderate approve; eliminazione singola via DELETE /admin/events/{id}.
+- Frontend admin.tsx: box rosso "Senza link esterno (no link) · N" tra Contest e Import Social, con "Esegui controllo", "Elimina tutti (N)", e per ogni evento bottoni ripristina (arrow-undo) ed elimina (trash). Check automatico al caricamento della schermata.
+- Verificato e2e: 8 vecchi eventi test flagged e eliminati in bulk; evento demo flagged dal check e cancellato singolarmente via UI.

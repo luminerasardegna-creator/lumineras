@@ -40,6 +40,47 @@ export default function AdminScreen() {
   const [posterLoading, setPosterLoading] = useState(false);
   const [posterMsg, setPosterMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [approvingAll, setApprovingAll] = useState(false);
+  const [noLink, setNoLink] = useState<any[]>([]);
+  const [noLinkChecking, setNoLinkChecking] = useState(false);
+  const [noLinkDeletingAll, setNoLinkDeletingAll] = useState(false);
+  const [noLinkMsg, setNoLinkMsg] = useState<string | null>(null);
+
+  const loadNoLink = useCallback(async (showMsg = false) => {
+    setNoLinkChecking(true);
+    try {
+      const r = await apiFetch("/api/admin/events/no-link");
+      if (r.ok) {
+        const d = await r.json();
+        setNoLink(d.events || []);
+        if (showMsg) setNoLinkMsg(d.flagged_now > 0 ? `✓ Controllo eseguito: ${d.flagged_now} nuovi eventi senza link spostati qui` : "✓ Controllo eseguito: nessun nuovo evento senza link");
+      }
+    } catch { /* silent */ }
+    finally { setNoLinkChecking(false); }
+  }, [apiFetch]);
+
+  const deleteAllNoLink = async () => {
+    setNoLinkDeletingAll(true);
+    setNoLinkMsg(null);
+    try {
+      const r = await apiFetch("/api/admin/events/no-link", { method: "DELETE" });
+      if (r.ok) {
+        const d = await r.json();
+        setNoLink([]);
+        setNoLinkMsg(`✓ Eliminati ${d.deleted} eventi senza link`);
+      }
+    } catch { /* silent */ }
+    finally { setNoLinkDeletingAll(false); }
+  };
+
+  const deleteNoLinkOne = async (id: string) => {
+    const r = await apiFetch(`/api/admin/events/${id}`, { method: "DELETE" });
+    if (r.ok) setNoLink((prev) => prev.filter((e) => e.id !== id));
+  };
+
+  const restoreNoLink = async (id: string) => {
+    const r = await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action: "approve" }) });
+    if (r.ok) setNoLink((prev) => prev.filter((e) => e.id !== id));
+  };
 
   const loadSources = useCallback(async () => {
     const r = await apiFetch("/api/admin/import-sources");
@@ -178,7 +219,7 @@ export default function AdminScreen() {
     setRefreshing(false);
   }, [apiFetch]);
 
-  useEffect(() => { load(); loadSiteStatus(); loadContest(); loadSources(); }, [load, loadSiteStatus, loadContest, loadSources]);
+  useEffect(() => { load(); loadSiteStatus(); loadContest(); loadSources(); loadNoLink(); }, [load, loadSiteStatus, loadContest, loadSources, loadNoLink]);
 
   const moderate = async (id: string, action: "approve" | "reject") => {
     const r = await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action }) });
@@ -511,6 +552,58 @@ export default function AdminScreen() {
                 </View>
               )}
             </View>
+            <View style={styles.noLinkBox} testID="no-link-box">
+              <View style={styles.importHead}>
+                <Ionicons name="unlink-outline" size={16} color={colors.error} />
+                <Text style={styles.importTitle}>Senza link esterno (no link) · {noLink.length}</Text>
+              </View>
+              <Text style={styles.importHint}>Controllo interno: gli eventi che non hanno un link esterno (sito o biglietti) vengono tolti dalla pubblicazione e raccolti qui. Puoi eliminarli singolarmente, tutti insieme, oppure ripubblicarli.</Text>
+              <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm }}>
+                <Pressable onPress={() => loadNoLink(true)} disabled={noLinkChecking} style={[styles.noLinkCheckBtn, noLinkChecking && { opacity: 0.6 }]} testID="no-link-check-btn">
+                  {noLinkChecking ? <ActivityIndicator size="small" color={colors.error} /> : (
+                    <>
+                      <Ionicons name="refresh-outline" size={15} color={colors.error} />
+                      <Text style={styles.noLinkCheckText}>Esegui controllo</Text>
+                    </>
+                  )}
+                </Pressable>
+                {noLink.length > 0 && (
+                  <Pressable onPress={deleteAllNoLink} disabled={noLinkDeletingAll} style={[styles.noLinkDeleteAllBtn, noLinkDeletingAll && { opacity: 0.6 }]} testID="no-link-delete-all-btn">
+                    {noLinkDeletingAll ? <ActivityIndicator size="small" color="#fff" /> : (
+                      <>
+                        <Ionicons name="trash-outline" size={15} color="#fff" />
+                        <Text style={styles.noLinkDeleteAllText}>Elimina tutti ({noLink.length})</Text>
+                      </>
+                    )}
+                  </Pressable>
+                )}
+              </View>
+              {noLinkMsg && (
+                <View style={[styles.importToast, { backgroundColor: colors.success + "18" }]}>
+                  <Text style={[styles.importToastText, { color: colors.success }]}>{noLinkMsg}</Text>
+                </View>
+              )}
+              {noLink.length > 0 && (
+                <View style={{ gap: spacing.sm, marginTop: spacing.sm }} testID="no-link-list">
+                  {noLink.map((e) => (
+                    <View key={e.id} style={styles.noLinkRow} testID={`no-link-${e.id}`}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.draftTitle} numberOfLines={1}>{e.title_it}</Text>
+                        <Text style={styles.draftMeta} numberOfLines={1}>
+                          {e.location_name || "—"}{e.start_datetime ? ` · ${new Date(e.start_datetime).toLocaleDateString("it-IT", { day: "2-digit", month: "short" })}` : ""}
+                        </Text>
+                      </View>
+                      <Pressable onPress={() => restoreNoLink(e.id)} hitSlop={6} style={styles.noLinkActBtn} testID={`no-link-restore-${e.id}`}>
+                        <Ionicons name="arrow-undo-outline" size={17} color={colors.success} />
+                      </Pressable>
+                      <Pressable onPress={() => deleteNoLinkOne(e.id)} hitSlop={6} style={styles.noLinkActBtn} testID={`no-link-delete-${e.id}`}>
+                        <Ionicons name="trash-outline" size={17} color={colors.error} />
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
             <View style={styles.importBox} testID="import-social-box">
               <View style={styles.importHead}>
                 <Ionicons name="sparkles" size={16} color={colors.brandPrimary} />
@@ -689,6 +782,13 @@ const styles = StyleSheet.create({
   fieldLabel: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: spacing.sm, marginBottom: 4 },
   fieldInput: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 14, color: colors.onSurface },
   contestSaveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#DD2A7B", borderRadius: radius.pill, paddingVertical: 12, marginTop: spacing.md },
+  noLinkBox: { backgroundColor: colors.error + "0D", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.error + "33", padding: spacing.md, marginBottom: spacing.md },
+  noLinkCheckBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.error + "55", borderRadius: radius.pill, paddingVertical: 10, backgroundColor: colors.surface },
+  noLinkCheckText: { fontFamily: font(500), fontSize: 13, color: colors.error },
+  noLinkDeleteAllBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.error, borderRadius: radius.pill, paddingVertical: 10 },
+  noLinkDeleteAllText: { fontFamily: font(500), fontSize: 13, color: "#fff" },
+  noLinkRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  noLinkActBtn: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   siteBox: { backgroundColor: colors.moodWild + "10", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodWild + "33", padding: spacing.md, marginBottom: spacing.md, gap: spacing.sm },
   siteResult: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.sm, gap: 4 },
   siteRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },

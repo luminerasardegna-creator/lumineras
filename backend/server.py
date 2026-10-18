@@ -728,6 +728,31 @@ async def admin_all_events(q: Optional[str] = None, imported: Optional[bool] = N
     return docs
 
 
+# --------------------- No-link moderation section ---------------------
+# Events whose source_url AND ticket_link are both missing / not valid http(s) URLs.
+_LINK_RX = {"$regex": r"^\s*https?://", "$options": "i"}
+_NO_LINK_QUERY = {"$nor": [{"source_url": _LINK_RX}, {"ticket_link": _LINK_RX}]}
+
+
+@api.get("/admin/events/no-link")
+async def admin_no_link_events(_: dict = Depends(require_admin)):
+    """Internal check: flag events without any valid external link (moves them out of
+    the public listing into the dedicated 'no link' moderation section) and return them."""
+    res = await db.events.update_many(
+        {**_NO_LINK_QUERY, "status": {"$ne": "no_link"}},
+        {"$set": {"status": "no_link"}},
+    )
+    docs = await db.events.find({"status": "no_link"}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return {"flagged_now": res.modified_count, "events": docs}
+
+
+@api.delete("/admin/events/no-link")
+async def admin_delete_no_link_events(_: dict = Depends(require_admin)):
+    """Bulk-delete every event in the 'no link' section."""
+    res = await db.events.delete_many({"status": "no_link"})
+    return {"deleted": res.deleted_count}
+
+
 @api.delete("/admin/events/{event_id}")
 async def admin_delete_event(event_id: str, _: dict = Depends(require_admin)):
     res = await db.events.delete_one({"id": event_id})
