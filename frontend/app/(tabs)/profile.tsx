@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView, Linking } from "react-native";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -9,7 +9,18 @@ import { t, Lang } from "@/src/i18n";
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, lang, setLang, logout } = useAuth();
+  const { user, lang, setLang, logout, apiFetch } = useAuth();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const deleteAccount = async () => {
+    setDeleting(true);
+    try {
+      const r = await apiFetch("/api/auth/me", { method: "DELETE" });
+      if (r.ok) await logout();
+    } catch { /* silent */ }
+    finally { setDeleting(false); setConfirmDelete(false); }
+  };
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="profile-screen">
@@ -134,6 +145,29 @@ export default function ProfileScreen() {
           </Pressable>
         )}
 
+        {user && !confirmDelete && (
+          <Pressable onPress={() => setConfirmDelete(true)} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="delete-account-btn">
+            <Ionicons name="trash-outline" size={20} color={colors.error} />
+            <Text style={[styles.rowBtnText, { color: colors.error }]}>{t(lang, "delete_account")}</Text>
+            <View style={{ width: 18 }} />
+          </Pressable>
+        )}
+        {user && confirmDelete && (
+          <View style={styles.deleteBox} testID="delete-account-confirm-box">
+            <Text style={styles.deleteWarn}>{t(lang, "delete_account_warn")}</Text>
+            <View style={{ flexDirection: "row", gap: spacing.sm }}>
+              <Pressable onPress={() => setConfirmDelete(false)} disabled={deleting} style={styles.deleteCancelBtn} testID="delete-account-cancel">
+                <Text style={styles.deleteCancelText}>{t(lang, "cancel_generic")}</Text>
+              </Pressable>
+              <Pressable onPress={deleteAccount} disabled={deleting} style={[styles.deleteConfirmBtn, deleting && { opacity: 0.6 }]} testID="delete-account-confirm">
+                {deleting ? <ActivityIndicator size="small" color="#fff" /> : (
+                  <Text style={styles.deleteConfirmText}>{t(lang, "delete_account_confirm")}</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        )}
+
         <View style={{ height: 40 }} />
         <Text style={styles.footer}>LUMI · Sardinia experiential tourism</Text>
       </ScrollView>
@@ -171,4 +205,10 @@ const styles = StyleSheet.create({
   },
   rowBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   footer: { textAlign: "center", fontFamily: font(400), fontSize: 11, color: colors.muted, marginTop: spacing.xl },
+  deleteBox: { marginTop: spacing.md, backgroundColor: colors.error + "0D", borderWidth: 1, borderColor: colors.error + "33", borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
+  deleteWarn: { fontFamily: font(400), fontSize: 13, color: colors.onSurface, lineHeight: 18 },
+  deleteCancelBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  deleteCancelText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
+  deleteConfirmBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 11, borderRadius: radius.pill, backgroundColor: colors.error },
+  deleteConfirmText: { fontFamily: font(500), fontSize: 13, color: "#fff" },
 });

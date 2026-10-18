@@ -268,6 +268,20 @@ async def me(user: dict = Depends(get_current_user)):
     return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"))
 
 
+@api.delete("/auth/me")
+async def delete_account(user: dict = Depends(get_current_user)):
+    """Permanently delete the account and all associated personal data (store-review requirement)."""
+    uid = user["id"]
+    await db.mesas.delete_many({"host_id": uid})
+    await db.mesas.update_many({}, {"$pull": {"attendees": {"id": uid}}})
+    await db.mesa_ratings.delete_many({"user_id": uid})
+    await db.favorites.delete_many({"user_id": uid})
+    await db.itineraries.delete_many({"user_id": uid})
+    await db.notifications.delete_many({"user_id": uid})
+    await db.users.delete_one({"id": uid})
+    return {"deleted": True}
+
+
 @api.post("/auth/session", response_model=AuthOut)
 async def auth_session(body: SessionIn):
     """Exchange an Emergent OAuth session_id (Google login) for a LUMI JWT. Coexists with email/password."""
@@ -2253,21 +2267,44 @@ async def leaderboard(lang: str = "it", user: Optional[dict] = Depends(get_curre
     now = datetime.now(timezone.utc)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(2000)
+
+    # Bulk-fetch month data once (no per-user queries)
+    month_iso = month_start.isoformat()
+    favs = await db.favorites.find(
+        {"item_type": "event", "created_at": {"$gte": month_iso}},
+        {"_id": 0, "user_id": 1, "item_id": 1},
+    ).to_list(20000)
+    fav_ids = list({f["item_id"] for f in favs})
+    green_ids = set()
+    if fav_ids:
+        green_docs = await db.events.find({"id": {"$in": fav_ids}, "mood_ids": GREEN_MOOD}, {"_id": 0, "id": 1}).to_list(len(fav_ids))
+        green_ids = {d["id"] for d in green_docs}
+    green_favs_by_user: dict = {}
+    for f in favs:
+        if f["item_id"] in green_ids:
+            green_favs_by_user[f["user_id"]] = green_favs_by_user.get(f["user_id"], 0) + 1
+    mesas = await db.mesa.find(
+        {"datetime": {"$gte": month_iso}},
+        {"_id": 0, "attendees.id": 1, "local_food": 1},
+    ).to_list(10000)
+    mesa_by_user: dict = {}
+    local_food_by_user: dict = {}
+    for m in mesas:
+        for a in m.get("attendees", []):
+            aid = a.get("id")
+            if not aid:
+                continue
+            mesa_by_user[aid] = mesa_by_user.get(aid, 0) + 1
+            if m.get("local_food"):
+                local_food_by_user[aid] = local_food_by_user.get(aid, 0) + 1
+
     rows = []
     for u in users:
         uid = u["id"]
         pledges = len(u.get("pledges", []) or []) * 5
-        # green favorites created this month
-        favs = await db.favorites.find({"user_id": uid, "item_type": "event", "created_at": {"$gte": month_start.isoformat()}}, {"_id": 0}).to_list(1000)
-        gpts = 0
-        if favs:
-            ids = [f["item_id"] for f in favs]
-            gpts = await db.events.count_documents({"id": {"$in": ids}, "mood_ids": GREEN_MOOD}) * 10
-        # mesa this month (as attendee, table datetime within month)
-        mesa_docs = await db.mesa.find({"attendees.id": uid, "datetime": {"$gte": month_start.isoformat()}}, {"_id": 0, "id": 1}).to_list(1000)
-        mpts = len(mesa_docs) * 10
-        lf_docs = await db.mesa.count_documents({"attendees.id": uid, "local_food": True, "datetime": {"$gte": month_start.isoformat()}})
-        lf_pts = lf_docs * 5
+        gpts = green_favs_by_user.get(uid, 0) * 10
+        mpts = mesa_by_user.get(uid, 0) * 10
+        lf_pts = local_food_by_user.get(uid, 0) * 5
         points = pledges + gpts + mpts + lf_pts
         if points <= 0:
             continue
@@ -2523,32 +2560,33 @@ async def seed_db():
     for m in moods:
         await db.moods.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
 
-    # Admin
-    admin_email = "admin@lumi.app"
-    if not await db.users.find_one({"email": admin_email}):
+    # Seed accounts only when credentials are provided via environment (never hardcoded)
+    admin_email = os.environ.get("SEED_ADMIN_EMAIL", "admin@lumi.app")
+    admin_pw = os.environ.get("SEED_ADMIN_PASSWORD")
+    if admin_pw and not await db.users.find_one({"email": admin_email}):
         await db.users.insert_one({
             "id": str(uuid.uuid4()),
             "email": admin_email,
             "name": "LUMI Admin",
             "role": "admin",
-            "password_hash": hash_password("admin123"),
+            "password_hash": hash_password(admin_pw),
             "language": "it",
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
-    # Demo tourist
-    if not await db.users.find_one({"email": "turista@lumi.app"}):
+    demo_pw = os.environ.get("SEED_DEMO_PASSWORD")
+    if demo_pw and not await db.users.find_one({"email": "turista@lumi.app"}):
         await db.users.insert_one({
             "id": str(uuid.uuid4()),
             "email": "turista@lumi.app",
             "name": "Marco Turista",
             "role": "tourist",
-            "password_hash": hash_password("turista123"),
+            "password_hash": hash_password(demo_pw),
             "language": "it",
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
 
     # Demo POIs removed — nearby places now come from real OSM data with exact source pages.
-    await db.pois.delete_many({"id": {"$regex": "^poi-"}})
+    # (legacy "poi-*" records were purged by a past one-time cleanup; startup stays non-destructive)
 
     # Musei di riferimento in Sardegna (schede con sito ufficiale) — categoria "museum"
     museums = [
@@ -2574,17 +2612,11 @@ async def seed_db():
         m["city"] = (m.get("description") or "").split(" · ")[0]
         m.pop("image_url", None)  # never reset an already-enriched photo
         await db.pois.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
-    # Refresh museum photos using the improved name-based Wikimedia search (more specific)
-    await db.pois.update_many({"kind": "museum"}, {"$unset": {"image_url": ""}})
-    await db.place_photos.delete_many({"key": {"$regex": "^museum-"}})
+    # Backfill missing museum photos in background (only fills gaps, never deletes)
     asyncio.create_task(_enrich_museum_photos())
 
-    # Demo events (disabled: superseded by real imported + curated referenced events)
-    # Also purge legacy demo/linkless events — only entries with a verified source link are kept.
-    await db.events.delete_many({
-        "status": "approved",
-        "$or": [{"source_url": {"$in": [None, ""]}}, {"source_url": {"$exists": False}}],
-    })
+    # Demo events (disabled: superseded by real imported + curated referenced events).
+    # Linkless events are handled non-destructively by the admin "no link" moderation section.
     if False:
         now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
         demos = [
