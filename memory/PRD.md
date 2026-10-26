@@ -248,3 +248,6 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 ## Iteration 38 — Package name aggiornato (giugno 2026)
 - app.json: android.package e ios.bundleIdentifier cambiati da com.emergent.moodtourismhub.z2ofcb a com.lumineras.lumi (su richiesta utente, prima della prima pubblicazione negli store).
 - NOTA: expo.name è ancora "frontend" (nome visualizzato sotto l'icona) — suggerito all'utente di cambiarlo in "LUMI".
+
+## Iteration 39 — Nome visualizzato app (giugno 2026)
+- app.json: expo.name cambiato da "frontend" a "LUMI" (nome sotto l'icona e negli store). slug e scheme lasciati "frontend" di proposito per non rompere preview e deep-link OAuth.
