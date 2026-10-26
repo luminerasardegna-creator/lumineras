@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -19,6 +19,11 @@ export default function AuthScreen() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const closeAuth = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/discover");
+  };
+
   const submit = async () => {
     setError(null);
     setLoading(true);
@@ -28,7 +33,7 @@ export default function AuthScreen() {
       } else {
         await register(email.trim(), password, name.trim() || email.split("@")[0], role);
       }
-      router.back();
+      closeAuth();
     } catch (e: any) {
       setError(e.message || "Errore");
     } finally {
@@ -42,7 +47,7 @@ export default function AuthScreen() {
     try {
       await loginWithGoogle();
       // web redirects away; on mobile, close modal if we got a session
-      if (Platform.OS !== "web") router.back();
+      if (Platform.OS !== "web") closeAuth();
     } catch (e: any) {
       setError(e.message || "Google sign-in error");
     } finally {
@@ -54,7 +59,7 @@ export default function AuthScreen() {
     <SafeAreaView style={styles.container} testID="auth-screen">
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.closeBtn} testID="auth-close">
+          <Pressable onPress={closeAuth} style={styles.closeBtn} testID="auth-close">
             <Ionicons name="close" size={22} color={colors.onSurface} />
           </Pressable>
           <Text style={styles.brand}>LUMI</Text>

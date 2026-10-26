@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
 import { Image } from "expo-image";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX } from "@/src/theme";

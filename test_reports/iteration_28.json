@@ -1,0 +1,50 @@
+{
+  "summary": "Iteration 28 - Post Expo SDK 54->58 upgrade frontend regression (web preview, 375x667). All 9 requested flows tested and working on web: intro -> SCOPRI -> /discover; hero slider, '27 eventi questa settimana' counter, COSA/DOVE/QUANDO dropdowns (options + calendar), 15-card event grid with images (0 broken), text search (Sassari 15->4, clear restores 15); icons render everywhere (document.fonts Ionicons + MaterialDesignIcons loaded, 50-136 icon glyph elements per screen, no tofu/empty); tab bar icons OK; Map tab renders Leaflet with clusters + radius pills (100->150 km), list toggle 21 items; MaterialCommunityIcons 'bank' renders in Musei chip and POI 'MUSEO' badge; /museums 16 cards + 8 city chips; event detail (image/info, heart toggle POST/DELETE /api/me/favorites, glyph heart-outline<->heart); admin login OK; Profile shows Cambia password (expands 3 fields) + Elimina account (confirm box + Annulla works - NOT confirmed); /admin loads with 'Senza link esterno (no link) · 0' box, 'Esegui controllo' + 'Verifica link rotti' buttons (NOT clicked), 27 pending items; Sa Mesa renders (empty state - no upcoming tables within 100km); Sostenibile renders; anonymous /assistant send redirects to /auth; /api/ai/chat anon -> 401 'Missing token'. FOUND & FIXED one CRITICAL native-only upgrade regression: StyleSheet.absoluteFillObject no longer exists in RN 0.88 (5 usages silently spread undefined on iOS/Android). Other issues: event detail spinner 20-25s on cache-miss (nearby-pois Overpass slow), auth router.back() with no history, anon 401 on /api/ai/recommendations.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/events/{id}/nearby-pois", "issue": "Takes ~25s on cache miss (backend log: 'overpass pois: Expecting value...' - Overpass API failing/timing out); failures appear not to be cached so each new event detail repeats the 25s wait. Pre-existing, not upgrade related."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Event detail initial load", "issue": "app/event/[id].tsx:58-71 awaits Promise.all([event, nearby-pois, moods]) before setLoading(false) -> full-screen spinner 20-25s whenever nearby-pois is slow (reproduced on direct load, logged-in: 21s). Also no try/catch: any thrown fetch leaves spinner forever.", "testID": "event-detail", "priority": "HIGH"},
+      {"component": "Auth screen post-login navigation", "issue": "app/auth.tsx:31 router.back() when /auth opened directly (refresh/deep link) -> 'The action GO_BACK was not handled by any navigator', user stays on /auth after successful login. Same for auth-close (line 57).", "testID": "auth-submit", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Discover AI recommendations (anonymous)", "issue": "app/(tabs)/discover.tsx:152-160 calls /api/ai/recommendations without token -> 401 console error on every anonymous Discover load (AI now requires login). Guard with if(!token) return.", "affected_testIDs": ["ai-recos"]}
+    ],
+    "design_issues": [
+      {"screen": "Profile - delete confirm", "issues": ["'Conferma eliminazione' button text wraps to 2 lines and is left-aligned/touching the left edge (delete-account-confirm)"]},
+      {"screen": "Sa Mesa empty state", "issues": ["Empty text 'Nessun tavolo in programma. Creane...' is clipped / overlapped by the mesa-fab-create FAB at 375px"]},
+      {"screen": "Discover filters", "issues": ["QUANDO chip label truncated to 'QUA...' (and DOVE selected city 'ORIS...') at 375px width"]}
+    ],
+    "react_native_issues": [
+      {"component": "StyleSheet.absoluteFillObject (RN 0.88 removal) - FIXED", "issue": "RN 0.88 StyleSheetExports only exports absoluteFill; absoluteFillObject is undefined on native, so '...StyleSheet.absoluteFillObject' silently dropped absolute positioning on iOS/Android (web unaffected because react-native-web still has it). Was used at app/(tabs)/discover.tsx:651,789,816, app/(tabs)/map.tsx:378, app/event/[id].tsx:308. Replaced with ...StyleSheet.absoluteFill by testing agent; web re-verified."},
+      {"component": "ScrollView ref typing (RN 0.88)", "issue": "tsc: useRef<ScrollView> no longer types instance methods (scrollTo/scrollToEnd) - app/(tabs)/discover.tsx:205,494, app/assistant.tsx:43,89, app/mesa/[id].tsx:87. Runtime OK; type as React.ElementRef<typeof ScrollView>/ScrollViewInstance. 20 tsc errors total (also Poppins weight 300/700 types in discover.tsx:654,738, ListFooterComponent null in my-favorites.tsx:103, implicit any in admin-places.tsx)."},
+      {"component": "Web deprecation warnings", "issue": "Pre-existing: 'shadow*' -> boxShadow, 'textShadow*', props.pointerEvents -> style.pointerEvents, Image style.resizeMode -> props.resizeMode."}
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_28.json", ".screenshots/ (browser automation)"],
+  "action_items": [
+    "event/[id].tsx: render event as soon as /api/events/{id} returns; load nearby-pois/moods/messages in background (separate effects) and wrap in try/finally so spinner can't hang",
+    "Backend nearby-pois: lower Overpass timeout (e.g. 5-8s) and cache empty/failed results for a short TTL",
+    "auth.tsx: replace router.back() with router.canGoBack() ? router.back() : router.replace('/(tabs)/discover') (submit + close)",
+    "discover.tsx: skip /api/ai/recommendations when no token",
+    "Fix RN 0.88 TS errors (ScrollView ref types etc.) so tsc passes",
+    "Minor design: delete-confirm button text centering, Sa Mesa empty-state clipped by FAB",
+    "Verify on a native build that hero overlay / grid card images / event hero / map loading overlay are correct after absoluteFill fix"
+  ],
+  "critical_code_review_comments": [
+    "use-icon-fonts.ts returns {} on native builds relying on @react-native-vector-icons config plugins in app.json - correct, but requires a fresh prebuild/EAS build; Expo Go path uses jsDelivr CDN 14.0.0 (pinned constant must stay in sync with package.json).",
+    "_layout.tsx returns null until icon+app fonts load; if CDN is unreachable in Expo Go, useFonts error path still renders (iconErr handled) - OK.",
+    "No deprecated packages (expo-av / expo-barcode-scanner / expo-background-fetch / @expo/vector-icons) remain; SafeAreaView imported only from react-native-safe-area-context."
+  ],
+  "updated_files": ["/app/frontend/app/(tabs)/discover.tsx", "/app/frontend/app/(tabs)/map.tsx", "/app/frontend/app/event/[id].tsx"],
+  "success_rate": {"backend": "N/A (only 401 check on /api/ai/chat - PASS)", "frontend": "100% of 9 requested flows pass on web; 1 critical native regression fixed; 3 functional issues reported"},
+  "seed_data_creation": "None. Favorite on event c3fbac60-... toggled on then off (state restored). No password change/account deletion/imports/broken-link check triggered.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Web storage key for token is localStorage 'lumi_token' (inject to skip UI login, avoid 10/min login rate limit). event-fav-btn renders only when logged in. mesa radius controls only visible in map mode. Event detail can take 20-25s on first open of an event (nearby-pois Overpass) - use 60s waits. Sa Mesa only has 4 TEST tables in Cagliari (future), none within 100km of default location.",
+  "rca_of_issue": "absoluteFillObject: RN 0.88 node_modules/react-native/Libraries/StyleSheet/StyleSheetExports.js exports only absoluteFill (no absoluteFillObject); spreading undefined is a silent no-op so no crash, only layout loss on native. Event-detail spinner: curl timing of nearby-pois 25.5s anon/auth on cold cache vs 0.68s warm; frontend gates whole screen on it."
+}

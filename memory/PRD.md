@@ -251,3 +251,12 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 
 ## Iteration 39 — Nome visualizzato app (giugno 2026)
 - app.json: expo.name cambiato da "frontend" a "LUMI" (nome sotto l'icona e negli store). slug e scheme lasciati "frontend" di proposito per non rompere preview e deep-link OAuth.
+
+## Iteration 40 — Upgrade Expo SDK 54 → 58 (giugno 2026)
+- expo ^58.0.0, react-native 0.88.0, react 19.3.0 via yarn expo install + --fix; expo-doctor 20/20 OK.
+- Migrazione icone: rimosso @expo/vector-icons; installati @react-native-vector-icons/ionicons e @react-native-vector-icons/material-design-icons; import riscritti in 32 file (default import, MaterialCommunityIcons → material-design-icons); config plugins aggiunti in app.json; src/hooks/use-icon-fonts.ts riscritto (CDN jsDelivr in Expo Go, require locale su web, mappa vuota su build native; famiglie "Ionicons" e "MaterialDesignIcons").
+- app.json: rimossi newArchEnabled, android.edgeToEdgeEnabled.
+- Fix testing agent (RN 0.88): StyleSheet.absoluteFillObject → StyleSheet.absoluteFill in discover.tsx, map.tsx, event/[id].tsx (fatto dal testing agent).
+- Bug fix post-test: (1) event/[id].tsx non blocca più il rendering su nearby-pois (fetch in background con try/catch); backend _overpass_pois con cache in-memory _OVERPASS_CACHE (6h hit / 10min empty), timeout 8s, fallback mirror overpass.kumi.systems; (2) auth.tsx closeAuth() con router.canGoBack() fallback a /(tabs)/discover; (3) discover.tsx salta /api/ai/recommendations se non loggato (niente 401 anonimi).
+- Verificato: bundle web 1527 moduli, icone ovunque, pagina evento istantanea. Report: /app/test_reports/iteration_28.json.
+- Noti non bloccanti: 20 errori tsc (tipi RN 0.88, app funziona), piccoli ritocchi layout a 375px (conferma eliminazione, QUANDO troncato, FAB su empty-state Sa Mesa).

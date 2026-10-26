@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform, FlatLis
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN } from "@/src/theme";
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
   stepValueText: { fontFamily: font(600), fontSize: 16, color: colors.brandPrimary, letterSpacing: 0.5 },
   mapContainer: { flex: 1, position: "relative", marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: "hidden", marginBottom: 100 },
   map: { flex: 1, backgroundColor: colors.surfaceTertiary },
-  loadingOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(240,240,234,0.4)" },
+  loadingOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(240,240,234,0.4)" },
   detailSheet: {
     position: "absolute", bottom: 100, left: spacing.lg, right: spacing.lg,
     backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,

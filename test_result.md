@@ -279,3 +279,6 @@ frontend:
 agent_communication:
   - agent: "main"
     message: "Verify: (1) TAGS — GET /api/events?status_filter=approved: mood-nightlife count is 0 (or tiny); every event whose title contains 'Concerto','Teatro','Jazz','Branduardi','Biondi','Capossela' has 'mood-tradition' and NOT 'mood-nightlife'. (2) MAP radius — /map radius-200, radius-300, radius-500 pills exist and selecting radius-500 shows more/all events; category chips (cat-mood-*) show stacked uppercase labels and filter. (3) INTRO — on a FRESH browser (no localStorage), root '/' shows the intro screen (testID intro-screen) with 'Mappa turistica per una Sardegna sostenibile' and 'La Nostra Missione'; tapping intro-start navigates into the tabs (Discover). After that, reloading should go straight to tabs. (4) Regression: discover feed, event detail, language switch, admin login admin@lumi.app/admin123. Do NOT trigger /admin/import-sites/run. Creds in /app/memory/test_credentials.md."
+
+  - agent: "main"
+    message: "SDK 54→58 upgrade completed + iteration_28 fixes applied: event detail non-blocking POIs w/ overpass cache+mirror, auth closeAuth fallback, anonymous recos skipped. Icons migrated to @react-native-vector-icons. All verified on web."

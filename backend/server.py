@@ -546,27 +546,46 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
     return doc
 
 
+_OVERPASS_CACHE: dict = {}
+
+
 async def _overpass_pois(lat: float, lon: float, radius_km: float) -> list:
-    """Fetch real nearby beaches / viewpoints / museums / historic attractions from OSM."""
+    """Fetch real nearby beaches / viewpoints / museums / historic attractions from OSM.
+    Results are cached in memory (6h for hits, 10min for empty/failed lookups)."""
     import httpx
+    key = (round(lat, 3), round(lon, 3), int(radius_km))
+    hit = _OVERPASS_CACHE.get(key)
+    now = _time.time()
+    if hit and now - hit[0] < (21600 if hit[1] else 600):
+        return hit[1]
     r_m = int(min(radius_km, 25) * 1000)
     q = (
-        f'[out:json][timeout:20];('
+        f'[out:json][timeout:6];('
         f'node["natural"="beach"](around:{r_m},{lat},{lon});'
         f'node["tourism"~"attraction|viewpoint|museum|artwork"]["name"](around:{r_m},{lat},{lon});'
         f'node["historic"]["name"](around:{r_m},{lat},{lon});'
         f');out 40;'
     )
+    data = None
     try:
-        async with httpx.AsyncClient(timeout=25.0) as h:
-            resp = await h.post(
-                "https://overpass-api.de/api/interpreter",
-                data={"data": q},
-                headers={"User-Agent": "LUMI-App/1.0 (events near POI)"},
-            )
-        data = resp.json()
+        async with httpx.AsyncClient(timeout=8.0) as h:
+            for endpoint in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
+                try:
+                    resp = await h.post(
+                        endpoint,
+                        data={"data": q},
+                        headers={"User-Agent": "LUMI-App/1.0 (events near POI)"},
+                    )
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        break
+                except Exception:
+                    continue
+        if data is None:
+            raise RuntimeError("all overpass endpoints failed")
     except Exception as e:
         log.warning(f"overpass pois: {e}")
+        _OVERPASS_CACHE[key] = (now, [])
         return []
     out = []
     for el in data.get("elements", []):
@@ -603,6 +622,7 @@ async def _overpass_pois(lat: float, lon: float, radius_km: float) -> list:
             "source_name": src_name,
             "source_url": src_url,
         })
+    _OVERPASS_CACHE[key] = (now, out)
     return out
 
 

@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linki
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -56,16 +57,23 @@ export default function EventDetail() {
 
   useEffect(() => {
     (async () => {
-      const [ev, po, mo] = await Promise.all([
-        apiFetch(`/api/events/${id}`),
-        apiFetch(`/api/events/${id}/nearby-pois?radius_km=20`),
-        apiFetch(`/api/moods`),
-      ]);
-      if (ev.ok) setEvent(await ev.json());
-      if (po.ok) setPois(await po.json());
-      if (mo.ok) setMoods(await mo.json());
-      await loadMessages();
-      setLoading(false);
+      try {
+        const [ev, mo] = await Promise.all([
+          apiFetch(`/api/events/${id}`),
+          apiFetch(`/api/moods`),
+        ]);
+        if (ev.ok) setEvent(await ev.json());
+        if (mo.ok) setMoods(await mo.json());
+      } catch { /* silent */ }
+      finally { setLoading(false); }
+      // non-blocking extras: nearby POIs (slow Overpass lookup) and messages
+      (async () => {
+        try {
+          const po = await apiFetch(`/api/events/${id}/nearby-pois?radius_km=20`);
+          if (po.ok) setPois(await po.json());
+        } catch { /* silent */ }
+      })();
+      loadMessages().catch(() => {});
     })();
   }, [id, apiFetch, loadMessages]);
 
@@ -304,7 +312,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   errorText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
   hero: { height: 380, position: "relative" },
-  heroImage: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.surfaceTertiary },
+  heroImage: { ...StyleSheet.absoluteFill, backgroundColor: colors.surfaceTertiary },
   heroTop: { position: "absolute", top: 0, left: 0, right: 0, padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   backBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center" },
   heroBottom: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.md },

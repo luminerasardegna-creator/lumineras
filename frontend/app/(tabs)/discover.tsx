@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
@@ -150,6 +150,7 @@ export default function DiscoverScreen() {
   useFocusEffect(useCallback(() => { refreshNotifications(); }, [refreshNotifications]));
 
   useEffect(() => {
+    if (!user) { setRecos([]); return; }
     (async () => {
       try {
         const params = new URLSearchParams({ lat: String(loc.lat), lon: String(loc.lon), lang });
@@ -157,7 +158,7 @@ export default function DiscoverScreen() {
         if (r.ok) { const d = await r.json(); setRecos(d.items || []); }
       } catch { /* silent */ }
     })();
-  }, [loc.lat, loc.lon, lang, apiFetch]);
+  }, [loc.lat, loc.lon, lang, apiFetch, user]);
 
   const recoHeader = recos.length > 0 ? (
     <View style={styles.recoWrap} testID="ai-recos">
@@ -648,7 +649,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   hero: { height: HERO_H, marginBottom: spacing.md, backgroundColor: "#1C1C1A" },
-  heroOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(15,20,18,0.40)" },
+  heroOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(15,20,18,0.40)" },
   heroContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, gap: spacing.md },
   heroTitle: { fontFamily: titleFont(700), fontSize: 34, lineHeight: 40, color: "#FFFFFF", textAlign: "center", textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
   heroSubtitle: { fontFamily: font(300), fontSize: 16, color: "rgba(255,255,255,0.92)", textAlign: "center", marginTop: -4 },
@@ -786,7 +787,7 @@ const styles = StyleSheet.create({
   recoImg: { width: "100%", height: 96, backgroundColor: colors.surfaceTertiary },
   recoCardTitle: { fontFamily: font(600), fontSize: 13, color: colors.onSurface, marginTop: 6, marginHorizontal: spacing.sm },
   recoReason: { fontFamily: font(400), fontSize: 11, color: BRAND_GREEN, marginTop: 2, marginHorizontal: spacing.sm },
-  greenFilter: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(98,153,131,0.1)" },
+  greenFilter: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(98,153,131,0.1)" },
   listContent: { paddingBottom: 120, paddingTop: 0 },
   gridContent: { paddingBottom: 120, paddingTop: 0 },
   gridCard: {
@@ -813,7 +814,7 @@ const styles = StyleSheet.create({
   card: {
     height: 220, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surfaceTertiary,
   },
-  cardImage: { ...StyleSheet.absoluteFillObject },
+  cardImage: { ...StyleSheet.absoluteFill },
   cardOverlay: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
   cardTitle: { color: "#FAFAF7", fontFamily: titleFont(700), fontSize: 20, lineHeight: 24 },
   transBadge: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 6, backgroundColor: "rgba(255,255,255,0.18)", paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },
