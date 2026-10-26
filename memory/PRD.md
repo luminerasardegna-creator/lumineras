@@ -231,3 +231,8 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 ## Iteration 35 — Profilo admin personale per l'utente (giugno 2026)
 - Creato account admin: luminerasardegna@gmail.com (password in test_credentials.md), role=admin, verificato login + accesso endpoint admin.
 - Email aggiunta ad ADMIN_EMAILS in core.py → anche il login Google con questa Gmail assegna automaticamente ruolo admin.
+
+## Iteration 36 — Cambio password dal profilo (giugno 2026)
+- Backend: PATCH /api/auth/me/password (ChangePasswordIn: current_password, new_password min 6, limite 72 byte bcrypt). Verifica password attuale, rifiuta password uguale, update compare-and-set atomico (vecchio hash nel filtro), 204 su successo. Account Google senza password_hash → 409 con messaggio dedicato. Implementato secondo playbook integration_expert.
+- Frontend profile.tsx: riga "Cambia password" (testID change-password-btn) che espande box inline con 3 campi secure (pwd-current/pwd-new/pwd-confirm), validazione match lato client, messaggio esito (pwd-msg), bottone Salva (pwd-save). Chiavi i18n in 5 lingue.
+- Testato e2e: tutti i casi backend (400/422/204, vecchia password invalidata) + flusso UI completo su web.

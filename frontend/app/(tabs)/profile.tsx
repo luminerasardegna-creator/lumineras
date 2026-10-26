@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicator, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -12,6 +12,38 @@ export default function ProfileScreen() {
   const { user, lang, setLang, logout, apiFetch } = useAuth();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showPwd, setShowPwd] = useState(false);
+  const [curPwd, setCurPwd] = useState("");
+  const [newPwd, setNewPwd] = useState("");
+  const [confPwd, setConfPwd] = useState("");
+  const [pwdSaving, setPwdSaving] = useState(false);
+  const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const changePassword = async () => {
+    setPwdMsg(null);
+    if (newPwd !== confPwd) {
+      setPwdMsg({ ok: false, text: t(lang, "passwords_no_match") });
+      return;
+    }
+    setPwdSaving(true);
+    try {
+      const r = await apiFetch("/api/auth/me/password", {
+        method: "PATCH",
+        body: JSON.stringify({ current_password: curPwd, new_password: newPwd }),
+      });
+      if (r.status === 204) {
+        setPwdMsg({ ok: true, text: t(lang, "password_changed") });
+        setCurPwd(""); setNewPwd(""); setConfPwd("");
+      } else {
+        const d = await r.json().catch(() => ({}));
+        setPwdMsg({ ok: false, text: typeof d.detail === "string" ? d.detail : "Errore, riprova" });
+      }
+    } catch {
+      setPwdMsg({ ok: false, text: "Errore di rete, riprova" });
+    } finally {
+      setPwdSaving(false);
+    }
+  };
 
   const deleteAccount = async () => {
     setDeleting(true);
@@ -138,6 +170,29 @@ export default function ProfileScreen() {
         )}
 
         {user && (
+          <Pressable onPress={() => { setShowPwd(!showPwd); setPwdMsg(null); }} style={[styles.rowBtn, { marginTop: spacing.lg }]} testID="change-password-btn">
+            <Ionicons name="key-outline" size={20} color={colors.brandSecondary} />
+            <Text style={styles.rowBtnText}>{t(lang, "change_password")}</Text>
+            <Ionicons name={showPwd ? "chevron-up" : "chevron-forward"} size={18} color={colors.muted} />
+          </Pressable>
+        )}
+        {user && showPwd && (
+          <View style={styles.pwdBox} testID="change-password-box">
+            <TextInput value={curPwd} onChangeText={setCurPwd} placeholder={t(lang, "current_password")} placeholderTextColor={colors.muted} secureTextEntry autoCapitalize="none" autoCorrect={false} style={styles.pwdInput} testID="pwd-current" />
+            <TextInput value={newPwd} onChangeText={setNewPwd} placeholder={t(lang, "new_password")} placeholderTextColor={colors.muted} secureTextEntry autoCapitalize="none" autoCorrect={false} style={styles.pwdInput} testID="pwd-new" />
+            <TextInput value={confPwd} onChangeText={setConfPwd} placeholder={t(lang, "confirm_password")} placeholderTextColor={colors.muted} secureTextEntry autoCapitalize="none" autoCorrect={false} style={styles.pwdInput} testID="pwd-confirm" />
+            {pwdMsg && (
+              <Text style={[styles.pwdMsg, { color: pwdMsg.ok ? colors.success : colors.error }]} testID="pwd-msg">{pwdMsg.text}</Text>
+            )}
+            <Pressable onPress={changePassword} disabled={pwdSaving || !curPwd || newPwd.length < 6 || !confPwd} style={[styles.pwdSaveBtn, (pwdSaving || !curPwd || newPwd.length < 6 || !confPwd) && { opacity: 0.5 }]} testID="pwd-save">
+              {pwdSaving ? <ActivityIndicator size="small" color="#fff" /> : (
+                <Text style={styles.pwdSaveText}>{t(lang, "save_password")}</Text>
+              )}
+            </Pressable>
+          </View>
+        )}
+
+        {user && (
           <Pressable onPress={logout} style={[styles.rowBtn, { marginTop: spacing.lg }]} testID="logout-btn">
             <Ionicons name="log-out-outline" size={20} color={colors.error} />
             <Text style={[styles.rowBtnText, { color: colors.error }]}>{t(lang, "logout")}</Text>
@@ -211,4 +266,9 @@ const styles = StyleSheet.create({
   deleteCancelText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
   deleteConfirmBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 11, borderRadius: radius.pill, backgroundColor: colors.error },
   deleteConfirmText: { fontFamily: font(500), fontSize: 13, color: "#fff" },
+  pwdBox: { marginTop: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
+  pwdInput: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 11, fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, backgroundColor: colors.surface },
+  pwdMsg: { fontFamily: font(500), fontSize: 12, textAlign: "center" },
+  pwdSaveBtn: { alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: radius.pill, backgroundColor: colors.brandSecondary },
+  pwdSaveText: { fontFamily: font(500), fontSize: 13, color: "#fff" },
 });

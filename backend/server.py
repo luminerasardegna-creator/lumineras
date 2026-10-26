@@ -268,6 +268,34 @@ async def me(user: dict = Depends(get_current_user)):
     return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"))
 
 
+class ChangePasswordIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=6, max_length=256)
+
+
+@api.patch("/auth/me/password", status_code=204)
+async def change_password(body: ChangePasswordIn, user: dict = Depends(get_current_user)):
+    if len(body.new_password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=422, detail="La nuova password è troppo lunga")
+    fresh = await db.users.find_one({"id": user["id"]}, {"password_hash": 1})
+    if not fresh:
+        raise HTTPException(status_code=404, detail="User not found")
+    old_hash = fresh.get("password_hash")
+    if not old_hash:
+        raise HTTPException(status_code=409, detail="Account creato con Google: non c'è una password da cambiare")
+    if not verify_password(body.current_password, old_hash):
+        raise HTTPException(status_code=400, detail="La password attuale non è corretta")
+    if body.current_password == body.new_password:
+        raise HTTPException(status_code=400, detail="La nuova password deve essere diversa da quella attuale")
+    res = await db.users.update_one(
+        {"id": user["id"], "password_hash": old_hash},
+        {"$set": {"password_hash": hash_password(body.new_password)}},
+    )
+    if res.modified_count != 1:
+        raise HTTPException(status_code=409, detail="Password modificata da un'altra sessione, riprova")
+    return Response(status_code=204)
+
+
 @api.delete("/auth/me")
 async def delete_account(user: dict = Depends(get_current_user)):
     """Permanently delete the account and all associated personal data (store-review requirement)."""
