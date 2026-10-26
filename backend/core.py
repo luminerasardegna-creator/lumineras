@@ -22,7 +22,7 @@ JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 JWT_EXPIRES_HOURS = int(os.environ.get("JWT_EXPIRES_HOURS", "168"))
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
 # Emails that are automatically granted admin role (e.g. on Google login)
-ADMIN_EMAILS = {"infochiaramela@gmail.com", "admin@lumi.app"}
+ADMIN_EMAILS = {"infochiaramela@gmail.com", "admin@lumi.app", "luminerasardegna@gmail.com"}
 GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
 GOOGLE_CX = os.environ.get("GOOGLE_CX", "")
 

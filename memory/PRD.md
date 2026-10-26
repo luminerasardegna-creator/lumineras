@@ -227,3 +227,7 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 
 ## Iteration 34 — Rimosse credenziali demo dalla schermata di accesso (giugno 2026)
 - Eliminato il riquadro hintBox con "Demo: admin@lumi.app / admin123" e "Demo: turista@lumi.app / turista123" da frontend/app/auth.tsx (+ stili hintBox/hintText). Verificato con screenshot: /auth pulita, solo login email/password + Google. Gli account demo restano attivi (seed da env), semplicemente non più mostrati.
+
+## Iteration 35 — Profilo admin personale per l'utente (giugno 2026)
+- Creato account admin: luminerasardegna@gmail.com (password in test_credentials.md), role=admin, verificato login + accesso endpoint admin.
+- Email aggiunta ad ADMIN_EMAILS in core.py → anche il login Google con questa Gmail assegna automaticamente ruolo admin.
