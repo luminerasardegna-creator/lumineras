@@ -244,3 +244,7 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - SEC-003: re.escape su filtri city (/events, /pois) e ricerca admin.
 - Hardening: rate limit login (10/min/IP) e register (5/min/IP) → 429; status_filter pubblico forzato ad "approved" (solo admin vede pending/rejected/all); /api/files rifiuta ".." e path assoluti; rimosso .server_backup_prerefactor.py.
 - Verificato: 401 su AI anonimi, 429 su flood login/AI, 400 su URL interni (169.254.169.254, localhost), pending nascosti al pubblico, regex city innocua, app renderizza.
+
+## Iteration 38 — Package name aggiornato (giugno 2026)
+- app.json: android.package e ios.bundleIdentifier cambiati da com.emergent.moodtourismhub.z2ofcb a com.lumineras.lumi (su richiesta utente, prima della prima pubblicazione negli store).
+- NOTA: expo.name è ancora "frontend" (nome visualizzato sotto l'icona) — suggerito all'utente di cambiarlo in "LUMI".
