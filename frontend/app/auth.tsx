@@ -121,11 +121,6 @@ export default function AuthScreen() {
               </>
             )}
           </Pressable>
-
-          <View style={styles.hintBox}>
-            <Text style={styles.hintText}>Demo: admin@lumi.app / admin123</Text>
-            <Text style={styles.hintText}>Demo: turista@lumi.app / turista123</Text>
-          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -166,6 +161,4 @@ const styles = StyleSheet.create({
   dividerText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1 },
   googleBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingVertical: 14, marginTop: spacing.lg },
   googleText: { color: colors.onSurface, fontFamily: font(500), fontSize: 15 },
-  hintBox: { marginTop: spacing.xl, padding: spacing.md, backgroundColor: colors.surfaceTertiary, borderRadius: radius.md, gap: 4 },
-  hintText: { fontFamily: font(400), fontSize: 11, color: colors.onSurfaceTertiary, textAlign: "center" },
 });
