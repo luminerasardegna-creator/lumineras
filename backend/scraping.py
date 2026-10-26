@@ -6,6 +6,23 @@ from zoneinfo import ZoneInfo
 from typing import Optional
 from core import db, log, EMERGENT_LLM_KEY, haversine_km
 
+
+def is_public_url(url: str) -> bool:
+    """SSRF guard: allow only http(s) URLs whose host resolves exclusively to public IPs."""
+    import ipaddress
+    import socket
+    from urllib.parse import urlparse
+    try:
+        p = urlparse(url)
+        if p.scheme not in ("http", "https") or not p.hostname:
+            return False
+        for info in socket.getaddrinfo(p.hostname, None):
+            if not ipaddress.ip_address(info[4][0]).is_global:
+                return False
+        return True
+    except Exception:
+        return False
+
 # --------------------- Social AI Import ---------------------
 
 async def _geocode(query: str) -> Optional[dict]:
@@ -38,6 +55,8 @@ async def _fetch_url_meta(url: str) -> dict:
     import httpx
     from urllib.parse import urljoin
     out = {"text": "", "image": None, "images": []}
+    if not is_public_url(url):
+        return out
     try:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as h:
             r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})

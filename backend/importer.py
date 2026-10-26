@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from typing import Optional
 from core import db, log, EMERGENT_LLM_KEY, GOOGLE_API_KEY, GOOGLE_CX
-from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog
+from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog, is_public_url
 from translate import translate_event_bg
 
 # --------------------- Automatic site event importer ---------------------
@@ -93,6 +93,8 @@ _BROWSER_HEADERS = {
 
 async def _http_get(url: str) -> str:
     import httpx
+    if not is_public_url(url):
+        return ""
     try:
         async with httpx.AsyncClient(timeout=12.0, follow_redirects=True, headers=_BROWSER_HEADERS) as h:
             r = await h.get(url)

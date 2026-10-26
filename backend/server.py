@@ -30,7 +30,7 @@ from core import (
 from translate import translate_text, translate_event_bg
 from scraping import (
     _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
-    _ai_extract_events, _build_pending_event, _find_duplicate, _parsed_to_draft,
+    _ai_extract_events, _build_pending_event, _find_duplicate, _parsed_to_draft, is_public_url,
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
@@ -234,8 +234,32 @@ class MesaOut(BaseModel):
 
 # --------------------- Auth ---------------------
 
+# --------------------- Rate limiting (in-memory) ---------------------
+import time as _time
+from collections import defaultdict as _defaultdict, deque as _deque
+
+_RL: dict = _defaultdict(_deque)
+
+
+def _rate_limit(key: str, per_min: int = 10, per_day: int = 200):
+    """Simple sliding-window limiter. Raises 429 when the key exceeds its quota."""
+    now = _time.time()
+    dq = _RL[key]
+    while dq and now - dq[0] > 86400:
+        dq.popleft()
+    if len(dq) >= per_day or sum(1 for ts in dq if now - ts < 60) >= per_min:
+        raise HTTPException(status_code=429, detail="Troppe richieste, riprova più tardi")
+    dq.append(now)
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return (fwd.split(",")[0].strip() if fwd else "") or (request.client.host if request.client else "?")
+
+
 @api.post("/auth/register", response_model=AuthOut)
-async def register(body: RegisterIn):
+async def register(body: RegisterIn, request: Request):
+    _rate_limit(f"register:{_client_ip(request)}", per_min=5, per_day=50)
     existing = await db.users.find_one({"email": body.email.lower()})
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -255,7 +279,8 @@ async def register(body: RegisterIn):
 
 
 @api.post("/auth/login", response_model=AuthOut)
-async def login(body: LoginIn):
+async def login(body: LoginIn, request: Request):
+    _rate_limit(f"login:{_client_ip(request)}", per_min=10, per_day=300)
     user = await db.users.find_one({"email": body.email.lower()})
     if not user or not verify_password(body.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
@@ -381,7 +406,10 @@ async def list_events(
     city: Optional[str] = Query(None, description="filter by city name (matches location/address)"),
     search_q: Optional[str] = Query(None, alias="q", description="text search in title/description/location"),
     date: Optional[str] = Query(None, description="specific day YYYY-MM-DD (Europe/Rome)"),
+    user: Optional[dict] = Depends(get_current_user_optional),
 ):
+    if status_filter != "approved" and not (user and user.get("role") == "admin"):
+        status_filter = "approved"  # non-admins only ever see published events
     q: dict = {}
     if status_filter != "all":
         q["status"] = status_filter
@@ -392,7 +420,7 @@ async def list_events(
         elif len(ids) > 1:
             q["mood_ids"] = {"$in": ids}
     if city:
-        rx = {"$regex": city, "$options": "i"}
+        rx = {"$regex": re.escape(city.strip()), "$options": "i"}
         q["$or"] = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}]
     if search_q:
         srx = {"$regex": re.escape(search_q.strip()), "$options": "i"}
@@ -632,7 +660,7 @@ async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon
     if kind:
         q["kind"] = kind
     if city:
-        q["city"] = {"$regex": city, "$options": "i"}
+        q["city"] = {"$regex": re.escape(city.strip()), "$options": "i"}
     if search_q:
         srx = {"$regex": re.escape(search_q.strip()), "$options": "i"}
         q["$or"] = [{"name": srx}, {"description": srx}]
@@ -764,7 +792,7 @@ async def admin_all_events(q: Optional[str] = None, imported: Optional[bool] = N
     if imported:
         query["source"] = {"$in": ["site_import", "google_import", "social_import"]}
     if q:
-        rx = {"$regex": q, "$options": "i"}
+        rx = {"$regex": re.escape(q), "$options": "i"}
         query["$or"] = [{"title_it": rx}, {"location_name": rx}]
     docs = await db.events.find(query, {"_id": 0}).sort("start_datetime", 1).to_list(500)
     return docs
@@ -805,6 +833,8 @@ async def _url_is_dead(client, url: str) -> bool:
     """Conservative: dead only on DNS/connection failure or confirmed 404/410.
     Timeouts, bot-blocks (403/429) and server errors get the benefit of the doubt."""
     import httpx
+    if not is_public_url(url):
+        return True  # non-public/unresolvable host: flag for admin review
     try:
         r = await client.head(url, follow_redirects=True)
         if r.status_code in (404, 410) or (r.status_code >= 400 and r.status_code not in (401, 403, 405, 429)):
@@ -1252,6 +1282,8 @@ async def admin_upload_image(file: UploadFile = File(...), admin: dict = Depends
 @api.get("/files/{path:path}")
 async def get_file(path: str):
     """Public read for stored images (event photos are public content)."""
+    if ".." in path or path.startswith("/"):
+        raise HTTPException(400, "Percorso non valido")
     try:
         content, ct = await run_in_threadpool(_get_object, path)
     except Exception:
@@ -2467,6 +2499,8 @@ async def admin_add_import_source(body: ImportSourceIn, _: dict = Depends(requir
     url = body.url.strip()
     if not url.lower().startswith("http"):
         raise HTTPException(400, "URL non valido (deve iniziare con http)")
+    if not is_public_url(url):
+        raise HTTPException(400, "URL non valido: host non pubblico o non raggiungibile")
     norm = url.rstrip("/")
     if await db.import_sources.find_one({"url": {"$in": [url, norm, norm + "/"]}}):
         raise HTTPException(409, "Sito già presente nella lista")
@@ -2763,8 +2797,9 @@ class ItineraryIn(BaseModel):
 
 
 @api.post("/ai/itinerary")
-async def ai_itinerary(body: ItineraryIn):
+async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)):
     """Generate a 1-3 day Sardinia itinerary from real upcoming events."""
+    _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
     if not EMERGENT_LLM_KEY:
         raise HTTPException(503, "AI non configurata")
     days = max(1, min(3, body.days))
@@ -2839,8 +2874,9 @@ async def delete_itinerary(itinerary_id: str, user: dict = Depends(get_current_u
 
 
 @api.get("/ai/recommendations")
-async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] = None, lang: str = "it", city: Optional[str] = None, user: Optional[dict] = Depends(get_current_user_optional)):
+async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] = None, lang: str = "it", city: Optional[str] = None, user: dict = Depends(get_current_user)):
     """AI-picked 'recommended for you' events near the user, personalized on favorites."""
+    _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
     if not EMERGENT_LLM_KEY:
         return {"items": []}
     events = await _upcoming_events_near(lat, lon, city=city, limit=30)
@@ -2899,8 +2935,9 @@ class DescribeIn(BaseModel):
 
 
 @api.post("/ai/describe")
-async def ai_describe(body: DescribeIn):
+async def ai_describe(body: DescribeIn, user: dict = Depends(get_current_user)):
     """Generate a short tourism description for an event or place."""
+    _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
     if not EMERGENT_LLM_KEY:
         raise HTTPException(503, "AI non configurata")
     name = body.name
@@ -2936,8 +2973,9 @@ class ChatIn(BaseModel):
 
 
 @api.post("/ai/chat")
-async def ai_chat(body: ChatIn, user: Optional[dict] = Depends(get_current_user_optional)):
+async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
     """Travel-assistant chatbot that recommends events/places from the app."""
+    _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
     if not EMERGENT_LLM_KEY:
         raise HTTPException(503, "AI non configurata")
     sid = body.session_id or str(uuid.uuid4())

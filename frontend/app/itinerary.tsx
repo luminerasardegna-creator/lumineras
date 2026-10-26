@@ -45,6 +45,7 @@ export default function ItineraryScreen() {
   }, []);
 
   const generate = async () => {
+    if (!user) { router.push("/auth"); return; }
     setLoading(true);
     setResult(null);
     setSaved(false);

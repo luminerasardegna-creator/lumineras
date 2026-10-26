@@ -236,3 +236,11 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - Backend: PATCH /api/auth/me/password (ChangePasswordIn: current_password, new_password min 6, limite 72 byte bcrypt). Verifica password attuale, rifiuta password uguale, update compare-and-set atomico (vecchio hash nel filtro), 204 su successo. Account Google senza password_hash → 409 con messaggio dedicato. Implementato secondo playbook integration_expert.
 - Frontend profile.tsx: riga "Cambia password" (testID change-password-btn) che espande box inline con 3 campi secure (pwd-current/pwd-new/pwd-confirm), validazione match lato client, messaggio esito (pwd-msg), bottone Salva (pwd-save). Chiavi i18n in 5 lingue.
 - Testato e2e: tutti i casi backend (400/422/204, vecchia password invalidata) + flusso UI completo su web.
+
+## Iteration 37 — Security audit + hardening (giugno 2026)
+- Audit security_audit_agent: PASS condizionato, nessuna falla critica. Correzioni applicate (scelte utente: AI solo per registrati + limite; tutte le altre correzioni):
+- SEC-001: tutti gli endpoint /api/ai/* (chat, itinerary, describe, recommendations) ora richiedono get_current_user + rate limit in-memory _rate_limit() (10/min, 150/giorno per utente). Frontend: assistant.tsx e itinerary.tsx reindirizzano a /auth se non loggati; discover/describe degradano in silenzio.
+- SEC-002 SSRF: nuovo is_public_url() in scraping.py (risolve DNS, solo IP globali) applicato a _fetch_url_meta, importer._http_get, broken-link checker (_url_is_dead → host non pubblico = flaggato), e validazione admin/import-sources (400 se host interno/metadata).
+- SEC-003: re.escape su filtri city (/events, /pois) e ricerca admin.
+- Hardening: rate limit login (10/min/IP) e register (5/min/IP) → 429; status_filter pubblico forzato ad "approved" (solo admin vede pending/rejected/all); /api/files rifiuta ".." e path assoluti; rimosso .server_backup_prerefactor.py.
+- Verificato: 401 su AI anonimi, 429 su flood login/AI, 400 su URL interni (169.254.169.254, localhost), pending nascosti al pubblico, regex city innocua, app renderizza.

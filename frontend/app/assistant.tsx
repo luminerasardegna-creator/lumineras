@@ -15,7 +15,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 export default function AssistantScreen() {
   const router = useRouter();
-  const { lang, apiFetch } = useAuth();
+  const { lang, apiFetch, user } = useAuth();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -46,6 +46,7 @@ export default function AssistantScreen() {
   const send = async () => {
     const text = input.trim();
     if (!text || sending) return;
+    if (!user) { router.push("/auth"); return; }
     setInput("");
     setMessages((m) => [...m, { role: "user", content: text }]);
     setSending(true);
