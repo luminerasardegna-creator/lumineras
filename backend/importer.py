@@ -1,17 +1,18 @@
 """Automatic event importer: scheduled scraping of Sardinian event sites (JSON-LD, iCal, AI listing, Google CSE)."""
+import os
 import asyncio
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from typing import Optional
-from core import db, log, EMERGENT_LLM_KEY, GOOGLE_API_KEY, GOOGLE_CX
+from core import db, log, AI_ENABLED, GOOGLE_API_KEY, GOOGLE_CX
 from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog, is_public_url
 from translate import translate_event_bg
 
 # --------------------- Automatic site event importer ---------------------
 
-SALUDE_ICS_URL = "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/0233znv5_salude-trigu-56a3676597d.ics"
+SALUDE_ICS_URL = os.environ.get("SALUDE_ICS_URL") or "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/0233znv5_salude-trigu-56a3676597d.ics"
 
 IMPORT_SOURCES = [
     {
@@ -480,7 +481,7 @@ async def _google_search(q: str, num: int = 5) -> list:
 async def _import_google(moods: list, admin_id: Optional[str]) -> int:
     """Discover Sardinia events via Google, AI-extract them, store as PENDING
     with the origin page saved as source. Skips gracefully without API keys."""
-    if not (GOOGLE_API_KEY and GOOGLE_CX and EMERGENT_LLM_KEY):
+    if not (GOOGLE_API_KEY and GOOGLE_CX and AI_ENABLED):
         log.info("Google import skipped: missing GOOGLE_API_KEY/GOOGLE_CX or LLM key")
         return 0
     from urllib.parse import urlparse
@@ -527,7 +528,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
     """Extract multiple events from raw text with AI and store them as APPROVED.
     Origin page saved as source; honours src['force_mood'] when set.
     `images` (list of {url, alt}) lets the AI assign a per-event image from the source site."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         return 0
     text = (text or "").strip()
     if len(text) < 60:
@@ -572,7 +573,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
 
 async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) -> int:
     """Fetch a listing/news page and AI-extract multiple events directly from it."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         return 0
     meta = await _fetch_url_meta(src["url"])
     return await _ai_store_from_text(meta.get("text") or "", src, moods, admin_id, meta.get("image"), meta.get("images"))

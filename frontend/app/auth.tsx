@@ -7,6 +7,9 @@ import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
+// Google login still goes through Emergent's auth service. Set EXPO_PUBLIC_GOOGLE_LOGIN=off to hide it.
+const GOOGLE_LOGIN_ENABLED = process.env.EXPO_PUBLIC_GOOGLE_LOGIN !== "off";
+
 export default function AuthScreen() {
   const router = useRouter();
   const { lang, login, register, loginWithGoogle } = useAuth();
@@ -112,6 +115,7 @@ export default function AuthScreen() {
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{mode === "login" ? t(lang, "login") : t(lang, "register")}</Text>}
           </Pressable>
 
+          {GOOGLE_LOGIN_ENABLED && (<>
           <View style={styles.dividerRow}>
             <View style={styles.divider} />
             <Text style={styles.dividerText}>{t(lang, "or_divider")}</Text>
@@ -126,6 +130,7 @@ export default function AuthScreen() {
               </>
             )}
           </Pressable>
+          </>)}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

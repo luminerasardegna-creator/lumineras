@@ -13,7 +13,7 @@ import requests
 import pytest
 
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://mood-tourism-hub.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
 
 
@@ -33,17 +33,17 @@ def _tiny_png() -> bytes:
 
 @pytest.fixture(scope="module")
 def admin_token():
-    r = requests.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"}, timeout=30)
+    r = requests.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")}, timeout=30)
     assert r.status_code == 200, f"admin login failed: {r.status_code} {r.text}"
     return r.json()["token"]
 
 
 @pytest.fixture(scope="module")
 def tourist_token():
-    r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"}, timeout=30)
+    r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")}, timeout=30)
     if r.status_code != 200:
         r = requests.post(f"{API}/auth/register", json={
-            "email": "turista@lumi.app", "password": "turista123",
+            "email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", ""),
             "name": "Turista", "role": "tourist",
         }, timeout=30)
     assert r.status_code in (200, 201), f"tourist login/register failed: {r.status_code} {r.text}"

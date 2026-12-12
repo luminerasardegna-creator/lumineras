@@ -115,14 +115,6 @@ export default function ProfileScreen() {
         )}
 
         {user && (
-          <Pressable onPress={() => router.push("/my-favorites")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-myfavorites-btn">
-            <Ionicons name="heart-outline" size={20} color="#E0645C" />
-            <Text style={styles.rowBtnText}>{t(lang, "my_favorites")}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-          </Pressable>
-        )}
-
-        {user && (
           <Pressable onPress={() => router.push("/my-itineraries")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-myitineraries-btn">
             <Ionicons name="trail-sign-outline" size={20} color={colors.brandPrimary} />
             <Text style={styles.rowBtnText}>{t(lang, "my_itineraries")}</Text>

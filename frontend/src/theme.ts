@@ -56,8 +56,6 @@ export const fonts = {
 
 // Official LUMI logo (brand asset) — local file
 export const LOGO = require("../assets/images/lumi-logo.png");
-export const LOGO_URL =
-  "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/5nhme7l8_LUMI%20%285%29.png";
 
 // New brand palette (RGB provided by the client)
 export const BRAND_GREEN = "#629983";       // text / titles / menus

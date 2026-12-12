@@ -33,7 +33,7 @@
     "/app/test_reports/pytest/iteration_8.xml (new)"
   ],
   "success_rate": {"backend": "100% (7/7 pytest)", "frontend": "100% of tested flows (intro gating, radius pills, stacked UPPERCASE chips, chip filter, event detail, lang switcher, discover feed)"},
-  "seed_data_creation": "None. Used existing admin@lumi.app/admin123 and turista@lumi.app/turista123. 107 approved events already in DB (per agent-to-agent note, /admin/import-sites/run NOT triggered).",
+  "seed_data_creation": "None. Used existing admin@lumi.app/*** and turista@lumi.app/***. 107 approved events already in DB (per agent-to-agent note, /admin/import-sites/run NOT triggered).",
   "retest_needed": false,
   "should_main_agent_self_test": false,
   "context_for_next_testing_agent": "Intro gating uses localStorage key 'lumi_intro_seen' on web. To force intro to show, clear localStorage before navigating to '/'. tab-sustain (NOT tab-sostenibile) is the actual testID in _layout.tsx. Category chip testIDs are cat-<mood.id> (e.g. cat-mood-tradition, not cat-mood-tradizione). Chip label uses moodLabelStacked which splits and uppercases — rendered as newline-separated words. Do NOT POST /admin/import-sites/run.",

@@ -2,26 +2,20 @@
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
-from core import db, log, EMERGENT_LLM_KEY, haversine_km
+from core import db, log, AI_ENABLED, haversine_km
+from llm import llm_ask
 
-# --------------------- AI Features (Gemini 3 Flash) ---------------------
+# --------------------- AI Features (Gemini) ---------------------
 
 _LANG_NAME = {"it": "Italian", "en": "English", "de": "German", "fr": "French", "es": "Spanish"}
 
 
 async def _gemini_ask(system: str, prompt: str, session_prefix: str = "ai") -> str:
-    """One-shot Gemini 3 Flash call via the Emergent Universal key."""
-    if not EMERGENT_LLM_KEY:
+    """One-shot AI call (own Gemini key, see llm.py). Returns "" on any failure."""
+    if not AI_ENABLED:
         return ""
     try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"{session_prefix}-{uuid.uuid4()}",
-            system_message=system,
-        ).with_model("gemini", "gemini-3-flash-preview")
-        resp = await chat.send_message(UserMessage(text=prompt))
-        return (resp or "").strip()
+        return await llm_ask(system, prompt, session_prefix=session_prefix)
     except Exception as e:
         log.warning(f"gemini ask ({session_prefix}): {e}")
         return ""

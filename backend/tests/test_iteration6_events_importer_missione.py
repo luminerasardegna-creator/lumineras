@@ -10,24 +10,24 @@ import os
 import pytest
 import requests
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://mood-tourism-hub.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
 
 
 # -------------- auth regression --------------
 class TestAuthRegression:
     def test_admin_login_200(self):
-        r = requests.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"})
+        r = requests.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")})
         assert r.status_code == 200, r.text
         j = r.json()
         assert "token" in j and "user" in j
         assert j["user"]["role"] == "admin"
 
     def test_tourist_login_200(self):
-        r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"})
+        r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")})
         if r.status_code != 200:
             # ensure exists
-            r2 = requests.post(f"{API}/auth/register", json={"email": "turista@lumi.app", "password": "turista123", "name": "Turista", "role": "tourist"})
+            r2 = requests.post(f"{API}/auth/register", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", ""), "name": "Turista", "role": "tourist"})
             assert r2.status_code in (200, 201), r2.text
 
 
@@ -69,16 +69,16 @@ class TestEventsFeed:
 class TestImporterAdmin:
     @pytest.fixture(scope="class")
     def admin_token(self):
-        r = requests.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"})
+        r = requests.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")})
         assert r.status_code == 200, r.text
         return r.json()["token"]
 
     @pytest.fixture(scope="class")
     def tourist_token(self):
-        r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"})
+        r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")})
         if r.status_code != 200:
-            requests.post(f"{API}/auth/register", json={"email": "turista@lumi.app", "password": "turista123", "name": "Turista", "role": "tourist"})
-            r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"})
+            requests.post(f"{API}/auth/register", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", ""), "name": "Turista", "role": "tourist"})
+            r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")})
         assert r.status_code == 200, r.text
         return r.json()["token"]
 

@@ -4,7 +4,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from typing import Optional
-from core import db, log, EMERGENT_LLM_KEY, haversine_km
+from core import db, log, AI_ENABLED, haversine_km
+from llm import llm_ask
 
 
 def is_public_url(url: str) -> bool:
@@ -165,13 +166,7 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
         f"La data/ora attuale di riferimento è {now.isoformat()} (fuso UTC). Se il post indica solo un giorno/ora senza anno, assumi la prossima occorrenza futura. "
         f"Restituisci {shape} Rispondi con SOLO il JSON, senza testo aggiuntivo, senza markdown."
     )
-    from emergentintegrations.llm.chat import LlmChat, UserMessage
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"social-{uuid.uuid4()}",
-        system_message=system,
-    ).with_model("gemini", "gemini-2.5-flash")
-    resp = await chat.send_message(UserMessage(text=source_text))
+    resp = await llm_ask(system, source_text, session_prefix="social")
 
     txt = (resp or "").strip()
     txt = re.sub(r"^```(?:json)?", "", txt).strip()

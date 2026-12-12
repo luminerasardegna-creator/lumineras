@@ -17,7 +17,7 @@ assert BASE_URL, "EXPO_PUBLIC_BACKEND_URL/EXPO_BACKEND_URL must be set"
 
 @pytest.fixture(scope="module")
 def turista_token():
-    r = requests.post(f"{BASE_URL}/api/auth/login", json={"email": "turista@lumi.app", "password": "turista123"}, timeout=15)
+    r = requests.post(f"{BASE_URL}/api/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")}, timeout=15)
     assert r.status_code == 200, f"login failed: {r.status_code} {r.text}"
     return r.json()["token"]
 

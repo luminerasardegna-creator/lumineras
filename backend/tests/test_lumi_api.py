@@ -1,3 +1,4 @@
+import os
 import uuid
 import time
 import pytest
@@ -27,7 +28,7 @@ class TestAuth:
         assert d["user"]["email"].lower() == email.lower()
 
     def test_login_admin(self, api, client):
-        r = client.post(f"{api}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"})
+        r = client.post(f"{api}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")})
         assert r.status_code == 200, r.text
         d = r.json()
         assert d["user"]["role"] == "admin"
