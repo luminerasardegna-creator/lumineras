@@ -16,6 +16,9 @@ Uso (da far eseguire all'agente di Emergent, dove il vecchio database è raggiun
         --foto-da https://mood-tourism-hub.preview.emergentagent.com
 
 Aggiungi --prova per vedere cosa verrebbe copiato senza scrivere nulla.
+Quando il nuovo server su Render è online, rilancia con
+    --nuovo-server https://<nome>.onrender.com
+per far puntare i link delle foto al nuovo server.
 """
 import argparse
 import sys
@@ -28,16 +31,27 @@ FILES_PREFIX = "/api/files/"
 
 
 def find_file_paths(value, found):
-    """Raccoglie ricorsivamente tutte le stringhe che puntano a /api/files/..."""
+    """Raccoglie le foto caricate: sia "/api/files/..." sia "https://vecchio-server/api/files/..."."""
     if isinstance(value, str):
-        if value.startswith(FILES_PREFIX):
-            found.add(value[len(FILES_PREFIX):].split("?")[0])
+        if FILES_PREFIX in value and (value.startswith(FILES_PREFIX) or value.startswith("http")):
+            found.add(value.split(FILES_PREFIX, 1)[1].split("?")[0])
     elif isinstance(value, dict):
         for v in value.values():
             find_file_paths(v, found)
     elif isinstance(value, list):
         for v in value:
             find_file_paths(v, found)
+
+
+def replace_base(value, old, new):
+    """Sostituisce l'indirizzo del vecchio server con quello nuovo in tutti i testi."""
+    if isinstance(value, str):
+        return value.replace(old, new) if old in value else value
+    if isinstance(value, dict):
+        return {k: replace_base(v, old, new) for k, v in value.items()}
+    if isinstance(value, list):
+        return [replace_base(v, old, new) for v in value]
+    return value
 
 
 def main():
@@ -47,6 +61,9 @@ def main():
     ap.add_argument("--a", required=True, help="MONGO_URL del nuovo database (Atlas)")
     ap.add_argument("--db-destinazione", default="lumi")
     ap.add_argument("--foto-da", default="", help="indirizzo del vecchio server, per scaricare le foto")
+    ap.add_argument("--nuovo-server", default="",
+                    help="indirizzo del nuovo server (es. https://lumi-backend.onrender.com): "
+                         "i link alle foto vengono aggiornati da --foto-da a questo indirizzo")
     ap.add_argument("--prova", action="store_true", help="non scrive nulla, mostra solo i numeri")
     args = ap.parse_args()
 
@@ -55,13 +72,21 @@ def main():
     dst = dst_client[args.db_destinazione]
     dst_client.admin.command("ping")  # errore subito se la stringa Atlas è sbagliata
 
+    old_base = args.foto_da.rstrip("/")
+    new_base = args.nuovo_server.rstrip("/")
     file_paths = set()
+    links_updated = 0
     for name in sorted(src.list_collection_names()):
         if name.startswith("system.") or name.startswith("files."):
             continue
         docs = list(src[name].find({}))
-        for d in docs:
+        for i, d in enumerate(docs):
             find_file_paths(d, file_paths)
+            if old_base and new_base:
+                nd = replace_base(d, old_base, new_base)
+                if nd != d:
+                    links_updated += 1
+                    docs[i] = nd
         print(f"  {name}: {len(docs)} documenti")
         if args.prova or not docs:
             continue
@@ -80,6 +105,8 @@ def main():
             except Exception as e:
                 print(f"    indice {idx_name} non ricreato: {e}")
 
+    if new_base:
+        print(f"Documenti con link aggiornati al nuovo server: {links_updated}")
     print(f"Foto da copiare: {len(file_paths)}")
     if args.prova or not file_paths:
         return
