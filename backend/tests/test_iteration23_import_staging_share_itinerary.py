@@ -16,24 +16,24 @@ import requests
 import pytest
 from datetime import datetime, timezone, timedelta
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://mood-tourism-hub.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
 
 
 # ---- fixtures -----------------------------------------------------------
 @pytest.fixture(scope="module")
 def admin_headers():
-    r = requests.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"}, timeout=15)
+    r = requests.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")}, timeout=15)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 
 @pytest.fixture(scope="module")
 def tourist_headers():
-    r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"}, timeout=15)
+    r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")}, timeout=15)
     if r.status_code != 200:
-        requests.post(f"{API}/auth/register", json={"email": "turista@lumi.app", "password": "turista123", "name": "Turista", "role": "tourist"}, timeout=15)
-        r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"}, timeout=15)
+        requests.post(f"{API}/auth/register", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", ""), "name": "Turista", "role": "tourist"}, timeout=15)
+        r = requests.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")}, timeout=15)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 

@@ -217,7 +217,7 @@ export default function DiscoverScreen() {
             <Text style={styles.heroCountText}>{weekCount} {t(lang, "events_this_week")}</Text>
           </View>
         )}
-        <Text style={styles.heroTitle} testID="hero-title">Events in Sardinia</Text>
+        <Text style={styles.heroTitle} testID="hero-title">{t(lang, "hero_events_title")}</Text>
         <Text style={styles.heroSubtitle}>{t(lang, "hero_subtitle")}</Text>
         <View style={styles.searchBar} testID="discover-search-bar">
           <Ionicons name="search" size={16} color={colors.onSurfaceTertiary} />
@@ -278,7 +278,7 @@ export default function DiscoverScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.92, height: LOGO_W * 0.92 }]} contentFit="contain" testID="header-logo" />
-        <Text style={styles.headerTagline} testID="header-tagline">Discover Events in Sardinia</Text>
+        <Text style={styles.headerTagline} testID="header-tagline">{t(lang, "header_tagline")}</Text>
         <View style={{ flex: 1 }} />
         <Pressable
           onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")}

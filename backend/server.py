@@ -22,7 +22,7 @@ import jwt
 
 from core import (
     client, db, log,
-    EMERGENT_LLM_KEY, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX,
+    EMERGENT_LLM_KEY, AI_ENABLED, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX,
     hash_password, verify_password, create_token,
     get_current_user, get_current_user_optional, require_admin,
     haversine_km, _strip_id,
@@ -36,6 +36,7 @@ from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
     run_site_import, _import_scheduler, _import_ical_text, _import_google,
 )
+from llm import llm_ask
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -956,7 +957,7 @@ async def admin_approve_all(_: dict = Depends(require_admin)):
 @api.post("/admin/import-social")
 async def import_social(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
     """Parse a single social post (text or public URL) with AI into a pending event draft."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
 
     raw = body.content.strip()
@@ -984,7 +985,7 @@ async def import_social(body: SocialImportIn, background: BackgroundTasks, admin
 @api.post("/admin/import-social/bulk")
 async def import_social_bulk(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
     """Parse MANY social posts pasted together into multiple pending event drafts."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
 
     raw = body.content.strip()
@@ -1019,7 +1020,7 @@ async def import_social_bulk(body: SocialImportIn, background: BackgroundTasks, 
 @api.post("/admin/import-social/preview")
 async def import_social_preview(body: SocialImportIn, _: dict = Depends(require_admin)):
     """Extract one or many events WITHOUT saving; returns drafts + duplicate flags for admin review."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     raw = body.content.strip()
     source_text, fallback_image = raw, None
@@ -1091,7 +1092,7 @@ async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTas
 async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
     """Admin uploads an event poster/flyer image; Gemini vision extracts event drafts.
     The poster is stored on Object Storage and becomes the events' photo."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     data = await file.read()
     if len(data) > 8 * 1024 * 1024:
@@ -1119,13 +1120,7 @@ async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depe
         f'"ticket_link": null, "mood_ids": array di massimo 2 tra [{mood_list}], "time_preset": null}}]'
     )
     try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"poster-{uuid.uuid4()}",
-            system_message=system,
-        ).with_model("gemini", "gemini-3-flash-preview")
-        resp = await chat.send_message(UserMessage(text=prompt, file_contents=[ImageContent(image_base64=b64)]))
+        resp = await llm_ask(system, prompt, image_b64=b64, image_mime=ct, session_prefix="poster")
     except Exception as e:
         log.warning(f"poster AI: {e}")
         raise HTTPException(502, "Errore lettura AI della locandina")
@@ -1232,11 +1227,26 @@ async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[
     return out[:limit]
 
 
-# --------------------- Object Storage (Emergent managed) ---------------------
+# --------------------- Object Storage ---------------------
+# Default: images are stored inside our own MongoDB (GridFS) -> no extra service needed.
+# STORAGE_BACKEND=emergent keeps the old Emergent storage (only while hosted there).
+STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "gridfs").strip().lower()
 STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
 STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
 _APP_NAME = "lumi-sardegna"
 _storage_key = None
+_gridfs_sync = None
+
+
+def _gridfs():
+    """Synchronous GridFS bucket (helpers below run in a threadpool)."""
+    global _gridfs_sync
+    if _gridfs_sync is None:
+        import gridfs
+        from pymongo import MongoClient
+        from core import MONGO_URL, DB_NAME
+        _gridfs_sync = gridfs.GridFSBucket(MongoClient(MONGO_URL)[DB_NAME], bucket_name="files")
+    return _gridfs_sync
 
 
 def _init_storage():
@@ -1251,6 +1261,12 @@ def _init_storage():
 
 
 def _put_object(path: str, data: bytes, content_type: str) -> dict:
+    if STORAGE_BACKEND != "emergent":
+        fs = _gridfs()
+        for old in fs.find({"filename": path}):
+            fs.delete(old._id)
+        fs.upload_from_stream(path, data, metadata={"content_type": content_type})
+        return {"path": path, "size": len(data)}
     import requests
     global _storage_key
     key = _init_storage()
@@ -1266,6 +1282,10 @@ def _put_object(path: str, data: bytes, content_type: str) -> dict:
 
 
 def _get_object(path: str):
+    if STORAGE_BACKEND != "emergent":
+        grid_out = _gridfs().open_download_stream_by_name(path)
+        ct = (grid_out.metadata or {}).get("content_type", "application/octet-stream")
+        return grid_out.read(), ct
     import requests
     global _storage_key
     key = _init_storage()
@@ -2820,7 +2840,7 @@ class ItineraryIn(BaseModel):
 async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)):
     """Generate a 1-3 day Sardinia itinerary from real upcoming events."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     days = max(1, min(3, body.days))
     events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60)
@@ -2897,7 +2917,7 @@ async def delete_itinerary(itinerary_id: str, user: dict = Depends(get_current_u
 async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] = None, lang: str = "it", city: Optional[str] = None, user: dict = Depends(get_current_user)):
     """AI-picked 'recommended for you' events near the user, personalized on favorites."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         return {"items": []}
     events = await _upcoming_events_near(lat, lon, city=city, limit=30)
     if len(events) < 3:
@@ -2958,7 +2978,7 @@ class DescribeIn(BaseModel):
 async def ai_describe(body: DescribeIn, user: dict = Depends(get_current_user)):
     """Generate a short tourism description for an event or place."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     name = body.name
     loc = body.location_name or ""
@@ -2996,7 +3016,7 @@ class ChatIn(BaseModel):
 async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
     """Travel-assistant chatbot that recommends events/places from the app."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     sid = body.session_id or str(uuid.uuid4())
     history = await db.ai_chats.find({"session_id": sid}, {"_id": 0}).sort("at", 1).to_list(20)
@@ -3128,8 +3148,15 @@ async def seed_referenced_events():
         },
     ]
 
+    # Realistic local start times (Europe/Rome) by time of day, instead of "now + N hours"
+    # which produced odd times like 01:00 for an afternoon museum visit.
+    preset_hour = {"mattina": 10, "pomeriggio": 16, "aperitivo": 19, "sera": 21, "tutto_il_giorno": 10}
+    rome = ZoneInfo("Europe/Rome")
+    today_rome = datetime.now(rome).date()
     for r in refs:
-        start = now + timedelta(hours=r["hours"])
+        day = today_rome + timedelta(days=max(1, round(r["hours"] / 24)))
+        hour = preset_hour.get(r["time_preset"], 18)
+        start = datetime(day.year, day.month, day.day, hour, 0, tzinfo=rome).astimezone(timezone.utc)
         doc = {
             "id": r["id"],
             "title_it": r["title_it"], "title_en": None, "title_de": None,

@@ -1,3 +1,4 @@
+import os
 """
 Iteration 7 tests:
 - Bug fix: event mood tags (_guess_moods) — concerts/theatre/dance/festival/jazz/cinema
@@ -83,7 +84,7 @@ class TestEventMoodTags:
 # -------- Auth regression --------
 class TestAuthRegression:
     def test_admin_login_returns_200(self, client, api):
-        r = client.post(f"{api}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"})
+        r = client.post(f"{api}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")})
         assert r.status_code == 200, r.text
         body = r.json()
         assert "token" in body and isinstance(body["token"], str) and len(body["token"]) > 10
@@ -91,7 +92,7 @@ class TestAuthRegression:
         assert body["user"].get("email") == "admin@lumi.app"
 
     def test_tourist_login_returns_200(self, client, api):
-        r = client.post(f"{api}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"})
+        r = client.post(f"{api}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")})
         assert r.status_code in (200,), r.text
         body = r.json()
         assert "token" in body

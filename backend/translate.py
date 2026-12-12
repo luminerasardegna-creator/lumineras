@@ -1,23 +1,19 @@
-"""AI translations (IT -> EN/DE/FR/ES) via the Emergent LLM key."""
+"""AI translations (IT -> EN/DE/FR/ES) via Gemini (see llm.py)."""
 import asyncio
-import uuid
-from core import db, log, EMERGENT_LLM_KEY
+from core import db, log, AI_ENABLED
+from llm import llm_ask
 
 # --------------------- Translation ---------------------
 
 async def translate_text(text: str, target_lang: str) -> str:
-    """Translate IT -> EN/DE/FR/ES using Emergent LLM (Gemini flash). Returns empty on failure."""
-    if not text or not EMERGENT_LLM_KEY:
+    """Translate IT -> EN/DE/FR/ES using Gemini. Returns empty on failure."""
+    if not text or not AI_ENABLED:
         return ""
     try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
         lang_name = {"en": "English", "de": "German", "fr": "French", "es": "Spanish"}.get(target_lang, target_lang)
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"trans-{uuid.uuid4()}",
-            system_message=f"You are a professional translator. Translate the Italian text to {lang_name}. Output ONLY the translated text: no preamble, no reasoning, no 'THOUGHTS', no explanations, no quotes.",
-        ).with_model("gemini", "gemini-3-flash-preview")
-        resp = await chat.send_message(UserMessage(text=text))
+        resp = await llm_ask(
+            f"You are a professional translator. Translate the Italian text to {lang_name}. Output ONLY the translated text: no preamble, no reasoning, no 'THOUGHTS', no explanations, no quotes.",
+            text, session_prefix="trans")
         out = (resp or "").strip()
         # defensive: some 'thinking' models may leak a reasoning block; keep only the final answer line
         markers = ("THOUGHT", "THE USER WANTS", "LET'S TRANSLATE", "LET US TRANSLATE")
