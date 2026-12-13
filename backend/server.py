@@ -3215,13 +3215,17 @@ async def seed_referenced_events():
 async def backfill_translations():
     """Schedule background translation for events missing FR (or other) localized fields."""
     try:
+        # Only upcoming published events, soonest first, a few per start:
+        # translating hundreds of past events used up the whole daily AI quota.
         docs = await db.events.find(
-            {"$or": [
+            {"status": "approved",
+             "start_datetime": {"$gte": datetime.now(timezone.utc).isoformat()},
+             "$or": [
                 {"title_fr": {"$exists": False}}, {"title_fr": None},
                 {"title_es": {"$exists": False}}, {"title_es": None},
             ]},
             {"_id": 0, "id": 1, "title_it": 1, "description_it": 1},
-        ).to_list(2000)
+        ).sort("start_datetime", 1).to_list(40)
         for d in docs:
             asyncio.create_task(translate_event_bg(d["id"], d.get("title_it", ""), d.get("description_it", "")))
         if docs:
