@@ -3012,6 +3012,29 @@ class ChatIn(BaseModel):
     lang: str = "it"
 
 
+_ai_health_cache: dict = {}
+
+
+@api.get("/health/ai")
+async def health_ai():
+    """Diagnostic: tiny Gemini call, shows the provider error (never the key). Cached 5 minutes."""
+    import time as _t
+    from core import GEMINI_API_KEY as _K, GEMINI_MODEL as _M
+    from llm import _gemini_direct, FALLBACK_MODEL
+    if _ai_health_cache.get("at", 0) > _t.time() - 300:
+        return _ai_health_cache["result"]
+    result = {"key_configured": bool(_K), "key_prefix_ok": _K.startswith("AIza"),
+              "key_length": len(_K), "key_has_spaces": _K != _K.strip(), "models": {}}
+    for m in dict.fromkeys([_M, FALLBACK_MODEL]):
+        try:
+            out = await _gemini_direct("Reply with one word.", "Say OK", None, "image/jpeg", m)
+            result["models"][m] = {"ok": True, "reply": out[:40]}
+        except Exception as e:
+            result["models"][m] = {"ok": False, "error": str(e)[:400].replace(_K, "***") if _K else str(e)[:400]}
+    _ai_health_cache.update(at=_t.time(), result=result)
+    return result
+
+
 @api.post("/ai/chat")
 async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
     """Travel-assistant chatbot that recommends events/places from the app."""
