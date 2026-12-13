@@ -12,6 +12,8 @@ import httpx
 from core import log, GEMINI_API_KEY, GEMINI_MODEL, EMERGENT_LLM_KEY
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# Google keeps this alias pointed at its newest Flash model: used if the configured model fails.
+FALLBACK_MODEL = "gemini-flash-latest"
 
 
 async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
@@ -23,7 +25,14 @@ async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
     can decide how to handle them (most wrap this in try/except).
     """
     if GEMINI_API_KEY:
-        return await _gemini_direct(system, prompt, image_b64, image_mime, model or GEMINI_MODEL)
+        first = model or GEMINI_MODEL
+        try:
+            return await _gemini_direct(system, prompt, image_b64, image_mime, first)
+        except Exception as e:
+            if first == FALLBACK_MODEL:
+                raise
+            log.warning(f"gemini model {first} failed ({e}); retrying with {FALLBACK_MODEL}")
+            return await _gemini_direct(system, prompt, image_b64, image_mime, FALLBACK_MODEL)
     if EMERGENT_LLM_KEY:
         return await _emergent_fallback(system, prompt, image_b64, session_prefix)
     return ""
