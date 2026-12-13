@@ -22,7 +22,7 @@ JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 JWT_EXPIRES_HOURS = int(os.environ.get("JWT_EXPIRES_HOURS", "168"))
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")  # legacy, only while hosted on Emergent
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
 # True when any AI provider is configured (own Gemini key preferred)
 AI_ENABLED = bool(GEMINI_API_KEY or EMERGENT_LLM_KEY)
 # Emails that are automatically granted admin role (e.g. on Google login)

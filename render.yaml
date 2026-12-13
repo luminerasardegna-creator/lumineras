@@ -23,7 +23,7 @@ services:
       - key: GEMINI_API_KEY     # chiave da aistudio.google.com
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-flash-latest
       - key: STORAGE_BACKEND
         value: gridfs
       - key: GOOGLE_API_KEY     # facoltativa: ricerca eventi con Google
