@@ -3036,6 +3036,14 @@ async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
         + f"UTENTE: {body.message}\nASSISTENTE:"
     )
     reply = await _gemini_ask(system, prompt, "chat")
+    if not reply:
+        # AI call failed (see server logs "gemini"): answer clearly instead of an empty bubble
+        return {"session_id": sid, "reply": {
+            "en": "Sorry, the assistant is not available right now. Please try again in a few minutes.",
+            "de": "Der Assistent ist gerade nicht verfügbar. Bitte versuche es in ein paar Minuten erneut.",
+            "fr": "L'assistant n'est pas disponible pour le moment. Réessaie dans quelques minutes.",
+            "es": "El asistente no está disponible ahora. Inténtalo de nuevo en unos minutos.",
+        }.get(body.lang, "Scusa, l'assistente non è disponibile in questo momento. Riprova tra qualche minuto.")}
     now = datetime.now(timezone.utc).isoformat()
     uid = (user or {}).get("id")
     await db.ai_chats.insert_many([
