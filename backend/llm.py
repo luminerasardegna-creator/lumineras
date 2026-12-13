@@ -4,6 +4,8 @@ Uses Google Gemini directly with the owner's own key (GEMINI_API_KEY).
 If only the old EMERGENT_LLM_KEY is set (app still hosted on Emergent),
 it falls back to the Emergent library so nothing breaks during the move.
 """
+import asyncio
+import re
 import uuid
 from typing import Optional
 
@@ -14,6 +16,12 @@ from core import log, GEMINI_API_KEY, GEMINI_MODEL, EMERGENT_LLM_KEY
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # Google keeps this alias pointed at its newest Flash model: used if the configured model fails.
 FALLBACK_MODEL = "gemini-flash-latest"
+# At most 2 AI calls at the same time: avoids "429 too many requests" bursts
+# (e.g. the importer translating dozens of events into 4 languages at once).
+_SEM = asyncio.Semaphore(2)          # background work: importer, translations
+_SEM_USER = asyncio.Semaphore(4)     # a person is waiting: chat, itinerary, poster...
+_INTERACTIVE = {"chat", "itinerary", "recs", "describe", "poster", "social", "health"}
+_MAX_429_RETRIES = 3
 
 
 async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
@@ -27,18 +35,20 @@ async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
     if GEMINI_API_KEY:
         first = model or GEMINI_MODEL
         try:
-            return await _gemini_direct(system, prompt, image_b64, image_mime, first)
+            return await _gemini_direct(system, prompt, image_b64, image_mime, first,
+                                        interactive=session_prefix in _INTERACTIVE)
         except Exception as e:
-            if first == FALLBACK_MODEL:
+            if first == FALLBACK_MODEL or "HTTP 429" in str(e):
                 raise
             log.warning(f"gemini model {first} failed ({e}); retrying with {FALLBACK_MODEL}")
-            return await _gemini_direct(system, prompt, image_b64, image_mime, FALLBACK_MODEL)
+            return await _gemini_direct(system, prompt, image_b64, image_mime, FALLBACK_MODEL,
+                                        interactive=session_prefix in _INTERACTIVE)
     if EMERGENT_LLM_KEY:
         return await _emergent_fallback(system, prompt, image_b64, session_prefix)
     return ""
 
 
-async def _gemini_direct(system, prompt, image_b64, image_mime, model) -> str:
+async def _gemini_direct(system, prompt, image_b64, image_mime, model, interactive=False) -> str:
     parts = [{"text": prompt}]
     if image_b64:
         parts.append({"inline_data": {"mime_type": image_mime, "data": image_b64}})
@@ -46,12 +56,24 @@ async def _gemini_direct(system, prompt, image_b64, image_mime, model) -> str:
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": parts}],
     }
-    async with httpx.AsyncClient(timeout=90.0) as client:
-        resp = await client.post(
-            GEMINI_URL.format(model=model),
-            headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-            json=body,
-        )
+    # People waiting get a separate, larger lane and only one quick retry.
+    retries = 1 if interactive else _MAX_429_RETRIES
+    async with (_SEM_USER if interactive else _SEM):
+        for attempt in range(retries + 1):
+            async with httpx.AsyncClient(timeout=90.0) as client:
+                resp = await client.post(
+                    GEMINI_URL.format(model=model),
+                    headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+                    json=body,
+                )
+            if resp.status_code == 429 and attempt < retries:
+                # Google says how long to wait ("retryDelay": "17s"); default grows 10s, 20s, 40s
+                m = re.search(r'"retryDelay":\s*"(\d+)', resp.text)
+                wait = min(int(m.group(1)) + 1 if m else 10 * (2 ** attempt), 8 if interactive else 60)
+                log.info(f"gemini 429 on {model}, retry in {wait}s")
+                await asyncio.sleep(wait)
+                continue
+            break
     if resp.status_code != 200:
         raise RuntimeError(f"Gemini HTTP {resp.status_code}: {resp.text[:300]}")
     data = resp.json()

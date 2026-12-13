@@ -3027,7 +3027,7 @@ async def health_ai():
               "key_length": len(_K), "key_has_spaces": _K != _K.strip(), "models": {}}
     for m in dict.fromkeys([_M, FALLBACK_MODEL]):
         try:
-            out = await _gemini_direct("Reply with one word.", "Say OK", None, "image/jpeg", m)
+            out = await _gemini_direct("Reply with one word.", "Say OK", None, "image/jpeg", m, interactive=True)
             result["models"][m] = {"ok": True, "reply": out[:40]}
         except Exception as e:
             result["models"][m] = {"ok": False, "error": str(e)[:400].replace(_K, "***") if _K else str(e)[:400]}
