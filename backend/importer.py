@@ -67,6 +67,9 @@ IMPORT_SOURCES = [
     # + pagina eventi del Comune (aggiornata di rado -> ogni 3 giorni)
     {"name": "Capodanno Arzachena", "mode": "ai_listing", "url": "https://www.comune.arzachena.ss.it/novita/comunicato-stampa/i-pinguini-tattici-nucleari-grandi-protagonisti-del-concerto-di-capodanno-2027-ad-arzachena", "region_hint": "Arzachena", "every_hours": 24},
     {"name": "Comune di Arzachena", "mode": "ai_listing", "url": "https://www.comune.arzachena.ss.it/vivere-il-comune/eventi", "region_hint": "Arzachena", "every_hours": 72},
+    # CagliariToday: articolo con tutti i concerti di Capodanno 2027 in Sardegna (testata privata;
+    # da Claude non si apre: se anche il server e' bloccato risultera' "unreachable")
+    {"name": "CagliariToday Capodanno 2027", "mode": "ai_listing", "url": "https://www.cagliaritoday.it/eventi/concerti/capodanno-2027-sardegna-tutti-concerti-31-dicembre-2026.html", "every_hours": 24},
     {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
     {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
