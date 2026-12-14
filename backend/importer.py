@@ -65,6 +65,7 @@ IMPORT_SOURCES = [
     {"name": "Florinas in Giallo", "mode": "ai_listing", "url": "https://florinasingiallo.com/", "region_hint": "Florinas, Sassari"},
     {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
     {"name": "NuoroApp Cinema Multiplex", "mode": "ai_listing", "url": "https://web.nuoroapp.it/eventi-nuoro-2/c/0/i/61753844/cinema-nuoro-multiplex-programmazione-settimanale-2023", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
+    {"name": "Cityplex Moderno (Cinema)", "mode": "ai_listing", "url": "https://cityplexmoderno.it/", "region_hint": "Sassari", "force_mood": "mood-cinema"},
     {"name": "Organica Museo", "mode": "ai_listing", "url": "https://www.organicamuseo.it/", "region_hint": "Sardegna"},
     {"name": "Musica sulle Bocche", "mode": "ai_listing", "url": "https://www.musicasullebocche.it/calendario-eventi/", "region_hint": "Santa Teresa Gallura", "force_mood": "mood-tradition"},
     {"name": "Eventi Sardegna (Google Sheet)", "mode": "gsheet", "url": "https://docs.google.com/spreadsheets/d/1Q-K9WSnAqLYpbT0rZRpXAK6ppsqWnxmEaIXkSxHW-LQ/edit?gid=1320240910#gid=1320240910", "region_hint": "Sardegna"},
@@ -93,20 +94,27 @@ _BROWSER_HEADERS = {
 
 
 async def _http_get(url: str) -> str:
+    """Download a page. Second attempt with a longer timeout and a simpler client identity:
+    some sites (e.g. cinema sites) refuse fast or browser-mimicking automated requests."""
     import httpx
     if not is_public_url(url):
         return ""
-    try:
-        async with httpx.AsyncClient(timeout=12.0, follow_redirects=True, headers=_BROWSER_HEADERS) as h:
-            r = await h.get(url)
+    attempts = [(_BROWSER_HEADERS, 12.0), ({"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)",
+                                            "Accept-Language": "it-IT,it;q=0.9"}, 25.0)]
+    for i, (headers, timeout) in enumerate(attempts):
+        try:
+            async with httpx.AsyncClient(timeout=timeout, follow_redirects=True, headers=headers) as h:
+                r = await h.get(url)
             if r.status_code == 200:
                 body = r.text
                 # reject only obvious anti-bot challenge pages (short body mentioning captcha)
                 if len(body) < 2500 and "captcha" in body.lower():
+                    log.warning(f"http_get {url}: captcha page")
                     return ""
                 return body
-    except Exception as e:
-        log.warning(f"http_get {url}: {e}")
+            log.warning(f"http_get {url}: HTTP {r.status_code} (attempt {i + 1})")
+        except Exception as e:
+            log.warning(f"http_get {url}: {type(e).__name__} {str(e)[:80]} (attempt {i + 1})")
     return ""
 
 
@@ -678,7 +686,8 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
 
 # Sources removed on 2026-12-14 to save AI (see git history to restore):
 #  - NuoroApp Teatro/Mostre/Musica/Cinema/Convegni/Feste: same site as "Nuoro App" (kept, with NuoroApp Cinema Multiplex)
-#  - Musei Sardegna, Cityplex Moderno, Cinema Teatro Olbia, The Space Quartucciu: block the server ("unreachable")
+#  - Musei Sardegna, Cinema Teatro Olbia, The Space Quartucciu: block the server ("unreachable")
+#    (Cityplex Moderno re-added with the slower second download attempt)
 
 # Seasonal sources added from the app: paused out of season (skipped, not deleted).
 # Remove a name from this set to read it again (e.g. Autunno in Barbagia in September).
