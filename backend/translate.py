@@ -1,5 +1,7 @@
 """AI translations (IT -> EN/DE/FR/ES) via Gemini (see llm.py)."""
 import asyncio
+import json
+import os
 from core import db, log, AI_ENABLED
 from llm import llm_ask
 
@@ -28,34 +30,66 @@ async def translate_text(text: str, target_lang: str) -> str:
         return ""
 
 
-async def translate_event_bg(event_id: str, title_it: str, description_it: str):
-    """Fill missing localized title/description for all supported languages."""
+LANGS = ["en", "de", "fr", "es"]
+_TRANSLATE_ALL_SYSTEM = (
+    "You are a professional translator for a Sardinia tourism app. Translate the Italian event title "
+    "and description into English (en), German (de), French (fr) and Spanish (es). Keep place names "
+    "unchanged. Reply with ONLY a JSON object, no markdown, exactly in this shape: "
+    '{"en":{"title":"...","description":"..."},"de":{...},"fr":{...},"es":{...}}'
+)
+
+
+def _parse_json_obj(raw: str) -> dict:
+    raw = (raw or "").strip()
+    if raw.startswith("```"):
+        raw = raw.strip("`")
+        raw = raw[raw.find("{"):]
+    a, b = raw.find("{"), raw.rfind("}")
+    if a < 0 or b <= a:
+        return {}
     try:
-        existing = await db.events.find_one({"id": event_id}, {"_id": 0}) or {}
-        langs = ["en", "de", "fr", "es"]
+        return json.loads(raw[a:b + 1])
+    except Exception:
+        return {}
 
-        async def do(prefix: str, text: str, lg: str):
-            val = await translate_text(text, lg)
-            return prefix, lg, val
 
-        tasks = []
-        for lg in langs:
-            if not existing.get(f"title_{lg}") and title_it:
-                tasks.append(do("title", title_it, lg))
-            if description_it and not existing.get(f"description_{lg}"):
-                tasks.append(do("description", description_it, lg))
-        if not tasks:
-            return
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        updates: dict = {}
-        for res in results:
-            if isinstance(res, Exception):
-                continue
-            prefix, lg, val = res
-            if val:
-                updates[f"{prefix}_{lg}"] = val
-        if updates:
-            await db.events.update_one({"id": event_id}, {"$set": updates})
+async def translate_event_all(event_id: str, interactive: bool = False) -> dict:
+    """Translate title+description into all 4 languages with a SINGLE AI call
+    (was 8 separate calls). Only missing fields are written. Returns the updates."""
+    if not AI_ENABLED:
+        return {}
+    ev = await db.events.find_one({"id": event_id}, {"_id": 0}) or {}
+    title_it = ev.get("title_it") or ""
+    desc_it = (ev.get("description_it") or "")[:3000]
+    if not title_it:
+        return {}
+    if all(ev.get(f"title_{lg}") for lg in LANGS) and (not desc_it or all(ev.get(f"description_{lg}") for lg in LANGS)):
+        return {}
+    payload = json.dumps({"title": title_it, "description": desc_it}, ensure_ascii=False)
+    try:
+        raw = await llm_ask(_TRANSLATE_ALL_SYSTEM, payload,
+                            session_prefix="trans_user" if interactive else "trans")
     except Exception as e:
-        log.warning(f"translate_event_bg error: {e}")
+        log.warning(f"translate_event_all {event_id}: {e}")
+        return {}
+    data = _parse_json_obj(raw)
+    updates = {}
+    for lg in LANGS:
+        part = data.get(lg) or {}
+        if isinstance(part, dict):
+            if part.get("title") and not ev.get(f"title_{lg}"):
+                updates[f"title_{lg}"] = str(part["title"]).strip()
+            if desc_it and part.get("description") and not ev.get(f"description_{lg}"):
+                updates[f"description_{lg}"] = str(part["description"]).strip()
+    if updates:
+        await db.events.update_one({"id": event_id}, {"$set": updates})
+    return updates
 
+
+async def translate_event_bg(event_id: str, title_it: str = "", description_it: str = ""):
+    """Kept for compatibility with existing callers.
+    Translations are now done ON DEMAND (when someone opens the event in another
+    language, see POST /api/events/{id}/translate), so nothing is spent on events
+    nobody reads. Set TRANSLATE_ON_IMPORT=1 to translate right away instead."""
+    if os.environ.get("TRANSLATE_ON_IMPORT", "0") == "1":
+        await translate_event_all(event_id)

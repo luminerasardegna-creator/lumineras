@@ -27,7 +27,7 @@ from core import (
     get_current_user, get_current_user_optional, require_admin,
     haversine_km, _strip_id,
 )
-from translate import translate_text, translate_event_bg
+from translate import translate_text, translate_event_bg, translate_event_all
 from scraping import (
     _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
     _ai_extract_events, _build_pending_event, _find_duplicate, _parsed_to_draft, is_public_url,
@@ -496,6 +496,20 @@ async def events_count(when: str = "week"):
         "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
     })
     return {"count": n}
+
+
+@api.post("/events/{event_id}/translate", response_model=EventOut)
+async def translate_event_on_demand(event_id: str):
+    """On-demand translation: called by the app when an event is opened in EN/DE/FR/ES and the
+    translation is missing. One AI call fills all 4 languages, so the next visitor gets it free."""
+    d = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Event not found")
+    if not d.get("title_en") and AI_ENABLED:
+        _rate_limit(f"translate:{event_id}", per_min=2, per_day=6)
+        updates = await translate_event_all(event_id, interactive=True)
+        d.update(updates)
+    return d
 
 
 @api.get("/events/{event_id}", response_model=EventOut)

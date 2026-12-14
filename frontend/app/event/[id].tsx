@@ -41,6 +41,23 @@ export default function EventDetail() {
     finally { setAiLoading(false); }
   }, [event, lang, apiFetch]);
 
+  // On-demand translation: if the event is shown in EN/DE/FR/ES and has no translation yet,
+  // ask the server once. The Italian text stays visible meanwhile, then it is swapped in.
+  useEffect(() => {
+    if (!event || lang === "it" || event[`title_${lang}`]) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const r = await apiFetch(`/api/events/${event.id}/translate`, { method: "POST" });
+        if (r.ok && !cancelled) {
+          const tr = await r.json();
+          if (tr?.[`title_${lang}`]) setEvent(tr);
+        }
+      } catch { /* silent: Italian text stays */ }
+    })();
+    return () => { cancelled = true; };
+  }, [event?.id, lang, apiFetch]);
+
   const loadMessages = useCallback(async () => {
     const r = await apiFetch(`/api/events/${id}/messages`);
     if (r.ok) setMessages(await r.json());
