@@ -58,7 +58,7 @@ IMPORT_SOURCES = [
     {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
     # Natale a Cagliari (programma del Comune, 1 dic - 6 gen): un'unica pagina con tutti gli
     # appuntamenti in testo, senza link ne' dati strutturati -> AI, una lettura al giorno
-    {"name": "Natale a Cagliari", "mode": "ai_listing", "url": "https://www.nataleacagliari.it/calendario/", "region_hint": "Cagliari", "every_hours": 24},
+    {"name": "Natale a Cagliari", "mode": "ai_listing", "url": "https://www.nataleacagliari.it/calendario/", "region_hint": "Cagliari", "every_hours": 24, "from_today": True, "max_events": 25},
     # Hello Olbia - Natale (28 nov - 6 gen) e Capodanno a Molo Brin: pagine con il programma in
     # testo/tabella, senza link ai singoli eventi -> AI, una lettura al giorno
     {"name": "Olbia Citta del Natale", "mode": "ai_listing", "url": "https://www.helloolbia.com/natale/", "region_hint": "Olbia", "every_hours": 24},
@@ -669,6 +669,23 @@ async def _import_google(moods: list, admin_id: Optional[str]) -> int:
     return created
 
 
+_IT_MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+              "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+
+
+def _cut_from_today(text: str) -> str:
+    """Long day-by-day programmes (e.g. Natale a Cagliari): start the text at today's date
+    (or the next date found within 10 days), so the AI reads upcoming events, not past ones."""
+    low = text.lower()
+    today = datetime.now(timezone.utc).date()
+    for d in range(0, 11):
+        day = today + timedelta(days=d)
+        m = re.search(rf"\b0?{day.day}\s+{_IT_MONTHS[day.month - 1]}\b", low)
+        if m:
+            return text[max(0, m.start() - 80):]
+    return text
+
+
 async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optional[str], fallback_image: Optional[str] = None, images: Optional[list] = None) -> int:
     """Extract multiple events from raw text with AI and store them as APPROVED.
     Origin page saved as source; honours src['force_mood'] when set.
@@ -685,6 +702,8 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
     if await _page_unchanged(page_key, page_hash):
         log.info(f"import: {src.get('name')} unchanged, AI skipped")
         return 0
+    if src.get("from_today"):
+        text = _cut_from_today(text)
     catalog = _image_catalog(images)
     valid_imgs = {i["url"] for i in (images or [])}
     try:
@@ -697,7 +716,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
         raise  # caller marks the run as "ai error" so it is retried, not counted as empty
     await _remember_page(page_key, page_hash)  # only after a successful AI read
     created = 0
-    for parsed in (parsed_list or [])[:MAX_AI_EVENTS]:
+    for parsed in (parsed_list or [])[:src.get("max_events", MAX_AI_EVENTS)]:
         try:
             title = (parsed.get("title_it") or "").strip()
             if not title or not parsed.get("start_datetime"):
