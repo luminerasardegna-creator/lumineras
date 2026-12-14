@@ -19,6 +19,7 @@ const SARDINIA_MAP = require("../../assets/images/sardegna-notte.png");
 const HERO_H = 600;
 const MAP_H = 300;
 const MAP_W = Math.round(MAP_H * SARDINIA_ASPECT);
+const LABEL_W = 120;
 const NIGHT = "#1E2A3A";
 const GOLD = "#F2D27A";
 // a few fixed "sky" stars around the island (percent of the hero box)
@@ -240,7 +241,6 @@ export default function DiscoverScreen() {
           {TOWNS.filter((tw) => townCounts[tw.name]).map((tw) => {
             const n = townCounts[tw.name];
             const size = 7 + Math.round((n / maxTown) * 9);
-            const showLabel = topTowns.includes(tw.name) || city === tw.name;
             return (
               <Pressable
                 key={tw.name}
@@ -252,11 +252,22 @@ export default function DiscoverScreen() {
                   width: size, height: size, borderRadius: size / 2,
                 }, city === tw.name && styles.townStarActive]}
                 testID={`town-star-${tw.name}`}
-              >
-                {showLabel && (
-                  <Text numberOfLines={1} style={[styles.townLabel, tw.x > 60 ? { right: size + 4, textAlign: "right" } : { left: size + 4 }]}>{tw.name}</Text>
-                )}
-              </Pressable>
+              />
+            );
+          })}
+          {/* labels are separate from the dots: inside a tiny dot the browser cut them to "A…" */}
+          {TOWNS.filter((tw) => townCounts[tw.name] && (topTowns.includes(tw.name) || city === tw.name)).map((tw) => {
+            const size = 7 + Math.round((townCounts[tw.name] / maxTown) * 9);
+            const x = (tw.x / 100) * MAP_W, y = (tw.y / 100) * MAP_H;
+            const onLeft = tw.x > 60;
+            return (
+              <Text
+                key={`lbl-${tw.name}`}
+                pointerEvents="none"
+                numberOfLines={1}
+                style={[styles.townLabel, { top: y - 8, width: LABEL_W },
+                  onLeft ? { left: x - size / 2 - 6 - LABEL_W, textAlign: "right" } : { left: x + size / 2 + 6 }]}
+              >{tw.name}</Text>
             );
           })}
         </View>
@@ -694,10 +705,10 @@ const styles = StyleSheet.create({
   heroCtaText: { fontFamily: font(600), fontSize: 15, color: NIGHT },
   heroCountPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: GOLD, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   heroCountText: { fontFamily: font(500), fontSize: 12.5, color: NIGHT },
-  mapBox: { width: MAP_W, height: MAP_H, marginVertical: spacing.xs },
+  mapBox: { width: MAP_W, height: MAP_H, marginVertical: spacing.xs, overflow: "visible" },
   townStar: { position: "absolute", backgroundColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 6, overflow: "visible" },
   townStarActive: { backgroundColor: "#FFFFFF", shadowColor: "#FFFFFF" },
-  townLabel: { position: "absolute", top: -3, width: 110, fontFamily: font(500), fontSize: 11, color: "#F6EFE3" },
+  townLabel: { position: "absolute", fontFamily: font(500), fontSize: 12, lineHeight: 16, color: "#F6EFE3", textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   skyStar: { position: "absolute", width: 2, height: 2, borderRadius: 1, backgroundColor: GOLD },
   headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, marginLeft: spacing.sm, flexShrink: 1 },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
