@@ -1093,7 +1093,7 @@ async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTas
             "ticket_link": d.ticket_link, "image_url": d.image_url,
             "mood_ids": [x for x in d.mood_ids if x in valid][:2],
             "time_preset": d.time_preset,
-            "status": "pending", "source": "social_import",
+            "status": "approved", "source": "social_import",  # gia' rivisti dall'admin in anteprima
             "created_by": admin["id"], "created_at": now.isoformat(),
         }
         await db.events.insert_one(dict(doc))
