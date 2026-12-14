@@ -47,10 +47,13 @@ async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
         try:
             return await _gemini_direct(system, prompt, image_b64, image_mime, first, interactive=interactive)
         except Exception as e:
-            if first == FALLBACK_MODEL or "HTTP 429" in str(e):
+            # quota finished on the main model -> use the cheaper model (separate quota);
+            # model missing/retired -> use Google's always-current alias
+            alt = GEMINI_BG_MODEL if "HTTP 429" in str(e) else FALLBACK_MODEL
+            if alt == first:
                 raise
-            log.warning(f"gemini model {first} failed ({e}); retrying with {FALLBACK_MODEL}")
-            return await _gemini_direct(system, prompt, image_b64, image_mime, FALLBACK_MODEL, interactive=interactive)
+            log.warning(f"gemini model {first} failed ({str(e)[:120]}); retrying with {alt}")
+            return await _gemini_direct(system, prompt, image_b64, image_mime, alt, interactive=interactive)
     if EMERGENT_LLM_KEY:
         return await _emergent_fallback(system, prompt, image_b64, session_prefix)
     return ""
