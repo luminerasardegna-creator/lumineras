@@ -3033,13 +3033,13 @@ _ai_health_cache: dict = {}
 async def health_ai():
     """Diagnostic: tiny Gemini call, shows the provider error (never the key). Cached 5 minutes."""
     import time as _t
-    from core import GEMINI_API_KEY as _K, GEMINI_MODEL as _M
+    from core import GEMINI_API_KEY as _K, GEMINI_MODEL as _M, GEMINI_BG_MODEL as _BG
     from llm import _gemini_direct, FALLBACK_MODEL
     if _ai_health_cache.get("at", 0) > _t.time() - 300:
         return _ai_health_cache["result"]
     result = {"key_configured": bool(_K), "key_prefix_ok": _K.startswith("AIza"),
               "key_length": len(_K), "key_has_spaces": _K != _K.strip(), "models": {}}
-    for m in dict.fromkeys([_M, FALLBACK_MODEL]):
+    for m in dict.fromkeys([_M, _BG, FALLBACK_MODEL]):
         try:
             out = await _gemini_direct("Reply with one word.", "Say OK", None, "image/jpeg", m, interactive=True)
             result["models"][m] = {"ok": True, "reply": out[:40]}
