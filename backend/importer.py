@@ -58,7 +58,7 @@ IMPORT_SOURCES = [
     {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
     # Natale a Cagliari (programma del Comune, 1 dic - 6 gen): un'unica pagina con tutti gli
     # appuntamenti in testo, senza link ne' dati strutturati -> AI, una lettura al giorno
-    {"name": "Natale a Cagliari", "mode": "ai_listing", "url": "https://www.nataleacagliari.it/calendario/", "region_hint": "Cagliari", "every_hours": 24, "from_today": True, "max_events": 25},
+    {"name": "Natale a Cagliari", "mode": "ai_listing", "url": "https://www.nataleacagliari.it/calendario/", "region_hint": "Cagliari", "every_hours": 24, "from_today": True},
     # Hello Olbia - Natale (28 nov - 6 gen) e Capodanno a Molo Brin: pagine con il programma in
     # testo/tabella, senza link ai singoli eventi -> AI, una lettura al giorno
     {"name": "Olbia Citta del Natale", "mode": "ai_listing", "url": "https://www.helloolbia.com/natale/", "region_hint": "Olbia", "every_hours": 24},
