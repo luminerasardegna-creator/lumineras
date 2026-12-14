@@ -3327,7 +3327,7 @@ async def retag_cinema_events():
 @app.on_event("startup")
 async def on_startup():
     await seed_db()
-    await seed_referenced_events()
+    # demo events removed (they looked like real events: Cala Brandinchi, Museo Sanna...)
     await retag_cinema_events()
     await backfill_translations()
     try:
