@@ -677,7 +677,7 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
   heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroArt: { width: 84, height: 70 },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 24, lineHeight: 29, color: TITLE },
+  heroTitle: { fontFamily: heroFont(), fontSize: 32, lineHeight: 38, color: TITLE },
   heroCountPill: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", backgroundColor: PALETTE.accentSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, marginTop: 6 },
   heroCountText: { fontFamily: font(500), fontSize: 12, color: PALETTE.onAccentSoft },
   themeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
