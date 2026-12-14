@@ -33,7 +33,7 @@ IMPORT_SOURCES = [
     {
         "name": "Turismo Sassari", "mode": "links", "url": "https://www.turismosassari.it/calendario-eventi",
         "base": "https://www.turismosassari.it",
-        "link_re": r'href="(/calendario-eventi/[a-z0-9\-]+/[a-z0-9\-]+)"', "region_hint": "Sassari",
+        "link_re": r'href="((?:https://www\.turismosassari\.it)?/calendario-eventi/[a-z0-9\-]+/[a-z0-9\-]+)"', "region_hint": "Sassari",
     },
     {
         "name": "Spettacoli Sardegna", "mode": "links", "url": "https://www.spettacolisardegna.it/eventi/",
@@ -116,6 +116,8 @@ for _cat in ["concerto", "teatro", "danza", "festival"]:
     })
 
 MAX_PER_SOURCE = 12
+MAX_NEW_LINKS = 30      # new event pages read per "links" source per run
+MAX_AI_EVENTS = 60      # events kept from one AI read of a listing page (no extra AI cost)
 IMPORT_INTERVAL_HOURS = 6
 _import_state = {"running": False, "last_run": None, "last_result": None}
 
@@ -695,12 +697,14 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
         raise  # caller marks the run as "ai error" so it is retried, not counted as empty
     await _remember_page(page_key, page_hash)  # only after a successful AI read
     created = 0
-    for parsed in (parsed_list or [])[:MAX_PER_SOURCE]:
+    for parsed in (parsed_list or [])[:MAX_AI_EVENTS]:
         try:
             title = (parsed.get("title_it") or "").strip()
             if not title or not parsed.get("start_datetime"):
                 continue  # no date -> tourist info, not an event
             if await db.events.find_one({"source_url": src_url, "title_it": title}, {"_id": 1}):
+                continue
+            if await _same_event_exists(title, parsed.get("start_datetime")):
                 continue
             # keep AI-chosen image only if it is a real image URL from this page
             img = _clean_image_url(parsed.get("image_url"))
@@ -919,10 +923,16 @@ async def run_site_import(due_only: bool = False) -> dict:
                 if full not in seen:
                     seen.add(full)
                     urls.append(full)
-            urls = urls[:MAX_PER_SOURCE]
+            # take the NEW links first: before, only the first 12 links of the page were ever
+            # considered, and once seen the source brought 0 events every day (e.g. Turismo Sassari
+            # lists ~120 events a week)
+            fresh = []
             for u in urls:
-                if await _url_recently_seen(u):
-                    continue  # already imported / processed: no download, no AI
+                if not await _url_recently_seen(u):
+                    fresh.append(u)
+                if len(fresh) >= MAX_NEW_LINKS:
+                    break
+            for u in fresh:
                 try:
                     await _mark_url_seen(u)
                     eid = await _import_one(u, src, moods, admin_id)
@@ -1044,6 +1054,99 @@ _HELLO_OLBIA_INFO_RE = (r"helloolbia\.com/(info-utili|mobilita|meteo|spiagge|luo
 async def remove_non_event_imports() -> int:
     """Delete events created from tourist-info pages (not real events)."""
     res = await db.events.delete_many({"source": "site_import", "source_url": {"$regex": _HELLO_OLBIA_INFO_RE, "$options": "i"}})
+    # municipal notices read as events (e.g. "Chiusura temporanea del cimitero")
+    r2 = await db.events.delete_many({"source": "site_import",
+                                      "title_it": {"$regex": r"^\W*(chiusura|avviso|ordinanza|sospensione|interruzione|lavori)\b", "$options": "i"}})
+    # demo events with fixed text re-dated at every restart (Cala Brandinchi, Museo Sanna...)
+    r3 = await db.events.delete_many({"id": {"$regex": "^ref-"}})
+    if r2.deleted_count or r3.deleted_count:
+        log.info(f"cleanup: removed {r2.deleted_count} notices and {r3.deleted_count} demo events")
+    try:
+        await remove_duplicate_upcoming()
+    except Exception as e:
+        log.warning(f"cleanup duplicates: {e}")
     if res.deleted_count:
         log.info(f"cleanup: removed {res.deleted_count} non-event imports (Hello Olbia info pages)")
     return res.deleted_count
+
+
+_STOP = {"il", "lo", "la", "i", "gli", "le", "un", "una", "di", "a", "da", "in", "con", "su", "per", "e", "del", "della", "al", "alla", "the"}
+
+
+_TITLE_NOISE = {"anteprima", "long", "movie", "film", "concerto", "spettacolo", "evento", "presenta",
+                "rassegna", "cinematografica", "edizione", "2026", "2027", "live", "vo", "3d"}
+
+
+def _title_words(t: str) -> set:
+    import re as _re
+    return {w for w in _re.findall(r"\w+", (t or "").lower()) if w not in _STOP and (len(w) > 1 or w.isdigit())}
+
+
+def _titles_match(a: str, b: str) -> bool:
+    wa, wb = _title_words(a), _title_words(b)
+    if not wa or not wb:
+        return False
+    if len(wa & wb) / len(wa | wb) >= 0.75:
+        return True
+    small, big = (wa, wb) if len(wa) <= len(wb) else (wb, wa)
+    if not small <= big:
+        return False
+    # one title contains the other: same event if the shorter one is specific enough, or the
+    # extra words are just labels ("Dune Parte 2" vs "Dune Parte Tre" stay different)
+    return len(small) >= 4 or (big - small) <= _TITLE_NOISE
+
+
+async def _same_event_exists(title: str, start_iso: Optional[str]) -> bool:
+    """Same (or very similar) title starting the same day and hour: e.g. "AVENGERS: DOOMSDAY"
+    and "Avengers: Doomsday (Anteprima)" read from two pages of the same cinema."""
+    if not start_iso:
+        return False
+    try:
+        d = datetime.fromisoformat(str(start_iso).replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=ZoneInfo("Europe/Rome"))
+    except Exception:
+        return False
+    lo = (d - timedelta(hours=1)).astimezone(timezone.utc).isoformat()
+    hi = (d + timedelta(hours=1)).astimezone(timezone.utc).isoformat()
+    # start_datetime is stored with different offsets: compare on a wide string window, then exactly
+    cands = await db.events.find({"status": {"$in": ["pending", "approved"]},
+                                  "start_datetime": {"$gte": (d - timedelta(days=1)).date().isoformat(),
+                                                     "$lte": (d + timedelta(days=2)).date().isoformat()}},
+                                 {"_id": 0, "title_it": 1, "start_datetime": 1}).to_list(500)
+    for c in cands:
+        try:
+            cd = datetime.fromisoformat(str(c["start_datetime"]).replace("Z", "+00:00"))
+            if cd.tzinfo is None:
+                cd = cd.replace(tzinfo=ZoneInfo("Europe/Rome"))
+        except Exception:
+            continue
+        if abs((cd - d).total_seconds()) <= 3600 and _titles_match(title, c.get("title_it", "")):
+            return True
+    return False
+
+
+async def remove_duplicate_upcoming() -> int:
+    """One pass over upcoming events: keep the first of each group of same-title, same-time events."""
+    now = datetime.now(timezone.utc)
+    docs = await db.events.find({"status": {"$in": ["pending", "approved"]},
+                                 "start_datetime": {"$gte": (now - timedelta(days=1)).date().isoformat()}},
+                                {"_id": 0, "id": 1, "title_it": 1, "start_datetime": 1, "source": 1}).to_list(5000)
+    kept, drop = [], []
+    for e in docs:
+        try:
+            d = datetime.fromisoformat(str(e["start_datetime"]).replace("Z", "+00:00"))
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=ZoneInfo("Europe/Rome"))
+        except Exception:
+            continue
+        dup = any(abs((d - kd).total_seconds()) <= 3600 and _titles_match(e.get("title_it", ""), kt)
+                  for kd, kt in kept)
+        if dup and e.get("source") == "site_import":
+            drop.append(e["id"])
+        else:
+            kept.append((d, e.get("title_it", "")))
+    if drop:
+        await db.events.delete_many({"id": {"$in": drop}})
+        log.info(f"cleanup: removed {len(drop)} duplicate events")
+    return len(drop)
