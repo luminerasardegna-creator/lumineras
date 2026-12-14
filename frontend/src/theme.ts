@@ -7,14 +7,14 @@ type Palette = {
   accent: string; accentSoft: string; onAccentSoft: string; border: string; muted: string; hero: any;
 };
 const PALETTES: Record<string, Palette> = {
-  a: { name: "Macchia e terracotta", bg: "#F7F3EA", card: "#FFFFFF", raised: "#EFE8D8", text: "#2E4D40", textSoft: "#4A4A46",
-       accent: "#D98A5F", accentSoft: "#F1DCCB", onAccentSoft: "#8A4A2B", border: "#E6DFCF", muted: "#8A857A",
+  a: { name: "Macchia e terracotta", bg: "#F2EADB", card: "#FAF5EC", raised: "#E8DDC8", text: "#2E4D40", textSoft: "#4A4A46",
+       accent: "#D98A5F", accentSoft: "#F1DCCB", onAccentSoft: "#8A4A2B", border: "#E0D4BD", muted: "#8A857A",
        hero: require("../assets/images/hero-a-nuraghe.png") },
-  b: { name: "Salvia e mare", bg: "#F4F8F6", card: "#FFFFFF", raised: "#E8F0EC", text: "#1F4E63", textSoft: "#3F4F55",
-       accent: "#2F6F8F", accentSoft: "#DCEBF2", onAccentSoft: "#1F4E63", border: "#DFE8E4", muted: "#7F8C88",
+  b: { name: "Salvia e mare", bg: "#E3EEF0", card: "#F1F7F8", raised: "#D6E6EA", text: "#1F4E63", textSoft: "#3F4F55",
+       accent: "#2F6F8F", accentSoft: "#DCEBF2", onAccentSoft: "#1F4E63", border: "#D0E0E4", muted: "#7F8C88",
        hero: require("../assets/images/hero-b-mare.png") },
-  c: { name: "Salvia e corallo", bg: "#EEF2EE", card: "#FFFFFF", raised: "#E2E9E3", text: "#24332C", textSoft: "#44514A",
-       accent: "#C9707A", accentSoft: "#F5DDE0", onAccentSoft: "#7A2E38", border: "#D9E1DA", muted: "#7A867F",
+  c: { name: "Salvia e corallo", bg: "#E3EBE5", card: "#F1F5F2", raised: "#D6E0D9", text: "#24332C", textSoft: "#44514A",
+       accent: "#C9707A", accentSoft: "#F5DDE0", onAccentSoft: "#7A2E38", border: "#CFDAD2", muted: "#7A867F",
        hero: require("../assets/images/hero-c-montagne.png") },
 };
 const DEFAULT_THEME = "a";
@@ -33,6 +33,16 @@ const pickTheme = (): string => {
 export const THEME_KEY = pickTheme();
 export const PALETTE = PALETTES[THEME_KEY];
 export const HERO_ART = PALETTE.hero;
+export const THEME_CHOICES = Object.entries(PALETTES).map(([key, p]) => ({ key, name: p.name, bg: p.bg, accent: p.accent }));
+// Test switch (web): remember the palette and reload the page with it.
+export const switchTheme = (key: string) => {
+  try {
+    const w: any = typeof window !== "undefined" ? window : null;
+    if (!w) return;
+    try { w.localStorage?.setItem("lumi_tema", key); } catch {}
+    w.location.href = `${w.location.pathname}?tema=${key}`;
+  } catch {}
+};
 
 // Names kept from the earlier "night" theme so the screens did not need rewriting:
 // NIGHT = page background, NIGHT_CARD = cards, NIGHT_RAISED = raised areas,
