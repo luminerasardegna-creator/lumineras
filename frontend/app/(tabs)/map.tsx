@@ -7,7 +7,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
 
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  headerTitle: { fontFamily: titleFont(700), fontSize: 22, color: colors.onSurface },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 22, color: TITLE },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: spacing.sm,
     paddingHorizontal: spacing.md, height: 40,
