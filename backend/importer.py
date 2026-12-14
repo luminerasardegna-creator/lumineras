@@ -63,6 +63,8 @@ IMPORT_SOURCES = [
     {"name": "Orientare Biglietti", "mode": "ai_listing", "url": "https://ticket.orientare.it/biglietti/", "region_hint": "Sardegna"},
     # ── New sources (Jun 2026) ──
     {"name": "Florinas in Giallo", "mode": "ai_listing", "url": "https://florinasingiallo.com/", "region_hint": "Florinas, Sassari"},
+    # Municipal events page: updated rarely (monthly programmes) -> checked every 3 days, AI only if changed
+    {"name": "Comune di Castelsardo", "mode": "ai_listing", "url": "https://www.comune.castelsardo.ss.it/it/vivere/eventi", "region_hint": "Castelsardo", "every_hours": 72},
     # WordPress "The Events Calendar": read through its API, no AI (structured.fetch_tribe_events)
     {"name": "Alghero Turismo", "mode": "ai_listing", "url": "https://algheroturismo.eu/eventi-alghero/", "region_hint": "Alghero", "every_hours": 12},
     {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
