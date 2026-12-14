@@ -70,6 +70,9 @@ IMPORT_SOURCES = [
     # CagliariToday: articolo con tutti i concerti di Capodanno 2027 in Sardegna (testata privata;
     # da Claude non si apre: se anche il server e' bloccato risultera' "unreachable")
     {"name": "CagliariToday Capodanno 2027", "mode": "ai_listing", "url": "https://www.cagliaritoday.it/eventi/concerti/capodanno-2027-sardegna-tutti-concerti-31-dicembre-2026.html", "every_hours": 24},
+    # Salude & Trigu - calendario dal vivo del sito (export iCal "Iscriviti al calendario").
+    # Il vecchio file .ics (SALUDE_ICS_URL) era una copia ferma ospitata su Emergent.
+    {"name": "Salude & Trigu (live)", "mode": "ical", "ics_url": "https://saludetrigu.it/tutti-gli-eventi/?ical=1", "region_hint": "Sardegna"},
     {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
     {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
