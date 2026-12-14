@@ -136,7 +136,7 @@ export const displayFont = () => "Poppins_300";
 export const BRAND_CLAIM = "Light Up Your Island Days.";
 
 // Titles / headings (previously Raleway).
-// Big display title on the home ("Eventi in Sardegna"): Gelasio italic.
+// Header tagline on the home ("Scopri gli eventi in Sardegna"): Gelasio italic.
 export const heroFont = () => "Gelasio_600i";
 
 export const titleFont = (_weight: 600 | 700 = 600) => "Poppins_700";
