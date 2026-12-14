@@ -23,12 +23,7 @@ IMPORT_SOURCES = [
         "name": "Sardegna Turismo", "mode": "links", "url": "https://www.sardegnaturismo.it/it/eventi",
         "base": "https://www.sardegnaturismo.it",
         "link_re": r'href="(/it/eventi/[a-z0-9\-]+)"', "region_hint": "Sardegna",
-    },
-    {
-        # second page of the regional calendar ("Mostra altro"): more events from the biggest aggregator
-        "name": "Sardegna Turismo (pag. 2)", "mode": "links", "url": "https://www.sardegnaturismo.it/it/eventi?page=1",
-        "base": "https://www.sardegnaturismo.it",
-        "link_re": r'href="(/it/eventi/[a-z0-9\-]+)"', "region_hint": "Sardegna",
+        "page_param": "page", "max_pages": 8,  # whole regional calendar, not only the first 12
     },
     {
         "name": "Turismo Sassari", "mode": "links", "url": "https://www.turismosassari.it/calendario-eventi",
@@ -931,6 +926,15 @@ async def run_site_import(due_only: bool = False) -> dict:
                 per_source[src["name"]] = {"created": 0, "note": "unreachable"}
                 continue
             raw_links = _re.findall(src["link_re"], listing, _re.I)
+            # paginated listings ("Mostra altro"): follow ?page=1,2,... until a page adds no new links
+            if src.get("page_param"):
+                for pn in range(1, int(src.get("max_pages", 6))):
+                    sep = "&" if "?" in src["url"] else "?"
+                    more = await _http_get(f"{src['url']}{sep}{src['page_param']}={pn}")
+                    new_links = [l for l in _re.findall(src["link_re"], more or "", _re.I) if l not in raw_links]
+                    if not new_links:
+                        break
+                    raw_links.extend(new_links)
             urls = []
             seen = set()
             for l in raw_links:
@@ -949,7 +953,7 @@ async def run_site_import(due_only: bool = False) -> dict:
             for u in urls:
                 if not await _url_recently_seen(u):
                     fresh.append(u)
-                if len(fresh) >= MAX_NEW_LINKS:
+                if len(fresh) >= int(src.get("max_new", MAX_NEW_LINKS)):
                     break
             for u in fresh:
                 try:
