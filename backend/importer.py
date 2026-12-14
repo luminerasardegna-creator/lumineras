@@ -1,6 +1,7 @@
 """Automatic event importer: scheduled scraping of Sardinian event sites (JSON-LD, iCal, AI listing, Google CSE)."""
 import os
 import asyncio
+import hashlib
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -9,6 +10,7 @@ from typing import Optional
 from core import db, log, AI_ENABLED, GOOGLE_API_KEY, GOOGLE_CX
 from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog, is_public_url
 from translate import translate_event_bg
+from llm import BACKGROUND
 
 # --------------------- Automatic site event importer ---------------------
 
@@ -189,6 +191,92 @@ def _ld_price(ld: dict):
         except Exception:
             return (True, None)
     return (True, None)
+
+
+
+# --------------------- AI saving: caches and per-source frequency ---------------------
+SCHEDULER_TICK_HOURS = 1          # the scheduler wakes up every hour and runs only the sources that are due
+DEFAULT_EVERY_HOURS = 24          # most listing pages: once a day
+SLOW_EVERY_HOURS = 168            # museums, permanent collections, unproductive sources: once a week
+EMPTY_RUNS_BEFORE_SLOWDOWN = 6    # a source that brings 0 new events 6 times in a row is read weekly
+SEEN_URL_DAYS = 14                # an event page already processed is not re-read for 14 days
+SAME_PAGE_MAX_DAYS = 3            # an unchanged page is skipped, but re-checked at least every 3 days
+
+_SLOW_HINTS = ("muse", "organica", "ecomuseo")
+
+
+def source_every_hours(src: dict, state: Optional[dict] = None) -> int:
+    if state and state.get("consecutive_empty", 0) >= EMPTY_RUNS_BEFORE_SLOWDOWN:
+        return SLOW_EVERY_HOURS
+    if src.get("every_hours"):
+        return int(src["every_hours"])
+    if src.get("mode") == "ical":
+        return 6                  # calendars cost no AI: keep them fresh
+    if src.get("mode") in ("gsheet", "gdrive"):
+        return 12
+    if src.get("force_mood") == "mood-cinema":
+        return 24                 # cinema programmes change daily
+    if any(h in (src.get("name", "") + src.get("url", "")).lower() for h in _SLOW_HINTS):
+        return SLOW_EVERY_HOURS
+    return DEFAULT_EVERY_HOURS
+
+
+async def _source_due(src: dict, now: datetime) -> bool:
+    st = await db.import_source_state.find_one({"name": src["name"]}, {"_id": 0}) or {}
+    last = st.get("last_run_at")
+    if not last:
+        return True
+    try:
+        last_dt = datetime.fromisoformat(last)
+    except ValueError:
+        return True
+    return now - last_dt >= timedelta(hours=source_every_hours(src, st) - 0.25)
+
+
+async def _record_source_run(name: str, created: int, now: datetime):
+    st = await db.import_source_state.find_one({"name": name}, {"_id": 0}) or {}
+    empty = 0 if created > 0 else st.get("consecutive_empty", 0) + 1
+    await db.import_source_state.update_one(
+        {"name": name},
+        {"$set": {"name": name, "last_run_at": now.isoformat(), "consecutive_empty": empty,
+                  "last_created": created}},
+        upsert=True)
+
+
+async def _url_recently_seen(url: str) -> bool:
+    """True if this event page was already imported or processed in the last SEEN_URL_DAYS."""
+    if await db.events.find_one({"source_url": url}, {"_id": 1}):
+        return True
+    seen = await db.import_seen.find_one({"url": url}, {"_id": 0, "at": 1})
+    if seen:
+        try:
+            return datetime.now(timezone.utc) - datetime.fromisoformat(seen["at"]) < timedelta(days=SEEN_URL_DAYS)
+        except Exception:
+            return False
+    return False
+
+
+async def _mark_url_seen(url: str):
+    await db.import_seen.update_one({"url": url}, {"$set": {"url": url, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+
+
+def _text_hash(text: str) -> str:
+    # ignore whitespace differences so trivial changes do not trigger a new AI read
+    return hashlib.sha256(re.sub(r"\s+", " ", text or "").strip().encode("utf-8")).hexdigest()
+
+
+async def _page_unchanged(key: str, h: str) -> bool:
+    c = await db.import_page_cache.find_one({"key": key}, {"_id": 0})
+    if not c or c.get("hash") != h:
+        return False
+    try:
+        return datetime.now(timezone.utc) - datetime.fromisoformat(c["at"]) < timedelta(days=SAME_PAGE_MAX_DAYS)
+    except Exception:
+        return False
+
+
+async def _remember_page(key: str, h: str):
+    await db.import_page_cache.update_one({"key": key}, {"$set": {"key": key, "hash": h, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
 
 
 async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str]) -> Optional[str]:
@@ -535,6 +623,11 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
         return 0
     url = src.get("url", "")
     src_url = src.get("source_url") or url
+    page_key = f"{src.get('name', '')}|{src_url}"
+    page_hash = _text_hash(text)
+    if await _page_unchanged(page_key, page_hash):
+        log.info(f"import: {src.get('name')} unchanged, AI skipped")
+        return 0
     catalog = _image_catalog(images)
     valid_imgs = {i["url"] for i in (images or [])}
     try:
@@ -544,7 +637,8 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
         )
     except Exception as e:
         log.warning(f"ai store extract {url}: {e}")
-        return 0
+        raise  # caller marks the run as "ai error" so it is retried, not counted as empty
+    await _remember_page(page_key, page_hash)  # only after a successful AI read
     created = 0
     for parsed in (parsed_list or [])[:MAX_PER_SOURCE]:
         try:
@@ -624,10 +718,17 @@ async def _import_gdrive(src: dict, moods: list, admin_id: Optional[str]) -> int
     return await _ai_store_from_text(text, {**src, "source_url": src["url"]}, moods, admin_id)
 
 
-async def run_site_import() -> dict:
+class _NotDue(Exception):
+    pass
+
+
+async def run_site_import(due_only: bool = False) -> dict:
+    """Run the importer. due_only=True (scheduler): only sources whose interval has elapsed.
+    Manual runs read every source, but unchanged pages and known events still skip the AI."""
     if _import_state["running"]:
         return {"skipped": "already running"}
     _import_state["running"] = True
+    BACKGROUND.set(True)  # cheaper model + background lane for every AI call of this run
     import re as _re
     now = datetime.now(timezone.utc)
     admin = await db.users.find_one({"email": "admin@lumi.app"})
@@ -641,8 +742,12 @@ async def run_site_import() -> dict:
     per_source = {}
     total = 0
     try:
+        skipped_not_due = 0
         for src in all_sources:
             created = 0
+            if due_only and not await _source_due(src, now):
+                skipped_not_due += 1
+                continue
             if src.get("mode") == "ical":
                 try:
                     created = await _import_ical(src, moods, admin_id)
@@ -691,7 +796,10 @@ async def run_site_import() -> dict:
                     urls.append(full)
             urls = urls[:MAX_PER_SOURCE]
             for u in urls:
+                if await _url_recently_seen(u):
+                    continue  # already imported / processed: no download, no AI
                 try:
+                    await _mark_url_seen(u)
                     eid = await _import_one(u, src, moods, admin_id)
                     if eid:
                         created += 1
@@ -699,15 +807,25 @@ async def run_site_import() -> dict:
                     log.warning(f"import_one {u}: {e}")
             per_source[src["name"]] = {"created": created, "found": len(urls)}
             total += created
-        # Google Custom Search discovery (imported as PENDING; gated on API keys)
+        # Google Custom Search discovery (imported as PENDING; gated on API keys), once a day
         try:
+            g_src = {"name": "Google", "mode": "google", "every_hours": 24}
+            if due_only and not await _source_due(g_src, now):
+                raise _NotDue()
             g_created = await _import_google(moods, admin_id)
             if GOOGLE_API_KEY and GOOGLE_CX:
                 per_source["Google"] = {"created": g_created, "mode": "google"}
             total += g_created
+        except _NotDue:
+            pass
         except Exception as e:
             log.warning(f"google import: {e}")
-        result = {"total": total, "per_source": per_source, "at": now.isoformat()}
+        for name, info in per_source.items():
+            if "error" in str(info.get("note", "")):
+                continue  # AI/quota error: not a real "empty" run, retry at the next tick
+            await _record_source_run(name, int(info.get("created", 0) or 0), now)
+        result = {"total": total, "per_source": per_source, "at": now.isoformat(),
+                  "skipped_not_due": skipped_not_due}
         await db.import_runs.insert_one({"id": str(uuid.uuid4()), **result})
         _import_state["last_run"] = now.isoformat()
         _import_state["last_result"] = result
@@ -718,11 +836,12 @@ async def run_site_import() -> dict:
 
 
 async def _import_scheduler():
-    await asyncio.sleep(25)  # let startup + seeding settle
+    await asyncio.sleep(60)  # let startup + seeding settle
     while True:
         try:
-            await run_site_import()
+            # wakes up hourly; each source has its own interval (see source_every_hours)
+            await run_site_import(due_only=True)
         except Exception as e:
             log.warning(f"import scheduler error: {e}")
-        await asyncio.sleep(IMPORT_INTERVAL_HOURS * 3600)
+        await asyncio.sleep(SCHEDULER_TICK_HOURS * 3600)
 

@@ -5,13 +5,14 @@ If only the old EMERGENT_LLM_KEY is set (app still hosted on Emergent),
 it falls back to the Emergent library so nothing breaks during the move.
 """
 import asyncio
+import contextvars
 import re
 import uuid
 from typing import Optional
 
 import httpx
 
-from core import log, GEMINI_API_KEY, GEMINI_MODEL, EMERGENT_LLM_KEY
+from core import log, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_BG_MODEL, EMERGENT_LLM_KEY
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # Google keeps this alias pointed at its newest Flash model: used if the configured model fails.
@@ -20,7 +21,14 @@ FALLBACK_MODEL = "gemini-flash-latest"
 # (e.g. the importer translating dozens of events into 4 languages at once).
 _SEM = asyncio.Semaphore(2)          # background work: importer, translations
 _SEM_USER = asyncio.Semaphore(4)     # a person is waiting: chat, itinerary, poster...
-_INTERACTIVE = {"chat", "itinerary", "recs", "describe", "poster", "social", "health"}
+_INTERACTIVE = {"chat", "itinerary", "recs", "describe", "poster", "social", "health", "trans_user"}
+# Set to True while the automatic importer / startup jobs run: their calls use the
+# background lane and the cheaper "lite" model even when they go through shared helpers.
+BACKGROUND = contextvars.ContextVar("lumi_ai_background", default=False)
+
+
+def is_interactive(session_prefix: str) -> bool:
+    return session_prefix in _INTERACTIVE and not BACKGROUND.get()
 _MAX_429_RETRIES = 3
 
 
@@ -33,16 +41,16 @@ async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
     can decide how to handle them (most wrap this in try/except).
     """
     if GEMINI_API_KEY:
-        first = model or GEMINI_MODEL
+        interactive = is_interactive(session_prefix)
+        # background work (import, translations) uses the cheaper lite model
+        first = model or (GEMINI_MODEL if interactive else GEMINI_BG_MODEL)
         try:
-            return await _gemini_direct(system, prompt, image_b64, image_mime, first,
-                                        interactive=session_prefix in _INTERACTIVE)
+            return await _gemini_direct(system, prompt, image_b64, image_mime, first, interactive=interactive)
         except Exception as e:
             if first == FALLBACK_MODEL or "HTTP 429" in str(e):
                 raise
             log.warning(f"gemini model {first} failed ({e}); retrying with {FALLBACK_MODEL}")
-            return await _gemini_direct(system, prompt, image_b64, image_mime, FALLBACK_MODEL,
-                                        interactive=session_prefix in _INTERACTIVE)
+            return await _gemini_direct(system, prompt, image_b64, image_mime, FALLBACK_MODEL, interactive=interactive)
     if EMERGENT_LLM_KEY:
         return await _emergent_fallback(system, prompt, image_b64, session_prefix)
     return ""
