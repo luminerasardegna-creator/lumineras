@@ -65,6 +65,18 @@ IMPORT_SOURCES = [
     {"name": "Florinas in Giallo", "mode": "ai_listing", "url": "https://florinasingiallo.com/", "region_hint": "Florinas, Sassari"},
     # Municipal events page: updated rarely (monthly programmes) -> checked every 3 days, AI only if changed
     {"name": "Comune di Castelsardo", "mode": "ai_listing", "url": "https://www.comune.castelsardo.ss.it/it/vivere/eventi", "region_hint": "Castelsardo", "every_hours": 72},
+    # Hello Olbia (official tourism portal): event pages linked from the home page, without dates
+    # in the listing -> each event page is read once (JSON-LD if present, otherwise AI once)
+    {
+        "name": "Hello Olbia", "mode": "links", "url": "https://www.helloolbia.com/",
+        "base": "https://www.helloolbia.com",
+        "link_re": r'href="(https://www\.helloolbia\.com/(?!wp-|en/|de/|fr/|es/|contatt|privacy|cookie|chi-siamo|feed|category|tag/)[a-z0-9_\-]+/?)"',
+        "region_hint": "Olbia",
+    },
+    {"name": "Welcome Ozieri", "mode": "ai_listing", "url": "https://www.welcomeozieri.it/", "region_hint": "Ozieri", "every_hours": 72},
+    {"name": "Comune di Ittiri", "mode": "ai_listing", "url": "https://www.comune.ittiri.ss.it/eventi", "region_hint": "Ittiri", "every_hours": 72},
+    {"name": "Comune di Sorso", "mode": "ai_listing", "url": "https://www.comune.sorso.ss.it/", "region_hint": "Sorso", "every_hours": 72},
+    {"name": "Comune di Bosa", "mode": "ai_listing", "url": "https://www.comune.bosa.or.it/", "region_hint": "Bosa", "every_hours": 72},
     # WordPress "The Events Calendar": read through its API, no AI (structured.fetch_tribe_events)
     {"name": "Alghero Turismo", "mode": "ai_listing", "url": "https://algheroturismo.eu/eventi-alghero/", "region_hint": "Alghero", "every_hours": 12},
     {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
