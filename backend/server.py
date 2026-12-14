@@ -1424,9 +1424,9 @@ def _share_html(title: str, desc: str, image: Optional[str], target_url: str, pa
 <meta property="og:url" content="{page_url}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta http-equiv="refresh" content="0;url={target_url}"/>
-</head><body style="font-family:sans-serif;background:#E4F0F6;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;height:100vh;margin:0">
-<p style="color:#1C1C1A;font-size:16px;text-align:center;padding:0 24px">{t}</p>
-<a href="{target_url}" style="background:#629983;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold">Apri in LUMI</a>
+</head><body style="font-family:sans-serif;background:#1E2A3A;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;height:100vh;margin:0">
+<p style="color:#F6EFE3;font-size:16px;text-align:center;padding:0 24px">{t}</p>
+<a href="{target_url}" style="background:#F2D27A;color:#1E2A3A;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold">Apri in LUMI</a>
 </body></html>"""
 
 
@@ -1444,7 +1444,8 @@ async def share_event_page(event_id: str, request: Request):
     base = _share_base(request)
     dt = ""
     try:
-        dt = datetime.fromisoformat(d["start_datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y %H:%M")
+        _dt = datetime.fromisoformat(d["start_datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
+        dt = _dt.strftime("%d/%m/%Y") if (_dt.hour, _dt.minute) == (0, 0) else _dt.strftime("%d/%m/%Y %H:%M")
     except Exception:
         pass
     desc = f"📅 {dt} · 📍 {d.get('location_name', '')}"
@@ -1478,20 +1479,23 @@ _FONT_DIR = Path(__file__).parent.parent / "frontend" / "assets" / "fonts"
 _LOGO_PATH = Path(__file__).parent.parent / "frontend" / "assets" / "images" / "lumi-logo-new.png"
 
 
-def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None, extra_lines: Optional[List[str]] = None) -> bytes:
-    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL."""
+def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None, extra_lines: Optional[List[str]] = None, cta: str = "Scopri di più su LUMI") -> bytes:
+    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL, "Notte di stelle" style.
+    The bottom button shows a call to action (cta); the real link travels in the share message."""
     from PIL import Image as PImage, ImageDraw, ImageFont
     import io
     W, H = 1080, 1350
-    GREEN, DARK, GRAY = "#629983", "#1C1C1A", "#6B6B66"
-    img = PImage.new("RGB", (W, H), "#FFFFFF")
-    # soft sage decorative curves (echoing the round logo)
+    NIGHT, GOLD = "#1E2A3A", "#F2D27A"
+    GREEN, DARK, GRAY = GOLD, "#F6EFE3", "#BEDCCD"  # brand line / title / date on the night background
+    img = PImage.new("RGB", (W, H), NIGHT)
+    # soft sage curves (echoing the round logo) + a few gold "stars" (Lumineras = shining stars)
     overlay = PImage.new("RGBA", (W, H), (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)
-    od.ellipse([W - 320, -260, W + 280, 340], fill=(142, 188, 164, 80))
-    od.ellipse([-300, H - 340, 320, H + 280], fill=(142, 188, 164, 62))
-    od.ellipse([-120, 470, 130, 720], outline=(142, 188, 164, 70), width=26)
-    od.ellipse([W - 120, H - 480, W - 70, H - 430], fill=(98, 153, 131, 90))
+    od.ellipse([W - 320, -260, W + 280, 340], fill=(142, 188, 164, 38))
+    od.ellipse([-300, H - 340, 320, H + 280], fill=(142, 188, 164, 30))
+    od.ellipse([-120, 470, 130, 720], outline=(142, 188, 164, 45), width=22)
+    for sx, sy, sr in [(140, 120, 4), (930, 420, 5), (80, 980, 3), (1000, 860, 4), (300, 300, 3), (820, 200, 3), (960, 1120, 3), (200, 1180, 4)]:
+        od.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=(242, 210, 122, 170))
     img = PImage.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     dr = ImageDraw.Draw(img)
 
@@ -1510,10 +1514,13 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     # logo centered top (white background made transparent)
     try:
         logo = PImage.open(_LOGO_PATH).convert("RGBA")
-        logo.thumbnail((250, 250))
-        logo.putdata([(r, g, b, 0) if r > 242 and g > 242 and b > 242 else (r, g, b, a) for r, g, b, a in logo.getdata()])
+        logo.thumbnail((230, 230))
+        # on the night background the logo sits on a white disc (the logo file has a white background)
+        cx, cy, rr = W // 2, 110 + logo.height // 2, max(logo.width, logo.height) // 2 + 26
+        dr.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill="#FFFFFF")
         img.paste(logo, ((W - logo.width) // 2, 110), logo)
-        y = 110 + logo.height + 34
+        dr = ImageDraw.Draw(img)
+        y = cy + rr + 40
     except Exception:
         y = 200
 
@@ -1577,25 +1584,25 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         bbox = dr.textbbox((0, 0), pill_txt, font=f_people)
         pw = bbox[2] - bbox[0] + 130
         px, ph_ = (W - pw) // 2, 96
-        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#DCEAE2")
-        dr.text((px + 90, y + (ph_ - (bbox[3] - bbox[1])) // 2 - bbox[1]), pill_txt, font=f_people, fill=GREEN)
-        dr.ellipse([px + 40, y + ph_ // 2 - 14, px + 68, y + ph_ // 2 + 14], fill=GREEN)
+        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#2F4A44")
+        dr.text((px + 90, y + (ph_ - (bbox[3] - bbox[1])) // 2 - bbox[1]), pill_txt, font=f_people, fill="#BEDCCD")
+        dr.ellipse([px + 40, y + ph_ // 2 - 14, px + 68, y + ph_ // 2 + 14], fill=GOLD)
         y += ph_ + 90
 
-    # link pill (auto-shrink font so the full link fits)
-    ltxt = link.replace("https://", "").replace("http://", "")
-    lsize = 30
+    # call-to-action button (before: the raw server link, unreadable and technical)
+    ltxt = cta or "LUMI"
+    lsize = 40
     while lsize > 16:
-        f_link = _font("Poppins-Regular.ttf", lsize)
+        f_link = _font("Poppins-Bold.ttf", lsize)
         bbox = dr.textbbox((0, 0), ltxt, font=f_link)
         if bbox[2] - bbox[0] <= W - 210:
             break
         lsize -= 2
-    lw = min(bbox[2] - bbox[0] + 90, W - 120)
-    lx, lh = (W - lw) // 2, 74
-    ly = max(y, H - 170)
-    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill=GREEN)
-    dr.text((lx + 45, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill="#FFFFFF")
+    lw = min(bbox[2] - bbox[0] + 140, W - 120)
+    lx, lh = (W - lw) // 2, 96
+    ly = max(y, H - 190)
+    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill=GOLD)
+    dr.text((lx + 70, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill=NIGHT)
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -1606,7 +1613,8 @@ def _it_datetime(iso: str, with_time: bool = True) -> str:
     try:
         dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
         base = f"{_IT_DAYS[dt.weekday()]} {dt.day} {_IT_MONTHS[dt.month - 1]}"
-        return f"{base} · ore {dt.strftime('%H:%M')}" if with_time else base
+        # 00:00 means "no time given" for most imported events: show the day only
+        return f"{base} · ore {dt.strftime('%H:%M')}" if with_time and (dt.hour, dt.minute) != (0, 0) else base
     except Exception:
         return ""
 
@@ -1623,6 +1631,7 @@ async def share_mesa_card(mesa_id: str, request: Request):
         "SA MESA · LUMI", d.get("restaurant_name") or "Sa Mesa", _it_datetime(d.get("datetime", "")),
         f"{taken}/{d.get('seats_total', '?')} partecipanti",
         f"{base}/api/share/mesa/{mesa_id}",
+        cta="Unisciti al tavolo su LUMI",
     )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
@@ -1646,7 +1655,7 @@ async def share_event_card(event_id: str, request: Request):
             pass
     png = await run_in_threadpool(
         _render_share_card,
-        "LUMI · EVENTS IN SARDINIA", d.get("title_it") or "Evento", _it_datetime(d.get("start_datetime", "")),
+        "LUMI · EVENTI IN SARDEGNA", d.get("title_it") or "Evento", _it_datetime(d.get("start_datetime", "")),
         (d.get("location_name") or "Sardegna")[:40],
         f"{base}/api/share/event/{event_id}",
         photo,
@@ -1689,6 +1698,7 @@ async def share_itinerary_card(itinerary_id: str, request: Request):
         f"{base}/api/share/itinerary/{itinerary_id}",
         None,
         lines,
+        cta="Scopri l'itinerario su LUMI",
     )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
