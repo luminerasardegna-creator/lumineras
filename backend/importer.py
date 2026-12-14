@@ -73,8 +73,8 @@ IMPORT_SOURCES = [
         "link_re": r'href="(https://www\.helloolbia\.com/(?!wp-|en/|de/|fr/|es/|contatt|privacy|cookie|chi-siamo|feed|category|tag/)[a-z0-9_\-]+/?)"',
         "region_hint": "Olbia",
     },
-    {"name": "Welcome Ozieri", "mode": "ai_listing", "url": "https://www.welcomeozieri.it/", "region_hint": "Ozieri", "every_hours": 72},
-    {"name": "Comune di Ittiri", "mode": "ai_listing", "url": "https://www.comune.ittiri.ss.it/eventi", "region_hint": "Ittiri", "every_hours": 72},
+    {"name": "Comune di Ozieri", "mode": "ai_listing", "url": "https://comune.ozieri.ss.it/eventi", "region_hint": "Ozieri", "every_hours": 72},
+    {"name": "Comune di Ittiri", "mode": "ai_listing", "url": "https://www.comune.ittiri.ss.it/it/events", "region_hint": "Ittiri", "every_hours": 72},
     {"name": "Comune di Sorso", "mode": "ai_listing", "url": "https://www.comune.sorso.ss.it/", "region_hint": "Sorso", "every_hours": 72},
     {"name": "Comune di Bosa", "mode": "ai_listing", "url": "https://www.comune.bosa.or.it/", "region_hint": "Bosa", "every_hours": 72},
     # WordPress "The Events Calendar": read through its API, no AI (structured.fetch_tribe_events)
