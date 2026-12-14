@@ -49,7 +49,7 @@ async def _geocode(query: str) -> Optional[dict]:
         return None
 
 
-async def _fetch_url_meta(url: str) -> dict:
+async def _fetch_url_meta(url: str, max_chars: int = 6000) -> dict:
     """Fetch a public URL and return {text, image, images}.
     - image: og:image / twitter:image (page-level, used as fallback)
     - images: list of {url, alt} content images (absolute URLs) for per-event matching"""
@@ -102,7 +102,7 @@ async def _fetch_url_meta(url: str) -> dict:
             text = re.sub(r"<style[\s\S]*?</style>", " ", text)
             text = re.sub(r"<[^>]+>", " ", text)
             text = re.sub(r"\s+", " ", text)
-            out["text"] = text[:6000]
+            out["text"] = text[:max_chars]
             return out
     except Exception:
         return out

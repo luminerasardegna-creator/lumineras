@@ -34,7 +34,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
@@ -3047,6 +3047,42 @@ async def health_ai():
             result["models"][m] = {"ok": False, "error": str(e)[:400].replace(_K, "***") if _K else str(e)[:400]}
     _ai_health_cache.update(at=_t.time(), result=result)
     return result
+
+
+_detect_cache: dict = {}
+
+
+@api.get("/health/sources")
+async def health_sources(detect: int = 0):
+    """Diagnostic: how each event source was read last time (tribe/ics/jsonld/rss = no AI).
+    detect=1: visit each site now and report the channel it offers (no import, no AI, cached 1h)."""
+    import time as _t
+    from importer import detect_channel, IMPORT_SOURCES
+    if detect:
+        if _detect_cache.get("at", 0) > _t.time() - 3600:
+            return _detect_cache["result"]
+        custom = await db.import_sources.find({}, {"_id": 0}).to_list(200)
+        srcs = IMPORT_SOURCES + [{"name": c["name"], "mode": "ai_listing", "url": c["url"]} for c in custom]
+        sem = asyncio.Semaphore(5)
+
+        async def one(src):
+            async with sem:
+                try:
+                    return {"name": src["name"], "url": src.get("url"), **(await detect_channel(src))}
+                except Exception as e:
+                    return {"name": src["name"], "url": src.get("url"), "channel": "error", "error": str(e)[:120]}
+        rows = await asyncio.gather(*[one(s_) for s_ in srcs])
+        summary = {}
+        for r in rows:
+            summary[r["channel"]] = summary.get(r["channel"], 0) + 1
+        result = {"summary": summary, "sources": rows}
+        _detect_cache.update(at=_t.time(), result=result)
+        return result
+    rep = await sources_report()
+    summary = {}
+    for r in rep:
+        summary[r["channel"] or "not_run_yet"] = summary.get(r["channel"] or "not_run_yet", 0) + 1
+    return {"summary": summary, "sources": rep}
 
 
 @api.post("/ai/chat")
