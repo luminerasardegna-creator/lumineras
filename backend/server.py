@@ -1424,9 +1424,9 @@ def _share_html(title: str, desc: str, image: Optional[str], target_url: str, pa
 <meta property="og:url" content="{page_url}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta http-equiv="refresh" content="0;url={target_url}"/>
-</head><body style="font-family:sans-serif;background:#1E2A3A;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;height:100vh;margin:0">
-<p style="color:#F6EFE3;font-size:16px;text-align:center;padding:0 24px">{t}</p>
-<a href="{target_url}" style="background:#F2D27A;color:#1E2A3A;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold">Apri in LUMI</a>
+</head><body style="font-family:sans-serif;background:#E4F0F6;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;height:100vh;margin:0">
+<p style="color:#1C1C1A;font-size:16px;text-align:center;padding:0 24px">{t}</p>
+<a href="{target_url}" style="background:#629983;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold">Apri in LUMI</a>
 </body></html>"""
 
 
@@ -1485,17 +1485,15 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     from PIL import Image as PImage, ImageDraw, ImageFont
     import io
     W, H = 1080, 1350
-    NIGHT, GOLD = "#1E2A3A", "#F2D27A"
-    GREEN, DARK, GRAY = GOLD, "#F6EFE3", "#BEDCCD"  # brand line / title / date on the night background
-    img = PImage.new("RGB", (W, H), NIGHT)
-    # soft sage curves (echoing the round logo) + a few gold "stars" (Lumineras = shining stars)
+    GREEN, DARK, GRAY = "#629983", "#1C1C1A", "#6B6B66"
+    img = PImage.new("RGB", (W, H), "#FFFFFF")
+    # soft sage decorative curves (echoing the round logo)
     overlay = PImage.new("RGBA", (W, H), (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)
-    od.ellipse([W - 320, -260, W + 280, 340], fill=(142, 188, 164, 38))
-    od.ellipse([-300, H - 340, 320, H + 280], fill=(142, 188, 164, 30))
-    od.ellipse([-120, 470, 130, 720], outline=(142, 188, 164, 45), width=22)
-    for sx, sy, sr in [(140, 120, 4), (930, 420, 5), (80, 980, 3), (1000, 860, 4), (300, 300, 3), (820, 200, 3), (960, 1120, 3), (200, 1180, 4)]:
-        od.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=(242, 210, 122, 170))
+    od.ellipse([W - 320, -260, W + 280, 340], fill=(142, 188, 164, 80))
+    od.ellipse([-300, H - 340, 320, H + 280], fill=(142, 188, 164, 62))
+    od.ellipse([-120, 470, 130, 720], outline=(142, 188, 164, 70), width=26)
+    od.ellipse([W - 120, H - 480, W - 70, H - 430], fill=(98, 153, 131, 90))
     img = PImage.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     dr = ImageDraw.Draw(img)
 
@@ -1514,13 +1512,12 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     # logo centered top (white background made transparent)
     try:
         logo = PImage.open(_LOGO_PATH).convert("RGBA")
-        logo.thumbnail((230, 230))
-        # on the night background the logo sits on a white disc (the logo file has a white background)
-        cx, cy, rr = W // 2, 110 + logo.height // 2, max(logo.width, logo.height) // 2 + 26
-        dr.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill="#FFFFFF")
+        logo.thumbnail((250, 250))
+        # make the logo's white background transparent so no square shows on the card
+        logo.putdata([(r, g, b, 0) if r > 235 and g > 235 and b > 235 else (r, g, b, a) for r, g, b, a in logo.getdata()])
         img.paste(logo, ((W - logo.width) // 2, 110), logo)
         dr = ImageDraw.Draw(img)
-        y = cy + rr + 40
+        y = 110 + logo.height + 34
     except Exception:
         y = 200
 
@@ -1584,9 +1581,9 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         bbox = dr.textbbox((0, 0), pill_txt, font=f_people)
         pw = bbox[2] - bbox[0] + 130
         px, ph_ = (W - pw) // 2, 96
-        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#2F4A44")
-        dr.text((px + 90, y + (ph_ - (bbox[3] - bbox[1])) // 2 - bbox[1]), pill_txt, font=f_people, fill="#BEDCCD")
-        dr.ellipse([px + 40, y + ph_ // 2 - 14, px + 68, y + ph_ // 2 + 14], fill=GOLD)
+        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#DCEAE2")
+        dr.text((px + 90, y + (ph_ - (bbox[3] - bbox[1])) // 2 - bbox[1]), pill_txt, font=f_people, fill=GREEN)
+        dr.ellipse([px + 40, y + ph_ // 2 - 14, px + 68, y + ph_ // 2 + 14], fill=GREEN)
         y += ph_ + 90
 
     # call-to-action button (before: the raw server link, unreadable and technical)
@@ -1601,8 +1598,8 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     lw = min(bbox[2] - bbox[0] + 140, W - 120)
     lx, lh = (W - lw) // 2, 96
     ly = max(y, H - 190)
-    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill=GOLD)
-    dr.text((lx + 70, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill=NIGHT)
+    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill=GREEN)
+    dr.text((lx + 70, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill="#FFFFFF")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
