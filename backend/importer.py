@@ -657,13 +657,13 @@ async def _import_google(moods: list, admin_id: Optional[str]) -> int:
                     doc = await _build_pending_event(parsed, moods, admin_id, meta.get("image"))
                     await db.events.update_one(
                         {"id": doc["id"]},
-                        {"$set": {"source": "google_import", "source_name": f"Google · {domain}", "source_url": url}},
+                        {"$set": {"status": IMPORT_STATUS, "source": "google_import", "source_name": f"Google · {domain}", "source_url": url}},
                     )
                     asyncio.create_task(translate_event_bg(doc["id"], doc["title_it"], doc.get("description_it", "")))
                     created += 1
                 except Exception as e:
                     log.warning(f"google build event: {e}")
-    log.info(f"Google import created {created} pending events")
+    log.info(f"Google import created {created} events ({IMPORT_STATUS})")
     return created
 
 
@@ -978,7 +978,7 @@ async def approve_pending_site_imports() -> int:
     if IMPORT_STATUS != "approved":
         return 0
     res = await db.events.update_many(
-        {"status": "pending", "source": "site_import",
+        {"status": "pending", "source": {"$in": ["site_import", "google_import", "social_import"]},
          "start_datetime": {"$gte": datetime.now(timezone.utc).isoformat()}},
         {"$set": {"status": "approved"}})
     if res.modified_count:
