@@ -1,42 +1,79 @@
 // LUMI design tokens - Sardinia-inspired earthy palette
-// "Notte di stelle" theme: night-blue surfaces, sage green and gold accents
-export const NIGHT = "#1E2A3A";
-export const NIGHT_CARD = "#26354A";
-export const NIGHT_RAISED = "#2B3A4E";
-export const GOLD = "#F2D27A";
-export const SAND = "#F6EFE3";
+// Three test palettes, all with sage green as the main colour.
+// On the web the palette is chosen with ?tema=a|b|c in the address (remembered on this device);
+// once Chiara picks one, DEFAULT_THEME becomes that letter and the switch can go.
+type Palette = {
+  name: string; bg: string; card: string; raised: string; text: string; textSoft: string;
+  accent: string; accentSoft: string; onAccentSoft: string; border: string; muted: string; hero: any;
+};
+const PALETTES: Record<string, Palette> = {
+  a: { name: "Macchia e terracotta", bg: "#F7F3EA", card: "#FFFFFF", raised: "#EFE8D8", text: "#2E4D40", textSoft: "#4A4A46",
+       accent: "#D98A5F", accentSoft: "#F1DCCB", onAccentSoft: "#8A4A2B", border: "#E6DFCF", muted: "#8A857A",
+       hero: require("../assets/images/hero-a-nuraghe.png") },
+  b: { name: "Salvia e mare", bg: "#F4F8F6", card: "#FFFFFF", raised: "#E8F0EC", text: "#1F4E63", textSoft: "#3F4F55",
+       accent: "#2F6F8F", accentSoft: "#DCEBF2", onAccentSoft: "#1F4E63", border: "#DFE8E4", muted: "#7F8C88",
+       hero: require("../assets/images/hero-b-mare.png") },
+  c: { name: "Salvia e corallo", bg: "#EEF2EE", card: "#FFFFFF", raised: "#E2E9E3", text: "#24332C", textSoft: "#44514A",
+       accent: "#C9707A", accentSoft: "#F5DDE0", onAccentSoft: "#7A2E38", border: "#D9E1DA", muted: "#7A867F",
+       hero: require("../assets/images/hero-c-montagne.png") },
+};
+const DEFAULT_THEME = "a";
+const pickTheme = (): string => {
+  try {
+    const w: any = typeof window !== "undefined" ? window : null;
+    if (w && w.location) {
+      const q = (new URLSearchParams(w.location.search).get("tema") || "").toLowerCase();
+      if (PALETTES[q]) { try { w.localStorage?.setItem("lumi_tema", q); } catch {} return q; }
+      const saved = w.localStorage?.getItem("lumi_tema");
+      if (saved && PALETTES[saved]) return saved;
+    }
+  } catch {}
+  return DEFAULT_THEME;
+};
+export const THEME_KEY = pickTheme();
+export const PALETTE = PALETTES[THEME_KEY];
+export const HERO_ART = PALETTE.hero;
+
+// Names kept from the earlier "night" theme so the screens did not need rewriting:
+// NIGHT = page background, NIGHT_CARD = cards, NIGHT_RAISED = raised areas,
+// SAND = strong text, GOLD = the palette's second colour (accent).
+export const NIGHT = PALETTE.bg;
+export const NIGHT_CARD = PALETTE.card;
+export const NIGHT_RAISED = PALETTE.raised;
+export const GOLD = PALETTE.accent;
+export const SAND = PALETTE.text;
 
 export const colors = {
-  surface: NIGHT,
-  onSurface: "#8EBCA4",
-  surfaceSecondary: NIGHT_CARD,
-  onSurfaceSecondary: "#8EBCA4",
-  surfaceTertiary: NIGHT_RAISED,
-  onSurfaceTertiary: "#DCE4EC",
-  surfaceInverse: SAND,
-  onSurfaceInverse: NIGHT,
+  surface: PALETTE.bg,
+  onSurface: "#629983",
+  surfaceSecondary: PALETTE.card,
+  onSurfaceSecondary: "#629983",
+  surfaceTertiary: PALETTE.raised,
+  onSurfaceTertiary: PALETTE.textSoft,
+  surfaceInverse: "#1C1C1A",
+  onSurfaceInverse: "#FAFAF7",
   brand: "#8EBCA4",
   brandPrimary: "#8EBCA4",
-  onBrandPrimary: NIGHT,
+  onBrandPrimary: "#FFFFFF",
   brandSecondary: "#7DAF96",
-  brandTertiary: "#2F4A44",
-  onBrandTertiary: "#BEDCCD",
-  success: "#6FAF84",
-  onSuccess: NIGHT,
-  warning: GOLD,
-  onWarning: NIGHT,
-  error: "#E07A6E",
-  onError: NIGHT,
-  info: "#DCE4EC",
-  onInfo: NIGHT,
-  border: "#34465E",
-  borderStrong: "#4A5E78",
-  divider: "#34465E",
-  muted: "#9FB3C8",
-  moodTradition: "#D9785F",
-  moodWild: "#6FAF84",
-  moodFood: "#C9707A",
-  moodNightlife: GOLD,
+  brandTertiary: "#BEDCCD",
+  onBrandTertiary: "#2E4D40",
+  success: "#4A7A59",
+  onSuccess: "#FFFFFF",
+  warning: "#DDA74F",
+  onWarning: "#1C1C1A",
+  error: "#B03A2E",
+  onError: "#FFFFFF",
+  info: "#4A4A46",
+  onInfo: "#FFFFFF",
+  border: PALETTE.border,
+  borderStrong: "#CFCFC9",
+  divider: PALETTE.border,
+  muted: PALETTE.muted,
+  moodTradition: "#C65A41",
+  moodWild: "#3A6B4E",
+  moodFood: "#8A3A40",
+  moodNightlife: "#DDA74F",
 };
 
 export const spacing = {
@@ -69,7 +106,7 @@ export const BRAND_GREEN = "#629983";       // text / titles / menus
 export const BRAND_GREEN_MED = "#8EBCA4";   // links / buttons
 export const BRAND_GREEN_LIGHT = "#BEDCCD"; // light highlights
 // Bordeaux / red-wine accent (Sa Mesa)
-export const BORDEAUX = "#E3A3A9"; // Sa Mesa accent, lightened for the night background
+export const BORDEAUX = "#8A3A40";
 
 // ── Global typography: Poppins ONLY (Light 300 / Regular 400 / Bold 700) ──
 // Every helper below maps to Poppins so the whole app uses a single family.
