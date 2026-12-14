@@ -428,7 +428,7 @@ async def list_events(
         text_or = [
             {"title_it": srx}, {"title_en": srx},
             {"description_it": srx}, {"description_en": srx},
-            {"location_name": srx},
+            {"location_name": srx}, {"address_complete": srx}, {"city": srx},
         ]
         if "$or" in q:
             q["$and"] = [{"$or": q.pop("$or")}, {"$or": text_or}]
@@ -442,29 +442,51 @@ async def list_events(
         q["source_name"] = {"$not": {"$regex": _ticket_rx}}
 
     now = datetime.now(timezone.utc)
+    tz = ZoneInfo("Europe/Rome")
+
+    def _overlap(win_start: datetime, win_end: datetime) -> dict:
+        # An event is shown if it overlaps the window: it starts before the window ends AND
+        # (it ends after the window starts, or it has no end and starts inside the window).
+        # Before, multi-day events (e.g. a Christmas programme 2 Dec - 10 Jan) disappeared
+        # the day after they started.
+        ws, we = win_start.isoformat(), win_end.isoformat()
+        return {"$and": [
+            {"start_datetime": {"$lte": we}},
+            {"$or": [
+                {"end_datetime": {"$gte": ws}},
+                {"$and": [{"$or": [{"end_datetime": None}, {"end_datetime": {"$exists": False}}]},
+                          {"start_datetime": {"$gte": ws}}]},
+            ]},
+        ]}
+
+    window = None
     if date:
         try:
             day = datetime.fromisoformat(date).date()
         except ValueError:
             raise HTTPException(400, "date deve essere nel formato YYYY-MM-DD")
-        tz = ZoneInfo("Europe/Rome")
-        start = datetime(day.year, day.month, day.day, tzinfo=tz).astimezone(timezone.utc)
-        end = start + timedelta(days=1)
-        q["start_datetime"] = {"$gte": start.isoformat(), "$lte": end.isoformat()}
+        ws = datetime(day.year, day.month, day.day, tzinfo=tz).astimezone(timezone.utc)
+        window = (ws, ws + timedelta(days=1))
+    elif search_q:
+        # a text search looks at the coming months, whatever "when" chip is selected
+        window = (now, now + timedelta(days=120))
     elif when == "today":
-        end = (now.replace(hour=23, minute=59, second=59))
-        q["start_datetime"] = {"$gte": now.isoformat(), "$lte": end.isoformat()}
+        local = now.astimezone(tz)
+        window = (now, local.replace(hour=23, minute=59, second=59).astimezone(timezone.utc))
     elif when == "tonight":
-        start = now.replace(hour=18, minute=0, second=0)
-        end = now.replace(hour=23, minute=59, second=59) + timedelta(hours=6)
-        q["start_datetime"] = {"$gte": start.isoformat(), "$lte": end.isoformat()}
+        local = now.astimezone(tz)
+        window = (local.replace(hour=18, minute=0, second=0).astimezone(timezone.utc),
+                  (local.replace(hour=23, minute=59, second=59) + timedelta(hours=6)).astimezone(timezone.utc))
     elif when == "tomorrow":
-        start = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0)
-        end = start.replace(hour=23, minute=59, second=59)
-        q["start_datetime"] = {"$gte": start.isoformat(), "$lte": end.isoformat()}
+        local = (now.astimezone(tz) + timedelta(days=1)).replace(hour=0, minute=0, second=0)
+        window = (local.astimezone(timezone.utc), local.replace(hour=23, minute=59, second=59).astimezone(timezone.utc))
     elif when == "week":
-        end = now + timedelta(days=7)
-        q["start_datetime"] = {"$gte": now.isoformat(), "$lte": end.isoformat()}
+        window = (now, now + timedelta(days=7))
+    else:
+        window = (now, now + timedelta(days=365))  # "all": upcoming and ongoing, never past events
+    if window:
+        cond = _overlap(*window)
+        q["$and"] = q.get("$and", []) + cond["$and"]
 
     docs = await db.events.find(q, {"_id": 0}).sort("start_datetime", 1).to_list(500)
 
