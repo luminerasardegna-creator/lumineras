@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicat
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, NIGHT } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
 
@@ -223,7 +223,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#E4F0F6" },
+  container: { flex: 1, backgroundColor: NIGHT },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
   headerTitle: { fontFamily: titleFont(700), fontSize: 24, color: colors.onSurface, marginBottom: spacing.lg },
   userCard: {
