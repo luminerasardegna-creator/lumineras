@@ -163,6 +163,10 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
     system = (
         "Sei un assistente che estrae dettagli di eventi da post social (italiano) e restituisce SOLO JSON valido. "
         "Non inventare informazioni non presenti; usa null se manca un dato. "
+        "Estrai SOLO eventi veri: appuntamenti con una data (concerti, spettacoli, sagre, feste, mostre, gare, mercatini...). "
+        "NON sono eventi le informazioni turistiche: trasporti, bus, parcheggi, spiagge, luoghi da visitare, monumenti, "
+        "ristoranti, attivita' o escursioni senza una data precisa, numeri utili. Ignorale. "
+        "Se nel testo non c'e' nessun evento con data, restituisci [] (oppure null se e' richiesto un singolo oggetto). "
         f"La data/ora attuale di riferimento è {now.isoformat()} (fuso UTC). Se il post indica solo un giorno/ora senza anno, assumi la prossima occorrenza futura. "
         f"Restituisci {shape} Rispondi con SOLO il JSON, senza testo aggiuntivo, senza markdown."
     )

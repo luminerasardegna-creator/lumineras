@@ -34,7 +34,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
@@ -3336,6 +3336,7 @@ async def on_startup():
         log.warning(f"storage init failed (uploads disabled): {e}")
     asyncio.create_task(backfill_event_images())
     asyncio.create_task(approve_pending_site_imports())
+    asyncio.create_task(remove_non_event_imports())
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")
 

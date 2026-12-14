@@ -87,7 +87,7 @@ IMPORT_SOURCES = [
     {
         "name": "Hello Olbia", "mode": "links", "url": "https://www.helloolbia.com/",
         "base": "https://www.helloolbia.com",
-        "link_re": r'href="(https://www\.helloolbia\.com/(?!wp-|en/|de/|fr/|es/|contatt|privacy|cookie|chi-siamo|feed|category|tag/)[a-z0-9_\-]+/?)"',
+        "link_re": r'href="(https://www\.helloolbia\.com/(?!wp-|en/|de/|fr/|es/|contatt|privacy|cookie|chi-siamo|feed|category|tag/|info-utili|mobilita|meteo|spiagge|luoghi|cucina|esperienze|matrimoni|portorotondo|sanpantaleo|mappa|aeroporto|porto-isola|iscriviti|newsletter|sagre-feste-olbia|natale|capodanno)[a-z0-9_\-]+/?)"',
         "region_hint": "Olbia",
     },
     {"name": "Comune di Ozieri", "mode": "ai_listing", "url": "https://comune.ozieri.ss.it/eventi", "region_hint": "Ozieri", "every_hours": 72},
@@ -401,6 +401,9 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         if not parsed_list:
             return None
         p = parsed_list[0]
+        if not p or not p.get("start_datetime"):
+            # no date -> not an event (tourist info: transport, places, beaches, activities...)
+            return None
         title = (p.get("title_it") or "").strip()
         desc = (p.get("description_it") or "").strip()
         image = p.get("image_url") or og_image
@@ -695,8 +698,8 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
     for parsed in (parsed_list or [])[:MAX_PER_SOURCE]:
         try:
             title = (parsed.get("title_it") or "").strip()
-            if not title:
-                continue
+            if not title or not parsed.get("start_datetime"):
+                continue  # no date -> tourist info, not an event
             if await db.events.find_one({"source_url": src_url, "title_it": title}, {"_id": 1}):
                 continue
             # keep AI-chosen image only if it is a real image URL from this page
@@ -1031,3 +1034,16 @@ async def detect_channel(src: dict) -> dict:
     feeds = find_feed_links(html, url)
     return {"channel": "ai", "ai_needed": True, "feeds": feeds,
             "wordpress": "wp-content" in html}
+
+
+# Hello Olbia info pages (transport, beaches, places, experiences...) that were imported as events
+_HELLO_OLBIA_INFO_RE = (r"helloolbia\.com/(info-utili|mobilita|meteo|spiagge|luoghi|cucina|esperienze|"
+                        r"matrimoni|portorotondo|sanpantaleo|mappa|aeroporto|porto-isola|iscriviti|newsletter|sagre-feste-olbia)")
+
+
+async def remove_non_event_imports() -> int:
+    """Delete events created from tourist-info pages (not real events)."""
+    res = await db.events.delete_many({"source": "site_import", "source_url": {"$regex": _HELLO_OLBIA_INFO_RE, "$options": "i"}})
+    if res.deleted_count:
+        log.info(f"cleanup: removed {res.deleted_count} non-event imports (Hello Olbia info pages)")
+    return res.deleted_count
