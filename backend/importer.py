@@ -56,6 +56,9 @@ IMPORT_SOURCES = [
     # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
     {"name": "Porto San Paolo Turismo", "mode": "ai_listing", "url": "https://www.portosanpaoloturismo360.it/news/", "region_hint": "Porto San Paolo, Olbia"},
     {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
+    # Natale a Cagliari (programma del Comune, 1 dic - 6 gen): un'unica pagina con tutti gli
+    # appuntamenti in testo, senza link ne' dati strutturati -> AI, una lettura al giorno
+    {"name": "Natale a Cagliari", "mode": "ai_listing", "url": "https://www.nataleacagliari.it/calendario/", "region_hint": "Cagliari", "every_hours": 24},
     {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
     {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
