@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, THEME_KEY, THEME_CHOICES, switchTheme } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, THEME_KEY, THEME_CHOICES, switchTheme, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -677,7 +677,7 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
   heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroArt: { width: 84, height: 70 },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 24, lineHeight: 29, color: SAND },
+  heroTitle: { fontFamily: titleFont(700), fontSize: 24, lineHeight: 29, color: TITLE },
   heroCountPill: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", backgroundColor: PALETTE.accentSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, marginTop: 6 },
   heroCountText: { fontFamily: font(500), fontSize: 12, color: PALETTE.onAccentSoft },
   themeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
@@ -689,7 +689,7 @@ const styles = StyleSheet.create({
   townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, marginLeft: spacing.sm, flexShrink: 1 },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, marginLeft: spacing.sm, flexShrink: 1 },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
@@ -699,7 +699,7 @@ const styles = StyleSheet.create({
   calCellText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface },
   calWeekDay: { fontFamily: font(600), fontSize: 11, color: colors.onSurfaceTertiary },
   sectionsWrap: { paddingHorizontal: spacing.lg },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: SAND, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: TITLE, marginBottom: spacing.md },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: spacing.sm,
     alignSelf: "stretch",
@@ -722,7 +722,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  tagline: { fontFamily: titleFont(700), fontSize: 13, lineHeight: 17, color: BRAND_GREEN, textAlign: "center", textTransform: "uppercase", letterSpacing: 0.3 },
+  tagline: { fontFamily: titleFont(700), fontSize: 13, lineHeight: 17, color: TITLE, textAlign: "center", textTransform: "uppercase", letterSpacing: 0.3 },
   menuBtn: {
     width: 40, height: 40, borderRadius: radius.pill,
     backgroundColor: colors.surfaceSecondary,
@@ -809,7 +809,7 @@ const styles = StyleSheet.create({
   listWrap: { flex: 1, position: "relative" },
   recoWrap: { marginBottom: spacing.md },
   recoHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
-  recoTitle: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.3 },
+  recoTitle: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
   recoRow: { gap: spacing.md, paddingBottom: 2 },
   recoCard: { width: 160, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, overflow: "hidden", paddingBottom: spacing.sm },
   recoImg: { width: "100%", height: 96, backgroundColor: colors.surfaceTertiary },

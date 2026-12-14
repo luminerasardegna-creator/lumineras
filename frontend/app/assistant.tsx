@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   headerTitleWrap: { flex: 1 },
-  title: { fontFamily: titleFont(700), fontSize: 18, color: colors.onSurface },
+  title: { fontFamily: titleFont(700), fontSize: 18, color: TITLE },
   subtitle: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
   aiBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },

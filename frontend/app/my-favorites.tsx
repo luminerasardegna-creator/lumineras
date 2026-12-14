@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: colors.onSurface },
+  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
   center: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.xxxl, paddingHorizontal: spacing.xl },
   emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.sm },

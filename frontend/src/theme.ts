@@ -14,10 +14,10 @@ const PALETTES: Record<string, Palette> = {
        accent: "#2F6F8F", accentSoft: "#DCEBF2", onAccentSoft: "#1F4E63", border: "#D0E0E4", muted: "#7F8C88",
        hero: require("../assets/images/hero-b-mare.png") },
   c: { name: "Salvia e corallo", bg: "#E3EBE5", card: "#F1F5F2", raised: "#D6E0D9", text: "#24332C", textSoft: "#44514A",
-       accent: "#C9707A", accentSoft: "#F5DDE0", onAccentSoft: "#7A2E38", border: "#CFDAD2", muted: "#7A867F",
+       accent: "#C8694E", accentSoft: "#F4DCD2", onAccentSoft: "#8A3E27", border: "#CFDAD2", muted: "#7A867F",
        hero: require("../assets/images/hero-c-montagne.png") },
 };
-const DEFAULT_THEME = "a";
+const DEFAULT_THEME = "c";
 const pickTheme = (): string => {
   try {
     const w: any = typeof window !== "undefined" ? window : null;
@@ -52,6 +52,8 @@ export const NIGHT_CARD = PALETTE.card;
 export const NIGHT_RAISED = PALETTE.raised;
 export const GOLD = PALETTE.accent;
 export const SAND = PALETTE.text;
+// Titles use the palette's warm colour (terracotta in C); sage stays the main colour for buttons and text.
+export const TITLE = PALETTE.accent;
 
 export const colors = {
   surface: PALETTE.bg,
