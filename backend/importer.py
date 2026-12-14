@@ -11,6 +11,8 @@ from core import db, log, AI_ENABLED, GOOGLE_API_KEY, GOOGLE_CX
 from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog, is_public_url
 from translate import translate_event_bg
 from llm import BACKGROUND
+from structured import (all_jsonld_events, find_ics_links, find_feed_links, fetch_tribe_events,
+                        fetch_text, feed_item_links, trim_for_ai)
 
 # --------------------- Automatic site event importer ---------------------
 
@@ -19,6 +21,12 @@ SALUDE_ICS_URL = os.environ.get("SALUDE_ICS_URL") or "https://customer-assets-gf
 IMPORT_SOURCES = [
     {
         "name": "Sardegna Turismo", "mode": "links", "url": "https://www.sardegnaturismo.it/it/eventi",
+        "base": "https://www.sardegnaturismo.it",
+        "link_re": r'href="(/it/eventi/[a-z0-9\-]+)"', "region_hint": "Sardegna",
+    },
+    {
+        # second page of the regional calendar ("Mostra altro"): more events from the biggest aggregator
+        "name": "Sardegna Turismo (pag. 2)", "mode": "links", "url": "https://www.sardegnaturismo.it/it/eventi?page=1",
         "base": "https://www.sardegnaturismo.it",
         "link_re": r'href="(/it/eventi/[a-z0-9\-]+)"', "region_hint": "Sardegna",
     },
@@ -186,8 +194,8 @@ def _ld_price(ld: dict):
     if isinstance(offers, dict):
         p = offers.get("price")
         try:
-            pv = float(p)
-            return (pv > 0, pv if pv > 0 else None)
+            pv = float(str(p).replace(",", "."))
+            return (pv <= 0, pv if pv > 0 else None)  # (is_free, price)
         except Exception:
             return (True, None)
     return (True, None)
@@ -237,13 +245,13 @@ async def _source_due(src: dict, now: datetime) -> bool:
     return now - last_dt >= timedelta(hours=source_every_hours(src, st) - 0.25)
 
 
-async def _record_source_run(name: str, created: int, now: datetime):
+async def _record_source_run(name: str, created: int, now: datetime, channel: Optional[str] = None):
     st = await db.import_source_state.find_one({"name": name}, {"_id": 0}) or {}
     empty = 0 if created > 0 else st.get("consecutive_empty", 0) + 1
     await db.import_source_state.update_one(
         {"name": name},
         {"$set": {"name": name, "last_run_at": now.isoformat(), "consecutive_empty": empty,
-                  "last_created": created}},
+                  "last_created": created, "channel": channel}},
         upsert=True)
 
 
@@ -283,13 +291,22 @@ async def _remember_page(key: str, h: str):
     await db.import_page_cache.update_one({"key": key}, {"$set": {"key": key, "hash": h, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
 
 
-async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str]) -> Optional[str]:
-    """Fetch a single event detail page, build & insert an approved event. Returns event id or None."""
-    html = await _http_get(url)
-    if not html:
-        return None
+async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
+                      html: Optional[str] = None, ld: Optional[dict] = None,
+                      allow_ai: bool = True) -> Optional[str]:
+    """Build & insert an event from a detail page. Returns event id or None.
+    - ld: an already-parsed schema.org Event (from a listing page, calendar API...): no download, no AI
+    - allow_ai=False: only structured data is used (no AI fallback), e.g. for RSS items"""
+    if ld is None:
+        if html is None:
+            html = await _http_get(url)
+        if not html:
+            return None
+        ld = _parse_event_jsonld(html)
+    html = html or ""
     now = datetime.now(timezone.utc)
-    ld = _parse_event_jsonld(html)
+    if not ld and not allow_ai:
+        return None
 
     title = desc = ""
     start_dt = None
@@ -391,7 +408,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str])
 
     # geocode if coordinates missing
     if lat is None:
-        query = ", ".join([x for x in [loc_name or addr, src["region_hint"], "Sardegna"] if x])
+        query = ", ".join([x for x in [loc_name or addr, src.get("region_hint", ""), "Sardegna"] if x])
         geo = await _geocode(query)
         await asyncio.sleep(1.0)  # respect Nominatim rate limit
         if geo:
@@ -636,7 +653,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
     valid_imgs = {i["url"] for i in (images or [])}
     try:
         parsed_list = await _ai_extract_events(
-            text[:8000] + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}" + catalog,
+            trim_for_ai(text, 6000) + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}" + catalog,
             moods, multiple=True,
         )
     except Exception as e:
@@ -669,11 +686,69 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
     return created
 
 
+# which channel each source used in its last run (shown in /api/health/sources)
+LAST_CHANNEL: dict = {}
+
+
+async def _store_ld_list(lds: list, page_url: str, src: dict, moods: list, admin_id: Optional[str]) -> int:
+    created = 0
+    for ld in lds[:MAX_PER_SOURCE * 2]:
+        ev_url = ld.get("url") if isinstance(ld.get("url"), str) and ld.get("url", "").startswith("http") else page_url
+        key = ev_url if ev_url != page_url else f"{page_url}#{ld.get('name')}|{ld.get('startDate')}"
+        if await _url_recently_seen(key):
+            continue
+        await _mark_url_seen(key)
+        try:
+            if await _import_one(ev_url, src, moods, admin_id, ld=ld):
+                created += 1
+        except Exception as e:
+            log.warning(f"structured store {src['name']}: {e}")
+    return created
+
+
 async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) -> int:
-    """Fetch a listing/news page and AI-extract multiple events directly from it."""
+    """Import a listing page. Machine-readable data is tried first (no AI cost):
+    WordPress events API -> iCal link -> schema.org JSON-LD -> RSS items with JSON-LD.
+    Only when none of these exists the page text goes to the AI (trimmed to the date lines)."""
+    name, url = src["name"], src["url"]
+    html = await _http_get(url)
+    if html:
+        tribe = await fetch_tribe_events(url, html)
+        if tribe:
+            LAST_CHANNEL[name] = "tribe"
+            return await _store_ld_list(tribe, url, src, moods, admin_id)
+        for ics in find_ics_links(html, url):
+            txt = await fetch_text(ics)
+            if "BEGIN:VEVENT" in txt:
+                LAST_CHANNEL[name] = "ics"
+                return await _import_ical_text(txt, {**src, "ics_url": ics}, moods, admin_id)
+        lds = all_jsonld_events(html)
+        if lds:
+            LAST_CHANNEL[name] = "jsonld"
+            return await _store_ld_list(lds, url, src, moods, admin_id)
+        for feed in find_feed_links(html, url):
+            items = feed_item_links(await fetch_text(feed))
+            if not items:
+                continue
+            created, any_structured = 0, False
+            for link in items:
+                if await _url_recently_seen(link):
+                    any_structured = True  # already handled in an earlier run
+                    continue
+                page = await _http_get(link)
+                if page and _parse_event_jsonld(page):
+                    any_structured = True
+                    await _mark_url_seen(link)
+                    if await _import_one(link, src, moods, admin_id, html=page, allow_ai=False):
+                        created += 1
+            if any_structured:
+                LAST_CHANNEL[name] = "rss"
+                return created
     if not AI_ENABLED:
+        LAST_CHANNEL[name] = "none"
         return 0
-    meta = await _fetch_url_meta(src["url"])
+    LAST_CHANNEL[name] = "ai"
+    meta = await _fetch_url_meta(url, max_chars=60000)
     return await _ai_store_from_text(meta.get("text") or "", src, moods, admin_id, meta.get("image"), meta.get("images"))
 
 
@@ -764,7 +839,8 @@ async def run_site_import(due_only: bool = False) -> dict:
             if src.get("mode") == "ai_listing":
                 try:
                     created = await _import_listing_ai(src, moods, admin_id)
-                    per_source[src["name"]] = {"created": created, "mode": "ai_listing"}
+                    per_source[src["name"]] = {"created": created, "mode": "ai_listing",
+                                               "channel": LAST_CHANNEL.get(src["name"], "ai")}
                 except Exception as e:
                     log.warning(f"ai_listing import {src['name']}: {e}")
                     per_source[src["name"]] = {"created": 0, "note": "ai error"}
@@ -809,7 +885,7 @@ async def run_site_import(due_only: bool = False) -> dict:
                         created += 1
                 except Exception as e:
                     log.warning(f"import_one {u}: {e}")
-            per_source[src["name"]] = {"created": created, "found": len(urls)}
+            per_source[src["name"]] = {"created": created, "found": len(urls), "channel": "links"}
             total += created
         # Google Custom Search discovery (imported as PENDING; gated on API keys), once a day
         try:
@@ -827,7 +903,7 @@ async def run_site_import(due_only: bool = False) -> dict:
         for name, info in per_source.items():
             if "error" in str(info.get("note", "")):
                 continue  # AI/quota error: not a real "empty" run, retry at the next tick
-            await _record_source_run(name, int(info.get("created", 0) or 0), now)
+            await _record_source_run(name, int(info.get("created", 0) or 0), now, info.get("channel") or info.get("mode"))
         result = {"total": total, "per_source": per_source, "at": now.isoformat(),
                   "skipped_not_due": skipped_not_due}
         await db.import_runs.insert_one({"id": str(uuid.uuid4()), **result})
@@ -863,3 +939,52 @@ async def approve_pending_site_imports() -> int:
     if res.modified_count:
         log.info(f"auto-approve: published {res.modified_count} pending site-import events")
     return res.modified_count
+
+
+async def sources_report() -> list:
+    """Per-source status for /api/health/sources (public: only public site names/URLs)."""
+    custom = await db.import_sources.find({}, {"_id": 0}).to_list(200)
+    srcs = IMPORT_SOURCES + [{"name": c["name"], "mode": "ai_listing", "url": c["url"]} for c in custom]
+    states = {d["name"]: d for d in await db.import_source_state.find({}, {"_id": 0}).to_list(500)}
+    out = []
+    for s_ in srcs:
+        st = states.get(s_["name"], {})
+        out.append({
+            "name": s_["name"], "mode": s_.get("mode"), "url": s_.get("url") or s_.get("ics_url"),
+            "channel": st.get("channel"), "every_hours": source_every_hours(s_, st),
+            "last_run_at": st.get("last_run_at"), "last_created": st.get("last_created"),
+            "consecutive_empty": st.get("consecutive_empty", 0),
+        })
+    return out
+
+
+async def detect_channel(src: dict) -> dict:
+    """Dry run for diagnostics: which machine-readable channel a source offers. No import, no AI."""
+    mode = src.get("mode")
+    if mode in ("ical", "gsheet", "gdrive"):
+        return {"channel": mode, "ai_needed": mode != "ical"}
+    url = src.get("url", "")
+    html = await _http_get(url)
+    if not html:
+        return {"channel": "unreachable", "ai_needed": False}
+    if mode == "links":
+        links = list(dict.fromkeys(re.findall(src["link_re"], html, re.I)))[:3]
+        with_ld = 0
+        for l in links:
+            full = l if l.startswith("http") else src.get("base", "") + l
+            page = await _http_get(full)
+            if page and _parse_event_jsonld(page):
+                with_ld += 1
+        return {"channel": "links+jsonld" if with_ld else "links+ai", "ai_needed": with_ld == 0,
+                "sampled": len(links), "with_jsonld": with_ld}
+    if await fetch_tribe_events(url, html, limit=3):
+        return {"channel": "tribe", "ai_needed": False}
+    for ics in find_ics_links(html, url):
+        if "BEGIN:VEVENT" in await fetch_text(ics):
+            return {"channel": "ics", "ai_needed": False, "ics": ics}
+    n = len(all_jsonld_events(html))
+    if n:
+        return {"channel": "jsonld", "ai_needed": False, "events_on_page": n}
+    feeds = find_feed_links(html, url)
+    return {"channel": "ai", "ai_needed": True, "feeds": feeds,
+            "wordpress": "wp-content" in html}
