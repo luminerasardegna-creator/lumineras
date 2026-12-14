@@ -63,6 +63,10 @@ IMPORT_SOURCES = [
     # testo/tabella, senza link ai singoli eventi -> AI, una lettura al giorno
     {"name": "Olbia Citta del Natale", "mode": "ai_listing", "url": "https://www.helloolbia.com/natale/", "region_hint": "Olbia", "every_hours": 24},
     {"name": "Capodanno Olbiese", "mode": "ai_listing", "url": "https://www.helloolbia.com/capodanno-olbiese/", "region_hint": "Olbia", "every_hours": 24},
+    # Comune di Arzachena: comunicato del Capodanno 2027 (Pinguini Tattici Nucleari, stadio Biagio Pirina)
+    # + pagina eventi del Comune (aggiornata di rado -> ogni 3 giorni)
+    {"name": "Capodanno Arzachena", "mode": "ai_listing", "url": "https://www.comune.arzachena.ss.it/novita/comunicato-stampa/i-pinguini-tattici-nucleari-grandi-protagonisti-del-concerto-di-capodanno-2027-ad-arzachena", "region_hint": "Arzachena", "every_hours": 24},
+    {"name": "Comune di Arzachena", "mode": "ai_listing", "url": "https://www.comune.arzachena.ss.it/vivere-il-comune/eventi", "region_hint": "Arzachena", "every_hours": 72},
     {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
     {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
