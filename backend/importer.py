@@ -59,6 +59,10 @@ IMPORT_SOURCES = [
     # Natale a Cagliari (programma del Comune, 1 dic - 6 gen): un'unica pagina con tutti gli
     # appuntamenti in testo, senza link ne' dati strutturati -> AI, una lettura al giorno
     {"name": "Natale a Cagliari", "mode": "ai_listing", "url": "https://www.nataleacagliari.it/calendario/", "region_hint": "Cagliari", "every_hours": 24},
+    # Hello Olbia - Natale (28 nov - 6 gen) e Capodanno a Molo Brin: pagine con il programma in
+    # testo/tabella, senza link ai singoli eventi -> AI, una lettura al giorno
+    {"name": "Olbia Citta del Natale", "mode": "ai_listing", "url": "https://www.helloolbia.com/natale/", "region_hint": "Olbia", "every_hours": 24},
+    {"name": "Capodanno Olbiese", "mode": "ai_listing", "url": "https://www.helloolbia.com/capodanno-olbiese/", "region_hint": "Olbia", "every_hours": 24},
     {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
     {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
