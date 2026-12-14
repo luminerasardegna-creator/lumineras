@@ -4,7 +4,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { font, spacing, radius, colors, BRAND_GREEN } from "@/src/theme";
+import { font, spacing, radius, colors, BRAND_GREEN, NIGHT_CARD } from "@/src/theme";
 import { t, Lang } from "@/src/i18n";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -53,7 +53,7 @@ export function ShareCardModal({ visible, onClose, lang, cardUrl, link, message,
         <Pressable onPress={(e) => e.stopPropagation?.()} style={{ alignItems: "center", gap: spacing.lg }}>
           <Image
             source={{ uri: cardUrl }}
-            style={{ width: cardW, height: cardW * 1.25, borderRadius: 24, backgroundColor: "#fff" }}
+            style={{ width: cardW, height: cardW * 1.25, borderRadius: 24, backgroundColor: NIGHT_CARD }}
             contentFit="cover"
             transition={250}
             testID={prefix}

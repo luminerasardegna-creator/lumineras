@@ -1,3 +1,4 @@
+import { NIGHT } from "@/src/theme";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
@@ -29,7 +30,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#FAFAF7" } }}>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: NIGHT } }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="event/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
             <Stack.Screen name="auth" options={{ presentation: "modal", animation: "slide_from_bottom" }} />

@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 import { TOWNS, SARDINIA_ASPECT } from "@/src/sardinia";
@@ -20,8 +20,6 @@ const HERO_H = 600;
 const MAP_H = 300;
 const MAP_W = Math.round(MAP_H * SARDINIA_ASPECT);
 const LABEL_W = 120;
-const NIGHT = "#1E2A3A";
-const GOLD = "#F2D27A";
 // a few fixed "sky" stars around the island (percent of the hero box)
 const SKY_STARS = [[8, 12], [90, 9], [14, 48], [86, 40], [6, 70], [93, 66], [20, 30], [78, 22], [88, 82], [10, 88]];
 
@@ -688,14 +686,14 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  container: { flex: 1, backgroundColor: NIGHT_CARD },
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
     paddingBottom: spacing.xs,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: NIGHT_CARD,
   },
   hero: { height: HERO_H, marginBottom: spacing.md, backgroundColor: NIGHT, overflow: "hidden" },
   heroContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, gap: spacing.sm },
@@ -707,7 +705,7 @@ const styles = StyleSheet.create({
   heroCountText: { fontFamily: font(500), fontSize: 12.5, color: NIGHT },
   mapBox: { width: MAP_W, height: MAP_H, marginVertical: spacing.xs, overflow: "visible" },
   townStar: { position: "absolute", backgroundColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 6, overflow: "visible" },
-  townStarActive: { backgroundColor: "#FFFFFF", shadowColor: "#FFFFFF" },
+  townStarActive: { backgroundColor: NIGHT_CARD, shadowColor: "#FFFFFF" },
   townLabel: { position: "absolute", fontFamily: font(500), fontSize: 12, lineHeight: 16, color: "#F6EFE3", textShadowColor: "rgba(0,0,0,0.6)", textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   skyStar: { position: "absolute", width: 2, height: 2, borderRadius: 1, backgroundColor: GOLD },
   headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, marginLeft: spacing.sm, flexShrink: 1 },
@@ -720,7 +718,7 @@ const styles = StyleSheet.create({
   calCellText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface },
   calWeekDay: { fontFamily: font(600), fontSize: 11, color: colors.onSurfaceTertiary },
   sectionsWrap: { paddingHorizontal: spacing.lg },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: "#1C1C1A", marginBottom: spacing.md },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: SAND, marginBottom: spacing.md },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: spacing.sm,
     alignSelf: "stretch",
@@ -840,17 +838,17 @@ const styles = StyleSheet.create({
   listContent: { paddingBottom: 120, paddingTop: 0 },
   gridContent: { paddingBottom: 120, paddingTop: 0 },
   gridCard: {
-    borderRadius: 16, overflow: "hidden", backgroundColor: "#FFFFFF",
+    borderRadius: 16, overflow: "hidden", backgroundColor: NIGHT_CARD,
     borderWidth: 1, borderColor: "#ECECE8",
     boxShadow: "0px 2px 10px rgba(0,0,0,0.06)",
     elevation: 2,
   },
   gridBadge: { position: "absolute", top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   gridBadgeText: { color: "#FFF", fontFamily: font(500), fontSize: 9.5 },
-  gridFree: { position: "absolute", top: 8, right: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: "#FFFFFF" },
-  gridFreeText: { color: "#1C1C1A", fontFamily: font(600), fontSize: 9.5 },
+  gridFree: { position: "absolute", top: 8, right: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: NIGHT_CARD },
+  gridFreeText: { color: SAND, fontFamily: font(600), fontSize: 9.5 },
   gridInfo: { padding: spacing.sm, gap: 3 },
-  gridTitle: { fontFamily: font(600), fontSize: 13.5, lineHeight: 17, color: "#1C1C1A", minHeight: 34 },
+  gridTitle: { fontFamily: font(600), fontSize: 13.5, lineHeight: 17, color: SAND, minHeight: 34 },
   gridMetaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   gridDate: { fontFamily: font(500), fontSize: 11.5, color: BRAND_GREEN },
   gridPlace: { flex: 1, fontFamily: font(400), fontSize: 11.5, color: colors.onSurfaceTertiary },

@@ -46,7 +46,7 @@ export default function IntroScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#EAF3EE" },
+  container: { flex: 1, backgroundColor: "#2F4A44" },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xxl, alignItems: "center", justifyContent: "center", flexGrow: 1 },
   logo: { width: 150, height: 150 },
   aboutTag: { fontFamily: displayFont(), fontSize: 24, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
