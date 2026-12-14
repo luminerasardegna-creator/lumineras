@@ -195,6 +195,10 @@ def _ld_price(ld: dict):
 
 
 # --------------------- AI saving: caches and per-source frequency ---------------------
+# Events read from the configured sites are published right away (AUTO_APPROVE_IMPORTS=0 sends
+# them to Moderazione instead). Google web-search results always stay in Moderazione.
+IMPORT_STATUS = "approved" if os.environ.get("AUTO_APPROVE_IMPORTS", "1") == "1" else "pending"
+
 SCHEDULER_TICK_HOURS = 1          # the scheduler wakes up every hour and runs only the sources that are due
 DEFAULT_EVERY_HOURS = 24          # most listing pages: once a day
 SLOW_EVERY_HOURS = 168            # museums, permanent collections, unproductive sources: once a week
@@ -412,7 +416,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str])
         "is_free": is_free, "price": price,
         "ticket_link": url, "image_url": image,
         "mood_ids": moods_ids, "time_preset": None,
-        "status": "pending", "source": "site_import",
+        "status": IMPORT_STATUS, "source": "site_import",
         "source_name": src["name"], "source_url": url,
         "created_by": admin_id, "created_at": now.isoformat(),
     }
@@ -512,7 +516,7 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
             "is_free": True, "price": None,
             "ticket_link": url or None, "image_url": None,
             "mood_ids": _guess_moods(f"{title} {desc}"), "time_preset": None,
-            "status": "pending", "source": "site_import",
+            "status": IMPORT_STATUS, "source": "site_import",
             "source_name": src["name"], "source_url": url or src.get("ics_url"),
             "created_by": admin_id, "created_at": now.isoformat(),
         }
@@ -653,7 +657,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
                 img = None
             parsed["image_url"] = img
             doc = await _build_pending_event(parsed, moods, admin_id, fallback_image)
-            upd = {"status": "pending", "source": "site_import",
+            upd = {"status": IMPORT_STATUS, "source": "site_import",
                    "source_name": src["name"], "source_url": src_url}
             if src.get("force_mood"):
                 upd["mood_ids"] = [src["force_mood"]]
@@ -845,3 +849,17 @@ async def _import_scheduler():
             log.warning(f"import scheduler error: {e}")
         await asyncio.sleep(SCHEDULER_TICK_HOURS * 3600)
 
+
+
+async def approve_pending_site_imports() -> int:
+    """With auto-approve on, publish upcoming events from the configured sites that were
+    still waiting in Moderazione (imported before this setting existed)."""
+    if IMPORT_STATUS != "approved":
+        return 0
+    res = await db.events.update_many(
+        {"status": "pending", "source": "site_import",
+         "start_datetime": {"$gte": datetime.now(timezone.utc).isoformat()}},
+        {"$set": {"status": "approved"}})
+    if res.modified_count:
+        log.info(f"auto-approve: published {res.modified_count} pending site-import events")
+    return res.modified_count
