@@ -61,20 +61,10 @@ IMPORT_SOURCES = [
     {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
     {"name": "Ecomuseo Seulo", "mode": "ai_listing", "url": "https://www.ecomuseoseulo.it/", "region_hint": "Seulo, Nuoro"},
     {"name": "Orientare Biglietti", "mode": "ai_listing", "url": "https://ticket.orientare.it/biglietti/", "region_hint": "Sardegna"},
-    {"name": "Musei Sardegna", "mode": "ai_listing", "url": "https://musei.sardegna.beniculturali.it", "region_hint": "Sardegna"},
     # ── New sources (Jun 2026) ──
     {"name": "Florinas in Giallo", "mode": "ai_listing", "url": "https://florinasingiallo.com/", "region_hint": "Florinas, Sassari"},
-    {"name": "Cityplex Moderno (Cinema)", "mode": "ai_listing", "url": "https://cityplexmoderno.it/", "region_hint": "Sassari", "force_mood": "mood-cinema"},
-    {"name": "Cinema Teatro Olbia", "mode": "ai_listing", "url": "https://cinemateatroolbia.18tickets.it/", "region_hint": "Olbia", "force_mood": "mood-cinema"},
     {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
     {"name": "NuoroApp Cinema Multiplex", "mode": "ai_listing", "url": "https://web.nuoroapp.it/eventi-nuoro-2/c/0/i/61753844/cinema-nuoro-multiplex-programmazione-settimanale-2023", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
-    {"name": "NuoroApp Teatro", "mode": "ai_listing", "url": "https://web.nuoroapp.it/spettacoli-teatro-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "NuoroApp Mostre", "mode": "ai_listing", "url": "https://web.nuoroapp.it/mostre-e-esposizioni-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "NuoroApp Musica", "mode": "ai_listing", "url": "https://web.nuoroapp.it/musica-concerti-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "NuoroApp Cinema", "mode": "ai_listing", "url": "https://web.nuoroapp.it/cinema-nuoro/c/0", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
-    {"name": "NuoroApp Convegni", "mode": "ai_listing", "url": "https://web.nuoroapp.it/convegni-incontri-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "NuoroApp Feste", "mode": "ai_listing", "url": "https://web.nuoroapp.it/feste-nuoro/c/0", "region_hint": "Nuoro"},
-    {"name": "The Space Cinema Quartucciu", "mode": "ai_listing", "url": "https://www.thespacecinema.it/cinema/quartucciu/al-cinema", "region_hint": "Quartucciu, Cagliari", "force_mood": "mood-cinema"},
     {"name": "Organica Museo", "mode": "ai_listing", "url": "https://www.organicamuseo.it/", "region_hint": "Sardegna"},
     {"name": "Musica sulle Bocche", "mode": "ai_listing", "url": "https://www.musicasullebocche.it/calendario-eventi/", "region_hint": "Santa Teresa Gallura", "force_mood": "mood-tradition"},
     {"name": "Eventi Sardegna (Google Sheet)", "mode": "gsheet", "url": "https://docs.google.com/spreadsheets/d/1Q-K9WSnAqLYpbT0rZRpXAK6ppsqWnxmEaIXkSxHW-LQ/edit?gid=1320240910#gid=1320240910", "region_hint": "Sardegna"},
@@ -686,6 +676,14 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
     return created
 
 
+# Sources removed on 2026-12-14 to save AI (see git history to restore):
+#  - NuoroApp Teatro/Mostre/Musica/Cinema/Convegni/Feste: same site as "Nuoro App" (kept, with NuoroApp Cinema Multiplex)
+#  - Musei Sardegna, Cityplex Moderno, Cinema Teatro Olbia, The Space Quartucciu: block the server ("unreachable")
+
+# Seasonal sources added from the app: paused out of season (skipped, not deleted).
+# Remove a name from this set to read it again (e.g. Autunno in Barbagia in September).
+PAUSED_SOURCES = {"autunno in barbagia", "sardegna turismo autunno in barbagia"}
+
 # which channel each source used in its last run (shown in /api/health/sources)
 LAST_CHANNEL: dict = {}
 
@@ -824,6 +822,8 @@ async def run_site_import(due_only: bool = False) -> dict:
         skipped_not_due = 0
         for src in all_sources:
             created = 0
+            if src["name"].strip().lower() in PAUSED_SOURCES:
+                continue
             if due_only and not await _source_due(src, now):
                 skipped_not_due += 1
                 continue
@@ -954,6 +954,7 @@ async def sources_report() -> list:
             "channel": st.get("channel"), "every_hours": source_every_hours(s_, st),
             "last_run_at": st.get("last_run_at"), "last_created": st.get("last_created"),
             "consecutive_empty": st.get("consecutive_empty", 0),
+            "paused": s_["name"].strip().lower() in PAUSED_SOURCES,
         })
     return out
 
