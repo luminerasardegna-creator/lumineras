@@ -507,6 +507,39 @@ async def list_events(
     return results
 
 
+@api.get("/events/town-counts")
+async def events_town_counts(when: str = "week"):
+    """Events per town for the stars on the Discover map. An event belongs to the nearest
+    town within 20 km of its coordinates, or to a town named in its place/address."""
+    from towns import TOWNS
+    now = datetime.now(timezone.utc)
+    end = now + timedelta(days=7 if when == "week" else 1)
+    ws, we = now.isoformat(), end.isoformat()
+    docs = await db.events.find(
+        {"status": "approved",
+         "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
+         "start_datetime": {"$lte": we},
+         "$or": [{"end_datetime": {"$gte": ws}},
+                 {"$and": [{"$or": [{"end_datetime": None}, {"end_datetime": {"$exists": False}}]},
+                           {"start_datetime": {"$gte": ws}}]}]},
+        {"_id": 0, "latitude": 1, "longitude": 1, "location_name": 1, "address_complete": 1},
+    ).to_list(3000)
+    counts: dict = {}
+    for d in docs:
+        town = None
+        lat, lon = d.get("latitude"), d.get("longitude")
+        if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+            best = min(TOWNS, key=lambda tw: haversine_km(lat, lon, tw[1], tw[2]))
+            if haversine_km(lat, lon, best[1], best[2]) <= 20:
+                town = best[0]
+        if not town:
+            text = f"{d.get('location_name') or ''} {d.get('address_complete') or ''}".lower()
+            town = next((tw[0] for tw in TOWNS if tw[0].lower() in text), None)
+        if town:
+            counts[town] = counts.get(town, 0) + 1
+    return [{"name": n, "count": c} for n, c in sorted(counts.items(), key=lambda x: -x[1])]
+
+
 @api.get("/events/count")
 async def events_count(when: str = "week"):
     """Lightweight island-wide count of approved upcoming events (hero counter)."""
