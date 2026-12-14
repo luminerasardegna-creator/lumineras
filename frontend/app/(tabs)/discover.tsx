@@ -12,13 +12,17 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
+import { TOWNS, SARDINIA_ASPECT } from "@/src/sardinia";
 
-const HERO_IMAGES = [
-  require("../../assets/hero/goloritze.jpg"),
-  require("../../assets/hero/alghero.jpg"),
-  require("../../assets/hero/bosa.jpg"),
-];
-const HERO_H = 400;
+// "Notte di stelle" hero: Sardinia at night, towns with events this week shine as gold stars
+const SARDINIA_MAP = require("../../assets/images/sardegna-notte.png");
+const HERO_H = 600;
+const MAP_H = 300;
+const MAP_W = Math.round(MAP_H * SARDINIA_ASPECT);
+const NIGHT = "#1E2A3A";
+const GOLD = "#F2D27A";
+// a few fixed "sky" stars around the island (percent of the hero box)
+const SKY_STARS = [[8, 12], [90, 9], [14, 48], [86, 40], [6, 70], [93, 66], [20, 30], [78, 22], [88, 82], [10, 88]];
 
 const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "it", label: "Italiano", flag: "🇮🇹" },
@@ -69,14 +73,21 @@ export default function DiscoverScreen() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [calMonth, setCalMonth] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
   const [weekCount, setWeekCount] = useState<number | null>(null);
-  const [heroIdx, setHeroIdx] = useState(0);
+  const [townCounts, setTownCounts] = useState<Record<string, number>>({});
   const gridRef = useRef<FlatList<any>>(null);
   const emptyScrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    const id = setInterval(() => setHeroIdx((i) => (i + 1) % HERO_IMAGES.length), 4500);
-    return () => clearInterval(id);
-  }, []);
+    (async () => {
+      try {
+        const r = await apiFetch("/api/events/town-counts?when=week");
+        if (r.ok) {
+          const list: { name: string; count: number }[] = await r.json();
+          setTownCounts(Object.fromEntries(list.map((x) => [x.name, x.count])));
+        }
+      } catch { /* silent: the map simply shows no stars */ }
+    })();
+  }, [apiFetch]);
 
   useEffect(() => {
     (async () => {
@@ -206,26 +217,58 @@ export default function DiscoverScreen() {
     emptyScrollRef.current?.scrollTo({ y: HERO_H - 40, animated: true });
   };
 
+  const maxTown = Math.max(1, ...Object.values(townCounts));
+  const topTowns = Object.entries(townCounts).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([n]) => n);
+  const onTownPress = (name: string) => { setCity(name); setSearch(""); setActiveFilter(null); scrollToEvents(); };
+
   const heroSection = (
     <View style={styles.hero} testID="discover-hero">
-      <Image source={HERO_IMAGES[heroIdx]} style={StyleSheet.absoluteFill} contentFit="cover" transition={900} testID="hero-image" />
-      <View style={styles.heroOverlay} />
+      {SKY_STARS.map(([x, y], i) => (
+        <View key={`sky-${i}`} style={[styles.skyStar, { left: `${x}%`, top: `${y}%`, opacity: 0.35 + (i % 3) * 0.2 }]} />
+      ))}
       <View style={styles.heroContent}>
         {weekCount != null && weekCount > 0 && (
           <View style={styles.heroCountPill} testID="hero-week-count">
-            <Ionicons name="sparkles" size={13} color="#fff" />
+            <Ionicons name="sparkles" size={13} color={NIGHT} />
             <Text style={styles.heroCountText}>{weekCount} {t(lang, "events_this_week")}</Text>
           </View>
         )}
         <Text style={styles.heroTitle} testID="hero-title">{t(lang, "hero_events_title")}</Text>
-        <Text style={styles.heroSubtitle}>{t(lang, "hero_subtitle")}</Text>
+
+        <View style={styles.mapBox} testID="hero-map">
+          <Image source={SARDINIA_MAP} style={StyleSheet.absoluteFill} contentFit="contain" />
+          {TOWNS.filter((tw) => townCounts[tw.name]).map((tw) => {
+            const n = townCounts[tw.name];
+            const size = 7 + Math.round((n / maxTown) * 9);
+            const showLabel = topTowns.includes(tw.name) || city === tw.name;
+            return (
+              <Pressable
+                key={tw.name}
+                onPress={() => onTownPress(tw.name)}
+                hitSlop={10}
+                accessibilityLabel={`${tw.name}: ${n} ${t(lang, "events_this_week")}`}
+                style={[styles.townStar, {
+                  left: (tw.x / 100) * MAP_W - size / 2, top: (tw.y / 100) * MAP_H - size / 2,
+                  width: size, height: size, borderRadius: size / 2,
+                }, city === tw.name && styles.townStarActive]}
+                testID={`town-star-${tw.name}`}
+              >
+                {showLabel && (
+                  <Text numberOfLines={1} style={[styles.townLabel, tw.x > 60 ? { right: size + 4, textAlign: "right" } : { left: size + 4 }]}>{tw.name}</Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.heroSubtitle}>{t(lang, "hero_map_hint")}</Text>
+
         <View style={styles.searchBar} testID="discover-search-bar">
-          <Ionicons name="search" size={16} color={colors.onSurfaceTertiary} />
+          <Ionicons name="search" size={16} color={GOLD} />
           <TextInput
             value={search}
             onChangeText={setSearch}
             placeholder={t(lang, "search_placeholder")}
-            placeholderTextColor={colors.muted}
+            placeholderTextColor="#9FB3C8"
             style={styles.searchInput}
             returnKeyType="search"
             autoCorrect={false}
@@ -233,19 +276,14 @@ export default function DiscoverScreen() {
           />
           {search.length > 0 && (
             <Pressable onPress={() => setSearch("")} hitSlop={8} testID="discover-search-clear">
-              <Ionicons name="close-circle" size={18} color={colors.muted} />
+              <Ionicons name="close-circle" size={18} color="#9FB3C8" />
             </Pressable>
           )}
         </View>
         <Pressable onPress={scrollToEvents} style={styles.heroCta} testID="hero-cta">
           <Text style={styles.heroCtaText}>{t(lang, "hero_cta")}</Text>
-          <Ionicons name="arrow-down" size={16} color="#fff" />
+          <Ionicons name="arrow-down" size={16} color={NIGHT} />
         </Pressable>
-      </View>
-      <View style={styles.heroDots}>
-        {HERO_IMAGES.map((_, i) => (
-          <View key={i} style={[styles.heroDot, i === heroIdx && styles.heroDotActive]} />
-        ))}
       </View>
     </View>
   );
@@ -648,18 +686,19 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
     backgroundColor: "#FFFFFF",
   },
-  hero: { height: HERO_H, marginBottom: spacing.md, backgroundColor: "#1C1C1A" },
-  heroOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(15,20,18,0.40)" },
-  heroContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, gap: spacing.md },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 34, lineHeight: 40, color: "#FFFFFF", textAlign: "center", textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
-  heroSubtitle: { fontFamily: font(300), fontSize: 16, color: "rgba(255,255,255,0.92)", textAlign: "center", marginTop: -4 },
-  heroCta: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: BRAND_GREEN, paddingHorizontal: spacing.xl, paddingVertical: 13, borderRadius: radius.pill, marginTop: spacing.xs },
-  heroCtaText: { fontFamily: font(600), fontSize: 15, color: "#FFFFFF" },
-  heroDots: { position: "absolute", bottom: 14, alignSelf: "center", flexDirection: "row", gap: 7 },
-  heroDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.45)" },
-  heroDotActive: { backgroundColor: "#FFFFFF", width: 18 },
-  heroCountPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(98,153,131,0.9)", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, marginBottom: -2 },
-  heroCountText: { fontFamily: font(500), fontSize: 12.5, color: "#fff" },
+  hero: { height: HERO_H, marginBottom: spacing.md, backgroundColor: NIGHT, overflow: "hidden" },
+  heroContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, gap: spacing.sm },
+  heroTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: "#F6EFE3", textAlign: "center" },
+  heroSubtitle: { fontFamily: font(300), fontSize: 13, color: "#BEDCCD", textAlign: "center" },
+  heroCta: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: GOLD, paddingHorizontal: spacing.xl, paddingVertical: 12, borderRadius: radius.pill, marginTop: spacing.xs },
+  heroCtaText: { fontFamily: font(600), fontSize: 15, color: NIGHT },
+  heroCountPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: GOLD, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
+  heroCountText: { fontFamily: font(500), fontSize: 12.5, color: NIGHT },
+  mapBox: { width: MAP_W, height: MAP_H, marginVertical: spacing.xs },
+  townStar: { position: "absolute", backgroundColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 6, overflow: "visible" },
+  townStarActive: { backgroundColor: "#FFFFFF", shadowColor: "#FFFFFF" },
+  townLabel: { position: "absolute", top: -3, width: 110, fontFamily: font(500), fontSize: 11, color: "#F6EFE3" },
+  skyStar: { position: "absolute", width: 2, height: 2, borderRadius: 1, backgroundColor: GOLD },
   headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, marginLeft: spacing.sm, flexShrink: 1 },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
@@ -676,12 +715,11 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     paddingHorizontal: spacing.md, height: 46,
     borderRadius: radius.pill,
-    backgroundColor: "#FFFFFF",
-    boxShadow: "0px 4px 14px rgba(0,0,0,0.18)",
-    elevation: 4,
+    backgroundColor: "#2B3A4E",
+    borderWidth: 1, borderColor: "rgba(242,210,122,0.35)",
   },
   searchInput: {
-    flex: 1, fontFamily: font(400), fontSize: 14, color: colors.onSurface,
+    flex: 1, fontFamily: font(400), fontSize: 14, color: "#F6EFE3",
     paddingVertical: 0,
   },
   logo: {},
