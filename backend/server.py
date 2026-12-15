@@ -3147,20 +3147,30 @@ async def health_sources(detect: int = 0):
     return {"summary": summary, "sources": rep}
 
 
-_src_test_at: dict = {}
+_src_test: dict = {}
 
 
 @api.get("/health/source-test")
 async def health_source_test(name: str):
     """Diagnostic for one "links" source (e.g. ?name=Sardegna Turismo): links found, new links,
-    and the outcome of importing the first few new ones. At most once every 10 minutes per source."""
+    and the outcome of importing the first few new ones. The test runs in the background
+    (it can take minutes); call again to read the result. A new test at most every 10 minutes."""
     import time as _t
     from importer import debug_links_source
-    last = _src_test_at.get(name.lower(), 0)
-    if last > _t.time() - 600:
-        return {"error": "try again in a few minutes", "seconds": int(600 - (_t.time() - last))}
-    _src_test_at[name.lower()] = _t.time()
-    return await debug_links_source(name)
+    key = name.lower()
+    cur = _src_test.get(key)
+    if cur and (cur.get("running") or cur["at"] > _t.time() - 600):
+        return {"status": "running" if cur.get("running") else "done", "started_seconds_ago": int(_t.time() - cur["at"]), **(cur.get("result") or {})}
+
+    async def _run():
+        try:
+            res = await debug_links_source(name)
+        except Exception as e:
+            res = {"error": str(e)[:200]}
+        _src_test[key] = {"at": _src_test[key]["at"], "running": False, "result": res}
+    _src_test[key] = {"at": _t.time(), "running": True}
+    asyncio.create_task(_run())
+    return {"status": "started", "hint": "call again in 1-2 minutes"}
 
 
 @api.post("/ai/chat")
