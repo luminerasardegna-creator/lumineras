@@ -146,6 +146,7 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
         '"title_it": string, '
         '"description_it": string, '
         '"start_datetime": string ISO8601 con timezone (es 2026-07-10T19:00:00+02:00) oppure null, '
+        '"end_datetime": string ISO8601 con timezone se l\'evento dura piu giorni o ha un orario di fine (es. mostra "dal 7 novembre al 2 maggio" -> data di fine), altrimenti null, '
         '"location_query": string (nome luogo/indirizzo/citta da geocodificare, includi la citta se nota) oppure null, '
         '"location_name": string (nome breve del luogo) oppure null, '
         '"is_free": boolean, '
@@ -223,6 +224,16 @@ async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallbac
         start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
     except Exception:
         start_dt = now + timedelta(days=1)
+    end_dt = None
+    if parsed.get("end_datetime"):
+        try:
+            end_dt = datetime.fromisoformat(str(parsed["end_datetime"]).replace("Z", "+00:00"))
+            if end_dt.tzinfo is None:
+                end_dt = end_dt.replace(tzinfo=timezone.utc)
+            if end_dt <= start_dt:
+                end_dt = None
+        except Exception:
+            end_dt = None
 
     valid_mood_ids = {m["id"] for m in moods}
     mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid_mood_ids][:2]
@@ -237,7 +248,7 @@ async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallbac
         "description_it": parsed.get("description_it") or "",
         "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
         "start_datetime": start_dt.isoformat(),
-        "end_datetime": None,
+        "end_datetime": end_dt.isoformat() if end_dt else None,
         "latitude": lat, "longitude": lon,
         "location_name": parsed.get("location_name") or (loc_q or "Da verificare"),
         "address_complete": addr,
