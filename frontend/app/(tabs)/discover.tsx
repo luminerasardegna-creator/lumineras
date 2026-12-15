@@ -47,6 +47,7 @@ export default function DiscoverScreen() {
   const { lang, setLang, apiFetch, user, unreadCount, refreshNotifications } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<"cosa" | "dove" | "quando" | null>(null);
   const [barBottom, setBarBottom] = useState(0);
@@ -295,6 +296,10 @@ export default function DiscoverScreen() {
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.92, height: LOGO_W * 0.92 }]} contentFit="contain" testID="header-logo" />
         <Text style={styles.headerTagline} numberOfLines={2} testID="header-tagline">{t(lang, "header_tagline")}</Text>
         <View style={{ flex: 1 }} />
+        <Pressable onPress={() => setLangOpen(true)} style={styles.langBtn} testID="header-lang-btn">
+          <Text style={styles.langBtnFlag}>{(LANGS.find((l) => l.code === lang) || LANGS[0]).flag}</Text>
+          <Text style={styles.langBtnCode}>{lang.toUpperCase()}</Text>
+        </Pressable>
         <Pressable
           onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")}
           style={styles.menuBtn}
@@ -314,14 +319,6 @@ export default function DiscoverScreen() {
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
           <Pressable style={styles.menuCard} onPress={(e) => e.stopPropagation?.()} testID="header-menu">
-            <Pressable
-              onPress={() => { setMenuOpen(false); router.push("/(tabs)/map"); }}
-              style={styles.menuItem}
-              testID="menu-location-btn"
-            >
-              <Ionicons name="location-outline" size={20} color={colors.onSurface} />
-              <Text style={styles.menuItemText}>{t(lang, "tab_map")}</Text>
-            </Pressable>
             <Pressable
               onPress={() => { setMenuOpen(false); router.push(user ? "/notifications" : "/auth"); }}
               style={styles.menuItem}
@@ -347,24 +344,29 @@ export default function DiscoverScreen() {
               <Ionicons name="trail-sign-outline" size={20} color={colors.onSurface} />
               <Text style={styles.menuItemText}>{t(lang, "ai_itinerary")}</Text>
             </Pressable>
-            <View style={styles.menuDivider} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={langOpen} transparent animationType="fade" onRequestClose={() => setLangOpen(false)}>
+        <Pressable style={styles.menuBackdrop} onPress={() => setLangOpen(false)} testID="lang-backdrop">
+          <Pressable style={styles.menuCard} onPress={(e) => e.stopPropagation?.()} testID="lang-menu">
             <Text style={styles.menuSectionLabel}>{t(lang, "language")}</Text>
-            <View style={styles.langRow}>
-              {LANGS.map((l) => {
-                const active = lang === l.code;
-                return (
-                  <Pressable
-                    key={l.code}
-                    onPress={() => { setLang(l.code); setMenuOpen(false); }}
-                    style={[styles.langChip, active && styles.langChipActive]}
-                    testID={`menu-lang-${l.code}`}
-                  >
-                    <Text style={styles.langFlag}>{l.flag}</Text>
-                    <Text style={[styles.langCode, active && styles.langCodeActive]}>{l.code.toUpperCase()}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {LANGS.map((l) => {
+              const active = lang === l.code;
+              return (
+                <Pressable
+                  key={l.code}
+                  onPress={() => { setLang(l.code); setLangOpen(false); }}
+                  style={[styles.menuItem, active && styles.langItemActive]}
+                  testID={`lang-${l.code}`}
+                >
+                  <Text style={styles.langFlag}>{l.flag}</Text>
+                  <Text style={styles.menuItemText}>{l.label}</Text>
+                  {active && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                </Pressable>
+              );
+            })}
           </Pressable>
         </Pressable>
       </Modal>
@@ -666,14 +668,14 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
   heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroArt: { width: 84, height: 70 },
-  heroTitle: { fontFamily: heroFont(), fontSize: 30, lineHeight: 36, color: TITLE },
+  heroTitle: { fontFamily: heroFont(), fontSize: 24, lineHeight: 29, color: TITLE },
   heroCountPill: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", backgroundColor: PALETTE.accentSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, marginTop: 6 },
   heroCountText: { fontFamily: font(500), fontSize: 12, color: PALETTE.onAccentSoft },
   townRow: { gap: spacing.sm, paddingRight: spacing.lg },
   townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 19, lineHeight: 24, color: TITLE, marginLeft: spacing.sm, flexShrink: 1 },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 22, lineHeight: 26, color: TITLE, marginLeft: spacing.sm, flexShrink: 1 },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
@@ -707,6 +709,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   tagline: { fontFamily: titleFont(700), fontSize: 13, lineHeight: 17, color: TITLE, textAlign: "center", textTransform: "uppercase", letterSpacing: 0.3 },
+  langBtn: { flexDirection: "row", alignItems: "center", gap: 4, height: 34, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: NIGHT_CARD, marginRight: 4 },
+  langBtnFlag: { fontSize: 15 },
+  langBtnCode: { fontFamily: font(600), fontSize: 12.5, color: SAND },
+  langItemActive: { backgroundColor: colors.brandTertiary + "33" },
   menuBtn: {
     width: 40, height: 40, borderRadius: radius.pill,
     backgroundColor: colors.surfaceSecondary,
