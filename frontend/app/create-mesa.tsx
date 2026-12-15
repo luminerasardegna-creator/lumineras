@@ -60,7 +60,8 @@ export default function CreateMesaScreen() {
   useEffect(() => {
     (async () => {
       try {
-        const { status } = await Location.getForegroundPermissionsAsync();
+        // ask for the position (before it only checked, so most people stayed on the default place)
+        const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === "granted") {
           const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
           setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
