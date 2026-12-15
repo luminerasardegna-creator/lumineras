@@ -1234,9 +1234,10 @@ async def _overpass_places(lat: float, lon: float, radius_km: float, limit: int)
     if cached and cached.get("at", "") > (datetime.now(timezone.utc) - timedelta(days=7)).isoformat() and cached.get("rows"):
         return cached["rows"]
     r_m = int(radius_km * 1000)
-    q = (f'[out:json][timeout:20];'
+    r_m = min(r_m, 6000)  # a city centre has hundreds of places: 6 km is plenty and keeps the query light
+    q = (f'[out:json][timeout:25];'
          f'nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"]["name"](around:{r_m},{lat},{lon});'
-         f'out center {max(limit, 60)};')
+         f'out center qt {max(limit, 150)};')
     for ep in _OVERPASS:
         try:
             async with httpx.AsyncClient(timeout=25.0) as h:
@@ -1257,7 +1258,9 @@ async def _overpass_places(lat: float, lon: float, radius_km: float, limit: int)
             rows.sort(key=lambda x: x.get("distance_km", 0))
             if rows:
                 await db.places_cache.update_one({"key": key}, {"$set": {"key": key, "rows": rows, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
-            return rows
+                return rows
+            # empty answer (busy server: "runtime error" remark with no elements) -> try the next one
+            log.warning(f"overpass {ep}: empty answer {str(r.json().get('remark', ''))[:120]}")
         except Exception as e:
             log.warning(f"overpass {ep}: {e}")
     if cached and cached.get("rows"):
