@@ -311,6 +311,8 @@ async def debug_links_source(name: str, limit: int = 4) -> dict:
             links.append(full)
     fresh = [u for u in links if (await _refresh_if_stale(u)) or not await _url_recently_seen(u)]
     moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    from llm import BACKGROUND
+    BACKGROUND.set(True)  # same model/lane as the automatic import
     tried = []
     for u in fresh[:limit]:
         LAST_SKIP.pop(u, None)

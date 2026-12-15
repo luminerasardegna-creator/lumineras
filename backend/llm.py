@@ -49,7 +49,13 @@ async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
         except Exception as e:
             # quota finished on the main model -> use the cheaper model (separate quota);
             # model missing/retired -> use Google's always-current alias
-            alt = GEMINI_BG_MODEL if "HTTP 429" in str(e) else FALLBACK_MODEL
+            # quota finished or Google overloaded on one model -> try the other one
+            # (flash <-> flash-lite: separate quotas and capacity)
+            busy = any(f"HTTP {c}" in str(e) for c in (429, 500, 503))
+            if busy:
+                alt = GEMINI_MODEL if first == GEMINI_BG_MODEL else GEMINI_BG_MODEL
+            else:
+                alt = FALLBACK_MODEL
             if alt == first:
                 raise
             log.warning(f"gemini model {first} failed ({str(e)[:120]}); retrying with {alt}")
@@ -77,11 +83,12 @@ async def _gemini_direct(system, prompt, image_b64, image_mime, model, interacti
                     headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
                     json=body,
                 )
-            if resp.status_code == 429 and attempt < retries:
+            if resp.status_code in (429, 500, 503) and attempt < retries:
+                # 429 = quota, 503/500 = Google overloaded ("high demand"): wait and retry.
                 # Google says how long to wait ("retryDelay": "17s"); default grows 10s, 20s, 40s
                 m = re.search(r'"retryDelay":\s*"(\d+)', resp.text)
                 wait = min(int(m.group(1)) + 1 if m else 10 * (2 ** attempt), 8 if interactive else 60)
-                log.info(f"gemini 429 on {model}, retry in {wait}s")
+                log.info(f"gemini {resp.status_code} on {model}, retry in {wait}s")
                 await asyncio.sleep(wait)
                 continue
             break
