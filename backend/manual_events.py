@@ -400,6 +400,8 @@ def _link(e: dict):
 async def seed_manual_events(db, find_duplicate=None) -> int:
     added = 0
     now = datetime.now(timezone.utc)
+    # the app's event model needs a true/false "free" flag: unknown -> false
+    await db.events.update_many({"source": "manual", "is_free": None}, {"$set": {"is_free": False}})
     for e in MANUAL_EVENTS:
         try:
             old = await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1, "ticket_link": 1})
@@ -419,7 +421,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
                 "start_datetime": e["start"], "end_datetime": e["end"],
                 "latitude": e["lat"], "longitude": e["lon"],
                 "location_name": e["location_name"], "address_complete": e["address_complete"],
-                "is_free": e.get("is_free"), "price": e.get("price"),
+                "is_free": bool(e.get("is_free")), "price": e.get("price"),
                 "ticket_link": _link(e), "image_url": None,
                 "mood_ids": e["moods"], "time_preset": None,
                 "status": "approved", "source": "manual", "source_name": "Inserito dalla redazione LUMI",
