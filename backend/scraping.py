@@ -195,7 +195,8 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
     else:
         m = re.search(r"\{[\s\S]*\}", txt)
         if not m:
-            return []
+            # an explicit "null"/"[]" means "no event on this page"; an empty answer means the AI failed
+            return [None] if txt.lower() in ("null", "[]", "none") else []
         try:
             return [json.loads(m.group(0))]
         except Exception:
