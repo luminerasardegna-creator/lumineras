@@ -9,6 +9,7 @@ import { colors, spacing, radius, font, oswald, BORDEAUX } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MesaShareCard from "@/src/components/MesaShareCard";
+import { addToCalendarWeb } from "@/src/webCalendar";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
 
 type Mesa = {
@@ -118,7 +119,15 @@ export default function MesaDetail() {
   const addToCalendar = async () => {
     if (!mesa) return;
     if (Platform.OS === "web") {
-      Alert.alert(t(lang, "mesa_cal_title"), t(lang, "mesa_cal_native_only"));
+      // on the web the native calendar is not reachable: .ics (iPhone) or Google Calendar (Android/PC)
+      const start = new Date(mesa.datetime);
+      addToCalendarWeb({
+        title: `Sa Mesa · ${mesa.restaurant_name}`,
+        start, end: new Date(start.getTime() + 2 * 60 * 60 * 1000),
+        location: mesa.restaurant_address || mesa.restaurant_name,
+        details: mesa.note || "",
+        reminderMinutes: [reminderDays * 24 * 60, 120],
+      });
       return;
     }
     try {
@@ -195,6 +204,7 @@ export default function MesaDetail() {
   const doDelete = async () => {
     const r = await apiFetch(`/api/mesa/${id}`, { method: "DELETE" });
     if (r.ok) router.back();
+    else if (Platform.OS === "web") { if (typeof window !== "undefined") window.alert(t(lang, "mesa_cal_error")); }
     else Alert.alert(t(lang, "mesa_delete_confirm_title"), t(lang, "mesa_cal_error"));
   };
 
