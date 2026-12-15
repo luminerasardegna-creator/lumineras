@@ -283,6 +283,57 @@ async def _record_source_run(name: str, created: int, now: datetime, channel: Op
         upsert=True)
 
 
+def _find_links(src: dict, html: str) -> list:
+    """Event links on a listing page. Absolute links to the same site are made relative first,
+    so a link_re written for "/it/eventi/..." also matches "https://site/it/eventi/..."."""
+    import re as _re
+    base = (src.get("base") or "").rstrip("/")
+    if base and html:
+        alt = base.replace("https://www.", "https://") if "://www." in base else base.replace("https://", "https://www.")
+        for b in (base, alt):
+            html = html.replace(f'href="{b}/', 'href="/').replace(f"href='{b}/", "href='/")
+    return _re.findall(src["link_re"], html or "", _re.I)
+
+
+async def debug_links_source(name: str, limit: int = 4) -> dict:
+    """Diagnostics for one "links" source: links found on the listing, how many are new,
+    and what happened importing the first few new ones (real import)."""
+    src = next((x for x in IMPORT_SOURCES if x["name"].lower() == name.lower()), None)
+    if not src or src.get("mode") != "links":
+        return {"error": "source not found or not a links source"}
+    listing = await _http_get(src["url"])
+    if not listing:
+        return {"name": src["name"], "listing": "unreachable"}
+    links = []
+    for l in _find_links(src, listing):
+        full = (l if l.startswith("http") else src["base"] + l).split("#")[0].rstrip("/")
+        if full.rstrip("/") not in (src["url"].rstrip("/"), src["base"].rstrip("/")) and full not in links:
+            links.append(full)
+    fresh = [u for u in links if not await _url_recently_seen(u)]
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    tried = []
+    for u in fresh[:limit]:
+        LAST_SKIP.pop(u, None)
+        eid = await _import_one(u, src, moods, None)
+        if eid or not (LAST_SKIP.get(u) or {}).get("transient"):
+            await _mark_url_seen(u)
+        tried.append({"url": u, "created": bool(eid), **(LAST_SKIP.get(u) or {})})
+    return {"name": src["name"], "listing_chars": len(listing), "links_found": len(links),
+            "new_links": len(fresh), "tried": tried}
+
+
+async def reset_seen_once():
+    """One-off cleanup: pages marked "seen" whose import failed were never retried.
+    Forget them (pages that became events stay skipped via events.source_url)."""
+    flag = await db.app_flags.find_one({"key": "seen_reset_v1"})
+    if flag:
+        return
+    r = await db.import_seen.delete_many({})
+    await db.import_page_cache.delete_many({})
+    await db.app_flags.insert_one({"key": "seen_reset_v1", "at": datetime.now(timezone.utc).isoformat(), "removed": r.deleted_count})
+    log.info(f"reset_seen_once: forgot {r.deleted_count} seen pages")
+
+
 async def _url_recently_seen(url: str) -> bool:
     """True if this event page was already imported or processed in the last SEEN_URL_DAYS."""
     if await db.events.find_one({"source_url": url}, {"_id": 1}):
@@ -319,6 +370,17 @@ async def _remember_page(key: str, h: str):
     await db.import_page_cache.update_one({"key": key}, {"$set": {"key": key, "hash": h, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
 
 
+# why the last _import_one(url) did not create an event; transient=True means "try again later"
+LAST_SKIP: dict = {}
+
+
+def _skip(url: str, reason: str, transient: bool = False):
+    LAST_SKIP[url] = {"reason": reason, "transient": transient}
+    if len(LAST_SKIP) > 2000:
+        LAST_SKIP.clear()
+    return None
+
+
 async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
                       html: Optional[str] = None, ld: Optional[dict] = None,
                       allow_ai: bool = True) -> Optional[str]:
@@ -329,12 +391,12 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         if html is None:
             html = await _http_get(url)
         if not html:
-            return None
+            return _skip(url, "page not reachable", transient=True)
         ld = _parse_event_jsonld(html)
     html = html or ""
     now = datetime.now(timezone.utc)
     if not ld and not allow_ai:
-        return None
+        return _skip(url, "no structured data")
 
     title = desc = ""
     start_dt = None
@@ -389,18 +451,19 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         # no structured data: use AI extraction on visible text + og:image
         text = _clean_html_text(_re.sub(r"<(script|style)[\s\S]*?</\1>", " ", html))[:6000]
         if len(text) < 60:
-            return None
+            return _skip(url, "page almost empty")
         text = f"{text}\n\nURL: {url}"
         try:
             parsed_list = await _ai_extract_events(text, moods, multiple=False)
-        except Exception:
-            return None
+        except Exception as e:
+            return _skip(url, f"AI error: {str(e)[:80]}", transient=True)
         if not parsed_list:
-            return None
+            # empty answer is usually the AI being busy/over quota, not "no event": retry later
+            return _skip(url, "AI gave no answer", transient=True)
         p = parsed_list[0]
         if not p or not p.get("start_datetime"):
             # no date -> not an event (tourist info: transport, places, beaches, activities...)
-            return None
+            return _skip(url, "no date found (not an event)")
         title = (p.get("title_it") or "").strip()
         desc = (p.get("description_it") or "").strip()
         image = p.get("image_url") or og_image
@@ -418,7 +481,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         moods_ids = [x for x in (p.get("mood_ids") or []) if x in valid][:2] or _guess_moods(f"{title} {desc}")
 
     if not title or len(title) < 3:
-        return None
+        return _skip(url, "no title")
     # source may force a specific category (e.g. cinema listing pages)
     if src.get("force_mood"):
         moods_ids = [src["force_mood"]]
@@ -429,7 +492,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         end_dt = end_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
     # skip only if we KNOW the event already ended
     if end_dt is not None and end_dt < now - timedelta(hours=6):
-        return None
+        return _skip(url, "event already ended")
     # ongoing / long-running events (exhibitions, festivals) may have a past start date:
     # clamp to now so they still surface in the discovery feed
     if start_dt is None:
@@ -450,7 +513,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
 
     dup = await _find_duplicate(title, start_dt.isoformat(), lat, lon)
     if dup:
-        return None
+        return _skip(url, "duplicate of an event already in the app")
 
     eid = str(uuid.uuid4())
     doc = {
@@ -925,13 +988,13 @@ async def run_site_import(due_only: bool = False) -> dict:
             if not listing:
                 per_source[src["name"]] = {"created": 0, "note": "unreachable"}
                 continue
-            raw_links = _re.findall(src["link_re"], listing, _re.I)
+            raw_links = _find_links(src, listing)
             # paginated listings ("Mostra altro"): follow ?page=1,2,... until a page adds no new links
             if src.get("page_param"):
                 for pn in range(1, int(src.get("max_pages", 6))):
                     sep = "&" if "?" in src["url"] else "?"
                     more = await _http_get(f"{src['url']}{sep}{src['page_param']}={pn}")
-                    new_links = [l for l in _re.findall(src["link_re"], more or "", _re.I) if l not in raw_links]
+                    new_links = [l for l in _find_links(src, more or "") if l not in raw_links]
                     if not new_links:
                         break
                     raw_links.extend(new_links)
@@ -957,10 +1020,14 @@ async def run_site_import(due_only: bool = False) -> dict:
                     break
             for u in fresh:
                 try:
-                    await _mark_url_seen(u)
+                    LAST_SKIP.pop(u, None)
                     eid = await _import_one(u, src, moods, admin_id)
                     if eid:
                         created += 1
+                    # remember the page unless it failed for a temporary reason (AI busy, site down):
+                    # before, failed pages were skipped for 14 days and whole sources stayed empty
+                    if eid or not (LAST_SKIP.get(u) or {}).get("transient"):
+                        await _mark_url_seen(u)
                 except Exception as e:
                     log.warning(f"import_one {u}: {e}")
             per_source[src["name"]] = {"created": created, "found": len(urls), "channel": "links"}
@@ -1047,7 +1114,7 @@ async def detect_channel(src: dict) -> dict:
     if not html:
         return {"channel": "unreachable", "ai_needed": False}
     if mode == "links":
-        links = list(dict.fromkeys(re.findall(src["link_re"], html, re.I)))[:3]
+        links = list(dict.fromkeys(_find_links(src, html)))[:3]
         with_ld = 0
         for l in links:
             full = l if l.startswith("http") else src.get("base", "") + l

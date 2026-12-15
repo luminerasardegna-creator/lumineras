@@ -34,7 +34,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
@@ -1042,7 +1042,7 @@ async def import_social(body: SocialImportIn, background: BackgroundTasks, admin
     except Exception as e:
         log.warning(f"import_social AI error: {e}")
         raise HTTPException(502, "Errore estrazione AI")
-    if not parsed_list:
+    if not parsed_list or not parsed_list[0]:
         raise HTTPException(422, "Impossibile estrarre l'evento dal testo")
 
     doc = await _build_pending_event(parsed_list[0], moods, admin["id"], fallback_image)
@@ -3147,6 +3147,22 @@ async def health_sources(detect: int = 0):
     return {"summary": summary, "sources": rep}
 
 
+_src_test_at: dict = {}
+
+
+@api.get("/health/source-test")
+async def health_source_test(name: str):
+    """Diagnostic for one "links" source (e.g. ?name=Sardegna Turismo): links found, new links,
+    and the outcome of importing the first few new ones. At most once every 10 minutes per source."""
+    import time as _t
+    from importer import debug_links_source
+    last = _src_test_at.get(name.lower(), 0)
+    if last > _t.time() - 600:
+        return {"error": "try again in a few minutes", "seconds": int(600 - (_t.time() - last))}
+    _src_test_at[name.lower()] = _t.time()
+    return await debug_links_source(name)
+
+
 @api.post("/ai/chat")
 async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
     """Travel-assistant chatbot that recommends events/places from the app."""
@@ -3398,6 +3414,7 @@ async def on_startup():
         log.warning(f"storage init failed (uploads disabled): {e}")
     asyncio.create_task(backfill_event_images())
     asyncio.create_task(approve_pending_site_imports())
+    asyncio.create_task(reset_seen_once())
     asyncio.create_task(remove_non_event_imports())
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")
