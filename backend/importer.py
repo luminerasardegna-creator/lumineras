@@ -33,7 +33,7 @@ IMPORT_SOURCES = [
     {
         "name": "Spettacoli Sardegna", "mode": "links", "url": "https://www.spettacolisardegna.it/eventi/",
         "base": "https://www.spettacolisardegna.it",
-        "link_re": r'href="(https?://[^"]*spettacolisardegna\.it/events/[a-z0-9\-]+)/?"', "region_hint": "Sardegna",
+        "link_re": r'href="(https?://[^"]*spettacolisardegna\.it/(?:events|evento)/[a-z0-9\-]+)/?"', "region_hint": "Sardegna",
     },
     {
         "name": "Sagritaly Sardegna", "mode": "links", "url": "https://sagritaly.com/regioni-sagre/sardegna/",
