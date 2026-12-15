@@ -34,7 +34,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
@@ -2734,6 +2734,7 @@ async def seed_db():
         {"id": "mood-food", "slug": "food", "name_it": "Enogastronomia", "name_en": "Food & Wine", "name_de": "Essen & Wein", "name_fr": "Gastronomie & Vin", "name_es": "Gastronomía y Vino", "icon": "wine-outline", "color": "#8A3A40"},
         {"id": "mood-nightlife", "slug": "nightlife", "name_it": "Nightlife", "name_en": "Nightlife", "name_de": "Nachtleben", "name_fr": "Vie Nocturne", "name_es": "Vida Nocturna", "icon": "moon-outline", "color": "#DDA74F"},
         {"id": "mood-cinema", "slug": "cinema", "name_it": "Cinema", "name_en": "Cinema", "name_de": "Kino", "name_fr": "Cinéma", "name_es": "Cine", "icon": "film-outline", "color": "#5B4B8A"},
+        {"id": "mood-newyear", "slug": "newyear", "name_it": "Capodanno", "name_en": "New Year's Eve", "name_de": "Silvester", "name_fr": "Réveillon du Nouvel An", "name_es": "Nochevieja", "icon": "sparkles-outline", "color": "#C99A2E"},
     ]
     for m in moods:
         await db.moods.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
@@ -3417,6 +3418,7 @@ async def on_startup():
     await seed_db()
     # demo events removed (they looked like real events: Cala Brandinchi, Museo Sanna...)
     await retag_cinema_events()
+    asyncio.create_task(tag_new_year_events())
     await backfill_translations()
     try:
         await run_in_threadpool(_init_storage)

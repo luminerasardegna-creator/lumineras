@@ -50,6 +50,7 @@ export const colors = {
   moodWild: "#3A6B4E",
   moodFood: "#8A3A40",
   moodNightlife: "#DDA74F",
+  moodNewYear: "#C99A2E",
 };
 
 export const spacing = {
@@ -121,6 +122,8 @@ export const moodColor = (moodId: string): string => {
       return colors.moodFood;
     case "mood-nightlife":
       return colors.moodNightlife;
+    case "mood-newyear":
+      return colors.moodNewYear;
     default:
       return colors.brandPrimary;
   }

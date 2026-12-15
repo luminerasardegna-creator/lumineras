@@ -1101,10 +1101,34 @@ async def _import_scheduler():
         try:
             # wakes up hourly; each source has its own interval (see source_every_hours)
             await run_site_import(due_only=True)
+            await tag_new_year_events()
         except Exception as e:
             log.warning(f"import scheduler error: {e}")
         await asyncio.sleep(SCHEDULER_TICK_HOURS * 3600)
 
+
+
+async def tag_new_year_events() -> int:
+    """Add the "Capodanno" category (mood-newyear) to New Year's Eve events, keeping their other
+    categories: titles that talk about it, or events on the night of 31 Dec -> 1 Jan."""
+    try:
+        year = datetime.now(timezone.utc).year
+        years = [year - 1, year] if datetime.now(timezone.utc).month == 1 else [year]
+        title_rx = {"$regex": r"capodanno|san silvestro|veglione|ultimo dell.anno|fine anno|new year|silvester|nochevieja|r[ée]veillon|countdown", "$options": "i"}
+        night = [{"start_datetime": {"$gte": f"{y}-12-31T15:00", "$lt": f"{y + 1}-01-01T08:00"}} for y in years]
+        window = [{"start_datetime": {"$gte": f"{y}-12-29", "$lt": f"{y + 1}-01-02"}} for y in years]
+        q = {"mood_ids": {"$ne": "mood-newyear"}, "$or": [
+            {"title_it": title_rx},
+            *night,
+            {"$and": [{"$or": window}, {"description_it": {"$regex": r"capodanno|san silvestro|veglione", "$options": "i"}}]},
+        ]}
+        res = await db.events.update_many(q, {"$addToSet": {"mood_ids": "mood-newyear"}})
+        if res.modified_count:
+            log.info(f"tag_new_year_events: {res.modified_count} events tagged Capodanno")
+        return res.modified_count
+    except Exception as e:
+        log.warning(f"tag_new_year_events: {e}")
+        return 0
 
 
 async def approve_pending_site_imports() -> int:
