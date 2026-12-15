@@ -1210,89 +1210,141 @@ async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depe
 
 # --------------------- Restaurants (Overpass / OSM) ---------------------
 
+_OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+             "https://overpass.private.coffee/api/interpreter")
+_SARDINIA_BBOX = "8.0,38.8,9.9,41.35"  # minLon,minLat,maxLon,maxLat (Photon)
+_PLACE_KINDS = {"restaurant": "ristorante", "cafe": "caffè", "bar": "bar", "pub": "pub", "fast_food": "fast food",
+                "ice_cream": "gelateria", "biergarten": "birreria", "pizzeria": "pizzeria", "bakery": "panetteria", "pastry": "pasticceria"}
+
+
+def _place_row(pid, name, plat, plon, kind, addr, lat, lon):
+    row = {"id": str(pid), "name": name, "latitude": plat, "longitude": plon,
+           "cuisine": _PLACE_KINDS.get(kind, kind or ""), "address": addr or ""}
+    if lat is not None and lon is not None:
+        row["distance_km"] = round(haversine_km(lat, lon, plat, plon), 2)
+    return row
+
+
+async def _overpass_places(lat: float, lon: float, radius_km: float, limit: int) -> list:
+    """Restaurants, cafés, bars, pubs... around a point from OpenStreetMap (nodes AND buildings).
+    Tries three public Overpass servers (the main one is often busy) and caches the answer for a week."""
+    import httpx
+    key = f"{round(lat, 2)},{round(lon, 2)},{int(radius_km)}"
+    cached = await db.places_cache.find_one({"key": key}, {"_id": 0})
+    if cached and cached.get("at", "") > (datetime.now(timezone.utc) - timedelta(days=7)).isoformat() and cached.get("rows"):
+        return cached["rows"]
+    r_m = int(radius_km * 1000)
+    q = (f'[out:json][timeout:20];'
+         f'nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"]["name"](around:{r_m},{lat},{lon});'
+         f'out center {max(limit, 60)};')
+    for ep in _OVERPASS:
+        try:
+            async with httpx.AsyncClient(timeout=25.0) as h:
+                r = await h.post(ep, data={"data": q}, headers={"User-Agent": "LUMI-App/1.0 (events in Sardinia)"})
+            if r.status_code != 200:
+                continue
+            rows = []
+            for el in r.json().get("elements", []):
+                tags = el.get("tags", {})
+                plat = el.get("lat") or (el.get("center") or {}).get("lat")
+                plon = el.get("lon") or (el.get("center") or {}).get("lon")
+                if not tags.get("name") or plat is None:
+                    continue
+                addr = ", ".join(b for b in [" ".join(x for x in [tags.get("addr:street", ""), tags.get("addr:housenumber", "")] if x),
+                                             tags.get("addr:city", "")] if b)
+                rows.append(_place_row(f"osm{el['type'][0]}{el['id']}", tags["name"], plat, plon,
+                                       "pizzeria" if tags.get("cuisine", "").startswith("pizza") else tags.get("amenity"), addr, lat, lon))
+            rows.sort(key=lambda x: x.get("distance_km", 0))
+            if rows:
+                await db.places_cache.update_one({"key": key}, {"$set": {"key": key, "rows": rows, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+            return rows
+        except Exception as e:
+            log.warning(f"overpass {ep}: {e}")
+    return (cached or {}).get("rows") or []
+
+
 @api.get("/restaurants")
 async def restaurants(lat: float, lon: float, radius_km: float = 8, limit: int = 40):
-    import httpx
-    q = (
-        f'[out:json][timeout:15];'
-        f'node["amenity"~"restaurant|cafe"]["name"](around:{int(radius_km*1000)},{lat},{lon});'
-        f'out {limit};'
-    )
-    try:
-        async with httpx.AsyncClient(timeout=20.0) as h:
-            r = await h.post("https://overpass-api.de/api/interpreter", data={"data": q}, headers={"User-Agent": "LUMI-App/1.0"})
-            data = r.json()
-        out = []
-        for el in data.get("elements", []):
-            tags = el.get("tags", {})
-            name = tags.get("name")
-            if not name or el.get("lat") is None:
-                continue
-            addr_bits = [tags.get("addr:street", ""), tags.get("addr:city", "")]
-            out.append({
-                "id": str(el["id"]),
-                "name": name,
-                "latitude": el["lat"], "longitude": el["lon"],
-                "cuisine": tags.get("cuisine", ""),
-                "address": ", ".join([b for b in addr_bits if b]),
-                "distance_km": round(haversine_km(lat, lon, el["lat"], el["lon"]), 2),
-            })
-        out.sort(key=lambda x: x["distance_km"])
-        if out:
-            return out[:limit]
-    except Exception as e:
-        log.warning(f"overpass error: {e}")
+    """Nearby places for Sa Mesa: restaurants, cafés, bars, pubs (OpenStreetMap)."""
+    rows = await _overpass_places(lat, lon, radius_km, limit)
+    if rows:
+        return rows[:limit]
     # fallback: seeded restaurant POIs
     pois = await db.pois.find({"kind": "restaurant"}, {"_id": 0}).to_list(50)
-    fb = []
-    for p in pois:
-        fb.append({"id": p["id"], "name": p["name"], "latitude": p["latitude"], "longitude": p["longitude"], "cuisine": "", "address": p.get("description", ""), "distance_km": round(haversine_km(lat, lon, p["latitude"], p["longitude"]), 2)})
+    fb = [_place_row(p["id"], p["name"], p["latitude"], p["longitude"], "restaurant", p.get("description", ""), lat, lon) for p in pois]
     fb.sort(key=lambda x: x["distance_km"])
     return fb
 
 
 @api.get("/restaurants/search")
 async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[float] = None, limit: int = 8):
-    """Search restaurants/venues by name via Nominatim (free OSM). Returns exact place names + coords."""
+    """Search restaurants, bars and cafés by name. Uses Photon (fuzzy, finds shops and bars by name,
+    biased towards the user's position and limited to Sardinia), then Nominatim, plus the nearby list."""
     import httpx
-    if not q or len(q.strip()) < 2:
+    q = (q or "").strip()
+    if len(q) < 2:
         return []
-    query = f"{q.strip()}, Sardegna"
-    try:
-        async with httpx.AsyncClient(timeout=9.0) as h:
-            r = await h.get(
-                "https://nominatim.openstreetmap.org/search",
-                params={"q": query, "format": "json", "addressdetails": 1, "namedetails": 1, "limit": limit, "countrycodes": "it"},
-                headers={"User-Agent": "LUMI-App/1.0"},
-            )
-            if r.status_code != 200:
-                return []
-            data = r.json()
-    except Exception as e:
-        log.warning(f"restaurant search error: {e}")
-        return []
-    out = []
-    for it in data:
+    out, seen = [], set()
+
+    def add(row):
+        k = (row["name"].lower(), round(row["latitude"], 3), round(row["longitude"], 3))
+        if k not in seen:
+            seen.add(k)
+            out.append(row)
+
+    # 1) places we already know around the user
+    if lat is not None and lon is not None:
         try:
-            rlat = float(it.get("lat")); rlon = float(it.get("lon"))
-        except Exception:
-            continue
-        nd = it.get("namedetails") or {}
-        addr = it.get("address") or {}
-        display = it.get("display_name", "")
-        name = nd.get("name") or (display.split(",")[0] if display else q)
-        addr_bits = [addr.get(k) for k in ["road", "suburb", "village", "town", "city", "municipality"] if addr.get(k)]
-        short_addr = ", ".join(dict.fromkeys([b for b in addr_bits if b]))
-        row = {
-            "id": str(it.get("osm_id") or it.get("place_id") or uuid.uuid4()),
-            "name": name,
-            "latitude": rlat, "longitude": rlon,
-            "cuisine": "",
-            "address": short_addr or display,
-        }
+            ql = q.lower()
+            for r in await _overpass_places(lat, lon, 10, 200):
+                if all(w in r["name"].lower() for w in ql.split() if len(w) > 2 and w not in ("bar", "ristorante", "sassari", "caffe", "caffè")) \
+                        and any(w in r["name"].lower() for w in ql.split() if len(w) > 2):
+                    add(r)
+        except Exception as e:
+            log.warning(f"search nearby cache: {e}")
+    # 2) Photon
+    try:
+        params = {"q": q, "limit": 15, "lang": "it", "bbox": _SARDINIA_BBOX}
         if lat is not None and lon is not None:
-            row["distance_km"] = round(haversine_km(lat, lon, rlat, rlon), 2)
-        out.append(row)
+            params.update({"lat": lat, "lon": lon})
+        async with httpx.AsyncClient(timeout=9.0) as h:
+            r = await h.get("https://photon.komoot.io/api/", params=params, headers={"User-Agent": "LUMI-App/1.0"})
+        if r.status_code == 200:
+            for f in r.json().get("features", []):
+                pr = f.get("properties", {})
+                coords = (f.get("geometry") or {}).get("coordinates") or []
+                if not pr.get("name") or len(coords) != 2:
+                    continue
+                if pr.get("osm_key") not in ("amenity", "shop", "tourism", "leisure", "craft"):
+                    continue
+                street = " ".join(x for x in [pr.get("street", ""), pr.get("housenumber", "")] if x)
+                addr = ", ".join(x for x in [street, pr.get("city") or pr.get("town") or pr.get("village") or ""] if x)
+                add(_place_row(f"ph{pr.get('osm_id')}", pr["name"], coords[1], coords[0], pr.get("osm_value"), addr, lat, lon))
+    except Exception as e:
+        log.warning(f"photon search: {e}")
+    # 3) Nominatim
+    if len(out) < limit:
+        try:
+            async with httpx.AsyncClient(timeout=9.0) as h:
+                r = await h.get("https://nominatim.openstreetmap.org/search",
+                                params={"q": f"{q}, Sardegna", "format": "json", "addressdetails": 1, "namedetails": 1,
+                                        "limit": limit, "countrycodes": "it"},
+                                headers={"User-Agent": "LUMI-App/1.0"})
+            if r.status_code == 200:
+                for it in r.json():
+                    try:
+                        rlat, rlon = float(it["lat"]), float(it["lon"])
+                    except Exception:
+                        continue
+                    nd = it.get("namedetails") or {}
+                    a = it.get("address") or {}
+                    name = nd.get("name") or (it.get("display_name", "").split(",")[0] or q)
+                    addr = ", ".join(dict.fromkeys(a.get(k) for k in ["road", "village", "town", "city"] if a.get(k)))
+                    add(_place_row(f"nm{it.get('osm_id')}", name, rlat, rlon, it.get("type"), addr, lat, lon))
+        except Exception as e:
+            log.warning(f"nominatim search: {e}")
+    if lat is not None and lon is not None:
+        out.sort(key=lambda x: x.get("distance_km", 999))
     return out[:limit]
 
 
