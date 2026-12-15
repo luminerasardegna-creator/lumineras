@@ -8,13 +8,13 @@
 2. **Interactive Geolocated Map** — OpenStreetMap (Leaflet in WebView) with mood-colored pins, user location, radius selector (10/30/50/100 km).
 3. **Event Detail + Nearby POIs** — Beaches, coves, restaurants within 15km form a "Last-Minute Itinerary".
 4. **Quick Event Submission (<60s)** — Nominatim autocomplete address, day-of-week card row, time preset pills (Mattina / Pomeriggio / Aperitivo / Sera / Tutto il giorno), max-2 mood chips, conditional price/ticket fields.
-5. **Automatic Translation IT → EN / DE** — Background via Emergent LLM (Gemini 2.5 flash-lite).
+5. **Automatic Translation IT → EN / DE** — Background via Google Gemini (GEMINI_API_KEY).
 6. **Custom JWT Authentication** — bcrypt hashed passwords, roles: tourist / promoter / admin.
 7. **Admin Moderation Panel** — Approve or reject pending events.
 8. **Multilanguage UI** — IT / EN / DE toggle in profile.
 
 ## Tech
-- **Backend:** FastAPI, MongoDB (motor), JWT + bcrypt, emergentintegrations (Gemini for translations), Haversine geo query, Nominatim proxy.
+- **Backend:** FastAPI, MongoDB (motor), JWT + bcrypt, Google Gemini API (AI + translations), Haversine geo query, Nominatim proxy.
 - **Frontend:** Expo Router, expo-image, expo-linear-gradient, expo-location, react-native-webview (Leaflet map), Plus Jakarta Sans via expo-font.
 - **Storage:** SecureStore (mobile) / localStorage (web) for JWT and language.
 
@@ -35,10 +35,10 @@
 Ticket click-through (Linking) opens external ticketing URLs — a natural affiliate/commission entry point for LUMI monetization.
 
 ## Session Additions (fork)
-- **Full multilingual site (IT / EN / DE / FR / ES)** — UI strings, event titles/descriptions, moods, badge levels, sustainability tips/articles and the Green Leaderboard are all localized. Event content auto-translated IT→EN/DE/FR/ES in background via Emergent LLM (`gemini-3-flash-preview`). Startup backfill translates any events missing a language.
+- **Full multilingual site (IT / EN / DE / FR / ES)** — UI strings, event titles/descriptions, moods, badge levels, sustainability tips/articles and the Green Leaderboard are all localized. Event content auto-translated IT→EN/DE/FR/ES in background via Google Gemini. Startup backfill translates any events missing a language.
 - **Visible language switcher** — globe button in the Discover header (`lang-switcher-btn`) opens a modal with all 5 languages; Profile also has a 5-language selector.
 - **Automatic site event importer** — background scheduler (every 12h) + admin manual trigger (`POST /api/admin/import-sites/run`, status `GET /api/admin/import-sites/status`). Scrapes Sardegna Turismo, Turismo Sassari, Hello Olbia, Salude & Trigu: extracts detail links, parses JSON-LD `Event` or AI-extracts, geocodes (Nominatim), dedupes, and PUBLISHES directly (status=approved) + translates. Note: Hello Olbia and Salude & Trigu are currently unreachable server-side (bot protection) so yield 0.
-- **Emergent Google login** — `POST /api/auth/session` exchanges an Emergent `session_id`, upserts the user by email (role: tourist), and returns a LUMI JWT so Google users work identically to email/password across the app. "Continua con Google" button on the auth screen (`auth-google`). Coexists with email/password.
+- **Google login** — `POST /api/auth/google` verifies a Google ID token (own OAuth client, `GOOGLE_CLIENT_ID`), upserts the user by email (role: tourist), and returns a LUMI JWT so Google users work identically to email/password across the app. "Continua con Google" button on the auth screen (`auth-google`). Coexists with email/password.
 - **Auto-translation indicator** — event cards + detail show a small "Traduzione automatica" badge when displaying a machine-translated language.
 - **Expanded event importer** — now 10 sources incl. Spettacoli Sardegna, Sagritaly, Il Tacco di Bacco (San Pantaleo), BoxOffice Sardegna (concerto/teatro/danza/festival), and **iCal import** for Salude & Trigu from an uploaded .ics. ~105 events published. Fixed a naive/aware datetime bug in `_import_one`. Some sources remain unreachable server-side (helloolbia, algheroturismo, santateresa, paradisola, insardegnacondani — network block / SiteGround captcha).
 - **Map screen** — List/Map toggle + mood-category checkbox filters + radius pills; list rows open event detail.
@@ -117,7 +117,7 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **Exact source pages**: `_overpass_pois` now sets source_url to the place's official `website` tag when present, otherwise the exact OSM node page (openstreetmap.org/node/{id}) — no more generic search links.
 - **Museum icon**: switched to MaterialCommunityIcons `bank` (classical/Parthenon 🏛️ style) in Discover header, Museums list, POI card and event nearby-POI placeholder; map museum markers use a green 🏛️ pin.
 - **Museums on map**: map has a "Musei" category chip placed FIRST (before Tradizione e Cultura) via ListHeaderComponent; toggling it renders all museum POIs as markers (tap → /poi info card). `buildMapHtml` now takes a museums array.
-- **Google admin**: backend `ADMIN_EMAILS = {infochiaramela@gmail.com, admin@lumi.app}`; `/auth/session` (Emergent Google login) grants role=admin to these emails (existing users are elevated too). Admins can already edit/delete events, mesas, and manage imports.
+- **Google admin**: backend `ADMIN_EMAILS = {infochiaramela@gmail.com, admin@lumi.app}`; `/auth/google` (Google login) grants role=admin to these emails (existing users are elevated too). Admins can already edit/delete events, mesas, and manage imports.
 
 ### Session Additions (fork — Wikimedia photos, city filter, admin places CRUD)
 - **Wikimedia photos**: `_place_photo` + new `_wiki_photo_by_name` (title-search fallback) + `_poi_photo` (persistent cache in `place_photos`) + `_enrich_pois_photos` (parallel). Museums get photos persisted on startup via `_enrich_museum_photos` (14/16 have real images). nearby-pois and /api/pois enrich photos in parallel.
@@ -140,12 +140,12 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - **New event sources**: added Florinas in Giallo, Cityplex Moderno, Cinema Teatro Olbia, Cinema Miramare Alghero, NuoroApp (Teatro/Mostre/Musica/Cinema/Convegni/Feste + Multiplex), The Space Quartucciu, Organica Museo, Musica sulle Bocche (all `ai_listing`; cinema sources carry `force_mood: mood-cinema`), plus new `gsheet` mode (reads a public Google Sheet as CSV → AI extract) and `gdrive` mode (downloads a public Drive file, AI-extracts only if text/CSV, skips binary). Shared `_ai_store_from_text` helper; `run_site_import` dispatches gsheet/gdrive. Verified via testing_agent iteration_20 — all pass, no regressions.
 
 ### Session Additions (fork — Gemini AI features)
-- **Gemini 3 Flash** (`gemini-3-flash-preview`) via Emergent Universal key powers 4 features (all 5 langs). Helpers: `_gemini_ask`, `_extract_json`, `_upcoming_events_near`, `_events_brief`.
+- **Gemini 3 Flash** (`gemini-3-flash-preview`) via GEMINI_API_KEY powers 4 features (all 5 langs). Helpers: `_gemini_ask`, `_extract_json`, `_upcoming_events_near`, `_events_brief`.
 - **Assistant chatbot**: `POST /api/ai/chat` (nearby events + history in `db.ai_chats`). UI `/app/frontend/app/assistant.tsx`, menu `menu-assistant-btn`.
 - **Itinerary generator**: `POST /api/ai/itinerary` (one-day plan from real events, timeline). UI `/app/frontend/app/itinerary.tsx`, menu `menu-itinerary-btn`.
 - **Smart recommendations**: `GET /api/ai/recommendations` → "Consigliati per te" carousel (ListHeaderComponent `ai-recos`) on Discover.
 - **AI descriptions**: `POST /api/ai/describe` → "Genera descrizione con AI" button (`ai-desc-btn`) on event detail when description missing.
-- All AI endpoints no-op gracefully without EMERGENT_LLM_KEY. Verified end-to-end via screenshots + curl.
+- All AI endpoints no-op gracefully without GEMINI_API_KEY. Verified end-to-end via screenshots + curl.
 
 ### Session Additions (fork — Discover filter redesign: COSA / DOVE / QUANDO)
 - **Discover filters replaced** with 3 dropdown buttons + a grid/list view toggle icon (`filter-cosa`, `filter-dove`, `filter-quando`, `view-toggle`). Old mood/city/when chip rows and the tickets toggle were removed; the CATEGORIE section was removed from the top-right hamburger menu (now redundant).

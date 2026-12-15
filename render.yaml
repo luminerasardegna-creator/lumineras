@@ -26,11 +26,11 @@ services:
         value: gemini-flash-latest
       - key: GEMINI_BG_MODEL       # importazione e traduzioni automatiche: modello più economico
         value: gemini-flash-lite-latest
-      - key: STORAGE_BACKEND
-        value: gridfs
       - key: GOOGLE_API_KEY     # facoltativa: ricerca eventi con Google
         sync: false
       - key: GOOGLE_CX
+        sync: false
+      - key: GOOGLE_CLIENT_ID   # login con Google (Google Cloud > Credenziali > ID client OAuth)
         sync: false
       - key: SEED_ADMIN_PASSWORD
         sync: false

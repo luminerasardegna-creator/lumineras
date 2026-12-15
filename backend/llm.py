@@ -1,18 +1,15 @@
 """Single entry point for every AI call in LUMI.
 
 Uses Google Gemini directly with the owner's own key (GEMINI_API_KEY).
-If only the old EMERGENT_LLM_KEY is set (app still hosted on Emergent),
-it falls back to the Emergent library so nothing breaks during the move.
 """
 import asyncio
 import contextvars
 import re
-import uuid
 from typing import Optional
 
 import httpx
 
-from core import log, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_BG_MODEL, EMERGENT_LLM_KEY
+from core import log, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_BG_MODEL
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # Google keeps this alias pointed at its newest Flash model: used if the configured model fails.
@@ -60,8 +57,6 @@ async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
                 raise
             log.warning(f"gemini model {first} failed ({str(e)[:120]}); retrying with {alt}")
             return await _gemini_direct(system, prompt, image_b64, image_mime, alt, interactive=interactive)
-    if EMERGENT_LLM_KEY:
-        return await _emergent_fallback(system, prompt, image_b64, session_prefix)
     return ""
 
 
@@ -106,17 +101,3 @@ async def _gemini_direct(system, prompt, image_b64, image_mime, model, interacti
         if part.get("text"):
             out.append(part["text"])
     return "".join(out).strip()
-
-
-async def _emergent_fallback(system, prompt, image_b64, session_prefix) -> str:
-    # Only works while the app still runs on Emergent (library not on public PyPI).
-    from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"{session_prefix}-{uuid.uuid4()}",
-        system_message=system,
-    ).with_model("gemini", "gemini-3-flash-preview")
-    files = [ImageContent(image_base64=image_b64)] if image_b64 else None
-    msg = UserMessage(text=prompt, file_contents=files) if files else UserMessage(text=prompt)
-    resp = await chat.send_message(msg)
-    return (resp or "").strip()

@@ -1,22 +1,34 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import * as SecureStore from "expo-secure-store";
-import * as WebBrowser from "expo-web-browser";
-import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import type { Lang } from "./i18n";
-
-WebBrowser.maybeCompleteAuthSession();
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL as string;
 const TOKEN_KEY = "lumi_token";
 const LANG_KEY = "lumi_lang";
 
-// guard so the same one-time session_id is never exchanged twice
-const processedSessions = new Set<string>();
-function extractSessionId(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const m = url.match(/[?#&]session_id=([^&#]+)/);
-  return m ? decodeURIComponent(m[1]) : null;
+// "Continue with Google": the app talks directly to Google with our own OAuth client.
+// Web only for now: the store apps will need their own client IDs.
+const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "";
+export const GOOGLE_LOGIN_ENABLED = Platform.OS === "web" && !!GOOGLE_CLIENT_ID;
+const GOOGLE_PENDING_KEY = "lumi_google_pending";
+
+// Google comes back with the token in the URL hash. Read it as soon as the app loads,
+// before the router changes the address, and remove it from the address bar.
+function takeGoogleReturn(): { idToken: string; state: string } | null {
+  if (!GOOGLE_LOGIN_ENABLED || typeof window === "undefined" || !window.location?.hash) return null;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const idToken = params.get("id_token");
+  const state = params.get("state");
+  if (!state || !(idToken || params.get("error"))) return null;
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  return idToken ? { idToken, state } : null;
+}
+let googleReturn = takeGoogleReturn();
+
+function randomToken(): string {
+  const bytes = window.crypto.getRandomValues(new Uint8Array(32));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export type User = {
@@ -93,11 +105,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch { /* ignore */ }
   }, []);
 
-  const exchangeSession = useCallback(async (sid: string) => {
-    const r = await fetch(`${API}/api/auth/session`, {
+  const finishGoogleLogin = useCallback(async (idToken: string, state: string) => {
+    const saved = JSON.parse((await storeGet(GOOGLE_PENDING_KEY)) || "null");
+    await storeDel(GOOGLE_PENDING_KEY);
+    if (!saved || saved.state !== state) throw new Error("Google sign-in failed");
+    const r = await fetch(`${API}/api/auth/google`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sid }),
+      body: JSON.stringify({ id_token: idToken, nonce: saved.nonce }),
     });
     if (!r.ok) {
       const err = await r.json().catch(() => ({}));
@@ -110,34 +125,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
-    let sub: { remove: () => void } | undefined;
     (async () => {
       const [tok, l] = await Promise.all([storeGet(TOKEN_KEY), storeGet(LANG_KEY)]);
       if (l === "it" || l === "en" || l === "de" || l === "fr" || l === "es") setLangState(l);
 
-      // 1) Web: session_id returned in the URL hash/query — process FIRST
-      if (Platform.OS === "web" && typeof window !== "undefined") {
-        const sid = extractSessionId(window.location.href);
-        if (sid && !processedSessions.has(sid)) {
-          processedSessions.add(sid);
-          try {
-            await exchangeSession(sid);
-            const clean = window.location.href.replace(/([?#&])session_id=[^&#]+/, "$1").replace(/[?#&]$/, "");
-            window.history.replaceState(window.history.state, "", clean);
-            setLoading(false);
-            return;
-          } catch { /* fall through to stored token */ }
-        }
-      }
-
-      // 2) Mobile cold start: app opened via deep link with session_id
-      if (Platform.OS !== "web") {
-        const initial = await Linking.getInitialURL();
-        const sid = extractSessionId(initial);
-        if (sid && !processedSessions.has(sid)) {
-          processedSessions.add(sid);
-          try { await exchangeSession(sid); setLoading(false); return; } catch { /* ignore */ }
-        }
+      // Coming back from Google: finish that login first
+      if (googleReturn) {
+        const { idToken, state } = googleReturn;
+        googleReturn = null;
+        try {
+          await finishGoogleLogin(idToken, state);
+          setLoading(false);
+          return;
+        } catch (e) { console.warn("Google sign-in failed", e); /* fall through to stored token */ }
       }
 
       if (tok) {
@@ -146,19 +146,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setLoading(false);
     })();
-
-    // 3) Mobile hot link listener
-    if (Platform.OS !== "web") {
-      sub = Linking.addEventListener("url", async ({ url }) => {
-        const sid = extractSessionId(url);
-        if (sid && !processedSessions.has(sid)) {
-          processedSessions.add(sid);
-          try { await exchangeSession(sid); } catch { /* ignore */ }
-        }
-      });
-    }
-    return () => { if (sub) sub.remove(); };
-  }, [fetchMe, exchangeSession]);
+  }, [fetchMe, finishGoogleLogin]);
 
   const login = async (email: string, password: string) => {
     const r = await fetch(`${API}/api/auth/login`, {
@@ -199,22 +187,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithGoogle = useCallback(async () => {
-    if (Platform.OS === "web" && typeof window !== "undefined") {
-      const redirect = window.location.origin + "/";
-      window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`;
-      return;
-    }
-    const redirect = Linking.createURL("");
-    const authUrl = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`;
-    const result = await WebBrowser.openAuthSessionAsync(authUrl, redirect);
-    let url: string | null = (result as any)?.url || null;
-    if (!url) url = await Linking.getInitialURL();
-    const sid = extractSessionId(url);
-    if (sid && !processedSessions.has(sid)) {
-      processedSessions.add(sid);
-      await exchangeSession(sid);
-    }
-  }, [exchangeSession]);
+    if (!GOOGLE_LOGIN_ENABLED) throw new Error("Google sign-in not available");
+    const state = randomToken();
+    const nonce = randomToken();
+    await storeSet(GOOGLE_PENDING_KEY, JSON.stringify({ state, nonce }));
+    const params = new URLSearchParams({
+      client_id: GOOGLE_CLIENT_ID,
+      redirect_uri: window.location.origin + "/",
+      response_type: "id_token",
+      scope: "openid email profile",
+      prompt: "select_account",
+      state,
+      nonce,
+    });
+    window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+  }, []);
 
   const setLang = async (l: Lang) => {
     setLangState(l);

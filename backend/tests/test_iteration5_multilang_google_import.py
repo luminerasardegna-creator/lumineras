@@ -2,7 +2,7 @@
 Iteration 5 backend tests:
 - Multilingual sustainability, leaderboard, moods, events
 - Site importer RBAC and status
-- Google auth /api/auth/session invalid session_id
+- Google auth /api/auth/google invalid token
 - Email/password login still works
 """
 import os
@@ -157,9 +157,10 @@ class TestImporter:
 # ---------------- Google auth session ----------------
 
 class TestGoogleAuth:
-    def test_invalid_session_401(self, s):
-        r = s.post(f"{API}/auth/session", json={"session_id": "invalid123"}, timeout=20)
-        assert r.status_code == 401, f"expected 401, got {r.status_code} {r.text}"
+    def test_invalid_google_token(self, s):
+        r = s.post(f"{API}/auth/google", json={"id_token": "invalid123", "nonce": "x" * 32}, timeout=20)
+        # 503 when GOOGLE_CLIENT_ID is not configured on the server
+        assert r.status_code in (401, 503), f"expected 401/503, got {r.status_code} {r.text}"
 
     def test_email_login_still_works(self, s):
         r = s.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")}, timeout=15)
