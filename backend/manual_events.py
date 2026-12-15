@@ -273,8 +273,8 @@ MANUAL_EVENTS = [
         "description": "Rassegna Indielibri coordinata da Giovanni Fara di Catartica Edizioni: dialoga con l'autore Luana Farina Martinelli. "
                        "Seguono dibattito e cena sociale.",
         "start": "2026-12-17T18:30:00+01:00", "end": None,
-        "location_name": "Circolo Tirrindò", "address_complete": "Circolo Tirrindò",
-        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [TRAD], "is_free": None, "price": None, "link": None,
+        "location_name": "Circolo Tirrindò", "address_complete": "Via Masia 2, Sassari",
+        "lat": 40.7268, "lon": 8.5590, "moods": [TRAD], "is_free": None, "price": None, "link": None,
     },
     {
         "id": "manual-comici-da-sbanco-2026",
@@ -355,6 +355,131 @@ MANUAL_EVENTS = [
         "location_name": "Casa Museo Carmelo Floris", "address_complete": "Via S. Anastasio, Olzai",
         "lat": 40.1810, "lon": 9.1470, "moods": [FOOD, TRAD], "is_free": None, "price": None, "link": "https://galbmg.it",
     },
+    # ---- fourth batch (16 Dec, night) ----
+    {
+        "id": "manual-zuralpark-discarica-2026",
+        "title": "Zuralpark & Discarica Magazine: \"Mutate or Die\" con Rote Zora + live",
+        "description": "Presentazione del libro \"Mutate or Die – In viaggio con la Mutoid Waste Company\" con l'autrice Rote Zora (Agenzia X). "
+                       "A seguire live: Tenaglia (minaccia punk, Casteddu), Caino (agro oi!, Sassari), Canebot (acid, Marceddì), FCT (punk hc, Nuoro).",
+        "start": "2026-12-18T19:00:00+01:00", "end": None,
+        "location_name": "Bar Il Pino", "address_complete": "Via Napoli 209, Marrubiu",
+        "lat": 39.7510, "lon": 8.6370, "moods": [NIGHT, TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-ratapignata-inout-2026",
+        "title": "Ratapignata – Live Test",
+        "description": "Anteprima in esclusiva del nuovo progetto discografico dei Ratapignata. Sardegna Concerti e Medinsard.",
+        "start": "2026-12-30T21:00:00+01:00", "end": None,
+        "location_name": "INOUT Musiclub", "address_complete": "Cagliari",
+        "lat": 39.2238, "lon": 9.1217, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-zikitikis-25-exma-2026",
+        "title": "Zikitikis 25 – presentazione del doppio vinile \"Live a Cagliari\"",
+        "description": "Un'occasione per incontrare i Zikitikis e presentare il doppio vinile dal vivo. Con Radio X e MIS.",
+        "start": "2026-12-18T18:00:00+01:00", "end": None,
+        "location_name": "Torretta di Radio X – EXMA", "address_complete": "Via San Lucifero 71, Cagliari",
+        "lat": 39.2178, "lon": 9.1197, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-ludica-chiaramonti-2026",
+        "title": "LUDiCa 2026 – serata finale: la storia di Chiaramonti",
+        "description": "Gli studenti del LUDiCa (Università di Cagliari) e della Scuola di storia digitale e pubblica dell'AIPH presentano il lavoro "
+                       "svolto in paese e il portale dedicato alla storia di Chiaramonti. Incontro aperto a tutti, libero e gratuito.",
+        "start": "2026-12-19T17:30:00+01:00", "end": None,
+        "location_name": "Centro culturale Ciriaco Carru", "address_complete": "Via Bellini 2, Chiaramonti",
+        "lat": 40.7490, "lon": 8.8180, "moods": [TRAD], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-om-unit-campidarte-2027",
+        "title": "Samsara Beats: Om Unit – Acid Dub Studies Live",
+        "description": "Om Unit con il liveset \"Acid Dub Studies\" e altri ospiti da annunciare. Ingresso gratuito.",
+        "start": "2027-03-14T00:00:00+01:00", "end": None,
+        "location_name": "Campidarte", "address_complete": "Agriturismo Campidarte, SS 128 km 3, Ussana", "lat": 39.3850, "lon": 9.0750, "moods": [NIGHT], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-campidarte-margine-2026",
+        "title": "I festival hanno rotto il... margine? – Festival, territori, presìdi culturali",
+        "description": "Secondo incontro su festival, territori e presìdi culturali, con pranzo. Dalle 10. Info 392 403 6094.",
+        "start": "2026-12-20T10:00:00+01:00", "end": None,
+        "location_name": "Campidarte", "address_complete": "Agriturismo Campidarte, SS 128 km 3, Ussana", "lat": 39.3850, "lon": 9.0750, "moods": [TRAD, FOOD], "is_free": None, "price": None, "link": "https://www.campidarte.org",
+    },
+    {
+        "id": "manual-here-i-stay-2026",
+        "title": "20 years of Here I Stay",
+        "description": "Una giornata di concerti tra capannoni agricoli, murales e sculture in mezzo alla campagna: Zaatar (dj set), Peter Kernel, "
+                       "Memorials, Läzar, Andrea Cherchi, Wasabi Sun, Jimmy Jaguar, Yallah, Venusbeast, Spiritual Machines e l'installazione audio/video di Nerostato.",
+        "start": "2026-12-27T00:00:00+01:00", "end": None,
+        "location_name": "Campidarte", "address_complete": "Agriturismo Campidarte, SS 128 km 3, Ussana", "lat": 39.3850, "lon": 9.0750, "moods": [NIGHT], "is_free": None, "price": None, "link": "https://www.campidarte.org",
+    },
+    {
+        "id": "manual-sassari-gentrificadda-2026",
+        "title": "Sassari Gentrificadda – workshop di drammaturgia e antropologia politica",
+        "description": "A cura di Simone Azzu e Paolo D'Ascanio, dalle 16 alle 19. Progetto SHIP / Attraversa Menti con Fondazione di Sardegna.",
+        "start": "2026-12-22T16:00:00+01:00", "end": "2026-12-22T19:00:00+01:00",
+        "location_name": "Circolo Tirrindò", "address_complete": "Via Masia 2, Sassari",
+        "lat": 40.7268, "lon": 8.5590, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-ebri-knight-jester-2026",
+        "title": "Sardignitaly: Ebri Knight + Musalibre",
+        "description": "Sardignitaly – suoni oltre confini presenta Ebri Knight, in apertura Musalibre.",
+        "start": "2026-12-19T22:00:00+01:00", "end": None,
+        "location_name": "Jester Club", "address_complete": "Via Roma 257, Cagliari",
+        "lat": 39.2160, "lon": 9.1170, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-daytime-jetlag-castelsardo-2026",
+        "title": "Daytime Jetlag a Castelsardo",
+        "description": "Dalle 16 in piazza, ingresso libero. Line up: Fois – Gdifonte, Gigi Carbini, Federico Bonetti; voice Antonio Cantelmi. "
+                       "Con Città di Castelsardo, Pro Loco e Black Events.",
+        "start": "2026-12-27T16:00:00+01:00", "end": None,
+        "location_name": "Piazza Nuova", "address_complete": "Piazza Nuova, Castelsardo",
+        "lat": 40.9140, "lon": 8.7130, "moods": [NIGHT], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-zulu-jovine-tartaglia-cagliari-2026",
+        "title": "'O Zulù & Kinky Sound con Valerio Jovine e Andrea Tartaglia",
+        "description": "Due serate a Su Tzirculu (Associazione Arrexini): il 18 dicembre Tartaglia e Jovine, il 19 dicembre 'O Zulù con Jovine e Tartaglia.",
+        "start": "2026-12-18T00:00:00+01:00", "end": "2026-12-19T23:30:00+01:00",
+        "location_name": "Su Tzirculu", "address_complete": "Via Molise 58, Cagliari",
+        "lat": 39.2390, "lon": 9.1260, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-inna-one-vibe-orti-2026",
+        "title": "Inna One Vibe: Mellow Mood, Lion D, Forelock, KG Man",
+        "description": "Backed by DJ Papa Dome, opening act Original Sound, dj set Orto Tropicale Selection. "
+                       "Alle 17.30 talk di presentazione della mostra fotografica \"Paradiso in concessione\" di Alessandro Mirai. Ingresso gratuito, dalle 17. Natale a Sassari.",
+        "start": "2026-12-18T17:00:00+01:00", "end": None,
+        "location_name": "Orti di San Pietro", "address_complete": "Sassari",
+        "lat": 40.7330, "lon": 8.5530, "moods": [NIGHT], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-natale-nei-fenici-2026",
+        "title": "Natale nei Fenici",
+        "description": "Un viaggio tra tradizioni, cultura e territorio: l'itinerario natalizio nell'Unione dei Comuni dei Fenici, "
+                       "a Palmas Arborea, Santa Giusta, Siamaggiore, Solarussa e Villaurbana.",
+        "start": "2026-12-08T00:00:00+01:00", "end": "2026-12-30T23:00:00+01:00",
+        "location_name": "Unione dei Comuni dei Fenici", "address_complete": "Santa Giusta",
+        "lat": 39.8800, "lon": 8.6100, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-jingle-jam-sala-2026",
+        "title": "Jingle Jam – jam session di Natale a S'ALA",
+        "description": "La consueta jam session di fine anno aperta a tutti: danza, musica, improvvisazione e un brindisi per farsi gli auguri. "
+                       "S'ALA Formazione, progetto Garage Sperimentale con Fondazione di Sardegna.",
+        "start": "2026-12-20T19:00:00+01:00", "end": None,
+        "location_name": "S'ALA – spazio per artisti", "address_complete": "Sassari",
+        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [NIGHT, TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-fiera-libro-nuoro-2026",
+        "title": "Un'isola e i suoi libri – Fiera regionale del libro",
+        "description": "Editori da tutta la Sardegna con l'Associazione Editori Sardi, nei nuovi spazi dell'Ex Artiglieria di Nuoro.",
+        "start": "2026-12-17T00:00:00+01:00", "end": "2026-12-19T22:00:00+01:00",
+        "location_name": "Ex Artiglieria", "address_complete": "Nuoro",
+        "lat": 40.3213, "lon": 9.3300, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
 ]
 
 
@@ -386,6 +511,20 @@ SOURCE_LINKS = {
     "manual-comici-da-sbanco-2026": IG + "flcomunicazione.it/",
     "manual-blitz-aperitivo-natale-2026": IG + "blitz_sassari/",
     "manual-la-melina-natale-matto-2026": IG + "la_melina_educazione_in_natura/",
+    "manual-zuralpark-discarica-2026": IG + "zuralpark_festival/",
+    "manual-ratapignata-inout-2026": IG + "medinsard/",
+    "manual-zikitikis-25-exma-2026": IG + "sikitikis_official/",
+    "manual-ludica-chiaramonti-2026": IG + "comune_di_chiaramonti/",
+    "manual-om-unit-campidarte-2027": IG + "samsarabeats/",
+    "manual-campidarte-margine-2026": IG + "campidarte/",
+    "manual-here-i-stay-2026": IG + "hereistayfestival/",
+    "manual-sassari-gentrificadda-2026": IG + "simoneazzu/",
+    "manual-daytime-jetlag-castelsardo-2026": IG + "jetlag_events/",
+    "manual-zulu-jovine-tartaglia-cagliari-2026": IG + "sutzirculu/",
+    "manual-inna-one-vibe-orti-2026": IG + "ortidisanpietro/",
+    "manual-natale-nei-fenici-2026": IG + "nataleneifenici/",
+    "manual-jingle-jam-sala-2026": IG + "sala.sassari/",
+    "manual-fiera-libro-nuoro-2026": IG + "unisolaeisuoilibri/",
 }
 for _k in ("r1", "r2", "r3", "finale"):
     SOURCE_LINKS[f"manual-poetry-slam-caats-{_k}"] = IG + "caats_ets/"
