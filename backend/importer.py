@@ -90,7 +90,7 @@ IMPORT_SOURCES = [
     {"name": "Comune di Sorso", "mode": "ai_listing", "url": "https://www.comune.sorso.ss.it/", "region_hint": "Sorso", "every_hours": 72},
     {"name": "Comune di Bosa", "mode": "ai_listing", "url": "https://www.comune.bosa.or.it/", "region_hint": "Bosa", "every_hours": 72},
     # WordPress "The Events Calendar": read through its API, no AI (structured.fetch_tribe_events)
-    {"name": "Alghero Turismo", "mode": "ai_listing", "url": "https://algheroturismo.eu/eventi-alghero/", "region_hint": "Alghero", "every_hours": 12},
+    {"name": "Alghero Turismo", "mode": "ai_listing", "url": "https://algheroturismo.eu/eventi-alghero/", "region_hint": "Alghero", "every_hours": 24},
     {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
     {"name": "NuoroApp Cinema Multiplex", "mode": "ai_listing", "url": "https://web.nuoroapp.it/eventi-nuoro-2/c/0/i/61753844/cinema-nuoro-multiplex-programmazione-settimanale-2023", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
     {"name": "Cityplex Moderno (Cinema)", "mode": "ai_listing", "url": "https://cityplexmoderno.it/", "region_hint": "Sassari", "force_mood": "mood-cinema"},
@@ -251,9 +251,9 @@ def source_every_hours(src: dict, state: Optional[dict] = None) -> int:
     if src.get("every_hours"):
         return int(src["every_hours"])
     if src.get("mode") == "ical":
-        return 6                  # calendars cost no AI: keep them fresh
+        return 24                 # once a day is enough (Chiara, Dec 2026)
     if src.get("mode") in ("gsheet", "gdrive"):
-        return 12
+        return 24
     if src.get("force_mood") == "mood-cinema":
         return 24                 # cinema programmes change daily
     if any(h in (src.get("name", "") + src.get("url", "")).lower() for h in _SLOW_HINTS):

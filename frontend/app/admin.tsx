@@ -404,7 +404,7 @@ export default function AdminScreen() {
                 <Ionicons name="globe-outline" size={16} color={colors.moodWild} />
                 <Text style={styles.importTitle}>Import automatico dai siti</Text>
               </View>
-              <Text style={styles.importHint}>Gli eventi vengono importati automaticamente ogni {siteStatus?.interval_hours ?? 12}h da {siteStatus?.sources?.length ?? "molti"} siti e messi <Text style={{ fontFamily: font(600) }}>in attesa di approvazione</Text>: controlla foto e dati qui sotto prima di pubblicarli.</Text>
+              <Text style={styles.importHint}>Ogni sito viene letto automaticamente una volta al giorno ({siteStatus?.sources?.length ?? "molti"} siti). Gli eventi trovati vengono <Text style={{ fontFamily: font(600) }}>pubblicati subito</Text>: qui sotto puoi controllarli e toglierli se qualcosa non va.</Text>
               {customSources.length > 0 && (
                 <View style={styles.siteResult} testID="custom-sources-list">
                   {customSources.map((s) => (

@@ -358,12 +358,54 @@ MANUAL_EVENTS = [
 ]
 
 
+# Reference page for each poster event (the organiser's Instagram) when the event has no website.
+IG = "https://www.instagram.com/"
+SOURCE_LINKS = {
+    "manual-krasa-trame-urbane-2026": IG + "il_colombre/",
+    "manual-ewa-the-last-lesson-man-2026": IG + "tenteatroeliseonuoro/",
+    "manual-zulu-kinky-sound-borderline-2026": IG + "sardinia_music_hub_/",
+    "manual-anglona-photocontest-premiazione-2026": IG + "anglonaphotocontest/",
+    "manual-a-natale-il-paese-racconta-2026": IG + "visit_anglona/",
+    "manual-el-bosque-shedan-2026": IG + "shedan_theater/",
+    "manual-christmas-sewing-quod-2026": IG + "quod.design/",
+    "manual-double-one-concerto-natale-2026": IG + "doubleonesassari/",
+    "manual-vilma-quod-2026": IG + "vilma.band/",
+    "manual-dancalia-abetone-2026": IG + "abetonemusicbar/",
+    "manual-packers-diana-abetone-2026": IG + "abetonemusicbar/",
+    "manual-edoardo-leo-sassari-2027": IG + "ragazzeterribili/",
+    "manual-galanias-tissi-2026": IG + "galanias_festival/",
+    "manual-codice-segreto-biblioteca-2026": IG + "scusorgius/",
+    "manual-i-am-mai-festival-2026": IG + "m.ai_festival/",
+    "manual-landworks-mungitura-2026": IG + "landworks.official/",
+    "manual-landworks-vigna-2026": IG + "landworks.official/",
+    "manual-landworks-argentiera-2026": IG + "landworks.official/",
+    "manual-babbo-natale-vespa-sassari-2026": IG + "vespaclubsassari/",
+    "manual-bosa-orologio-2026": IG + "fondazione_bosa/",
+    "manual-bosa-incantata-3clowns-2026": IG + "fondazione_bosa/",
+    "manual-lubinu-vampiri-tirrindo-2026": IG + "catarticaedizioni/",
+    "manual-comici-da-sbanco-2026": IG + "flcomunicazione.it/",
+    "manual-blitz-aperitivo-natale-2026": IG + "blitz_sassari/",
+    "manual-la-melina-natale-matto-2026": IG + "la_melina_educazione_in_natura/",
+}
+for _k in ("r1", "r2", "r3", "finale"):
+    SOURCE_LINKS[f"manual-poetry-slam-caats-{_k}"] = IG + "caats_ets/"
+for _k in ("villaggio", "lughe-istella", "gospel", "dolci-nonni", "vie-presepe", "befana"):
+    SOURCE_LINKS[f"manual-natale-busachi-{_k}"] = IG + "associazioneculturale_collegiu/"
+
+
+def _link(e: dict):
+    return e.get("link") or SOURCE_LINKS.get(e["id"])
+
+
 async def seed_manual_events(db, find_duplicate=None) -> int:
     added = 0
     now = datetime.now(timezone.utc)
     for e in MANUAL_EVENTS:
         try:
-            if await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1}):
+            old = await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1, "ticket_link": 1})
+            if old:
+                if not old.get("ticket_link") and _link(e):
+                    await db.events.update_one({"id": e["id"]}, {"$set": {"ticket_link": _link(e), "source_url": _link(e)}})
                 continue
             end = datetime.fromisoformat(e["end"] or e["start"])
             if end < now:
@@ -378,10 +420,10 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
                 "latitude": e["lat"], "longitude": e["lon"],
                 "location_name": e["location_name"], "address_complete": e["address_complete"],
                 "is_free": e.get("is_free"), "price": e.get("price"),
-                "ticket_link": e.get("link"), "image_url": None,
+                "ticket_link": _link(e), "image_url": None,
                 "mood_ids": e["moods"], "time_preset": None,
                 "status": "approved", "source": "manual", "source_name": "Inserito dalla redazione LUMI",
-                "source_url": None, "created_by": None, "created_at": now.isoformat(),
+                "source_url": _link(e), "created_by": None, "created_at": now.isoformat(),
             })
             added += 1
         except Exception as ex:
