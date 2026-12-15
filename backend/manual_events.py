@@ -454,15 +454,15 @@ async def _drop_manual_duplicates(db):
     removed = 0
     for e in MANUAL_EVENTS:
         try:
-            day = e["start"][:10]
+            day, last = e["start"][:10], (e["end"] or e["start"])[:10]
             others = await db.events.find(
                 # same day, any place: imported events are sometimes geocoded to the wrong town
-                {"source": {"$ne": "manual"}, "start_datetime": {"$regex": f"^{day}"}},
+                {"source": {"$ne": "manual"}, "start_datetime": {"$gte": day, "$lte": last + "\uffff"}},
                 {"_id": 0, "id": 1, "title_it": 1}).to_list(200)
             mine = _words(e["title"])
             for o in others:
                 theirs = _words(o.get("title_it"))
-                if len(mine) >= 2 and len(theirs) >= 2 and len(mine & theirs) / min(len(mine), len(theirs)) >= 0.6:
+                if len(mine) >= 2 and len(theirs) >= 2 and len(mine & theirs) / min(len(mine), len(theirs)) >= 0.5:
                     r = await db.events.delete_one({"id": e["id"], "source": "manual"})
                     await db.manual_skipped.update_one({"id": e["id"]}, {"$set": {"id": e["id"], "duplicate_of": o["id"]}}, upsert=True)
                     removed += r.deleted_count
