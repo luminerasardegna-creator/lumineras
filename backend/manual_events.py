@@ -402,8 +402,12 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     now = datetime.now(timezone.utc)
     # the app's event model needs a true/false "free" flag: unknown -> false
     await db.events.update_many({"source": "manual", "is_free": None}, {"$set": {"is_free": False}})
+    await db.events.update_many({"source": "manual", "price": {"$type": "string"}}, {"$set": {"price": None}})
+    skipped = {d["id"] for d in await db.manual_skipped.find({}, {"_id": 0, "id": 1}).to_list(500)}
     for e in MANUAL_EVENTS:
         try:
+            if e["id"] in skipped:
+                continue
             old = await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1, "ticket_link": 1})
             if old:
                 if not old.get("ticket_link") and _link(e):
@@ -421,7 +425,9 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
                 "start_datetime": e["start"], "end_datetime": e["end"],
                 "latitude": e["lat"], "longitude": e["lon"],
                 "location_name": e["location_name"], "address_complete": e["address_complete"],
-                "is_free": bool(e.get("is_free")), "price": e.get("price"),
+                "is_free": bool(e.get("is_free")),
+                # the app stores price as a number; text prices ("offerta libera", "10 € con tessera") stay in the description
+                "price": e["price"] if isinstance(e.get("price"), (int, float)) else None,
                 "ticket_link": _link(e), "image_url": None,
                 "mood_ids": e["moods"], "time_preset": None,
                 "status": "approved", "source": "manual", "source_name": "Inserito dalla redazione LUMI",
@@ -432,4 +438,37 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
             log.warning(f"manual event {e.get('id')}: {ex}")
     if added:
         log.info(f"seed_manual_events: added {added}")
+    await _drop_manual_duplicates(db)
     return added
+
+
+def _words(t: str) -> set:
+    import re
+    stop = {"di", "del", "della", "dei", "il", "la", "le", "lo", "i", "gli", "e", "a", "con", "per", "in", "al", "da", "de", "the"}
+    return {w for w in re.findall(r"[a-zàèéìòù0-9]+", (t or "").lower()) if len(w) > 2 and w not in stop}
+
+
+async def _drop_manual_duplicates(db):
+    """A poster event typed by hand may also arrive from a site (e.g. Carbonia Turismo):
+    keep the site's copy, remove the hand-made one and remember not to add it again."""
+    removed = 0
+    for e in MANUAL_EVENTS:
+        try:
+            day = e["start"][:10]
+            others = await db.events.find(
+                {"source": {"$ne": "manual"}, "start_datetime": {"$regex": f"^{day}"},
+                 "latitude": {"$gte": e["lat"] - 0.06, "$lte": e["lat"] + 0.06},
+                 "longitude": {"$gte": e["lon"] - 0.06, "$lte": e["lon"] + 0.06}},
+                {"_id": 0, "id": 1, "title_it": 1}).to_list(200)
+            mine = _words(e["title"])
+            for o in others:
+                theirs = _words(o.get("title_it"))
+                if mine and theirs and len(mine & theirs) / min(len(mine), len(theirs)) >= 0.6:
+                    r = await db.events.delete_one({"id": e["id"], "source": "manual"})
+                    await db.manual_skipped.update_one({"id": e["id"]}, {"$set": {"id": e["id"], "duplicate_of": o["id"]}}, upsert=True)
+                    removed += r.deleted_count
+                    break
+        except Exception as ex:
+            log.warning(f"manual dup check {e.get('id')}: {ex}")
+    if removed:
+        log.info(f"manual events: removed {removed} duplicates of site events")
