@@ -138,6 +138,152 @@ MANUAL_EVENTS = [
         "location_name": "Spazio TEV", "address_complete": "Via Giuseppe De Martini 5, Sassari",
         "lat": 40.7150, "lon": 8.5420, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": "Offerta libera", "link": "https://www.theatrenvol.org",
     },
+    # ---- second batch (15 Dec, late evening) ----
+    {
+        "id": "manual-edoardo-leo-sassari-2027",
+        "title": "Edoardo Leo – Ti racconto una storia",
+        "description": "Racconti semiseri e tragicomici, con le improvvisazioni musicali di Jonis Bascir. Stefano Francioni Produzioni, Vittoria Eventi.",
+        "start": "2027-03-07T21:00:00+01:00", "end": None,
+        "location_name": "Teatro Comunale di Sassari", "address_complete": "Sassari",
+        "lat": 40.7225, "lon": 8.5600, "moods": [TRAD], "is_free": False, "price": None, "link": None,
+    },
+    {
+        "id": "manual-galanias-tissi-2026",
+        "title": "Galanias – Festival del bello",
+        "description": "La nuova frontiera del turismo esperienziale: tre giorni all'ExMa e nel centro storico di Tissi. "
+                       "Direzione artistica di Leonardo Onida, un progetto del Comune di Tissi.",
+        "start": "2026-12-18T00:00:00+01:00", "end": "2026-12-20T23:00:00+01:00",
+        "location_name": "ExMa e centro storico", "address_complete": "Tissi",
+        "lat": 40.6785, "lon": 8.5610, "moods": [TRAD, FOOD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-codice-segreto-biblioteca-2026",
+        "title": "Il codice segreto della biblioteca – caccia al tesoro",
+        "description": "Scusorgius, scuola di magia e stregoneria del Nord Sardegna: caccia al tesoro in biblioteca dai 14 anni e per adulti. "
+                       "Ultimissimi posti, info e iscrizioni 351 5616082. Natale a Sassari.",
+        "start": "2026-12-17T17:30:00+01:00", "end": None,
+        "location_name": "Biblioteca comunale", "address_complete": "Piazza Tola, Sassari",
+        "lat": 40.7270, "lon": 8.5605, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-i-am-mai-festival-2026",
+        "title": "I AM M.AI – International AI Short Films Festival",
+        "description": "Festival internazionale di cortometraggi realizzati con l'intelligenza artificiale: 2896 candidature da 104 paesi e territori.",
+        "start": "2026-12-18T00:00:00+01:00", "end": "2026-12-20T23:00:00+01:00",
+        "location_name": "Cagliari", "address_complete": "Cagliari",
+        "lat": 39.2238, "lon": 9.1217, "moods": [CINEMA], "is_free": None, "price": None, "link": None,
+    },
+    *[{
+        "id": f"manual-poetry-slam-caats-{key}",
+        "title": f"Poetry Slam – Torneo del CAATS: {label}",
+        "description": "Torneo di poetry slam a Sassari (round I 23 gennaio, round II 27 febbraio, round III 20 marzo, finale 8 maggio 2027). "
+                       "Call for poets, premi per tutti i partecipanti. Info e iscrizioni: info.caats@gmail.com, WhatsApp 351 731 5263.",
+        "start": f"{day}T00:00:00+01:00" if day < "2027-03-28" else f"{day}T00:00:00+02:00", "end": None,
+        "location_name": "CAATS", "address_complete": "Sassari",
+        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    } for key, label, day in [("r1", "round I", "2027-01-23"), ("r2", "round II", "2027-02-27"),
+                              ("r3", "round III", "2027-03-20"), ("finale", "finale", "2027-05-08")]],
+    {
+        "id": "manual-landworks-mungitura-2026",
+        "title": "Dalla mungitura al formaggio",
+        "description": "Una mattinata alla scoperta della vita in fattoria, ospiti dell'Agriturismo La Genziana. "
+                       "Landworks e Mar Argentiera, in collaborazione con Rurale APS. Prenotazione richiesta.",
+        "start": "2026-12-19T00:00:00+01:00", "end": None,
+        "location_name": "Agriturismo La Genziana", "address_complete": "Alghero",
+        "lat": 40.6200, "lon": 8.3300, "moods": [FOOD, WILD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-landworks-vigna-2026",
+        "title": "Visita in vigna e degustazione dei vini",
+        "description": "Pomeriggio ospiti di Podere 45. Landworks e Mar Argentiera, in collaborazione con Rurale APS. Prenotazione richiesta.",
+        "start": "2026-12-19T00:00:00+01:00", "end": None,
+        "location_name": "Podere 45", "address_complete": "Nurra, Alghero",
+        "lat": 40.6500, "lon": 8.2800, "moods": [FOOD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-landworks-argentiera-2026",
+        "title": "Escursione all'Argentiera",
+        "description": "Tra paesaggio costiero e archeologia mineraria, condotta da Khirstwolf e Matteo Spano. Landworks e Mar Argentiera. Prenotazione richiesta.",
+        "start": "2026-12-20T00:00:00+01:00", "end": None,
+        "location_name": "Argentiera", "address_complete": "Argentiera, Sassari",
+        "lat": 40.7340, "lon": 8.1520, "moods": [WILD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-babbo-natale-vespa-sassari-2026",
+        "title": "Babbo Natale in Vespa – 17ª edizione",
+        "description": "I vespisti del Vespa Club Sassari vestiti da Babbo Natale portano i doni ai bambini ospiti di alcuni enti. "
+                       "Sabato 19: incontro alle 14.30 in piazza d'Italia, partenza alle 15. Domenica 20: incontro alle 8.30, partenza alle 9.30. "
+                       "Il club raccoglie offerte per l'acquisto dei regali.",
+        "start": "2026-12-19T14:30:00+01:00", "end": "2026-12-20T13:00:00+01:00",
+        "location_name": "Piazza d'Italia", "address_complete": "Piazza d'Italia, Sassari",
+        "lat": 40.7253, "lon": 8.5605, "moods": [TRAD], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-bosa-orologio-2026",
+        "title": "L'antico orologio torna a suonare",
+        "description": "Dopo il restauro torna a suonare l'orologio civico di Bosa. Ore 17.30 alla Società Operaia di Mutuo Soccorso (via Efisio Cugia 10): "
+                       "saluti e presentazione del restauro con la Soprintendenza e il restauratore Luca Rocca. Ore 19 alla chiesa del Santissimo Rosario "
+                       "(corso Vittorio Emanuele II): attivazione dell'orologio e brindisi, poi visita guidata della Fondazione Bosa.",
+        "start": "2026-12-18T17:30:00+01:00", "end": "2026-12-18T21:00:00+01:00",
+        "location_name": "Società Operaia di Mutuo Soccorso", "address_complete": "Via Efisio Cugia 10, Bosa",
+        "lat": 40.2985, "lon": 8.4985, "moods": [TRAD], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-bosa-incantata-3clowns-2026",
+        "title": "Bosa Incantata: 3Clowns (Les Bleus de Travail)",
+        "description": "Il Castello delle Meraviglie: spettacolo della compagnia Les Bleus de Travail con Cirko Vertigo. "
+                       "Venerdì 18 dicembre ore 18.30 e sabato 19 ore 16.30 allo chapiteau di piazza Nassiriya; domenica 20 ore 14.30 al Castello di Serravalle.",
+        "start": "2026-12-18T18:30:00+01:00", "end": "2026-12-20T16:30:00+01:00",
+        "location_name": "Chapiteau piazza Nassiriya", "address_complete": "Piazza Nassiriya, Bosa",
+        "lat": 40.2980, "lon": 8.4960, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-teatro-educatori-sassari-2027",
+        "title": "Laboratorio di teatro per educatori",
+        "description": "Teatro d'improvvisazione nella relazione educativa (GrAF, attestato riconosciuto MIM, Carta del docente). "
+                       "Info: 347 472 8611, francesco.bianchi@progettograf.it, www.progettografroma.com.",
+        "start": "2027-02-06T00:00:00+01:00", "end": "2027-02-07T20:00:00+01:00",
+        "location_name": "Sassari", "address_complete": "Sassari",
+        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [TRAD], "is_free": False, "price": None, "link": "https://www.progettografroma.com",
+    },
+    {
+        "id": "manual-dal-nulla-busachi-2026",
+        "title": "Dal Nulla – proiezione con il regista Joe Juanne Piras",
+        "description": "Proiezione del film di Joe Juanne Piras, alla presenza del regista. Natale a Busachi. Tutte le proiezioni su dalnulla.it.",
+        "start": "2026-12-16T18:45:00+01:00", "end": None,
+        "location_name": "Centro Servizi", "address_complete": "Via Brigata Sassari 235, Busachi",
+        "lat": 40.0340, "lon": 8.8990, "moods": [CINEMA], "is_free": None, "price": None, "link": "https://dalnulla.it",
+    },
+    *[{
+        "id": f"manual-natale-busachi-{key}",
+        "title": title, "description": desc + " Natale a Busachi – Sulle vie del presepe 2026.",
+        "start": start, "end": None, "location_name": place, "address_complete": "Busachi",
+        "lat": 40.0340, "lon": 8.8990, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    } for key, title, desc, start, place in [
+        ("villaggio", "Il piccolo villaggio di Babbo Natale", "Con Elena Ciccu.", "2026-12-21T15:00:00+01:00", "Piazza Italia"),
+        ("lughe-istella", "Concerto a lume di candela \"Lughe e Istella\"", "Concerto a lume di candela.", "2026-12-21T18:45:00+01:00", "Cunventu"),
+        ("gospel", "Concerto gospel di Natale – Sound of Light Singers Club", "Con il coro Sound of Light Singers Club di Cagliari.", "2026-12-27T18:45:00+01:00", "Cunventu"),
+        ("dolci-nonni", "I dolci di Natale assieme ai nonni", "Laboratorio creativo per bambini.", "2026-12-28T15:00:00+01:00", "Collegiu"),
+        ("vie-presepe", "Sulle vie del presepe", "Partenza dal centro Imparis, accompagnati dal coro Santa Usanna di Busachi.", "2027-01-03T15:30:00+01:00", "Centro Imparis"),
+        ("befana", "Aspettando la Befana", "Intrattenimento per i bambini.", "2027-01-06T15:30:00+01:00", "Collegiu"),
+    ]],
+    {
+        "id": "manual-lubinu-vampiri-tirrindo-2026",
+        "title": "Presentazione del libro \"L'unica vera storia di vampiri\" di Paolo Lubinu",
+        "description": "Rassegna Indielibri coordinata da Giovanni Fara di Catartica Edizioni: dialoga con l'autore Luana Farina Martinelli. "
+                       "Seguono dibattito e cena sociale.",
+        "start": "2026-12-17T18:30:00+01:00", "end": None,
+        "location_name": "Circolo Tirrindò", "address_complete": "Circolo Tirrindò",
+        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-comici-da-sbanco-2026",
+        "title": "Comici da Sbanco – Facciamo la spesa con Pino e gli Anticorpi",
+        "description": "Spettacolo comico tra i banchi del mercato. Ingresso libero. Con il Comune di Sassari.",
+        "start": "2026-12-20T10:00:00+01:00", "end": "2026-12-20T14:00:00+01:00",
+        "location_name": "Mercato Civico di Sassari", "address_complete": "Sassari",
+        "lat": 40.7246, "lon": 8.5622, "moods": [TRAD, FOOD], "is_free": True, "price": None, "link": None,
+    },
 ]
 
 
