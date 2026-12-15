@@ -2590,7 +2590,7 @@ async def admin_import_status(_: dict = Depends(require_admin)):
         "last_run": _import_state["last_run"],
         "last_result": _import_state["last_result"],
         "sources": [s["name"] for s in IMPORT_SOURCES] + [c["name"] for c in custom],
-        "interval_hours": IMPORT_INTERVAL_HOURS,
+        "interval_hours": 24,  # every source is read at most once a day (slow ones every 3-7 days)
         "google_enabled": bool(GOOGLE_API_KEY and GOOGLE_CX),
     }
 
