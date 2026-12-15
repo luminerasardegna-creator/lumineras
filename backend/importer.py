@@ -287,12 +287,18 @@ def _find_links(src: dict, html: str) -> list:
     """Event links on a listing page. Absolute links to the same site are made relative first,
     so a link_re written for "/it/eventi/..." also matches "https://site/it/eventi/..."."""
     import re as _re
+    html = html or ""
+    found = _re.findall(src["link_re"], html, _re.I)
     base = (src.get("base") or "").rstrip("/")
-    if base and html:
+    if base:
+        rel = html
         alt = base.replace("https://www.", "https://") if "://www." in base else base.replace("https://", "https://www.")
         for b in (base, alt):
-            html = html.replace(f'href="{b}/', 'href="/').replace(f"href='{b}/", "href='/")
-    return _re.findall(src["link_re"], html or "", _re.I)
+            rel = rel.replace(f'href="{b}/', 'href="/').replace(f"href='{b}/", "href='/")
+        if rel != html:
+            found += _re.findall(src["link_re"], rel, _re.I)
+    # patterns written for absolute links still match the original page; keep order, no repeats
+    return list(dict.fromkeys(found))
 
 
 async def debug_links_source(name: str, limit: int = 4) -> dict:
