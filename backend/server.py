@@ -3419,6 +3419,9 @@ async def on_startup():
     # demo events removed (they looked like real events: Cala Brandinchi, Museo Sanna...)
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())
+    from manual_events import seed_manual_events
+    from scraping import _find_duplicate as _dup
+    asyncio.create_task(seed_manual_events(db, _dup))
     await backfill_translations()
     try:
         await run_in_threadpool(_init_storage)
