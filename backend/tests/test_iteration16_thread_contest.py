@@ -8,7 +8,7 @@ import os
 import pytest
 import requests
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://mood-tourism-hub.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
 TEST_TEXT = "A che ora inizia?"
 
@@ -21,14 +21,14 @@ def s():
 
 @pytest.fixture(scope="module")
 def tourist_token(s):
-    r = s.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"}, timeout=15)
+    r = s.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")}, timeout=15)
     assert r.status_code == 200, f"tourist login failed: {r.status_code} {r.text}"
     return r.json()["token"]
 
 
 @pytest.fixture(scope="module")
 def admin_token(s):
-    r = s.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"}, timeout=15)
+    r = s.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")}, timeout=15)
     assert r.status_code == 200, f"admin login failed: {r.status_code} {r.text}"
     return r.json()["token"]
 

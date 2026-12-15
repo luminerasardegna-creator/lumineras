@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { t } from "@/src/i18n";
 import { useAuth } from "@/src/auth";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
@@ -152,13 +152,13 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: titleFont(700), fontSize: 18, color: BRAND_GREEN, flex: 1, textAlign: "center" },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 18, color: TITLE, flex: 1, textAlign: "center" },
   scroll: { padding: spacing.lg, paddingBottom: 60 },
   hero: { width: "100%", height: 200, borderRadius: radius.lg, backgroundColor: colors.surfaceTertiary },
   heroPlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: colors.brandPrimary + "18" },
   kindBadge: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: BRAND_GREEN, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill, marginTop: spacing.md },
   kindText: { fontFamily: font(500), fontSize: 11, color: "#fff", textTransform: "uppercase" },
-  title: { fontFamily: titleFont(700), fontSize: 24, color: colors.onSurface, marginTop: spacing.sm },
+  title: { fontFamily: titleFont(700), fontSize: 24, color: TITLE, marginTop: spacing.sm },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: spacing.xs },
   metaText: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary },
   desc: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceSecondary, marginTop: spacing.md },
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
   sectionTitle: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },
   weatherCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-  weatherTemp: { fontFamily: titleFont(700), fontSize: 22, color: colors.onSurface },
+  weatherTemp: { fontFamily: titleFont(700), fontSize: 22, color: TITLE },
   weatherCond: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   recWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   recChip: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.brandTertiary + "33", borderWidth: 1, borderColor: colors.brandPrimary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 7 },

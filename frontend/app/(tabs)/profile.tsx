@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicat
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, NIGHT, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
 
@@ -110,14 +110,6 @@ export default function ProfileScreen() {
           <Pressable onPress={() => router.push("/my-tables")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-mytables-btn">
             <Ionicons name="restaurant-outline" size={20} color={colors.moodFood} />
             <Text style={styles.rowBtnText}>{t(lang, "my_tables")}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-          </Pressable>
-        )}
-
-        {user && (
-          <Pressable onPress={() => router.push("/my-favorites")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-myfavorites-btn">
-            <Ionicons name="heart-outline" size={20} color="#E0645C" />
-            <Text style={styles.rowBtnText}>{t(lang, "my_favorites")}</Text>
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         )}
@@ -231,9 +223,9 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#E4F0F6" },
+  container: { flex: 1, backgroundColor: NIGHT },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
-  headerTitle: { fontFamily: titleFont(700), fontSize: 24, color: colors.onSurface, marginBottom: spacing.lg },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 24, color: TITLE, marginBottom: spacing.lg },
   userCard: {
     flexDirection: "row", alignItems: "center", gap: spacing.md,
     backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,

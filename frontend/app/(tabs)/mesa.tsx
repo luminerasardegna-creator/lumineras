@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
@@ -229,7 +229,7 @@ export default function MesaScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F3E1E5" },
+  container: { flex: 1, backgroundColor: NIGHT },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   titleBlock: { alignItems: "center", alignSelf: "center", marginTop: spacing.md },

@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: colors.onSurface },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
   aiBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg, paddingBottom: 60 },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   line: { flex: 1, width: 2, backgroundColor: colors.border, marginVertical: 2 },
   stepBody: { flex: 1, paddingBottom: spacing.lg },
   stepTime: { fontFamily: font(600), fontSize: 12, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
-  stepTitle: { fontFamily: titleFont(700), fontSize: 16, color: colors.onSurface, marginTop: 2 },
+  stepTitle: { fontFamily: titleFont(700), fontSize: 16, color: TITLE, marginTop: 2 },
   stepDesc: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 4 },
   stepImg: { width: "100%", height: 120, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.surfaceTertiary },
   eventTag: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.sm, alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },

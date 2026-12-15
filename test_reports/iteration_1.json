@@ -33,6 +33,6 @@
   "seed_data_creation": "Created TEST_ mesa table 'TEST_ Trattoria del Molo', TEST_ Draft Uno/Due pending events, and a secondary tourist account TEST_mesa_*@lumi.app via /api/auth/register. All prefixed TEST_ for cleanup.",
   "retest_needed": false,
   "should_main_agent_self_test": false,
-  "context_for_next_testing_agent": "EXPO_PUBLIC_BACKEND_URL is used by conftest. Backend routes for iteration: /api/sustainability, /api/restaurants, /api/mesa (CRUD+join/leave), /api/admin/import-social/preview and /confirm. Admin login: admin@lumi.app/admin123. Tourist: turista@lumi.app/turista123. Two seed pending events remain in DB (TEST_ Draft Uno/Due) that should be moderated or cleaned up.",
+  "context_for_next_testing_agent": "EXPO_PUBLIC_BACKEND_URL is used by conftest. Backend routes for iteration: /api/sustainability, /api/restaurants, /api/mesa (CRUD+join/leave), /api/admin/import-social/preview and /confirm. Admin login: admin@lumi.app/***. Tourist: turista@lumi.app/***. Two seed pending events remain in DB (TEST_ Draft Uno/Due) that should be moderated or cleaned up.",
   "rca_of_issue": "N/A - no bugs found."
 }

@@ -13,9 +13,9 @@ BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL") or os.environ.get("EXPO_BAC
 BASE_URL = BASE_URL.rstrip("/")
 
 ADMIN_EMAIL = "admin@lumi.app"
-ADMIN_PASS = "admin123"
+ADMIN_PASS = os.environ.get("TEST_ADMIN_PASSWORD", "")
 TOURIST_EMAIL = "turista@lumi.app"
-TOURIST_PASS = "turista123"
+TOURIST_PASS = os.environ.get("TEST_TOURIST_PASSWORD", "")
 
 
 @pytest.fixture(scope="module")

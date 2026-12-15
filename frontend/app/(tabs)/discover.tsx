@@ -9,16 +9,11 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
-const HERO_IMAGES = [
-  require("../../assets/hero/goloritze.jpg"),
-  require("../../assets/hero/alghero.jpg"),
-  require("../../assets/hero/bosa.jpg"),
-];
-const HERO_H = 400;
+// Compact hero: small illustration + title, search, and the towns with events this week as chips
 
 const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "it", label: "Italiano", flag: "🇮🇹" },
@@ -52,6 +47,7 @@ export default function DiscoverScreen() {
   const { lang, setLang, apiFetch, user, unreadCount, refreshNotifications } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<"cosa" | "dove" | "quando" | null>(null);
   const [barBottom, setBarBottom] = useState(0);
@@ -69,14 +65,22 @@ export default function DiscoverScreen() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [calMonth, setCalMonth] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
   const [weekCount, setWeekCount] = useState<number | null>(null);
-  const [heroIdx, setHeroIdx] = useState(0);
+  const [townCounts, setTownCounts] = useState<Record<string, number>>({});
+  const [heroH, setHeroH] = useState(260);
   const gridRef = useRef<FlatList<any>>(null);
   const emptyScrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    const id = setInterval(() => setHeroIdx((i) => (i + 1) % HERO_IMAGES.length), 4500);
-    return () => clearInterval(id);
-  }, []);
+    (async () => {
+      try {
+        const r = await apiFetch("/api/events/town-counts?when=week");
+        if (r.ok) {
+          const list: { name: string; count: number }[] = await r.json();
+          setTownCounts(Object.fromEntries(list.map((x) => [x.name, x.count])));
+        }
+      } catch { /* silent: the map simply shows no stars */ }
+    })();
+  }, [apiFetch]);
 
   useEffect(() => {
     (async () => {
@@ -202,51 +206,63 @@ export default function DiscoverScreen() {
   ) : null;
 
   const scrollToEvents = () => {
-    gridRef.current?.scrollToOffset({ offset: HERO_H - 40, animated: true });
-    emptyScrollRef.current?.scrollTo({ y: HERO_H - 40, animated: true });
+    gridRef.current?.scrollToOffset({ offset: heroH, animated: true });
+    emptyScrollRef.current?.scrollTo({ y: heroH, animated: true });
+  };
+
+  const topTowns = Object.entries(townCounts).sort((x, y) => y[1] - x[1]).slice(0, 8);
+  const onTownPress = (name: string) => {
+    if (city === name) { setCity(null); return; }
+    setCity(name); setSearch(""); setActiveFilter(null); scrollToEvents();
   };
 
   const heroSection = (
-    <View style={styles.hero} testID="discover-hero">
-      <Image source={HERO_IMAGES[heroIdx]} style={StyleSheet.absoluteFill} contentFit="cover" transition={900} testID="hero-image" />
-      <View style={styles.heroOverlay} />
-      <View style={styles.heroContent}>
-        {weekCount != null && weekCount > 0 && (
-          <View style={styles.heroCountPill} testID="hero-week-count">
-            <Ionicons name="sparkles" size={13} color="#fff" />
-            <Text style={styles.heroCountText}>{weekCount} {t(lang, "events_this_week")}</Text>
-          </View>
-        )}
-        <Text style={styles.heroTitle} testID="hero-title">Events in Sardinia</Text>
-        <Text style={styles.heroSubtitle}>{t(lang, "hero_subtitle")}</Text>
-        <View style={styles.searchBar} testID="discover-search-bar">
-          <Ionicons name="search" size={16} color={colors.onSurfaceTertiary} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder={t(lang, "search_placeholder")}
-            placeholderTextColor={colors.muted}
-            style={styles.searchInput}
-            returnKeyType="search"
-            autoCorrect={false}
-            testID="discover-search-input"
-          />
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch("")} hitSlop={8} testID="discover-search-clear">
-              <Ionicons name="close-circle" size={18} color={colors.muted} />
-            </Pressable>
+    <View style={styles.hero} testID="discover-hero" onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
+      <View style={styles.heroRow}>
+        <Image source={HERO_ART} style={styles.heroArt} contentFit="contain" />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.heroTitle} testID="hero-title">{t(lang, "hero_events_title")}</Text>
+          {weekCount != null && weekCount > 0 && (
+            <View style={styles.heroCountPill} testID="hero-week-count">
+              <Ionicons name="sparkles" size={12} color={PALETTE.onAccentSoft} />
+              <Text style={styles.heroCountText}>{weekCount} {t(lang, "events_this_week")}</Text>
+            </View>
           )}
         </View>
-        <Pressable onPress={scrollToEvents} style={styles.heroCta} testID="hero-cta">
-          <Text style={styles.heroCtaText}>{t(lang, "hero_cta")}</Text>
-          <Ionicons name="arrow-down" size={16} color="#fff" />
-        </Pressable>
       </View>
-      <View style={styles.heroDots}>
-        {HERO_IMAGES.map((_, i) => (
-          <View key={i} style={[styles.heroDot, i === heroIdx && styles.heroDotActive]} />
-        ))}
+
+      <View style={styles.searchBar} testID="discover-search-bar">
+        <Ionicons name="search" size={16} color={BRAND_GREEN} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t(lang, "search_placeholder")}
+          placeholderTextColor={colors.muted}
+          style={styles.searchInput}
+          returnKeyType="search"
+          autoCorrect={false}
+          testID="discover-search-input"
+        />
+        {search.length > 0 && (
+          <Pressable onPress={() => setSearch("")} hitSlop={8} testID="discover-search-clear">
+            <Ionicons name="close-circle" size={18} color={colors.muted} />
+          </Pressable>
+        )}
       </View>
+
+      {topTowns.length > 0 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.townRow} testID="hero-towns">
+          {topTowns.map(([name, n]) => {
+            const on = city === name;
+            return (
+              <Pressable key={name} onPress={() => onTownPress(name)} style={[styles.townChip, on && styles.townChipOn]} testID={`town-chip-${name}`}>
+                <Ionicons name="location" size={12} color={on ? "#FFFFFF" : BRAND_GREEN} />
+                <Text style={[styles.townChipText, on && { color: "#FFFFFF" }]}>{name} · {n}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
     </View>
   );
 
@@ -278,8 +294,12 @@ export default function DiscoverScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.92, height: LOGO_W * 0.92 }]} contentFit="contain" testID="header-logo" />
-        <Text style={styles.headerTagline} testID="header-tagline">Discover Events in Sardinia</Text>
+        <Text style={styles.headerTagline} numberOfLines={2} testID="header-tagline">{t(lang, "header_tagline")}</Text>
         <View style={{ flex: 1 }} />
+        <Pressable onPress={() => setLangOpen(true)} style={styles.langBtn} testID="header-lang-btn">
+          <Text style={styles.langBtnFlag}>{(LANGS.find((l) => l.code === lang) || LANGS[0]).flag}</Text>
+          <Text style={styles.langBtnCode}>{lang.toUpperCase()}</Text>
+        </Pressable>
         <Pressable
           onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")}
           style={styles.menuBtn}
@@ -299,14 +319,6 @@ export default function DiscoverScreen() {
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
           <Pressable style={styles.menuCard} onPress={(e) => e.stopPropagation?.()} testID="header-menu">
-            <Pressable
-              onPress={() => { setMenuOpen(false); router.push("/(tabs)/map"); }}
-              style={styles.menuItem}
-              testID="menu-location-btn"
-            >
-              <Ionicons name="location-outline" size={20} color={colors.onSurface} />
-              <Text style={styles.menuItemText}>{t(lang, "tab_map")}</Text>
-            </Pressable>
             <Pressable
               onPress={() => { setMenuOpen(false); router.push(user ? "/notifications" : "/auth"); }}
               style={styles.menuItem}
@@ -332,24 +344,29 @@ export default function DiscoverScreen() {
               <Ionicons name="trail-sign-outline" size={20} color={colors.onSurface} />
               <Text style={styles.menuItemText}>{t(lang, "ai_itinerary")}</Text>
             </Pressable>
-            <View style={styles.menuDivider} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={langOpen} transparent animationType="fade" onRequestClose={() => setLangOpen(false)}>
+        <Pressable style={styles.menuBackdrop} onPress={() => setLangOpen(false)} testID="lang-backdrop">
+          <Pressable style={styles.menuCard} onPress={(e) => e.stopPropagation?.()} testID="lang-menu">
             <Text style={styles.menuSectionLabel}>{t(lang, "language")}</Text>
-            <View style={styles.langRow}>
-              {LANGS.map((l) => {
-                const active = lang === l.code;
-                return (
-                  <Pressable
-                    key={l.code}
-                    onPress={() => { setLang(l.code); setMenuOpen(false); }}
-                    style={[styles.langChip, active && styles.langChipActive]}
-                    testID={`menu-lang-${l.code}`}
-                  >
-                    <Text style={styles.langFlag}>{l.flag}</Text>
-                    <Text style={[styles.langCode, active && styles.langCodeActive]}>{l.code.toUpperCase()}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {LANGS.map((l) => {
+              const active = lang === l.code;
+              return (
+                <Pressable
+                  key={l.code}
+                  onPress={() => { setLang(l.code); setLangOpen(false); }}
+                  style={[styles.menuItem, active && styles.langItemActive]}
+                  testID={`lang-${l.code}`}
+                >
+                  <Text style={styles.langFlag}>{l.flag}</Text>
+                  <Text style={styles.menuItemText}>{l.label}</Text>
+                  {active && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                </Pressable>
+              );
+            })}
           </Pressable>
         </Pressable>
       </Modal>
@@ -639,28 +656,26 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  container: { flex: 1, backgroundColor: NIGHT_CARD },
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
     paddingBottom: spacing.xs,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: NIGHT_CARD,
   },
-  hero: { height: HERO_H, marginBottom: spacing.md, backgroundColor: "#1C1C1A" },
-  heroOverlay: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(15,20,18,0.40)" },
-  heroContent: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, gap: spacing.md },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 34, lineHeight: 40, color: "#FFFFFF", textAlign: "center", textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
-  heroSubtitle: { fontFamily: font(300), fontSize: 16, color: "rgba(255,255,255,0.92)", textAlign: "center", marginTop: -4 },
-  heroCta: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: BRAND_GREEN, paddingHorizontal: spacing.xl, paddingVertical: 13, borderRadius: radius.pill, marginTop: spacing.xs },
-  heroCtaText: { fontFamily: font(600), fontSize: 15, color: "#FFFFFF" },
-  heroDots: { position: "absolute", bottom: 14, alignSelf: "center", flexDirection: "row", gap: 7 },
-  heroDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.45)" },
-  heroDotActive: { backgroundColor: "#FFFFFF", width: 18 },
-  heroCountPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(98,153,131,0.9)", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, marginBottom: -2 },
-  heroCountText: { fontFamily: font(500), fontSize: 12.5, color: "#fff" },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, marginLeft: spacing.sm, flexShrink: 1 },
+  hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  heroArt: { width: 84, height: 70 },
+  heroTitle: { fontFamily: heroFont(), fontSize: 24, lineHeight: 29, color: TITLE },
+  heroCountPill: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", backgroundColor: PALETTE.accentSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, marginTop: 6 },
+  heroCountText: { fontFamily: font(500), fontSize: 12, color: PALETTE.onAccentSoft },
+  townRow: { gap: spacing.sm, paddingRight: spacing.lg },
+  townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
+  townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
+  townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 22, lineHeight: 26, color: TITLE, marginLeft: spacing.sm, flexShrink: 1 },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
@@ -670,18 +685,17 @@ const styles = StyleSheet.create({
   calCellText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface },
   calWeekDay: { fontFamily: font(600), fontSize: 11, color: colors.onSurfaceTertiary },
   sectionsWrap: { paddingHorizontal: spacing.lg },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: "#1C1C1A", marginBottom: spacing.md },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: TITLE, marginBottom: spacing.md },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: spacing.sm,
     alignSelf: "stretch",
     paddingHorizontal: spacing.md, height: 46,
     borderRadius: radius.pill,
-    backgroundColor: "#FFFFFF",
-    boxShadow: "0px 4px 14px rgba(0,0,0,0.18)",
-    elevation: 4,
+    backgroundColor: NIGHT_CARD,
+    borderWidth: 1, borderColor: colors.border,
   },
   searchInput: {
-    flex: 1, fontFamily: font(400), fontSize: 14, color: colors.onSurface,
+    flex: 1, fontFamily: font(400), fontSize: 14, color: SAND,
     paddingVertical: 0,
   },
   logo: {},
@@ -694,7 +708,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  tagline: { fontFamily: titleFont(700), fontSize: 13, lineHeight: 17, color: BRAND_GREEN, textAlign: "center", textTransform: "uppercase", letterSpacing: 0.3 },
+  tagline: { fontFamily: titleFont(700), fontSize: 13, lineHeight: 17, color: TITLE, textAlign: "center", textTransform: "uppercase", letterSpacing: 0.3 },
+  langBtn: { flexDirection: "row", alignItems: "center", gap: 4, height: 34, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: NIGHT_CARD, marginRight: 4 },
+  langBtnFlag: { fontSize: 15 },
+  langBtnCode: { fontFamily: font(600), fontSize: 12.5, color: SAND },
+  langItemActive: { backgroundColor: colors.brandTertiary + "33" },
   menuBtn: {
     width: 40, height: 40, borderRadius: radius.pill,
     backgroundColor: colors.surfaceSecondary,
@@ -781,7 +799,7 @@ const styles = StyleSheet.create({
   listWrap: { flex: 1, position: "relative" },
   recoWrap: { marginBottom: spacing.md },
   recoHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
-  recoTitle: { fontFamily: titleFont(700), fontSize: 15, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.3 },
+  recoTitle: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
   recoRow: { gap: spacing.md, paddingBottom: 2 },
   recoCard: { width: 160, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, overflow: "hidden", paddingBottom: spacing.sm },
   recoImg: { width: "100%", height: 96, backgroundColor: colors.surfaceTertiary },
@@ -791,17 +809,17 @@ const styles = StyleSheet.create({
   listContent: { paddingBottom: 120, paddingTop: 0 },
   gridContent: { paddingBottom: 120, paddingTop: 0 },
   gridCard: {
-    borderRadius: 16, overflow: "hidden", backgroundColor: "#FFFFFF",
+    borderRadius: 16, overflow: "hidden", backgroundColor: NIGHT_CARD,
     borderWidth: 1, borderColor: "#ECECE8",
     boxShadow: "0px 2px 10px rgba(0,0,0,0.06)",
     elevation: 2,
   },
   gridBadge: { position: "absolute", top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
   gridBadgeText: { color: "#FFF", fontFamily: font(500), fontSize: 9.5 },
-  gridFree: { position: "absolute", top: 8, right: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: "#FFFFFF" },
-  gridFreeText: { color: "#1C1C1A", fontFamily: font(600), fontSize: 9.5 },
+  gridFree: { position: "absolute", top: 8, right: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: NIGHT_CARD },
+  gridFreeText: { color: SAND, fontFamily: font(600), fontSize: 9.5 },
   gridInfo: { padding: spacing.sm, gap: 3 },
-  gridTitle: { fontFamily: font(600), fontSize: 13.5, lineHeight: 17, color: "#1C1C1A", minHeight: 34 },
+  gridTitle: { fontFamily: font(600), fontSize: 13.5, lineHeight: 17, color: SAND, minHeight: 34 },
   gridMetaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   gridDate: { fontFamily: font(500), fontSize: 11.5, color: BRAND_GREEN },
   gridPlace: { flex: 1, fontFamily: font(400), fontSize: 11.5, color: colors.onSurfaceTertiary },

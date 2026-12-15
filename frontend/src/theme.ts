@@ -1,11 +1,31 @@
 // LUMI design tokens - Sardinia-inspired earthy palette
+// Palette "Salvia e corallo" (C), chosen by Chiara: sage green is the main colour,
+// terracotta is the warm accent (titles, pills), backgrounds are a light grey-green.
+const PALETTE = {
+  name: "Salvia e corallo", bg: "#E3EBE5", card: "#F1F5F2", raised: "#D6E0D9", text: "#24332C", textSoft: "#44514A",
+  accent: "#C8694E", accentSoft: "#F4DCD2", onAccentSoft: "#8A3E27", border: "#CFDAD2", muted: "#7A867F",
+};
+export { PALETTE };
+export const HERO_ART = require("../assets/images/hero-c-montagne.png");
+
+// Names kept from the earlier "night" theme so the screens did not need rewriting:
+// NIGHT = page background, NIGHT_CARD = cards, NIGHT_RAISED = raised areas,
+// SAND = strong text, GOLD = the palette's second colour (accent).
+export const NIGHT = PALETTE.bg;
+export const NIGHT_CARD = PALETTE.card;
+export const NIGHT_RAISED = PALETTE.raised;
+export const GOLD = PALETTE.accent;
+export const SAND = PALETTE.text;
+// Titles use the palette's warm colour (terracotta in C); sage stays the main colour for buttons and text.
+export const TITLE = PALETTE.accent;
+
 export const colors = {
-  surface: "#FAFAF7",
+  surface: PALETTE.bg,
   onSurface: "#629983",
-  surfaceSecondary: "#FFFFFF",
+  surfaceSecondary: PALETTE.card,
   onSurfaceSecondary: "#629983",
-  surfaceTertiary: "#F0F0EA",
-  onSurfaceTertiary: "#4A4A46",
+  surfaceTertiary: PALETTE.raised,
+  onSurfaceTertiary: PALETTE.textSoft,
   surfaceInverse: "#1C1C1A",
   onSurfaceInverse: "#FAFAF7",
   brand: "#8EBCA4",
@@ -22,14 +42,15 @@ export const colors = {
   onError: "#FFFFFF",
   info: "#4A4A46",
   onInfo: "#FFFFFF",
-  border: "#E6E6E1",
+  border: PALETTE.border,
   borderStrong: "#CFCFC9",
-  divider: "#E6E6E1",
-  muted: "#8A8A85",
+  divider: PALETTE.border,
+  muted: PALETTE.muted,
   moodTradition: "#C65A41",
   moodWild: "#3A6B4E",
   moodFood: "#8A3A40",
   moodNightlife: "#DDA74F",
+  moodNewYear: "#C99A2E",
 };
 
 export const spacing = {
@@ -56,8 +77,6 @@ export const fonts = {
 
 // Official LUMI logo (brand asset) — local file
 export const LOGO = require("../assets/images/lumi-logo.png");
-export const LOGO_URL =
-  "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/5nhme7l8_LUMI%20%285%29.png";
 
 // New brand palette (RGB provided by the client)
 export const BRAND_GREEN = "#629983";       // text / titles / menus
@@ -82,6 +101,9 @@ export const displayFont = () => "Poppins_300";
 export const BRAND_CLAIM = "Light Up Your Island Days.";
 
 // Titles / headings (previously Raleway).
+// Big title in the home banner ("Eventi in Sardegna"): Gelasio italic.
+export const heroFont = () => "Gelasio_600i";
+
 export const titleFont = (_weight: 600 | 700 = 600) => "Poppins_700";
 
 // Brand name "Lumi" (previously Dosis).
@@ -100,6 +122,8 @@ export const moodColor = (moodId: string): string => {
       return colors.moodFood;
     case "mood-nightlife":
       return colors.moodNightlife;
+    case "mood-newyear":
+      return colors.moodNewYear;
     default:
       return colors.brandPrimary;
   }

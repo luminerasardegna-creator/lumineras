@@ -14,9 +14,9 @@ BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", os.environ.get("EXPO_BACKEN
 assert BASE_URL, "EXPO_PUBLIC_BACKEND_URL not set"
 
 ADMIN_EMAIL = "admin@lumi.app"
-ADMIN_PW = "admin123"
+ADMIN_PW = os.environ.get("TEST_ADMIN_PASSWORD", "")
 TOURIST_EMAIL = "turista@lumi.app"
-TOURIST_PW = "turista123"
+TOURIST_PW = os.environ.get("TEST_TOURIST_PASSWORD", "")
 
 
 # ------------------------- fixtures -------------------------
