@@ -309,7 +309,7 @@ async def debug_links_source(name: str, limit: int = 4) -> dict:
         full = (l if l.startswith("http") else src["base"] + l).split("#")[0].rstrip("/")
         if full.rstrip("/") not in (src["url"].rstrip("/"), src["base"].rstrip("/")) and full not in links:
             links.append(full)
-    fresh = [u for u in links if not await _url_recently_seen(u)]
+    fresh = [u for u in links if (await _refresh_if_stale(u)) or not await _url_recently_seen(u)]
     moods = await db.moods.find({}, {"_id": 0}).to_list(50)
     tried = []
     for u in fresh[:limit]:
@@ -320,6 +320,27 @@ async def debug_links_source(name: str, limit: int = 4) -> dict:
         tried.append({"url": u, "created": bool(eid), **(LAST_SKIP.get(u) or {})})
     return {"name": src["name"], "listing_chars": len(listing), "links_found": len(links),
             "new_links": len(fresh), "tried": tried}
+
+
+async def _refresh_if_stale(url: str) -> bool:
+    """A page still listed by its source whose event no longer shows in the app (start passed
+    and no end date, or end passed) is read again. Typical case: long exhibitions/festivals
+    imported without an end date, which disappeared the day after import."""
+    ev = await db.events.find_one({"source_url": url, "source": "site_import"}, {"_id": 0, "id": 1, "start_datetime": 1, "end_datetime": 1})
+    if not ev:
+        return False
+    now = datetime.now(timezone.utc)
+    try:
+        start = datetime.fromisoformat(ev["start_datetime"])
+        end = datetime.fromisoformat(ev["end_datetime"]) if ev.get("end_datetime") else None
+    except Exception:
+        return False
+    stale = (end is not None and end < now) or (end is None and start < now - timedelta(hours=12))
+    if not stale:
+        return False
+    await db.events.delete_one({"id": ev["id"]})
+    await db.import_seen.delete_one({"url": url})
+    return True
 
 
 async def reset_seen_once():
@@ -474,6 +495,12 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
                 start_dt = datetime.fromisoformat(str(sd).replace("Z", "+00:00"))
             except Exception:
                 start_dt = None
+        ed = p.get("end_datetime")
+        if ed:
+            try:
+                end_dt = datetime.fromisoformat(str(ed).replace("Z", "+00:00"))
+            except Exception:
+                end_dt = None
         is_free = bool(p.get("is_free", True))
         pr = p.get("price")
         price = float(pr) if pr and not is_free else None
@@ -1014,7 +1041,7 @@ async def run_site_import(due_only: bool = False) -> dict:
             # lists ~120 events a week)
             fresh = []
             for u in urls:
-                if not await _url_recently_seen(u):
+                if await _refresh_if_stale(u) or not await _url_recently_seen(u):
                     fresh.append(u)
                 if len(fresh) >= int(src.get("max_new", MAX_NEW_LINKS)):
                     break
