@@ -14,7 +14,7 @@ import pytest
 import requests
 
 BASE_URL = os.environ.get(
-    "EXPO_PUBLIC_BACKEND_URL", "https://mood-tourism-hub.preview.emergentagent.com"
+    "EXPO_PUBLIC_BACKEND_URL", "http://localhost:8001"
 ).rstrip("/")
 API = f"{BASE_URL}/api"
 

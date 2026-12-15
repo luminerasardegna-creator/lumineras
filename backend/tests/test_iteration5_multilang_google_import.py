@@ -9,7 +9,7 @@ import os
 import pytest
 import requests
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://mood-tourism-hub.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
 
 
@@ -22,16 +22,16 @@ def s():
 
 @pytest.fixture(scope="module")
 def admin_token(s):
-    r = s.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"}, timeout=15)
+    r = s.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")}, timeout=15)
     assert r.status_code == 200, f"Admin login failed: {r.status_code} {r.text}"
     return r.json()["token"]
 
 
 @pytest.fixture(scope="module")
 def tourist_token(s):
-    r = s.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"}, timeout=15)
+    r = s.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")}, timeout=15)
     if r.status_code != 200:
-        r = s.post(f"{API}/auth/register", json={"email": "turista@lumi.app", "password": "turista123", "name": "Turista", "role": "tourist"}, timeout=15)
+        r = s.post(f"{API}/auth/register", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", ""), "name": "Turista", "role": "tourist"}, timeout=15)
     assert r.status_code in (200, 201), f"Tourist login/register failed: {r.status_code} {r.text}"
     return r.json()["token"]
 
@@ -162,7 +162,7 @@ class TestGoogleAuth:
         assert r.status_code == 401, f"expected 401, got {r.status_code} {r.text}"
 
     def test_email_login_still_works(self, s):
-        r = s.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": "admin123"}, timeout=15)
+        r = s.post(f"{API}/auth/login", json={"email": "admin@lumi.app", "password": os.environ.get("TEST_ADMIN_PASSWORD", "")}, timeout=15)
         assert r.status_code == 200
         data = r.json()
         assert "token" in data and "user" in data

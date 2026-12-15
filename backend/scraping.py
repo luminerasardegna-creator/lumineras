@@ -4,7 +4,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from typing import Optional
-from core import db, log, EMERGENT_LLM_KEY, haversine_km
+from core import db, log, AI_ENABLED, haversine_km
+from llm import llm_ask
 
 
 def is_public_url(url: str) -> bool:
@@ -48,7 +49,7 @@ async def _geocode(query: str) -> Optional[dict]:
         return None
 
 
-async def _fetch_url_meta(url: str) -> dict:
+async def _fetch_url_meta(url: str, max_chars: int = 6000) -> dict:
     """Fetch a public URL and return {text, image, images}.
     - image: og:image / twitter:image (page-level, used as fallback)
     - images: list of {url, alt} content images (absolute URLs) for per-event matching"""
@@ -101,7 +102,7 @@ async def _fetch_url_meta(url: str) -> dict:
             text = re.sub(r"<style[\s\S]*?</style>", " ", text)
             text = re.sub(r"<[^>]+>", " ", text)
             text = re.sub(r"\s+", " ", text)
-            out["text"] = text[:6000]
+            out["text"] = text[:max_chars]
             return out
     except Exception:
         return out
@@ -145,6 +146,7 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
         '"title_it": string, '
         '"description_it": string, '
         '"start_datetime": string ISO8601 con timezone (es 2026-07-10T19:00:00+02:00) oppure null, '
+        '"end_datetime": string ISO8601 con timezone se l\'evento dura piu giorni o ha un orario di fine (es. mostra "dal 7 novembre al 2 maggio" -> data di fine), altrimenti null, '
         '"location_query": string (nome luogo/indirizzo/citta da geocodificare, includi la citta se nota) oppure null, '
         '"location_name": string (nome breve del luogo) oppure null, '
         '"is_free": boolean, '
@@ -162,16 +164,15 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
     system = (
         "Sei un assistente che estrae dettagli di eventi da post social (italiano) e restituisce SOLO JSON valido. "
         "Non inventare informazioni non presenti; usa null se manca un dato. "
+        "Estrai SOLO eventi veri: appuntamenti con una data (concerti, spettacoli, sagre, feste, mostre, gare, mercatini...). "
+        "NON sono eventi le informazioni turistiche: trasporti, bus, parcheggi, spiagge, luoghi da visitare, monumenti, "
+        "ristoranti, attivita' o escursioni senza una data precisa, numeri utili, avvisi e ordinanze del Comune "
+        "(chiusure, lavori, sospensioni, scadenze). Ignorali. "
+        "Se nel testo non c'e' nessun evento con data, restituisci [] (oppure null se e' richiesto un singolo oggetto). "
         f"La data/ora attuale di riferimento è {now.isoformat()} (fuso UTC). Se il post indica solo un giorno/ora senza anno, assumi la prossima occorrenza futura. "
         f"Restituisci {shape} Rispondi con SOLO il JSON, senza testo aggiuntivo, senza markdown."
     )
-    from emergentintegrations.llm.chat import LlmChat, UserMessage
-    chat = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=f"social-{uuid.uuid4()}",
-        system_message=system,
-    ).with_model("gemini", "gemini-2.5-flash")
-    resp = await chat.send_message(UserMessage(text=source_text))
+    resp = await llm_ask(system, source_text, session_prefix="social")
 
     txt = (resp or "").strip()
     txt = re.sub(r"^```(?:json)?", "", txt).strip()
@@ -195,7 +196,8 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
     else:
         m = re.search(r"\{[\s\S]*\}", txt)
         if not m:
-            return []
+            # an explicit "null"/"[]" means "no event on this page"; an empty answer means the AI failed
+            return [None] if txt.lower() in ("null", "[]", "none") else []
         try:
             return [json.loads(m.group(0))]
         except Exception:
@@ -222,6 +224,16 @@ async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallbac
         start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00")) if start_iso else (now + timedelta(days=1))
     except Exception:
         start_dt = now + timedelta(days=1)
+    end_dt = None
+    if parsed.get("end_datetime"):
+        try:
+            end_dt = datetime.fromisoformat(str(parsed["end_datetime"]).replace("Z", "+00:00"))
+            if end_dt.tzinfo is None:
+                end_dt = end_dt.replace(tzinfo=timezone.utc)
+            if end_dt <= start_dt:
+                end_dt = None
+        except Exception:
+            end_dt = None
 
     valid_mood_ids = {m["id"] for m in moods}
     mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid_mood_ids][:2]
@@ -236,7 +248,7 @@ async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallbac
         "description_it": parsed.get("description_it") or "",
         "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
         "start_datetime": start_dt.isoformat(),
-        "end_datetime": None,
+        "end_datetime": end_dt.isoformat() if end_dt else None,
         "latitude": lat, "longitude": lon,
         "location_name": parsed.get("location_name") or (loc_q or "Da verificare"),
         "address_complete": addr,

@@ -39,7 +39,7 @@
     "/app/test_reports/pytest/iteration_7.xml (new)"
   ],
   "success_rate": {"backend": "80% (4/5 pytest — 1 failure is the nightlife threshold, borderline)", "frontend": "100% of testable flows (single logo verified, tab bar raised verified, mood chip / map toggle / event detail / lang switcher all pass)"},
-  "seed_data_creation": "None. Used existing admin@lumi.app/admin123 and turista@lumi.app/turista123. 107 approved events already in DB (per agent-to-agent note, /admin/import-sites/run NOT triggered).",
+  "seed_data_creation": "None. Used existing admin@lumi.app/*** and turista@lumi.app/***. 107 approved events already in DB (per agent-to-agent note, /admin/import-sites/run NOT triggered).",
   "retest_needed": false,
   "should_main_agent_self_test": true,
   "context_for_next_testing_agent": "Auth for UI tests: page.evaluate + fetch('/api/auth/login') → localStorage.setItem('lumi_token', token) → page.reload(). tab-sustain (NOT tab-sostenibile) is the actual testID in _layout.tsx line 56. Discover mood-chip taps hit backend /api/events?mood_id=... but rendered card count often stays ~30 because tradition dominates — Map filter (37→21) is a clearer proof that filtering works. Do NOT POST /admin/import-sites/run (long-running background job). Nightlife misclassifications (7 events total, 3 wrongly tagged) live in DB; classifier is now correct for 'Notte dei Falò' but old tag remains — a re-tag pass will fix that.",

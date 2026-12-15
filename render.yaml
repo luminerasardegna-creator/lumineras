@@ -1,0 +1,36 @@
+# Render "Blueprint": crea il server (backend) di LUMI su render.com
+# Su Render: New + > Blueprint > scegli questo repository.
+# I valori segnati "sync: false" li inserisci tu a mano nella dashboard di Render.
+services:
+  - type: web
+    name: lumi-backend
+    runtime: python
+    rootDir: backend
+    plan: starter            # il piano "free" va in pausa dopo 15 min: gli import automatici si fermano
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: MONGO_URL          # stringa di connessione di MongoDB Atlas
+        sync: false
+      - key: DB_NAME
+        value: lumi
+      - key: JWT_SECRET         # generata automaticamente da Render
+        generateValue: true
+      - key: GEMINI_API_KEY     # chiave da aistudio.google.com
+        sync: false
+      - key: GEMINI_MODEL          # assistente, itinerari (una persona aspetta la risposta)
+        value: gemini-flash-latest
+      - key: GEMINI_BG_MODEL       # importazione e traduzioni automatiche: modello più economico
+        value: gemini-flash-lite-latest
+      - key: STORAGE_BACKEND
+        value: gridfs
+      - key: GOOGLE_API_KEY     # facoltativa: ricerca eventi con Google
+        sync: false
+      - key: GOOGLE_CX
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false

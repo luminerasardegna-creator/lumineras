@@ -12,7 +12,7 @@ import pytest
 import requests
 from PIL import Image
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://mood-tourism-hub.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "http://localhost:8001").rstrip("/")
 MESA_ID = "db527ee0-6ccc-4d44-a4a3-e750a07a9d69"  # Trattoria Lo Romani (persistent test mesa)
 
 

@@ -226,7 +226,7 @@ Ticket click-through (Linking) opens external ticketing URLs — a natural affil
 - Fix applicati: (1) rimossi tutti i delete_many/update_many distruttivi da seed_db (startup ora solo upsert idempotenti + backfill foto musei); (2) credenziali seed spostate in env (SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD/SEED_DEMO_PASSWORD in backend/.env, niente password hardcoded nel codice); (3) pillow>=12.0.0 aggiunto a requirements.txt; (4) METRO_CACHE_ROOT quotato in frontend/.env; (5) /api/leaderboard rifattorizzato da N+1 a 3 query bulk; (6) aggiunta eliminazione account (DELETE /api/auth/me: rimuove user, mesas host, presenze, ratings, favorites, itineraries, notifications) + UI "Elimina account" con conferma in profile.tsx (testID delete-account-btn / delete-account-confirm) + chiavi i18n in 5 lingue — requisito App Store.
 
 ## Iteration 34 — Rimosse credenziali demo dalla schermata di accesso (giugno 2026)
-- Eliminato il riquadro hintBox con "Demo: admin@lumi.app / admin123" e "Demo: turista@lumi.app / turista123" da frontend/app/auth.tsx (+ stili hintBox/hintText). Verificato con screenshot: /auth pulita, solo login email/password + Google. Gli account demo restano attivi (seed da env), semplicemente non più mostrati.
+- Eliminato il riquadro hintBox con "Demo: admin@lumi.app / ***" e "Demo: turista@lumi.app / ***" da frontend/app/auth.tsx (+ stili hintBox/hintText). Verificato con screenshot: /auth pulita, solo login email/password + Google. Gli account demo restano attivi (seed da env), semplicemente non più mostrati.
 
 ## Iteration 35 — Profilo admin personale per l'utente (giugno 2026)
 - Creato account admin: luminerasardegna@gmail.com (password in test_credentials.md), role=admin, verificato login + accesso endpoint admin.

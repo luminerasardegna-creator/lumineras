@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import requests
 
-BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "https://mood-tourism-hub.preview.emergentagent.com").rstrip("/")
+BASE_URL = os.environ.get("EXPO_PUBLIC_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
 
 TEST_PREFIX = "ZZZ Test"
@@ -80,16 +80,16 @@ def client():
 
 @pytest.fixture(scope="module")
 def admin_token(client):
-    return _login(client, "admin@lumi.app", "admin123")
+    return _login(client, "admin@lumi.app", os.environ.get("TEST_ADMIN_PASSWORD", ""))
 
 
 @pytest.fixture(scope="module")
 def tourist_token(client):
     # register-fallback (matches project conftest pattern)
-    r = client.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": "turista123"})
+    r = client.post(f"{API}/auth/login", json={"email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", "")})
     if r.status_code != 200:
         r = client.post(f"{API}/auth/register", json={
-            "email": "turista@lumi.app", "password": "turista123", "name": "Turista", "role": "tourist"
+            "email": "turista@lumi.app", "password": os.environ.get("TEST_TOURIST_PASSWORD", ""), "name": "Turista", "role": "tourist"
         })
         assert r.status_code in (200, 201)
     return r.json()["token"]

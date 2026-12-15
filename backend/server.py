@@ -22,20 +22,21 @@ import jwt
 
 from core import (
     client, db, log,
-    EMERGENT_LLM_KEY, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX,
+    EMERGENT_LLM_KEY, AI_ENABLED, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX,
     hash_password, verify_password, create_token,
     get_current_user, get_current_user_optional, require_admin,
     haversine_km, _strip_id,
 )
-from translate import translate_text, translate_event_bg
+from translate import translate_text, translate_event_bg, translate_event_all
 from scraping import (
     _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
     _ai_extract_events, _build_pending_event, _find_duplicate, _parsed_to_draft, is_public_url,
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
+from llm import llm_ask
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -427,7 +428,7 @@ async def list_events(
         text_or = [
             {"title_it": srx}, {"title_en": srx},
             {"description_it": srx}, {"description_en": srx},
-            {"location_name": srx},
+            {"location_name": srx}, {"address_complete": srx}, {"city": srx},
         ]
         if "$or" in q:
             q["$and"] = [{"$or": q.pop("$or")}, {"$or": text_or}]
@@ -441,29 +442,51 @@ async def list_events(
         q["source_name"] = {"$not": {"$regex": _ticket_rx}}
 
     now = datetime.now(timezone.utc)
+    tz = ZoneInfo("Europe/Rome")
+
+    def _overlap(win_start: datetime, win_end: datetime) -> dict:
+        # An event is shown if it overlaps the window: it starts before the window ends AND
+        # (it ends after the window starts, or it has no end and starts inside the window).
+        # Before, multi-day events (e.g. a Christmas programme 2 Dec - 10 Jan) disappeared
+        # the day after they started.
+        ws, we = win_start.isoformat(), win_end.isoformat()
+        return {"$and": [
+            {"start_datetime": {"$lte": we}},
+            {"$or": [
+                {"end_datetime": {"$gte": ws}},
+                {"$and": [{"$or": [{"end_datetime": None}, {"end_datetime": {"$exists": False}}]},
+                          {"start_datetime": {"$gte": ws}}]},
+            ]},
+        ]}
+
+    window = None
     if date:
         try:
             day = datetime.fromisoformat(date).date()
         except ValueError:
             raise HTTPException(400, "date deve essere nel formato YYYY-MM-DD")
-        tz = ZoneInfo("Europe/Rome")
-        start = datetime(day.year, day.month, day.day, tzinfo=tz).astimezone(timezone.utc)
-        end = start + timedelta(days=1)
-        q["start_datetime"] = {"$gte": start.isoformat(), "$lte": end.isoformat()}
+        ws = datetime(day.year, day.month, day.day, tzinfo=tz).astimezone(timezone.utc)
+        window = (ws, ws + timedelta(days=1))
+    elif search_q:
+        # a text search looks at the coming months, whatever "when" chip is selected
+        window = (now, now + timedelta(days=120))
     elif when == "today":
-        end = (now.replace(hour=23, minute=59, second=59))
-        q["start_datetime"] = {"$gte": now.isoformat(), "$lte": end.isoformat()}
+        local = now.astimezone(tz)
+        window = (now, local.replace(hour=23, minute=59, second=59).astimezone(timezone.utc))
     elif when == "tonight":
-        start = now.replace(hour=18, minute=0, second=0)
-        end = now.replace(hour=23, minute=59, second=59) + timedelta(hours=6)
-        q["start_datetime"] = {"$gte": start.isoformat(), "$lte": end.isoformat()}
+        local = now.astimezone(tz)
+        window = (local.replace(hour=18, minute=0, second=0).astimezone(timezone.utc),
+                  (local.replace(hour=23, minute=59, second=59) + timedelta(hours=6)).astimezone(timezone.utc))
     elif when == "tomorrow":
-        start = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0)
-        end = start.replace(hour=23, minute=59, second=59)
-        q["start_datetime"] = {"$gte": start.isoformat(), "$lte": end.isoformat()}
+        local = (now.astimezone(tz) + timedelta(days=1)).replace(hour=0, minute=0, second=0)
+        window = (local.astimezone(timezone.utc), local.replace(hour=23, minute=59, second=59).astimezone(timezone.utc))
     elif when == "week":
-        end = now + timedelta(days=7)
-        q["start_datetime"] = {"$gte": now.isoformat(), "$lte": end.isoformat()}
+        window = (now, now + timedelta(days=7))
+    else:
+        window = (now, now + timedelta(days=365))  # "all": upcoming and ongoing, never past events
+    if window:
+        cond = _overlap(*window)
+        q["$and"] = q.get("$and", []) + cond["$and"]
 
     docs = await db.events.find(q, {"_id": 0}).sort("start_datetime", 1).to_list(500)
 
@@ -484,6 +507,39 @@ async def list_events(
     return results
 
 
+@api.get("/events/town-counts")
+async def events_town_counts(when: str = "week"):
+    """Events per town for the stars on the Discover map. An event belongs to the nearest
+    town within 20 km of its coordinates, or to a town named in its place/address."""
+    from towns import TOWNS
+    now = datetime.now(timezone.utc)
+    end = now + timedelta(days=7 if when == "week" else 1)
+    ws, we = now.isoformat(), end.isoformat()
+    docs = await db.events.find(
+        {"status": "approved",
+         "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
+         "start_datetime": {"$lte": we},
+         "$or": [{"end_datetime": {"$gte": ws}},
+                 {"$and": [{"$or": [{"end_datetime": None}, {"end_datetime": {"$exists": False}}]},
+                           {"start_datetime": {"$gte": ws}}]}]},
+        {"_id": 0, "latitude": 1, "longitude": 1, "location_name": 1, "address_complete": 1},
+    ).to_list(3000)
+    counts: dict = {}
+    for d in docs:
+        town = None
+        lat, lon = d.get("latitude"), d.get("longitude")
+        if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+            best = min(TOWNS, key=lambda tw: haversine_km(lat, lon, tw[1], tw[2]))
+            if haversine_km(lat, lon, best[1], best[2]) <= 20:
+                town = best[0]
+        if not town:
+            text = f"{d.get('location_name') or ''} {d.get('address_complete') or ''}".lower()
+            town = next((tw[0] for tw in TOWNS if tw[0].lower() in text), None)
+        if town:
+            counts[town] = counts.get(town, 0) + 1
+    return [{"name": n, "count": c} for n, c in sorted(counts.items(), key=lambda x: -x[1])]
+
+
 @api.get("/events/count")
 async def events_count(when: str = "week"):
     """Lightweight island-wide count of approved upcoming events (hero counter)."""
@@ -495,6 +551,20 @@ async def events_count(when: str = "week"):
         "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
     })
     return {"count": n}
+
+
+@api.post("/events/{event_id}/translate", response_model=EventOut)
+async def translate_event_on_demand(event_id: str):
+    """On-demand translation: called by the app when an event is opened in EN/DE/FR/ES and the
+    translation is missing. One AI call fills all 4 languages, so the next visitor gets it free."""
+    d = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Event not found")
+    if not d.get("title_en") and AI_ENABLED:
+        _rate_limit(f"translate:{event_id}", per_min=2, per_day=6)
+        updates = await translate_event_all(event_id, interactive=True)
+        d.update(updates)
+    return d
 
 
 @api.get("/events/{event_id}", response_model=EventOut)
@@ -956,7 +1026,7 @@ async def admin_approve_all(_: dict = Depends(require_admin)):
 @api.post("/admin/import-social")
 async def import_social(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
     """Parse a single social post (text or public URL) with AI into a pending event draft."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
 
     raw = body.content.strip()
@@ -972,7 +1042,7 @@ async def import_social(body: SocialImportIn, background: BackgroundTasks, admin
     except Exception as e:
         log.warning(f"import_social AI error: {e}")
         raise HTTPException(502, "Errore estrazione AI")
-    if not parsed_list:
+    if not parsed_list or not parsed_list[0]:
         raise HTTPException(422, "Impossibile estrarre l'evento dal testo")
 
     doc = await _build_pending_event(parsed_list[0], moods, admin["id"], fallback_image)
@@ -984,7 +1054,7 @@ async def import_social(body: SocialImportIn, background: BackgroundTasks, admin
 @api.post("/admin/import-social/bulk")
 async def import_social_bulk(body: SocialImportIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
     """Parse MANY social posts pasted together into multiple pending event drafts."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
 
     raw = body.content.strip()
@@ -1019,7 +1089,7 @@ async def import_social_bulk(body: SocialImportIn, background: BackgroundTasks, 
 @api.post("/admin/import-social/preview")
 async def import_social_preview(body: SocialImportIn, _: dict = Depends(require_admin)):
     """Extract one or many events WITHOUT saving; returns drafts + duplicate flags for admin review."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     raw = body.content.strip()
     source_text, fallback_image = raw, None
@@ -1078,7 +1148,7 @@ async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTas
             "ticket_link": d.ticket_link, "image_url": d.image_url,
             "mood_ids": [x for x in d.mood_ids if x in valid][:2],
             "time_preset": d.time_preset,
-            "status": "pending", "source": "social_import",
+            "status": "approved", "source": "social_import",  # gia' rivisti dall'admin in anteprima
             "created_by": admin["id"], "created_at": now.isoformat(),
         }
         await db.events.insert_one(dict(doc))
@@ -1091,7 +1161,7 @@ async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTas
 async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
     """Admin uploads an event poster/flyer image; Gemini vision extracts event drafts.
     The poster is stored on Object Storage and becomes the events' photo."""
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     data = await file.read()
     if len(data) > 8 * 1024 * 1024:
@@ -1119,13 +1189,7 @@ async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depe
         f'"ticket_link": null, "mood_ids": array di massimo 2 tra [{mood_list}], "time_preset": null}}]'
     )
     try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=f"poster-{uuid.uuid4()}",
-            system_message=system,
-        ).with_model("gemini", "gemini-3-flash-preview")
-        resp = await chat.send_message(UserMessage(text=prompt, file_contents=[ImageContent(image_base64=b64)]))
+        resp = await llm_ask(system, prompt, image_b64=b64, image_mime=ct, session_prefix="poster")
     except Exception as e:
         log.warning(f"poster AI: {e}")
         raise HTTPException(502, "Errore lettura AI della locandina")
@@ -1232,11 +1296,26 @@ async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[
     return out[:limit]
 
 
-# --------------------- Object Storage (Emergent managed) ---------------------
+# --------------------- Object Storage ---------------------
+# Default: images are stored inside our own MongoDB (GridFS) -> no extra service needed.
+# STORAGE_BACKEND=emergent keeps the old Emergent storage (only while hosted there).
+STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "gridfs").strip().lower()
 STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
 STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
 _APP_NAME = "lumi-sardegna"
 _storage_key = None
+_gridfs_sync = None
+
+
+def _gridfs():
+    """Synchronous GridFS bucket (helpers below run in a threadpool)."""
+    global _gridfs_sync
+    if _gridfs_sync is None:
+        import gridfs
+        from pymongo import MongoClient
+        from core import MONGO_URL, DB_NAME
+        _gridfs_sync = gridfs.GridFSBucket(MongoClient(MONGO_URL)[DB_NAME], bucket_name="files")
+    return _gridfs_sync
 
 
 def _init_storage():
@@ -1251,6 +1330,12 @@ def _init_storage():
 
 
 def _put_object(path: str, data: bytes, content_type: str) -> dict:
+    if STORAGE_BACKEND != "emergent":
+        fs = _gridfs()
+        for old in fs.find({"filename": path}):
+            fs.delete(old._id)
+        fs.upload_from_stream(path, data, metadata={"content_type": content_type})
+        return {"path": path, "size": len(data)}
     import requests
     global _storage_key
     key = _init_storage()
@@ -1266,6 +1351,10 @@ def _put_object(path: str, data: bytes, content_type: str) -> dict:
 
 
 def _get_object(path: str):
+    if STORAGE_BACKEND != "emergent":
+        grid_out = _gridfs().open_download_stream_by_name(path)
+        ct = (grid_out.metadata or {}).get("content_type", "application/octet-stream")
+        return grid_out.read(), ct
     import requests
     global _storage_key
     key = _init_storage()
@@ -1355,7 +1444,8 @@ async def share_event_page(event_id: str, request: Request):
     base = _share_base(request)
     dt = ""
     try:
-        dt = datetime.fromisoformat(d["start_datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y %H:%M")
+        _dt = datetime.fromisoformat(d["start_datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
+        dt = _dt.strftime("%d/%m/%Y") if (_dt.hour, _dt.minute) == (0, 0) else _dt.strftime("%d/%m/%Y %H:%M")
     except Exception:
         pass
     desc = f"📅 {dt} · 📍 {d.get('location_name', '')}"
@@ -1389,8 +1479,9 @@ _FONT_DIR = Path(__file__).parent.parent / "frontend" / "assets" / "fonts"
 _LOGO_PATH = Path(__file__).parent.parent / "frontend" / "assets" / "images" / "lumi-logo-new.png"
 
 
-def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None, extra_lines: Optional[List[str]] = None) -> bytes:
-    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL."""
+def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None, extra_lines: Optional[List[str]] = None, cta: str = "Scopri di più su LUMI") -> bytes:
+    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL, "Notte di stelle" style.
+    The bottom button shows a call to action (cta); the real link travels in the share message."""
     from PIL import Image as PImage, ImageDraw, ImageFont
     import io
     W, H = 1080, 1350
@@ -1422,8 +1513,10 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     try:
         logo = PImage.open(_LOGO_PATH).convert("RGBA")
         logo.thumbnail((250, 250))
-        logo.putdata([(r, g, b, 0) if r > 242 and g > 242 and b > 242 else (r, g, b, a) for r, g, b, a in logo.getdata()])
+        # make the logo's white background transparent so no square shows on the card
+        logo.putdata([(r, g, b, 0) if r > 235 and g > 235 and b > 235 else (r, g, b, a) for r, g, b, a in logo.getdata()])
         img.paste(logo, ((W - logo.width) // 2, 110), logo)
+        dr = ImageDraw.Draw(img)
         y = 110 + logo.height + 34
     except Exception:
         y = 200
@@ -1493,20 +1586,20 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         dr.ellipse([px + 40, y + ph_ // 2 - 14, px + 68, y + ph_ // 2 + 14], fill=GREEN)
         y += ph_ + 90
 
-    # link pill (auto-shrink font so the full link fits)
-    ltxt = link.replace("https://", "").replace("http://", "")
-    lsize = 30
+    # call-to-action button (before: the raw server link, unreadable and technical)
+    ltxt = cta or "LUMI"
+    lsize = 40
     while lsize > 16:
-        f_link = _font("Poppins-Regular.ttf", lsize)
+        f_link = _font("Poppins-Bold.ttf", lsize)
         bbox = dr.textbbox((0, 0), ltxt, font=f_link)
         if bbox[2] - bbox[0] <= W - 210:
             break
         lsize -= 2
-    lw = min(bbox[2] - bbox[0] + 90, W - 120)
-    lx, lh = (W - lw) // 2, 74
-    ly = max(y, H - 170)
+    lw = min(bbox[2] - bbox[0] + 140, W - 120)
+    lx, lh = (W - lw) // 2, 96
+    ly = max(y, H - 190)
     dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill=GREEN)
-    dr.text((lx + 45, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill="#FFFFFF")
+    dr.text((lx + 70, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill="#FFFFFF")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -1517,7 +1610,8 @@ def _it_datetime(iso: str, with_time: bool = True) -> str:
     try:
         dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
         base = f"{_IT_DAYS[dt.weekday()]} {dt.day} {_IT_MONTHS[dt.month - 1]}"
-        return f"{base} · ore {dt.strftime('%H:%M')}" if with_time else base
+        # 00:00 means "no time given" for most imported events: show the day only
+        return f"{base} · ore {dt.strftime('%H:%M')}" if with_time and (dt.hour, dt.minute) != (0, 0) else base
     except Exception:
         return ""
 
@@ -1534,6 +1628,7 @@ async def share_mesa_card(mesa_id: str, request: Request):
         "SA MESA · LUMI", d.get("restaurant_name") or "Sa Mesa", _it_datetime(d.get("datetime", "")),
         f"{taken}/{d.get('seats_total', '?')} partecipanti",
         f"{base}/api/share/mesa/{mesa_id}",
+        cta="Unisciti al tavolo su LUMI",
     )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
@@ -1557,7 +1652,7 @@ async def share_event_card(event_id: str, request: Request):
             pass
     png = await run_in_threadpool(
         _render_share_card,
-        "LUMI · EVENTS IN SARDINIA", d.get("title_it") or "Evento", _it_datetime(d.get("start_datetime", "")),
+        "LUMI · EVENTI IN SARDEGNA", d.get("title_it") or "Evento", _it_datetime(d.get("start_datetime", "")),
         (d.get("location_name") or "Sardegna")[:40],
         f"{base}/api/share/event/{event_id}",
         photo,
@@ -1600,6 +1695,7 @@ async def share_itinerary_card(itinerary_id: str, request: Request):
         f"{base}/api/share/itinerary/{itinerary_id}",
         None,
         lines,
+        cta="Scopri l'itinerario su LUMI",
     )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
@@ -2638,6 +2734,7 @@ async def seed_db():
         {"id": "mood-food", "slug": "food", "name_it": "Enogastronomia", "name_en": "Food & Wine", "name_de": "Essen & Wein", "name_fr": "Gastronomie & Vin", "name_es": "Gastronomía y Vino", "icon": "wine-outline", "color": "#8A3A40"},
         {"id": "mood-nightlife", "slug": "nightlife", "name_it": "Nightlife", "name_en": "Nightlife", "name_de": "Nachtleben", "name_fr": "Vie Nocturne", "name_es": "Vida Nocturna", "icon": "moon-outline", "color": "#DDA74F"},
         {"id": "mood-cinema", "slug": "cinema", "name_it": "Cinema", "name_en": "Cinema", "name_de": "Kino", "name_fr": "Cinéma", "name_es": "Cine", "icon": "film-outline", "color": "#5B4B8A"},
+        {"id": "mood-newyear", "slug": "newyear", "name_it": "Capodanno", "name_en": "New Year's Eve", "name_de": "Silvester", "name_fr": "Réveillon du Nouvel An", "name_es": "Nochevieja", "icon": "sparkles-outline", "color": "#C99A2E"},
     ]
     for m in moods:
         await db.moods.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
@@ -2820,7 +2917,7 @@ class ItineraryIn(BaseModel):
 async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)):
     """Generate a 1-3 day Sardinia itinerary from real upcoming events."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     days = max(1, min(3, body.days))
     events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60)
@@ -2897,7 +2994,7 @@ async def delete_itinerary(itinerary_id: str, user: dict = Depends(get_current_u
 async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] = None, lang: str = "it", city: Optional[str] = None, user: dict = Depends(get_current_user)):
     """AI-picked 'recommended for you' events near the user, personalized on favorites."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         return {"items": []}
     events = await _upcoming_events_near(lat, lon, city=city, limit=30)
     if len(events) < 3:
@@ -2958,7 +3055,7 @@ class DescribeIn(BaseModel):
 async def ai_describe(body: DescribeIn, user: dict = Depends(get_current_user)):
     """Generate a short tourism description for an event or place."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     name = body.name
     loc = body.location_name or ""
@@ -2992,11 +3089,96 @@ class ChatIn(BaseModel):
     lang: str = "it"
 
 
+_ai_health_cache: dict = {}
+
+
+@api.get("/health/ai")
+async def health_ai():
+    """Diagnostic: tiny Gemini call, shows the provider error (never the key). Cached 5 minutes."""
+    import time as _t
+    from core import GEMINI_API_KEY as _K, GEMINI_MODEL as _M, GEMINI_BG_MODEL as _BG
+    from llm import _gemini_direct, FALLBACK_MODEL
+    if _ai_health_cache.get("at", 0) > _t.time() - 300:
+        return _ai_health_cache["result"]
+    result = {"key_configured": bool(_K), "key_prefix_ok": _K.startswith("AIza"),
+              "key_length": len(_K), "key_has_spaces": _K != _K.strip(), "models": {}}
+    for m in dict.fromkeys([_M, _BG, FALLBACK_MODEL]):
+        try:
+            out = await _gemini_direct("Reply with one word.", "Say OK", None, "image/jpeg", m, interactive=True)
+            result["models"][m] = {"ok": True, "reply": out[:40]}
+        except Exception as e:
+            result["models"][m] = {"ok": False, "error": str(e)[:400].replace(_K, "***") if _K else str(e)[:400]}
+    _ai_health_cache.update(at=_t.time(), result=result)
+    return result
+
+
+_detect_cache: dict = {}
+
+
+@api.get("/health/sources")
+async def health_sources(detect: int = 0):
+    """Diagnostic: how each event source was read last time (tribe/ics/jsonld/rss = no AI).
+    detect=1: visit each site now and report the channel it offers (no import, no AI, cached 1h)."""
+    import time as _t
+    from importer import detect_channel, IMPORT_SOURCES
+    if detect:
+        if _detect_cache.get("at", 0) > _t.time() - 3600:
+            return _detect_cache["result"]
+        custom = await db.import_sources.find({}, {"_id": 0}).to_list(200)
+        srcs = IMPORT_SOURCES + [{"name": c["name"], "mode": "ai_listing", "url": c["url"]} for c in custom]
+        sem = asyncio.Semaphore(5)
+
+        async def one(src):
+            async with sem:
+                try:
+                    return {"name": src["name"], "url": src.get("url"), **(await detect_channel(src))}
+                except Exception as e:
+                    return {"name": src["name"], "url": src.get("url"), "channel": "error", "error": str(e)[:120]}
+        rows = await asyncio.gather(*[one(s_) for s_ in srcs])
+        summary = {}
+        for r in rows:
+            summary[r["channel"]] = summary.get(r["channel"], 0) + 1
+        result = {"summary": summary, "sources": rows}
+        _detect_cache.update(at=_t.time(), result=result)
+        return result
+    rep = await sources_report()
+    summary = {}
+    for r in rep:
+        summary[r["channel"] or "not_run_yet"] = summary.get(r["channel"] or "not_run_yet", 0) + 1
+    return {"summary": summary, "sources": rep}
+
+
+_src_test: dict = {}
+
+
+@api.get("/health/source-test")
+async def health_source_test(name: str):
+    """Diagnostic for one "links" source (e.g. ?name=Sardegna Turismo): links found, new links,
+    and the outcome of importing the first few new ones. The test runs in the background
+    (it can take minutes); call again to read the result. A new test at most every 10 minutes."""
+    import time as _t
+    from importer import debug_links_source
+    key = name.lower()
+    cur = _src_test.get(key)
+    if cur and (cur.get("running") or cur["at"] > _t.time() - 600):
+        return {"status": "running" if cur.get("running") else "done", "started_seconds_ago": int(_t.time() - cur["at"]), **(cur.get("result") or {})}
+
+    async def _run():
+        try:
+            res = await debug_links_source(name)
+        except Exception as e:
+            res = {"error": str(e)[:200]}
+        _src_test[key] = {"at": _src_test[key]["at"], "running": False, "result": res}
+    _src_test[key] = {"at": _t.time(), "running": True}
+    asyncio.create_task(_run())
+    return {"status": "started", "hint": "call again in 1-2 minutes"}
+
+
 @api.post("/ai/chat")
 async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
     """Travel-assistant chatbot that recommends events/places from the app."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
-    if not EMERGENT_LLM_KEY:
+    if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     sid = body.session_id or str(uuid.uuid4())
     history = await db.ai_chats.find({"session_id": sid}, {"_id": 0}).sort("at", 1).to_list(20)
@@ -3016,6 +3198,14 @@ async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
         + f"UTENTE: {body.message}\nASSISTENTE:"
     )
     reply = await _gemini_ask(system, prompt, "chat")
+    if not reply:
+        # AI call failed (see server logs "gemini"): answer clearly instead of an empty bubble
+        return {"session_id": sid, "reply": {
+            "en": "Sorry, the assistant is not available right now. Please try again in a few minutes.",
+            "de": "Der Assistent ist gerade nicht verfügbar. Bitte versuche es in ein paar Minuten erneut.",
+            "fr": "L'assistant n'est pas disponible pour le moment. Réessaie dans quelques minutes.",
+            "es": "El asistente no está disponible ahora. Inténtalo de nuevo en unos minutos.",
+        }.get(body.lang, "Scusa, l'assistente non è disponibile in questo momento. Riprova tra qualche minuto.")}
     now = datetime.now(timezone.utc).isoformat()
     uid = (user or {}).get("id")
     await db.ai_chats.insert_many([
@@ -3128,8 +3318,15 @@ async def seed_referenced_events():
         },
     ]
 
+    # Realistic local start times (Europe/Rome) by time of day, instead of "now + N hours"
+    # which produced odd times like 01:00 for an afternoon museum visit.
+    preset_hour = {"mattina": 10, "pomeriggio": 16, "aperitivo": 19, "sera": 21, "tutto_il_giorno": 10}
+    rome = ZoneInfo("Europe/Rome")
+    today_rome = datetime.now(rome).date()
     for r in refs:
-        start = now + timedelta(hours=r["hours"])
+        day = today_rome + timedelta(days=max(1, round(r["hours"] / 24)))
+        hour = preset_hour.get(r["time_preset"], 18)
+        start = datetime(day.year, day.month, day.day, hour, 0, tzinfo=rome).astimezone(timezone.utc)
         doc = {
             "id": r["id"],
             "title_it": r["title_it"], "title_en": None, "title_de": None,
@@ -3157,13 +3354,17 @@ async def seed_referenced_events():
 async def backfill_translations():
     """Schedule background translation for events missing FR (or other) localized fields."""
     try:
+        # Only upcoming published events, soonest first, a few per start:
+        # translating hundreds of past events used up the whole daily AI quota.
         docs = await db.events.find(
-            {"$or": [
+            {"status": "approved",
+             "start_datetime": {"$gte": datetime.now(timezone.utc).isoformat()},
+             "$or": [
                 {"title_fr": {"$exists": False}}, {"title_fr": None},
                 {"title_es": {"$exists": False}}, {"title_es": None},
             ]},
             {"_id": 0, "id": 1, "title_it": 1, "description_it": 1},
-        ).to_list(2000)
+        ).sort("start_datetime", 1).to_list(40)
         for d in docs:
             asyncio.create_task(translate_event_bg(d["id"], d.get("title_it", ""), d.get("description_it", "")))
         if docs:
@@ -3215,14 +3416,18 @@ async def retag_cinema_events():
 @app.on_event("startup")
 async def on_startup():
     await seed_db()
-    await seed_referenced_events()
+    # demo events removed (they looked like real events: Cala Brandinchi, Museo Sanna...)
     await retag_cinema_events()
+    asyncio.create_task(tag_new_year_events())
     await backfill_translations()
     try:
         await run_in_threadpool(_init_storage)
     except Exception as e:
         log.warning(f"storage init failed (uploads disabled): {e}")
     asyncio.create_task(backfill_event_images())
+    asyncio.create_task(approve_pending_site_imports())
+    asyncio.create_task(reset_seen_once())
+    asyncio.create_task(remove_non_event_imports())
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")
 
