@@ -1260,7 +1260,68 @@ async def _overpass_places(lat: float, lon: float, radius_km: float, limit: int)
             return rows
         except Exception as e:
             log.warning(f"overpass {ep}: {e}")
-    return (cached or {}).get("rows") or []
+    if cached and cached.get("rows"):
+        return cached["rows"]
+    rows = await _photon_places(lat, lon, radius_km)
+    if rows:
+        await db.places_cache.update_one({"key": key}, {"$set": {"key": key, "rows": rows, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    return rows
+
+
+async def _photon_places(lat: float, lon: float, radius_km: float) -> list:
+    """Fallback when every Overpass server refuses: ask Photon for common words
+    (ristorante, pizzeria, bar...) near the point and keep what is inside the radius."""
+    import httpx
+    rows, seen = [], set()
+    async with httpx.AsyncClient(timeout=9.0) as h:
+        for word in ("ristorante", "pizzeria", "trattoria", "bar", "caffè", "pub", "osteria", "gelateria"):
+            try:
+                r = await h.get("https://photon.komoot.io/api/",
+                                params={"q": word, "lat": lat, "lon": lon, "limit": 40, "lang": "it", "bbox": _SARDINIA_BBOX},
+                                headers={"User-Agent": "LUMI-App/1.0"})
+                if r.status_code != 200:
+                    continue
+                for f in r.json().get("features", []):
+                    pr = f.get("properties", {})
+                    c = (f.get("geometry") or {}).get("coordinates") or []
+                    if pr.get("osm_key") != "amenity" or not pr.get("name") or len(c) != 2:
+                        continue
+                    k = pr.get("osm_id")
+                    if k in seen:
+                        continue
+                    seen.add(k)
+                    street = " ".join(x for x in [pr.get("street", ""), pr.get("housenumber", "")] if x)
+                    row = _place_row(f"ph{k}", pr["name"], c[1], c[0], pr.get("osm_value"),
+                                     ", ".join(x for x in [street, pr.get("city") or pr.get("town") or pr.get("village") or ""] if x), lat, lon)
+                    if row["distance_km"] <= radius_km:
+                        rows.append(row)
+            except Exception as e:
+                log.warning(f"photon places {word}: {e}")
+    rows.sort(key=lambda x: x["distance_km"])
+    return rows
+
+
+@api.get("/health/places")
+async def health_places():
+    """Which map services answer from the server (for Sa Mesa)."""
+    import httpx
+    out = {}
+    async with httpx.AsyncClient(timeout=12.0) as h:
+        for ep in _OVERPASS:
+            try:
+                r = await h.post(ep, data={"data": '[out:json][timeout:5];node["amenity"="cafe"](around:300,40.7259,8.5557);out 1;'},
+                                 headers={"User-Agent": "LUMI-App/1.0"})
+                out[ep] = r.status_code
+            except Exception as e:
+                out[ep] = f"error: {str(e)[:60]}"
+        for name, url, params in (("photon", "https://photon.komoot.io/api/", {"q": "bar Sassari", "limit": 1}),
+                                  ("nominatim", "https://nominatim.openstreetmap.org/search", {"q": "Sassari", "format": "json", "limit": 1})):
+            try:
+                r = await h.get(url, params=params, headers={"User-Agent": "LUMI-App/1.0"})
+                out[name] = r.status_code
+            except Exception as e:
+                out[name] = f"error: {str(e)[:60]}"
+    return out
 
 
 @api.get("/restaurants")

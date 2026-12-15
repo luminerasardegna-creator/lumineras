@@ -17,6 +17,8 @@ const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
 const TIME_SLOTS = [12, 13, 13.5, 14, 20, 21];
 
 const daysAhead = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const MAX_DAYS_AHEAD = 365;
 
 export default function CreateMesaScreen() {
   const router = useRouter();
@@ -30,8 +32,11 @@ export default function CreateMesaScreen() {
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<Rest[]>([]);
   const [searching, setSearching] = useState(false);
-  const [dayOffset, setDayOffset] = useState(1);
+  // chosen day (any day in the next year, from a month calendar) and time (preset or typed)
+  const [day, setDay] = useState<Date>(() => startOfDay(daysAhead(1)));
+  const [month, setMonth] = useState<Date>(() => { const d = daysAhead(1); return new Date(d.getFullYear(), d.getMonth(), 1); });
   const [hour, setHour] = useState<number>(13);
+  const [customTime, setCustomTime] = useState("");
   const [seats, setSeats] = useState(4);
   const [note, setNote] = useState("");
   const [localFood, setLocalFood] = useState(false);
@@ -50,10 +55,11 @@ export default function CreateMesaScreen() {
       setNote(m.note || "");
       setLocalFood(!!m.local_food);
       const md = new Date(m.datetime);
-      const today = new Date(); today.setHours(0, 0, 0, 0);
-      const diff = Math.round((new Date(md.getFullYear(), md.getMonth(), md.getDate()).getTime() - today.getTime()) / 86400000);
-      setDayOffset(Math.max(0, Math.min(6, diff)));
-      setHour(md.getHours() + (md.getMinutes() >= 30 ? 0.5 : 0));
+      setDay(startOfDay(md));
+      setMonth(new Date(md.getFullYear(), md.getMonth(), 1));
+      const hv = md.getHours() + md.getMinutes() / 60;
+      setHour(hv);
+      if (!TIME_SLOTS.includes(hv)) setCustomTime(`${String(md.getHours()).padStart(2, "0")}:${String(md.getMinutes()).padStart(2, "0")}`);
     })();
   }, [editId, apiFetch]);
 
@@ -104,9 +110,10 @@ export default function CreateMesaScreen() {
   const save = async () => {
     if (!selected) { setMsg(t(lang, "mesa_pick_restaurant")); return; }
     setSaving(true); setMsg(null);
-    const d = daysAhead(dayOffset);
-    const h = Math.floor(hour); const m = hour % 1 === 0.5 ? 30 : 0;
+    const d = new Date(day);
+    const h = Math.floor(hour); const m = Math.round((hour % 1) * 60);
     d.setHours(h, m, 0, 0);
+    if (d.getTime() < Date.now()) { setSaving(false); setMsg(t(lang, "mesa_time_past")); return; }
     const body = {
       restaurant_name: selected.name,
       restaurant_lat: selected.latitude,
@@ -127,7 +134,32 @@ export default function CreateMesaScreen() {
     } else { const e = await r.json().catch(() => ({})); setMsg(e.detail || "Errore"); }
   };
 
-  const fmtHour = (x: number) => `${Math.floor(x)}:${x % 1 === 0.5 ? "30" : "00"}`;
+  const fmtHour = (x: number) => `${Math.floor(x)}:${String(Math.round((x % 1) * 60)).padStart(2, "0")}`;
+  const locale = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
+  const onCustomTime = (v: string) => {
+    const clean = v.replace(/[^0-9:.]/g, "").replace(".", ":").slice(0, 5);
+    setCustomTime(clean);
+    const mm = clean.match(/^(\d{1,2})(?::(\d{0,2}))?$/);
+    if (mm) {
+      const h = Number(mm[1]); const mi = mm[2] ? Number(mm[2]) : 0;
+      if (h <= 23 && mi <= 59) setHour(h + mi / 60);
+    }
+  };
+  // month grid: weeks start on Monday
+  const today0 = startOfDay(new Date());
+  const lastDay = startOfDay(daysAhead(MAX_DAYS_AHEAD));
+  const monthCells = (() => {
+    const first = new Date(month.getFullYear(), month.getMonth(), 1);
+    const lead = (first.getDay() + 6) % 7;
+    const n = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const cells: (Date | null)[] = Array(lead).fill(null);
+    for (let i = 1; i <= n; i++) cells.push(new Date(month.getFullYear(), month.getMonth(), i));
+    while (cells.length % 7) cells.push(null);
+    return cells;
+  })();
+  const canPrev = month > new Date(today0.getFullYear(), today0.getMonth(), 1);
+  const canNext = new Date(month.getFullYear(), month.getMonth() + 1, 1) <= lastDay;
+  const weekdayNames = [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: "narrow" }));
 
   return (
     <SafeAreaView style={styles.container} testID="create-mesa-screen">
@@ -204,26 +236,55 @@ export default function CreateMesaScreen() {
           )}
 
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "field_when")}</Text>
-          <View style={styles.dayRow}>
-            {[0, 1, 2, 3, 4, 5, 6].map((n) => {
-              const dd = daysAhead(n); const active = dayOffset === n;
-              return (
-                <Pressable key={n} onPress={() => setDayOffset(n)} style={[styles.dayCard, active && styles.dayCardActive]} testID={`mesa-day-${n}`}>
-                  <Text style={[styles.dayNum, active && styles.dayNumActive]}>{dd.getDate()}</Text>
-                  <Text style={[styles.dayLabel, active && styles.dayLabelActive]}>{dd.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "short" })}</Text>
-                </Pressable>
-              );
-            })}
+          <View style={styles.calBox} testID="mesa-calendar">
+            <View style={styles.calHead}>
+              <Pressable onPress={() => canPrev && setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} hitSlop={10} style={{ opacity: canPrev ? 1 : 0.25 }} testID="mesa-cal-prev">
+                <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+              </Pressable>
+              <Text style={styles.calTitle}>{month.toLocaleDateString(locale, { month: "long", year: "numeric" })}</Text>
+              <Pressable onPress={() => canNext && setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} hitSlop={10} style={{ opacity: canNext ? 1 : 0.25 }} testID="mesa-cal-next">
+                <Ionicons name="chevron-forward" size={22} color={colors.onSurface} />
+              </Pressable>
+            </View>
+            <View style={styles.calGrid}>
+              {weekdayNames.map((w, i) => <Text key={`w${i}`} style={styles.calWeekday}>{w}</Text>)}
+              {monthCells.map((c, i) => {
+                if (!c) return <View key={`e${i}`} style={styles.calCell} />;
+                const disabled = c < today0 || c > lastDay;
+                const active = c.getTime() === day.getTime();
+                return (
+                  <Pressable key={c.toISOString()} disabled={disabled} onPress={() => setDay(c)} style={styles.calCell} testID={`mesa-day-${c.getDate()}`}>
+                    <View style={[styles.calDay, active && styles.calDayActive]}>
+                      <Text style={[styles.calDayText, disabled && { color: colors.border }, active && { color: "#FFFFFF" }]}>{c.getDate()}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.calChosen}>{day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</Text>
           </View>
           <View style={styles.pillsWrap}>
             {TIME_SLOTS.map((x) => {
-              const active = hour === x;
+              const active = hour === x && !customTime;
               return (
-                <Pressable key={x} onPress={() => setHour(x)} style={[styles.pill, active && styles.pillActive]} testID={`mesa-hour-${x}`}>
+                <Pressable key={x} onPress={() => { setHour(x); setCustomTime(""); }} style={[styles.pill, active && styles.pillActive]} testID={`mesa-hour-${x}`}>
                   <Text style={[styles.pillText, active && styles.pillTextActive]}>{fmtHour(x)}</Text>
                 </Pressable>
               );
             })}
+            <View style={[styles.pill, styles.customPill, !!customTime && styles.pillActive]}>
+              <Ionicons name="time-outline" size={16} color={customTime ? "#FFFFFF" : colors.onSurface} />
+              <TextInput
+                value={customTime}
+                onChangeText={onCustomTime}
+                placeholder={t(lang, "mesa_other_time")}
+                placeholderTextColor={colors.muted}
+                keyboardType="numbers-and-punctuation"
+                maxLength={5}
+                style={[styles.customInput, !!customTime && { color: "#FFFFFF" }]}
+                testID="mesa-custom-time"
+              />
+            </View>
           </View>
 
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_seats_total")}</Text>
@@ -276,6 +337,18 @@ const styles = StyleSheet.create({
   restRowActive: { backgroundColor: colors.brandTertiary + "40" },
   restName: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   restMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
+  calBox: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, padding: spacing.md, marginBottom: spacing.md },
+  calHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
+  calTitle: { fontFamily: font(600), fontSize: 16, color: colors.onSurface, textTransform: "capitalize" },
+  calGrid: { flexDirection: "row", flexWrap: "wrap" },
+  calWeekday: { width: `${100 / 7}%`, textAlign: "center", fontFamily: font(500), fontSize: 12, color: colors.muted, marginBottom: 4, textTransform: "uppercase" },
+  calCell: { width: `${100 / 7}%`, alignItems: "center", paddingVertical: 3 },
+  calDay: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  calDayActive: { backgroundColor: colors.onSurface },
+  calDayText: { fontFamily: font(500), fontSize: 15, color: colors.onSurfaceTertiary },
+  calChosen: { marginTop: spacing.sm, textAlign: "center", fontFamily: font(500), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
+  customPill: { flexDirection: "row", alignItems: "center", gap: 6 },
+  customInput: { minWidth: 92, fontFamily: font(500), fontSize: 15, color: colors.onSurface, padding: 0, outlineStyle: "none" } as any,
   dayRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
   dayCard: { flex: 1, alignItems: "center", paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   dayCardActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },

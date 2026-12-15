@@ -2,6 +2,8 @@ export type Lang = "it" | "en" | "de" | "fr" | "es";
 
 const dict: Record<Lang, Record<string, string>> = {
   it: {
+    mesa_other_time: "Altro orario",
+    mesa_time_past: "Scegli un giorno e un orario futuri",
     tab_discover: "Scopri",
     brand_claim: "La tua guida agli eventi in Sardegna",
     tickets_category: "Biglietti",
@@ -283,6 +285,8 @@ const dict: Record<Lang, Record<string, string>> = {
     or_divider: "oppure",
   },
   en: {
+    mesa_other_time: "Other time",
+    mesa_time_past: "Pick a future day and time",
     tab_discover: "Discover",
     brand_claim: "Your guide to events in Sardinia",
     tickets_category: "Tickets",
@@ -564,6 +568,8 @@ const dict: Record<Lang, Record<string, string>> = {
     or_divider: "or",
   },
   de: {
+    mesa_other_time: "Andere Uhrzeit",
+    mesa_time_past: "Wähle einen zukünftigen Tag und eine Uhrzeit",
     tab_discover: "Entdecken",
     brand_claim: "Dein Guide zu Events auf Sardinien",
     tickets_category: "Tickets",
@@ -845,6 +851,8 @@ const dict: Record<Lang, Record<string, string>> = {
     or_divider: "oder",
   },
   fr: {
+    mesa_other_time: "Autre heure",
+    mesa_time_past: "Choisissez un jour et une heure à venir",
     tab_discover: "Explorer",
     brand_claim: "Votre guide des événements en Sardaigne",
     tickets_category: "Billets",
@@ -1126,6 +1134,8 @@ const dict: Record<Lang, Record<string, string>> = {
     or_divider: "ou",
   },
   es: {
+    mesa_other_time: "Otra hora",
+    mesa_time_past: "Elige un día y una hora futuros",
     tab_discover: "Descubrir",
     brand_claim: "Tu guía de eventos en Cerdeña",
     tickets_category: "Entradas",
