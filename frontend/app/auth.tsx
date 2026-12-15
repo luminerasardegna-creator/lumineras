@@ -4,11 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { colors, spacing, radius, font } from "@/src/theme";
-import { useAuth } from "@/src/auth";
+import { useAuth, GOOGLE_LOGIN_ENABLED } from "@/src/auth";
 import { t } from "@/src/i18n";
-
-// Google login still goes through Emergent's auth service. Set EXPO_PUBLIC_GOOGLE_LOGIN=off to hide it.
-const GOOGLE_LOGIN_ENABLED = process.env.EXPO_PUBLIC_GOOGLE_LOGIN !== "off";
 
 export default function AuthScreen() {
   const router = useRouter();
@@ -49,8 +46,7 @@ export default function AuthScreen() {
     setGoogleLoading(true);
     try {
       await loginWithGoogle();
-      // web redirects away; on mobile, close modal if we got a session
-      if (Platform.OS !== "web") closeAuth();
+      // the page now redirects to Google
     } catch (e: any) {
       setError(e.message || "Google sign-in error");
     } finally {

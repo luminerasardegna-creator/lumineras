@@ -9,8 +9,9 @@ Tempo stimato: 2-3 ore, da fare con calma in uno o due pomeriggi.
 
 ## Cosa è già stato fatto nel codice
 
-- **Intelligenza artificiale:** non usa più la chiave e la libreria di Emergent, ma una chiave Google Gemini tua (`GEMINI_API_KEY`). Finché l'app resta su Emergent continua a funzionare come prima.
+- **Intelligenza artificiale:** non usa più la chiave e la libreria di Emergent, ma una chiave Google Gemini tua (`GEMINI_API_KEY`).
 - **Foto caricate:** ora si salvano dentro il tuo database MongoDB (GridFS), senza servizi esterni.
+- **Login con Google:** non passa più da Emergent, ma parla direttamente con Google. Va attivato con il passo 5-bis.
 - **Password:** tolta "admin123" dai file di test. Le email degli admin ora si impostano con `ADMIN_EMAILS`.
 - **Bug corretti:**
   - gli eventi di esempio avevano orari strani (per esempio Museo Sanna alle 01:00): ora seguono la fascia (mattina 10:00, pomeriggio 16:00, aperitivo 19:00, sera 21:00, ora italiana);
@@ -79,6 +80,21 @@ Il piano gratuito di Render esiste, ma mette in pausa il server dopo 15 minuti s
    - `EXPO_PUBLIC_BACKEND_URL` = l'indirizzo Render del passo 4 (senza `/` finale)
 5. In **Settings → Git** imposta come ramo di produzione **`indipendenza`**, poi **Deploy**.
 
+## Passo 5-bis — Login con Google (gratis, 15 minuti)
+
+Finché non completi questo passo il pulsante "Continua con Google" resta nascosto; email e password funzionano sempre.
+
+1. Vai su **console.cloud.google.com**, entra con il tuo account Google e crea un progetto "LUMI".
+2. Apri **Google Auth Platform** (schermata di consenso OAuth): nome app "LUMI", la tua email, pubblico **Esterno**. Poi **pubblica** l'app, altrimenti entrano solo gli utenti di prova.
+3. In **Client → Crea client** scegli **Applicazione web** e aggiungi sia in "Origini JavaScript autorizzate" sia in "URI di reindirizzamento autorizzati" l'indirizzo dell'app:
+   - origine: `https://lumineras-frontend.vercel.app`
+   - reindirizzamento: `https://lumineras-frontend.vercel.app/` (con la `/` finale)
+4. Copia l'**ID client** (finisce con `.apps.googleusercontent.com`). Non è segreto. Il "client secret" invece non serve.
+5. Su **Render** aggiungi `GOOGLE_CLIENT_ID`, su **Vercel** aggiungi `EXPO_PUBLIC_GOOGLE_CLIENT_ID`: stesso valore. Poi rilancia il deploy su Vercel.
+
+Chi era già registrato con Google ritrova il suo account, perché viene riconosciuto dall'email.
+Se più avanti usi un dominio tuo, aggiungilo al punto 3.
+
 ## Passo 6 — Dominio (facoltativo, circa 10-15 €/anno)
 
 Compra per esempio `lumisardegna.it` (Aruba, Register.it o Namecheap) e collegalo:
@@ -94,8 +110,6 @@ Se tutto funziona, dal ramo `indipendenza` si crea una "pull request" verso `mai
 
 ---
 
-## Cosa dipende ancora da Emergent (fase 2)
+## Da fare più avanti
 
-- **Login con Google:** passa ancora dal servizio di Emergent. Il login con email e password funziona senza. Per nascondere il pulsante Google imposta `EXPO_PUBLIC_GOOGLE_LOGIN=off` su Vercel. Per un login Google tutto tuo serve creare un "OAuth client" su Google Cloud: si può fare in un secondo momento.
-- **Calendario Salude & Trigu:** il file `.ics` è ospitato su Emergent. Caricalo altrove (per esempio Google Drive con link pubblico) e imposta `SALUDE_ICS_URL` su Render.
 - **App sugli store** (Play Store / App Store): si fa dopo, con Expo EAS. Servono un account Google Play (25 $ una tantum) e un account Apple Developer (99 $/anno).

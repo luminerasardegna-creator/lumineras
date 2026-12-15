@@ -20,18 +20,19 @@ DB_NAME = os.environ["DB_NAME"]
 JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 JWT_EXPIRES_HOURS = int(os.environ.get("JWT_EXPIRES_HOURS", "168"))
-EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")  # legacy, only while hosted on Emergent
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
 # cheaper model for automatic background work (event import, translations)
 GEMINI_BG_MODEL = os.environ.get("GEMINI_BG_MODEL", "gemini-flash-lite-latest")
-# True when any AI provider is configured (own Gemini key preferred)
-AI_ENABLED = bool(GEMINI_API_KEY or EMERGENT_LLM_KEY)
+# True when the Gemini key is configured
+AI_ENABLED = bool(GEMINI_API_KEY)
 # Emails that are automatically granted admin role (e.g. on Google login)
 _DEFAULT_ADMINS = "infochiaramela@gmail.com,admin@lumi.app,luminerasardegna@gmail.com"
 ADMIN_EMAILS = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", _DEFAULT_ADMINS).split(",") if e.strip()}
 GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
 GOOGLE_CX = os.environ.get("GOOGLE_CX", "")
+# OAuth client for "Continue with Google" (empty = Google login disabled)
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 
 client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]

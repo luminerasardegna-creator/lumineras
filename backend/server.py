@@ -22,7 +22,7 @@ import jwt
 
 from core import (
     client, db, log,
-    EMERGENT_LLM_KEY, AI_ENABLED, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX,
+    AI_ENABLED, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX, GOOGLE_CLIENT_ID,
     hash_password, verify_password, create_token,
     get_current_user, get_current_user_optional, require_admin,
     haversine_km, _strip_id,
@@ -37,6 +37,7 @@ from importer import (
     run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
+from google_auth import verify_google_id_token
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -68,8 +69,9 @@ class LoginIn(BaseModel):
     password: str
 
 
-class SessionIn(BaseModel):
-    session_id: str
+class GoogleLoginIn(BaseModel):
+    id_token: str = Field(min_length=1, max_length=8192)
+    nonce: str = Field(min_length=16, max_length=256)
 
 
 class AuthOut(BaseModel):
@@ -336,25 +338,21 @@ async def delete_account(user: dict = Depends(get_current_user)):
     return {"deleted": True}
 
 
-@api.post("/auth/session", response_model=AuthOut)
-async def auth_session(body: SessionIn):
-    """Exchange an Emergent OAuth session_id (Google login) for a LUMI JWT. Coexists with email/password."""
-    import httpx
+@api.post("/auth/google", response_model=AuthOut)
+async def auth_google(body: GoogleLoginIn, request: Request):
+    """Exchange a Google ID token for a LUMI JWT. Coexists with email/password."""
+    _rate_limit(f"login:{_client_ip(request)}", per_min=10, per_day=300)
+    if not GOOGLE_CLIENT_ID:
+        raise HTTPException(503, "Login con Google non configurato")
     try:
-        async with httpx.AsyncClient(timeout=12.0) as h:
-            r = await h.get(
-                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
-                headers={"X-Session-ID": body.session_id},
-            )
-    except Exception as e:
-        log.warning(f"emergent session-data error: {e}")
+        data = await run_in_threadpool(verify_google_id_token, body.id_token, GOOGLE_CLIENT_ID, body.nonce)
+    except jwt.PyJWKClientConnectionError as e:
+        log.warning(f"google keys error: {e}")
         raise HTTPException(502, "Servizio di autenticazione non disponibile")
-    if r.status_code != 200:
-        raise HTTPException(401, "Sessione non valida o scaduta")
-    data = r.json()
-    email = (data.get("email") or "").strip().lower()
-    if not email:
-        raise HTTPException(401, "Email non fornita dal provider")
+    except jwt.PyJWTError as e:
+        log.info(f"google login rejected: {e}")
+        raise HTTPException(401, "Accesso con Google non valido o scaduto")
+    email = data["email"].strip().lower()
     name = data.get("name") or email.split("@")[0]
     picture = data.get("picture")
 
@@ -1297,13 +1295,8 @@ async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[
 
 
 # --------------------- Object Storage ---------------------
-# Default: images are stored inside our own MongoDB (GridFS) -> no extra service needed.
-# STORAGE_BACKEND=emergent keeps the old Emergent storage (only while hosted there).
-STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "gridfs").strip().lower()
-STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
-STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
+# Images are stored inside our own MongoDB (GridFS): no extra service needed.
 _APP_NAME = "lumi-sardegna"
-_storage_key = None
 _gridfs_sync = None
 
 
@@ -1318,53 +1311,18 @@ def _gridfs():
     return _gridfs_sync
 
 
-def _init_storage():
-    global _storage_key
-    if _storage_key:
-        return _storage_key
-    import requests
-    resp = requests.post(f"{STORAGE_URL}/init", json={"emergent_key": EMERGENT_LLM_KEY}, timeout=30)
-    resp.raise_for_status()
-    _storage_key = resp.json()["storage_key"]
-    return _storage_key
-
-
 def _put_object(path: str, data: bytes, content_type: str) -> dict:
-    if STORAGE_BACKEND != "emergent":
-        fs = _gridfs()
-        for old in fs.find({"filename": path}):
-            fs.delete(old._id)
-        fs.upload_from_stream(path, data, metadata={"content_type": content_type})
-        return {"path": path, "size": len(data)}
-    import requests
-    global _storage_key
-    key = _init_storage()
-    resp = requests.put(f"{STORAGE_URL}/objects/{path}",
-                        headers={"X-Storage-Key": key, "Content-Type": content_type}, data=data, timeout=120)
-    if resp.status_code == 503:
-        _storage_key = None
-        key = _init_storage()
-        resp = requests.put(f"{STORAGE_URL}/objects/{path}",
-                            headers={"X-Storage-Key": key, "Content-Type": content_type}, data=data, timeout=120)
-    resp.raise_for_status()
-    return resp.json()
+    fs = _gridfs()
+    for old in fs.find({"filename": path}):
+        fs.delete(old._id)
+    fs.upload_from_stream(path, data, metadata={"content_type": content_type})
+    return {"path": path, "size": len(data)}
 
 
 def _get_object(path: str):
-    if STORAGE_BACKEND != "emergent":
-        grid_out = _gridfs().open_download_stream_by_name(path)
-        ct = (grid_out.metadata or {}).get("content_type", "application/octet-stream")
-        return grid_out.read(), ct
-    import requests
-    global _storage_key
-    key = _init_storage()
-    resp = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": key}, timeout=60)
-    if resp.status_code == 503:
-        _storage_key = None
-        key = _init_storage()
-        resp = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": key}, timeout=60)
-    resp.raise_for_status()
-    return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
+    grid_out = _gridfs().open_download_stream_by_name(path)
+    ct = (grid_out.metadata or {}).get("content_type", "application/octet-stream")
+    return grid_out.read(), ct
 
 
 @api.post("/admin/upload-image")
@@ -3420,10 +3378,6 @@ async def on_startup():
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())
     await backfill_translations()
-    try:
-        await run_in_threadpool(_init_storage)
-    except Exception as e:
-        log.warning(f"storage init failed (uploads disabled): {e}")
     asyncio.create_task(backfill_event_images())
     asyncio.create_task(approve_pending_site_imports())
     asyncio.create_task(reset_seen_once())

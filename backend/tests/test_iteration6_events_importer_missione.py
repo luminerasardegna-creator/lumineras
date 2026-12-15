@@ -46,7 +46,7 @@ class TestEventsFeed:
     def test_expected_source_names_present(self, approved_events):
         expected = {
             "Sagritaly Sardegna",
-            "Salude & Trigu",
+            "Salude & Trigu (live)",
             "BoxOffice Sardegna (concerto)",
             "Il Tacco di Bacco (San Pantaleo)",
             "Spettacoli Sardegna",
@@ -92,7 +92,7 @@ class TestImporterAdmin:
         assert "interval_hours" in j
         assert isinstance(j["interval_hours"], (int, float))
         # sanity: include the key ones
-        for name in ["Sardegna Turismo", "Salude & Trigu", "Spettacoli Sardegna", "Sagritaly Sardegna"]:
+        for name in ["Sardegna Turismo", "Salude & Trigu (live)", "Spettacoli Sardegna", "Sagritaly Sardegna"]:
             assert name in j["sources"], f"Missing source: {name}"
 
     def test_status_tourist_forbidden(self, tourist_token):

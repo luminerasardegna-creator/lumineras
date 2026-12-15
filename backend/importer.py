@@ -16,8 +16,6 @@ from structured import (all_jsonld_events, find_ics_links, find_feed_links, fetc
 
 # --------------------- Automatic site event importer ---------------------
 
-SALUDE_ICS_URL = os.environ.get("SALUDE_ICS_URL") or "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/0233znv5_salude-trigu-56a3676597d.ics"
-
 IMPORT_SOURCES = [
     {
         "name": "Sardegna Turismo", "mode": "links", "url": "https://www.sardegnaturismo.it/it/eventi",
@@ -45,9 +43,6 @@ IMPORT_SOURCES = [
         "base": "https://iltaccodibacco.it",
         "link_re": r'href="(https?://iltaccodibacco\.it/sardegna/eventi/(?:[0-9]{4}-[0-9]{2}-[0-9]{2}/[a-z0-9\-]+|[0-9]+\.html))/?"', "region_hint": "San Pantaleo, Olbia",
     },
-    {
-        "name": "Salude & Trigu", "mode": "ical", "ics_url": SALUDE_ICS_URL, "region_hint": "Sardegna",
-    },
     # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
     {"name": "Porto San Paolo Turismo", "mode": "ai_listing", "url": "https://www.portosanpaoloturismo360.it/news/", "region_hint": "Porto San Paolo, Olbia"},
     {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
@@ -66,7 +61,6 @@ IMPORT_SOURCES = [
     # da Claude non si apre: se anche il server e' bloccato risultera' "unreachable")
     {"name": "CagliariToday Capodanno 2027", "mode": "ai_listing", "url": "https://www.cagliaritoday.it/eventi/concerti/capodanno-2027-sardegna-tutti-concerti-31-dicembre-2026.html", "every_hours": 24},
     # Salude & Trigu - calendario dal vivo del sito (export iCal "Iscriviti al calendario").
-    # Il vecchio file .ics (SALUDE_ICS_URL) era una copia ferma ospitata su Emergent.
     {"name": "Salude & Trigu (live)", "mode": "ical", "ics_url": "https://saludetrigu.it/tutti-gli-eventi/?ical=1", "region_hint": "Sardegna"},
     {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
