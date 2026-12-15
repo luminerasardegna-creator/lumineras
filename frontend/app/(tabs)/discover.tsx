@@ -9,7 +9,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, THEME_KEY, THEME_CHOICES, switchTheme, TITLE, heroFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -247,17 +247,6 @@ export default function DiscoverScreen() {
             <Ionicons name="close-circle" size={18} color={colors.muted} />
           </Pressable>
         )}
-      </View>
-
-      {/* temporary: try the three palettes (web only), removed once one is chosen */}
-      <View style={styles.themeRow} testID="theme-switch">
-        <Text style={styles.themeLabel}>Prova i colori:</Text>
-        {THEME_CHOICES.map((c) => (
-          <Pressable key={c.key} onPress={() => switchTheme(c.key)} style={[styles.themeDot, { backgroundColor: c.bg, borderColor: THEME_KEY === c.key ? BRAND_GREEN : colors.border }]} testID={`theme-${c.key}`}>
-            <View style={[styles.themeDotInner, { backgroundColor: c.accent }]} />
-            <Text style={styles.themeDotText}>{c.key.toUpperCase()}</Text>
-          </Pressable>
-        ))}
       </View>
 
       {topTowns.length > 0 && (
@@ -677,19 +666,14 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
   heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroArt: { width: 84, height: 70 },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 24, lineHeight: 29, color: TITLE },
+  heroTitle: { fontFamily: heroFont(), fontSize: 30, lineHeight: 36, color: TITLE },
   heroCountPill: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", backgroundColor: PALETTE.accentSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, marginTop: 6 },
   heroCountText: { fontFamily: font(500), fontSize: 12, color: PALETTE.onAccentSoft },
-  themeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  themeLabel: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  themeDot: { flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  themeDotInner: { width: 10, height: 10, borderRadius: 5 },
-  themeDotText: { fontFamily: font(600), fontSize: 12, color: SAND },
   townRow: { gap: spacing.sm, paddingRight: spacing.lg },
   townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  headerTagline: { fontFamily: heroFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginLeft: spacing.sm, flexShrink: 1 },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 19, lineHeight: 24, color: TITLE, marginLeft: spacing.sm, flexShrink: 1 },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
