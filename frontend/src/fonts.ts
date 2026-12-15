@@ -7,7 +7,7 @@ const FONTS = {
   Poppins_300: require("../assets/fonts/Poppins-Light.ttf"),
   Poppins_400: require("../assets/fonts/Poppins-Regular.ttf"),
   Poppins_700: require("../assets/fonts/Poppins-Bold.ttf"),
-  // Gelasio SemiBold Italic (SIL Open Font License): only for the home header tagline
+  // Gelasio SemiBold Italic (SIL Open Font License): only for the big title in the home banner
   Gelasio_600i: require("../assets/fonts/Gelasio-SemiBoldItalic.ttf"),
 };
 

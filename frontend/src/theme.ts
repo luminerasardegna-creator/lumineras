@@ -1,48 +1,12 @@
 // LUMI design tokens - Sardinia-inspired earthy palette
-// Three test palettes, all with sage green as the main colour.
-// On the web the palette is chosen with ?tema=a|b|c in the address (remembered on this device);
-// once Chiara picks one, DEFAULT_THEME becomes that letter and the switch can go.
-type Palette = {
-  name: string; bg: string; card: string; raised: string; text: string; textSoft: string;
-  accent: string; accentSoft: string; onAccentSoft: string; border: string; muted: string; hero: any;
+// Palette "Salvia e corallo" (C), chosen by Chiara: sage green is the main colour,
+// terracotta is the warm accent (titles, pills), backgrounds are a light grey-green.
+const PALETTE = {
+  name: "Salvia e corallo", bg: "#E3EBE5", card: "#F1F5F2", raised: "#D6E0D9", text: "#24332C", textSoft: "#44514A",
+  accent: "#C8694E", accentSoft: "#F4DCD2", onAccentSoft: "#8A3E27", border: "#CFDAD2", muted: "#7A867F",
 };
-const PALETTES: Record<string, Palette> = {
-  a: { name: "Macchia e terracotta", bg: "#F2EADB", card: "#FAF5EC", raised: "#E8DDC8", text: "#2E4D40", textSoft: "#4A4A46",
-       accent: "#D98A5F", accentSoft: "#F1DCCB", onAccentSoft: "#8A4A2B", border: "#E0D4BD", muted: "#8A857A",
-       hero: require("../assets/images/hero-a-nuraghe.png") },
-  b: { name: "Salvia e mare", bg: "#E3EEF0", card: "#F1F7F8", raised: "#D6E6EA", text: "#1F4E63", textSoft: "#3F4F55",
-       accent: "#2F6F8F", accentSoft: "#DCEBF2", onAccentSoft: "#1F4E63", border: "#D0E0E4", muted: "#7F8C88",
-       hero: require("../assets/images/hero-b-mare.png") },
-  c: { name: "Salvia e corallo", bg: "#E3EBE5", card: "#F1F5F2", raised: "#D6E0D9", text: "#24332C", textSoft: "#44514A",
-       accent: "#C8694E", accentSoft: "#F4DCD2", onAccentSoft: "#8A3E27", border: "#CFDAD2", muted: "#7A867F",
-       hero: require("../assets/images/hero-c-montagne.png") },
-};
-const DEFAULT_THEME = "c";
-const pickTheme = (): string => {
-  try {
-    const w: any = typeof window !== "undefined" ? window : null;
-    if (w && w.location) {
-      const q = (new URLSearchParams(w.location.search).get("tema") || "").toLowerCase();
-      if (PALETTES[q]) { try { w.localStorage?.setItem("lumi_tema", q); } catch {} return q; }
-      const saved = w.localStorage?.getItem("lumi_tema");
-      if (saved && PALETTES[saved]) return saved;
-    }
-  } catch {}
-  return DEFAULT_THEME;
-};
-export const THEME_KEY = pickTheme();
-export const PALETTE = PALETTES[THEME_KEY];
-export const HERO_ART = PALETTE.hero;
-export const THEME_CHOICES = Object.entries(PALETTES).map(([key, p]) => ({ key, name: p.name, bg: p.bg, accent: p.accent }));
-// Test switch (web): remember the palette and reload the page with it.
-export const switchTheme = (key: string) => {
-  try {
-    const w: any = typeof window !== "undefined" ? window : null;
-    if (!w) return;
-    try { w.localStorage?.setItem("lumi_tema", key); } catch {}
-    w.location.href = `${w.location.pathname}?tema=${key}`;
-  } catch {}
-};
+export { PALETTE };
+export const HERO_ART = require("../assets/images/hero-c-montagne.png");
 
 // Names kept from the earlier "night" theme so the screens did not need rewriting:
 // NIGHT = page background, NIGHT_CARD = cards, NIGHT_RAISED = raised areas,
@@ -136,7 +100,7 @@ export const displayFont = () => "Poppins_300";
 export const BRAND_CLAIM = "Light Up Your Island Days.";
 
 // Titles / headings (previously Raleway).
-// Header tagline on the home ("Scopri gli eventi in Sardegna"): Gelasio italic.
+// Big title in the home banner ("Eventi in Sardegna"): Gelasio italic.
 export const heroFont = () => "Gelasio_600i";
 
 export const titleFont = (_weight: 600 | 700 = 600) => "Poppins_700";
