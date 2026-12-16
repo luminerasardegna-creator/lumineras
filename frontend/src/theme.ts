@@ -17,7 +17,9 @@ export const NIGHT_RAISED = PALETTE.raised;
 export const GOLD = PALETTE.accent;
 export const SAND = PALETTE.text;
 // Titles use the palette's warm colour (terracotta in C); sage stays the main colour for buttons and text.
-export const TITLE = PALETTE.accent;
+// deep terracotta of the home header band: titles and section lines use it too
+export const TERRA_DEEP = "#7A2812";
+export const TITLE = TERRA_DEEP;
 
 export const colors = {
   surface: PALETTE.bg,
