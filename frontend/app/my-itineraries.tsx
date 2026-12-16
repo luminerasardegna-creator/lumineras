@@ -103,6 +103,7 @@ export default function MyItinerariesScreen() {
                           disabled={!step.event && !step.place}
                           onPress={() => {
                             if (step.event) router.push({ pathname: "/event/[id]", params: { id: step.event.id } });
+                            else if (step.place?.id?.startsWith("st-")) Linking.openURL(step.place.source_url);
                             else if (step.place) router.push({ pathname: "/poi/[id]", params: placeParams(step.place) });
                           }}
                           style={styles.step}

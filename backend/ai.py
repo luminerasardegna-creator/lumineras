@@ -47,7 +47,7 @@ def city_coords(city):
     return _CITY_COORDS.get((city or "").strip().lower())
 
 
-async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None, limit=40, start_date=None, days=None, prefer_moods=None):
+async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None, limit=40, start_date=None, days=None, prefer_moods=None, center=None):
     """Events happening in a time window (default: the next 10 days).
     start_date ("YYYY-MM-DD", Rome day) + days choose the window; events already running
     (started before, still on) count too. With a city: events whose place names it, or within 25 km of it.
@@ -71,7 +71,7 @@ async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None,
          ]}]}
     if mood_id:
         q["mood_ids"] = mood_id
-    city_c = city_coords(city)
+    city_c = center or city_coords(city)
     if city:
         rx = {"$regex": r"\b" + re.escape(city.strip()), "$options": "i"}
         ors = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}, {"title_it": rx}]
