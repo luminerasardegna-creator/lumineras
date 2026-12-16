@@ -52,7 +52,7 @@ export default function AziendeScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="aziende-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="aziende-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="aziende-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.title}>{t(lang, "for_business")}</Text>
         <View style={{ width: 40 }} />
       </View>

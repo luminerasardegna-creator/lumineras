@@ -203,7 +203,7 @@ export default function MesaDetail() {
 
   const doDelete = async () => {
     const r = await apiFetch(`/api/mesa/${id}`, { method: "DELETE" });
-    if (r.ok) router.back();
+    if (r.ok) (router.canGoBack() ? router.back() : router.replace("/discover"));
     else if (Platform.OS === "web") { if (typeof window !== "undefined") window.alert(t(lang, "mesa_cal_error")); }
     else Alert.alert(t(lang, "mesa_delete_confirm_title"), t(lang, "mesa_cal_error"));
   };
@@ -216,7 +216,7 @@ export default function MesaDetail() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="mesa-detail">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="mesa-detail-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="mesa-detail-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.headerTitle}>{t(lang, "mesa_title")}</Text>
         {user ? (
           <Pressable onPress={() => toggleFavorite("mesa", mesa.id)} style={styles.iconBtn} testID="mesa-fav-btn">

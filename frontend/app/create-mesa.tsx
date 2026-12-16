@@ -130,7 +130,7 @@ export default function CreateMesaScreen() {
     setSaving(false);
     if (r.ok) {
       if (isEdit) router.replace({ pathname: "/mesa/[id]", params: { id: String(editId) } });
-      else router.back();
+      else (router.canGoBack() ? router.back() : router.replace("/discover"));
     } else { const e = await r.json().catch(() => ({})); setMsg(e.detail || "Errore"); }
   };
 
@@ -164,7 +164,7 @@ export default function CreateMesaScreen() {
   return (
     <SafeAreaView style={styles.container} testID="create-mesa-screen">
       <View style={styles.headerBar}>
-        <Pressable onPress={() => router.back()} style={styles.closeBtn} testID="mesa-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.closeBtn} testID="mesa-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.headerTitle}>{isEdit ? t(lang, "mesa_edit_title") : t(lang, "mesa_create")}</Text>
         <View style={{ width: 40 }} />
       </View>
