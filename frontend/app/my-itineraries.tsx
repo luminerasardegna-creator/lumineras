@@ -1,11 +1,12 @@
 import React, { useCallback, useState } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl } from "react-native";
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import { placeParams } from "@/src/places";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -76,7 +77,7 @@ export default function MyItinerariesScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardTitle} numberOfLines={1}>{item.city || "Sardegna"} · {t(lang, `itin_days_${item.days}`)}</Text>
-                    <Text style={styles.cardMeta}>{dateStr(item.created_at)} · {item.steps?.length || 0} {lang === "it" ? "tappe" : "stops"}</Text>
+                    <Text style={styles.cardMeta}>{item.start_date ? `${t(lang, "itin_from")} ${dateStr(`${item.start_date}T12:00:00`)}` : dateStr(item.created_at)} · {item.steps?.length || 0} {lang === "it" ? "tappe" : "stops"}</Text>
                   </View>
                   <Pressable onPress={() => setShareItin(item)} hitSlop={8} testID={`saved-itin-share-${item.id}`}>
                     <Ionicons name="share-social-outline" size={18} color={BRAND_GREEN} />
@@ -99,19 +100,33 @@ export default function MyItinerariesScreen() {
                           </View>
                         )}
                         <Pressable
-                          disabled={!step.event}
-                          onPress={() => step.event && router.push({ pathname: "/event/[id]", params: { id: step.event.id } })}
+                          disabled={!step.event && !step.place}
+                          onPress={() => {
+                            if (step.event) router.push({ pathname: "/event/[id]", params: { id: step.event.id } });
+                            else if (step.place) router.push({ pathname: "/poi/[id]", params: placeParams(step.place) });
+                          }}
                           style={styles.step}
                         >
-                          <View style={styles.dot}><Ionicons name={(SLOT_ICON[step.time] || "time-outline") as any} size={12} color="#fff" /></View>
+                          <View style={[styles.dot, step.place && { backgroundColor: TITLE }]}><Ionicons name={(step.place ? "compass-outline" : SLOT_ICON[step.time] || "time-outline") as any} size={12} color="#fff" /></View>
                           <View style={{ flex: 1 }}>
-                            <Text style={styles.stepTime}>{step.time}</Text>
+                            <Text style={[styles.stepTime, step.place && { color: TITLE }]}>{step.time}{step.place ? ` · ${t(lang, "itin_place")}` : ""}</Text>
                             <Text style={styles.stepTitle}>{step.title}</Text>
                             {step.description ? <Text style={styles.stepDesc}>{step.description}</Text> : null}
                           </View>
                         </Pressable>
                       </React.Fragment>
                     ))}
+                    {(item.st_itineraries || []).length > 0 && (
+                      <View style={{ gap: spacing.sm, marginTop: spacing.sm }} testID={`saved-itin-st-${item.id}`}>
+                        <Text style={styles.stTitle}>{t(lang, "itin_st_near")}</Text>
+                        {item.st_itineraries.map((it: any) => (
+                          <Pressable key={it.url} onPress={() => Linking.openURL(it.url)} style={styles.stRow}>
+                            <Ionicons name="open-outline" size={14} color={TITLE} />
+                            <Text style={[styles.stepTitle, { flex: 1 }]}>{it.title}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    )}
                   </View>
                 )}
               </View>
@@ -155,6 +170,8 @@ const styles = StyleSheet.create({
   dayHeaderText: { fontFamily: font(600), fontSize: 11, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
   step: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
   dot: { width: 24, height: 24, borderRadius: 12, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center", marginTop: 2 },
+  stTitle: { fontFamily: font(600), fontSize: 12, color: colors.onSurfaceTertiary },
+  stRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: 4 },
   stepTime: { fontFamily: font(600), fontSize: 10, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
   stepTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   stepDesc: { fontFamily: font(400), fontSize: 12, lineHeight: 17, color: colors.onSurfaceTertiary, marginTop: 2 },

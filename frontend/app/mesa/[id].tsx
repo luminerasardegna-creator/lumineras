@@ -9,7 +9,7 @@ import { colors, spacing, radius, font, oswald, BORDEAUX } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MesaShareCard from "@/src/components/MesaShareCard";
-import { addToCalendarWeb } from "@/src/webCalendar";
+import { addToCalendarWeb, usesIcsFile } from "@/src/webCalendar";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
 
 type Mesa = {
@@ -282,6 +282,9 @@ export default function MesaDetail() {
         )}
 
         <Text style={styles.reminderLabel}>{t(lang, "mesa_reminder")}</Text>
+        {Platform.OS === "web" && !usesIcsFile() ? (
+          <Text style={styles.reminderNote}>{t(lang, "mesa_reminder_google")}</Text>
+        ) : (
         <View style={styles.reminderRow}>
           {REMINDER_OPTS.map((o) => {
             const active = reminderDays === o.days;
@@ -292,6 +295,7 @@ export default function MesaDetail() {
             );
           })}
         </View>
+        )}
 
         <View style={styles.ctaRow}>
           <Pressable onPress={addToCalendar} disabled={savingCal} style={[styles.calBtn, savingCal && { opacity: 0.6 }]} testID="mesa-add-calendar">
@@ -410,6 +414,7 @@ const styles = StyleSheet.create({
   manageBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   deleteBtn: { borderColor: colors.error + "55", backgroundColor: colors.error + "10" },
   manageText: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  reminderNote: { fontFamily: font(400), fontSize: 13, lineHeight: 19, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
   reminderRow: { flexDirection: "row", gap: spacing.sm },
   remPill: { flex: 1, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center" },
   remPillActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },

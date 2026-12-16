@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -12,7 +12,8 @@ const GOOGLE_LOGIN_ENABLED = process.env.EXPO_PUBLIC_GOOGLE_LOGIN !== "off";
 
 export default function AuthScreen() {
   const router = useRouter();
-  const { lang, login, register, loginWithGoogle } = useAuth();
+  const { lang, login, register, loginWithGoogle, apiFetch } = useAuth();
+  const [canReset, setCanReset] = useState(false);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -21,6 +22,15 @@ export default function AuthScreen() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await apiFetch("/api/auth/options");
+        if (r.ok) setCanReset(!!(await r.json()).password_reset);
+      } catch { /* the link stays hidden */ }
+    })();
+  }, [apiFetch]);
 
   const closeAuth = () => {
     if (router.canGoBack()) (router.canGoBack() ? router.back() : router.replace("/discover"));
@@ -109,6 +119,12 @@ export default function AuthScreen() {
             <TextInput value={password} onChangeText={setPassword} secureTextEntry style={styles.input} placeholder="••••••" placeholderTextColor={colors.muted} testID="input-password" />
           </Field>
 
+          {mode === "login" && canReset && (
+            <Pressable onPress={() => router.push("/reset-password")} hitSlop={8} style={{ alignSelf: "flex-start" }} testID="auth-forgot">
+              <Text style={styles.forgotText}>{t(lang, "pwd_forgot")}</Text>
+            </Pressable>
+          )}
+
           {error && <Text style={styles.errorText} testID="auth-error">{error}</Text>}
 
           <Pressable onPress={submit} disabled={loading} style={[styles.submitBtn, loading && { opacity: 0.6 }]} testID="auth-submit">
@@ -163,6 +179,7 @@ const styles = StyleSheet.create({
   roleCardActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
   roleText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
   roleTextActive: { color: colors.onBrandPrimary },
+  forgotText: { color: colors.onSurface, fontFamily: font(500), fontSize: 13, textDecorationLine: "underline" },
   errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.sm },
   submitBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center", marginTop: spacing.lg },
   submitText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },

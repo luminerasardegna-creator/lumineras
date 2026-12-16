@@ -9,7 +9,9 @@ import { useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { t } from "@/src/i18n";
+import { t, localizedMood, Lang } from "@/src/i18n";
+import { TOWNS } from "@/src/sardinia";
+import { placeParams } from "@/src/places";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -17,6 +19,7 @@ const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 const ST_ITINERARIES = "https://www.sardegnaturismo.it/it/itinerari";
 
 const CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Alghero"];
+const OTHER_TOWNS = TOWNS.map((x) => x.name).filter((n) => !CITIES.includes(n)).sort((a, b) => a.localeCompare(b, "it"));
 const SLOT_ICON: Record<string, string> = {
   Mattina: "sunny-outline", Pomeriggio: "partly-sunny-outline", Aperitivo: "wine-outline", Sera: "moon-outline",
 };
@@ -25,6 +28,9 @@ export default function ItineraryScreen() {
   const router = useRouter();
   const { lang, apiFetch, user } = useAuth();
   const [city, setCity] = useState<string | null>(null);
+  const [moreTowns, setMoreTowns] = useState(false);
+  const [moods, setMoods] = useState<any[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
   const [days, setDays] = useState(1);
   // start day of the trip: the next 30 days
   const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
@@ -51,6 +57,23 @@ export default function ItineraryScreen() {
     })();
   }, []);
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await apiFetch("/api/moods");
+        if (r.ok) setMoods(await r.json());
+      } catch { /* the choice of interests is optional */ }
+    })();
+  }, [apiFetch]);
+
+  const toggleInterest = (id: string) =>
+    setInterests((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  const openStep = (step: any) => {
+    if (step.event) router.push({ pathname: "/event/[id]", params: { id: step.event.id } });
+    else if (step.place) router.push({ pathname: "/poi/[id]", params: placeParams(step.place) });
+  };
+
   const generate = async () => {
     if (!user) { router.push("/auth"); return; }
     setLoading(true);
@@ -60,7 +83,7 @@ export default function ItineraryScreen() {
     try {
       const r = await apiFetch("/api/ai/itinerary", {
         method: "POST",
-        body: JSON.stringify({ lang, city, days, date: startDate, lat: loc?.lat, lon: loc?.lon }),
+        body: JSON.stringify({ lang, city, days, date: startDate, mood_ids: interests, lat: loc?.lat, lon: loc?.lon }),
       });
       if (r.ok) setResult(await r.json());
       else setResult({ summary: "", itinerary: [] });
@@ -79,10 +102,11 @@ export default function ItineraryScreen() {
       const steps = result.itinerary.map((s) => ({
         day: s.day ?? 1, time: s.time, title: s.title, description: s.description,
         event: s.event ? { id: s.event.id, image_url: s.event.image_url, location_name: s.event.location_name } : null,
+        place: s.place || null,
       }));
       const r = await apiFetch("/api/itineraries", {
         method: "POST",
-        body: JSON.stringify({ summary: result.summary, days: result.days ?? days, city, steps }),
+        body: JSON.stringify({ summary: result.summary, days: result.days ?? days, city, steps, start_date: startDate, st_itineraries: result.st_itineraries || [] }),
       });
       if (r.ok) { const d = await r.json(); setSavedId(d.id || null); setSaved(true); }
     } catch { /* silent */ }
@@ -105,12 +129,32 @@ export default function ItineraryScreen() {
           <Pressable onPress={() => setCity(null)} style={[styles.cityChip, city === null && styles.cityChipActive]} testID="itin-city-all">
             <Text style={[styles.cityText, city === null && styles.cityTextActive]}>{t(lang, "city_all")}</Text>
           </Pressable>
-          {CITIES.map((c) => (
+          {[...CITIES, ...(moreTowns ? OTHER_TOWNS : city && !CITIES.includes(city) ? [city] : [])].map((c) => (
             <Pressable key={c} onPress={() => setCity(c)} style={[styles.cityChip, city === c && styles.cityChipActive]} testID={`itin-city-${c}`}>
               <Text style={[styles.cityText, city === c && styles.cityTextActive]}>{c}</Text>
             </Pressable>
           ))}
+          <Pressable onPress={() => setMoreTowns((v) => !v)} style={[styles.cityChip, styles.moreChip]} testID="itin-more-towns">
+            <Ionicons name={moreTowns ? "chevron-up" : "add"} size={14} color={BRAND_GREEN} />
+            <Text style={[styles.cityText, { color: BRAND_GREEN }]}>{t(lang, moreTowns ? "itin_less_towns" : "itin_more_towns")}</Text>
+          </Pressable>
         </View>
+
+        {moods.length > 0 && (
+          <>
+            <Text style={styles.label}>{t(lang, "itin_interests")}</Text>
+            <View style={styles.cityWrap}>
+              {moods.map((m) => {
+                const on = interests.includes(m.id);
+                return (
+                  <Pressable key={m.id} onPress={() => toggleInterest(m.id)} style={[styles.cityChip, on && styles.cityChipActive]} testID={`itin-interest-${m.id}`}>
+                    <Text style={[styles.cityText, on && styles.cityTextActive]}>{localizedMood(lang as Lang, m)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
 
         <Text style={styles.label}>{t(lang, "itin_start")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip} style={{ marginBottom: spacing.lg }}>
@@ -180,21 +224,21 @@ export default function ItineraryScreen() {
                     </View>
                   )}
                   <Pressable
-                    disabled={!step.event}
-                    onPress={() => step.event && router.push({ pathname: "/event/[id]", params: { id: step.event.id } })}
+                    disabled={!step.event && !step.place}
+                    onPress={() => openStep(step)}
                     style={styles.step}
                     testID={`itin-step-${i}`}
                   >
                     <View style={styles.timeline}>
-                      <View style={styles.dot}><Ionicons name={(SLOT_ICON[step.time] || "time-outline") as any} size={14} color="#fff" /></View>
+                      <View style={[styles.dot, step.place && { backgroundColor: TITLE }]}><Ionicons name={(step.place ? "compass-outline" : SLOT_ICON[step.time] || "time-outline") as any} size={14} color="#fff" /></View>
                       {i < result.itinerary.length - 1 && <View style={styles.line} />}
                     </View>
                     <View style={styles.stepBody}>
-                      <Text style={styles.stepTime}>{step.time}</Text>
+                      <Text style={[styles.stepTime, step.place && { color: TITLE }]}>{step.time}{step.place ? ` · ${t(lang, "itin_place")}` : step.event ? ` · ${t(lang, "itin_event")}` : ""}</Text>
                       <Text style={styles.stepTitle}>{step.title}</Text>
                       {step.description ? <Text style={styles.stepDesc}>{step.description}</Text> : null}
-                      {step.event?.image_url ? (
-                        <Image source={{ uri: step.event.image_url }} style={styles.stepImg} contentFit="cover" />
+                      {step.event?.image_url || step.place?.image_url ? (
+                        <Image source={{ uri: step.event?.image_url || step.place?.image_url }} style={styles.stepImg} contentFit="cover" />
                       ) : null}
                       {step.event ? (
                         <View style={styles.eventTag}>
@@ -263,6 +307,7 @@ const styles = StyleSheet.create({
   cityWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.lg },
   cityChip: { paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   cityChipActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
+  moreChip: { flexDirection: "row", alignItems: "center", gap: 4, borderColor: BRAND_GREEN },
   cityText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
   cityTextActive: { color: colors.onSurfaceInverse },
   genBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: BRAND_GREEN, borderRadius: radius.pill, paddingVertical: 14 },
