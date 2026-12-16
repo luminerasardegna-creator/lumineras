@@ -3035,6 +3035,18 @@ async def seed_db():
 
 
 
+def _st_for(body) -> list:
+    """Sardegna Turismo itineraries for the chosen city (or the user's position)."""
+    from st_itineraries import st_itineraries_near
+    from ai import _CITY_COORDS
+    c = _CITY_COORDS.get((body.city or "").strip().lower())
+    lat, lon = (c if c else (body.lat, body.lon))
+    try:
+        return st_itineraries_near(lat, lon)
+    except Exception:
+        return []
+
+
 class ItineraryIn(BaseModel):
     lang: str = "it"
     city: Optional[str] = None
@@ -3054,7 +3066,7 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
     days = max(1, min(3, body.days))
     events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60, start_date=body.date, days=days)
     if not events:
-        return {"summary": "", "itinerary": [], "days": days}
+        return {"summary": "", "itinerary": [], "days": days, "st_itineraries": _st_for(body)}
     lang_name = _LANG_NAME.get(body.lang, "Italian")
     system = (
         f"You are LUMI, a Sardinia travel planner. Build a realistic {days}-day itinerary using ONLY the events provided. "
@@ -3084,7 +3096,7 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
         if ev:
             step["event"] = {"id": ev["id"], "image_url": ev.get("image_url"), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
     steps = sorted(data.get("itinerary") or [], key=lambda s: s.get("day", 1))
-    return {"summary": data.get("summary", ""), "itinerary": steps, "days": days}
+    return {"summary": data.get("summary", ""), "itinerary": steps, "days": days, "st_itineraries": _st_for(body)}
 
 
 # --------------------- Saved itineraries ---------------------
