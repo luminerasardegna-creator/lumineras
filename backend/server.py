@@ -12,7 +12,7 @@ import re
 import uuid
 import asyncio
 from pathlib import Path
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
 from typing import List, Optional, Literal
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -91,9 +91,21 @@ class MoodOut(BaseModel):
     color: str
 
 
+def _web_link(v: Optional[str]) -> Optional[str]:
+    """Links typed by people: only web addresses ("www.sito.it" becomes https), anything else is refused."""
+    v = (v or "").strip()
+    if not v:
+        return None
+    if not re.match(r"^[a-z][a-z0-9+.\-]*:", v, re.I):
+        v = "https://" + v
+    if not re.match(r"^https?://[^\s/]+\.[^\s]+$", v, re.I) or len(v) > 1000:
+        raise ValueError("Link non valido")
+    return v
+
+
 class EventIn(BaseModel):
-    title_it: str = Field(min_length=2)
-    description_it: str = ""
+    title_it: str = Field(min_length=2, max_length=200)
+    description_it: str = Field(default="", max_length=5000)
     start_datetime: datetime
     end_datetime: Optional[datetime] = None
     latitude: float
@@ -106,6 +118,11 @@ class EventIn(BaseModel):
     image_url: Optional[str] = None
     mood_ids: List[str] = []
     time_preset: Optional[str] = None  # mattina, pomeriggio, aperitivo, sera, tutto_il_giorno
+
+    @field_validator("ticket_link", "image_url")
+    @classmethod
+    def _check_links(cls, v):
+        return _web_link(v)
 
 
 class EventOut(BaseModel):
@@ -167,6 +184,7 @@ class EventEdit(BaseModel):
     title_it: Optional[str] = None
     description_it: Optional[str] = None
     start_datetime: Optional[datetime] = None
+    end_datetime: Optional[datetime] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     location_name: Optional[str] = None
@@ -686,10 +704,21 @@ async def get_event(event_id: str, lat: Optional[float] = None, lon: Optional[fl
     return d
 
 
+def _aware(d: Optional[datetime]) -> Optional[datetime]:
+    return d.replace(tzinfo=ZoneInfo("Europe/Rome")) if d and d.tzinfo is None else d
+
+
 @api.post("/events", response_model=EventOut)
 async def create_event(body: EventIn, background: BackgroundTasks, user: dict = Depends(get_current_user)):
     if len(body.mood_ids) > 2:
         raise HTTPException(400, "Massimo 2 mood per evento")
+    if user.get("role") != "admin":
+        _rate_limit(f"event:{user['id']}", per_min=5, per_day=40)
+    start, end = _aware(body.start_datetime), _aware(body.end_datetime)
+    if (end or start) < datetime.now(timezone.utc) - timedelta(days=1):
+        raise HTTPException(400, "La data dell'evento è già passata")
+    if end and end < start:
+        raise HTTPException(400, "La data di fine è prima dell'inizio")
     eid = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
     doc = {
@@ -704,8 +733,8 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
         "description_de": None,
         "description_fr": None,
         "description_es": None,
-        "start_datetime": body.start_datetime.isoformat(),
-        "end_datetime": body.end_datetime.isoformat() if body.end_datetime else None,
+        "start_datetime": start.isoformat(),
+        "end_datetime": end.isoformat() if end else None,
         "latitude": body.latitude,
         "longitude": body.longitude,
         "location_name": body.location_name,
@@ -950,7 +979,7 @@ async def admin_edit_event(event_id: str, body: EventEdit, background: Backgroun
     updates: dict = {}
     data = body.model_dump(exclude_unset=True)
     for k, v in data.items():
-        if k == "start_datetime" and v is not None:
+        if k in ("start_datetime", "end_datetime") and v is not None:
             updates[k] = v.isoformat() if hasattr(v, "isoformat") else v
         elif k == "mood_ids" and v is not None:
             updates[k] = v[:2]
@@ -1590,6 +1619,27 @@ def _get_object(path: str):
         resp = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": key}, timeout=60)
     resp.raise_for_status()
     return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
+
+
+@api.post("/upload-image")
+async def upload_image(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
+    """Any registered user can add a photo to the event they are sending (the event itself still goes through moderation)."""
+    from images import clean_photo, MAX_BYTES
+    _rate_limit(f"upload:{user['id']}", per_min=10, per_day=60)
+    data = await file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "Immagine troppo grande (max 12MB)")
+    try:
+        photo = await run_in_threadpool(clean_photo, data)
+    except ValueError:
+        raise HTTPException(415, "Formato non supportato: usa una foto JPG o PNG")
+    path = f"{_APP_NAME}/uploads/{user['id']}/{uuid.uuid4()}.jpg"
+    try:
+        await run_in_threadpool(_put_object, path, photo, "image/jpeg")
+    except Exception as e:
+        log.warning(f"upload-image error: {e}")
+        raise HTTPException(502, "Upload non riuscito")
+    return {"url": f"/api/files/{path}"}
 
 
 @api.post("/admin/upload-image")

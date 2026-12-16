@@ -7,12 +7,13 @@ export const isoDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 // Small month calendar (weeks start on Monday). value and onChange use "YYYY-MM-DD"; past days are disabled.
-export default function MonthCalendar({ value, onChange, locale }: { value: string; onChange: (iso: string) => void; locale: string }) {
+export default function MonthCalendar({ value, onChange, locale, min }: { value: string; onChange: (iso: string) => void; locale: string; min?: string }) {
   const start = new Date(`${value}T12:00:00`);
   const [month, setMonth] = useState(() => new Date(start.getFullYear(), start.getMonth(), 1));
   const y = month.getFullYear(), m = month.getMonth();
   const now = new Date();
   const today = isoDay(now);
+  const first = min && min > today ? min : today;
   const canPrev = month > new Date(now.getFullYear(), now.getMonth(), 1);
   const lead = (month.getDay() + 6) % 7;
   const cells: (Date | null)[] = [
@@ -37,7 +38,7 @@ export default function MonthCalendar({ value, onChange, locale }: { value: stri
         {cells.map((d, i) => {
           if (!d) return <View key={`e${i}`} style={styles.cell} />;
           const iso = isoDay(d);
-          const past = iso < today;
+          const past = iso < first;
           const on = iso === value;
           return (
             <Pressable key={iso} disabled={past} onPress={() => onChange(iso)} style={styles.cell} testID={`month-day-${iso}`}>
