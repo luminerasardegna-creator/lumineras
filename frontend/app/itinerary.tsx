@@ -26,6 +26,11 @@ export default function ItineraryScreen() {
   const { lang, apiFetch, user } = useAuth();
   const [city, setCity] = useState<string | null>(null);
   const [days, setDays] = useState(1);
+  // start day of the trip: the next 30 days
+  const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const startDays = Array.from({ length: 30 }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+  const [startDate, setStartDate] = useState(iso(startDays[0]));
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -55,7 +60,7 @@ export default function ItineraryScreen() {
     try {
       const r = await apiFetch("/api/ai/itinerary", {
         method: "POST",
-        body: JSON.stringify({ lang, city, days, lat: loc?.lat, lon: loc?.lon }),
+        body: JSON.stringify({ lang, city, days, date: startDate, lat: loc?.lat, lon: loc?.lon }),
       });
       if (r.ok) setResult(await r.json());
       else setResult({ summary: "", itinerary: [] });
@@ -106,6 +111,21 @@ export default function ItineraryScreen() {
             </Pressable>
           ))}
         </View>
+
+        <Text style={styles.label}>{t(lang, "itin_start")}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip} style={{ marginBottom: spacing.lg }}>
+          {startDays.map((d) => {
+            const k = iso(d);
+            const on = k === startDate;
+            return (
+              <Pressable key={k} onPress={() => setStartDate(k)} style={[styles.dayCell, on && styles.cityChipActive]} testID={`itin-start-${k}`}>
+                <Text style={[styles.dayCellWd, on && styles.cityTextActive]}>{d.toLocaleDateString(LOCALE, { weekday: "short" })}</Text>
+                <Text style={[styles.dayCellNum, on && styles.cityTextActive]}>{d.getDate()}</Text>
+                <Text style={[styles.dayCellWd, on && styles.cityTextActive]}>{d.toLocaleDateString(LOCALE, { month: "short" })}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         <Text style={styles.label}>{t(lang, "itin_days")}</Text>
         <View style={styles.cityWrap}>
@@ -256,6 +276,10 @@ const styles = StyleSheet.create({
   stepDesc: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 4 },
   stepImg: { width: "100%", height: 120, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.surfaceTertiary },
   eventTag: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.sm, alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  dayStrip: { gap: spacing.sm, paddingRight: spacing.lg },
+  dayCell: { width: 58, alignItems: "center", paddingVertical: 8, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  dayCellWd: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "capitalize" },
+  dayCellNum: { fontFamily: font(700), fontSize: 18, color: colors.onSurface, marginVertical: 1 },
   moreBox: { marginTop: spacing.xl, borderTopWidth: 1.5, borderTopColor: TITLE, paddingTop: spacing.lg, gap: spacing.md },
   moreLabel: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
   moreRow: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },

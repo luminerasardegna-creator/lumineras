@@ -3052,7 +3052,7 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
     if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     days = max(1, min(3, body.days))
-    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60)
+    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60, start_date=body.date, days=days)
     if not events:
         return {"summary": "", "itinerary": [], "days": days}
     lang_name = _LANG_NAME.get(body.lang, "Italian")
@@ -3062,14 +3062,15 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
     )
     day_hint = (
         "Organizza le tappe su un solo giorno." if days == 1
-        else f"Organizza le tappe su {days} giorni consecutivi partendo da oggi/domani: eventi in giorni diversi vanno in giornate diverse; raggruppa per vicinanza geografica."
+        else f"Organizza le tappe su {days} giorni consecutivi partendo dal giorno di partenza: eventi in giorni diversi vanno in giornate diverse; raggruppa per vicinanza geografica."
     )
     prompt = (
         f"Città: {body.city or 'qualsiasi'}. Giorno di partenza: {body.date or 'oggi'}. Durata: {days} giorni.\n"
         f"Eventi disponibili:\n{_events_brief(events, body.lang)}\n\n"
         'Restituisci JSON: {"summary": stringa breve, "itinerary": '
         '[{"day": numero da 1 a ' + str(days) + ',"time":"Mattina|Pomeriggio|Aperitivo|Sera","event_id":stringa o null,"title":stringa,"description":stringa breve}]}. '
-        f"{day_hint} Scegli 3-5 tappe per giorno, coerenti per orario e vicinanza. Usa event_id reali dalla lista quando corrispondono."
+        f"{day_hint} Scegli 3-5 tappe per giorno, coerenti per orario e vicinanza. Usa event_id reali dalla lista quando corrispondono. "
+        "Gli eventi di più giorni (mostre, mercatini, rassegne) si possono visitare in qualsiasi giorno del loro periodo."
     )
     raw = await _gemini_ask(system, prompt, "itinerary")
     data = _extract_json(raw) or {}
