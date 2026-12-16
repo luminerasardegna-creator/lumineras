@@ -16,7 +16,6 @@ from structured import (all_jsonld_events, find_ics_links, find_feed_links, fetc
 
 # --------------------- Automatic site event importer ---------------------
 
-SALUDE_ICS_URL = os.environ.get("SALUDE_ICS_URL") or "https://customer-assets-gfyr7b9c.emergentagent.net/job_mood-tourism-hub/artifacts/0233znv5_salude-trigu-56a3676597d.ics"
 
 IMPORT_SOURCES = [
     {
@@ -57,9 +56,6 @@ IMPORT_SOURCES = [
         "base": "https://www.arte.it",
         "link_re": r'href="((?:https://www\.arte\.it)?/calendario-arte/nuoro/[a-z0-9\-]+-[0-9]+)"', "region_hint": "Nuoro",
     },
-    {
-        "name": "Salude & Trigu", "mode": "ical", "ics_url": SALUDE_ICS_URL, "region_hint": "Sardegna",
-    },
     # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
     {"name": "Porto San Paolo Turismo", "mode": "ai_listing", "url": "https://www.portosanpaoloturismo360.it/news/", "region_hint": "Porto San Paolo, Olbia"},
     {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
@@ -78,9 +74,10 @@ IMPORT_SOURCES = [
     # da Claude non si apre: se anche il server e' bloccato risultera' "unreachable")
     {"name": "CagliariToday Capodanno 2027", "mode": "ai_listing", "url": "https://www.cagliaritoday.it/eventi/concerti/capodanno-2027-sardegna-tutti-concerti-31-dicembre-2026.html", "every_hours": 24},
     # Salude & Trigu - calendario dal vivo del sito (export iCal "Iscriviti al calendario").
-    # Il vecchio file .ics (SALUDE_ICS_URL) era una copia ferma ospitata su Emergent.
+    # (il vecchio file .ics ospitato su Emergent è stato tolto il 16/12/2026)
     {"name": "Salude & Trigu (live)", "mode": "ical", "ics_url": "https://saludetrigu.it/tutti-gli-eventi/?ical=1", "region_hint": "Sardegna"},
-    {"name": "Nuoro App", "mode": "ai_listing", "url": "https://web.nuoroapp.it/", "region_hint": "Nuoro"},
+    # "Nuoro App" (web.nuoroapp.it) tolta il 16/12/2026: è un'app JavaScript, il server legge una pagina vuota.
+    # Nuoro ora arriva da Museo MAN Nuoro e Arte.it Nuoro.
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
     {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
     {"name": "Ecomuseo Seulo", "mode": "ai_listing", "url": "https://www.ecomuseoseulo.it/", "region_hint": "Seulo, Nuoro"},
@@ -857,6 +854,17 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
 # Remove a name from this set to read it again (e.g. Autunno in Barbagia in September).
 PAUSED_SOURCES = {"autunno in barbagia", "sardegna turismo autunno in barbagia"}
 
+# Summer sources: not read from November to March (they publish nothing in winter).
+WINTER_PAUSED = {"il tacco di bacco (san pantaleo)", "musica sulle bocche"}
+
+
+def is_paused(name: str, when: Optional[datetime] = None) -> bool:
+    n = (name or "").strip().lower()
+    if n in PAUSED_SOURCES:
+        return True
+    m = (when or datetime.now(timezone.utc)).month
+    return n in WINTER_PAUSED and m in (11, 12, 1, 2, 3)
+
 # which channel each source used in its last run (shown in /api/health/sources)
 LAST_CHANNEL: dict = {}
 
@@ -995,7 +1003,7 @@ async def run_site_import(due_only: bool = False) -> dict:
         skipped_not_due = 0
         for src in all_sources:
             created = 0
-            if src["name"].strip().lower() in PAUSED_SOURCES:
+            if is_paused(src["name"], now):
                 continue
             if due_only and not await _source_due(src, now):
                 skipped_not_due += 1
@@ -1170,7 +1178,7 @@ async def sources_report() -> list:
             "channel": st.get("channel"), "every_hours": source_every_hours(s_, st),
             "last_run_at": st.get("last_run_at"), "last_created": st.get("last_created"),
             "consecutive_empty": st.get("consecutive_empty", 0),
-            "paused": s_["name"].strip().lower() in PAUSED_SOURCES,
+            "paused": is_paused(s_["name"]),
         })
     return out
 
