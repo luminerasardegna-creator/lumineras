@@ -698,6 +698,28 @@ MANUAL_EVENTS = [
         "lat": 40.3275, "lon": 9.3215, "moods": [NIGHT], "is_free": True, "price": None, "link": 'https://www.instagram.com/barbagiawinterevent/',
     },
     {
+        "id": "manual-barbagia-winter-ballos-cantos-nuoro-2026",
+        "title": "Barbagia Winter Event – Ballos & Cantos",
+        "description": "Una serata di gruppi folk da tutta la Sardegna, tra costumi, canti e balli: Orosei, Torpè, Nuoro con S'Arbore e Valledoria. "
+                       "Con Ballade Ballade Bois, Fantasias de Ballos e Giampaolo Piredda alla fisarmonica. Presenta Giuliano Marongiu. "
+                       "Luna park, gonfiabili, street food e bar dalle 15:00, musica e balli dalle 16:00. Ingresso libero.",
+        "start": "2026-12-28T16:00:00+01:00", "end": None,
+        "location_name": "Loc. Sa Terra Mala (Campi Neri)", "address_complete": "Via Kandinskij / Viale Sardegna 1, Nuoro",
+        "lat": 40.3275, "lon": 9.3215, "moods": [TRAD, NIGHT], "is_free": True, "price": None,
+        "link": "https://www.instagram.com/barbagiawinterevent/",
+    },
+    {
+        "id": "manual-war-is-over-war-is-on-nuoro-2026",
+        "title": "War is over, war is on. Santiago Sierra – Pratobello 1969",
+        "description": "Due mostre sulla resistenza: la ricerca dell'artista Santiago Sierra incontra la memoria della rivolta pacifica di Pratobello, "
+                       "a Orgosolo, nel 1969. Fotografie, video, documenti storici e testimonianze. A cura di Efisio Carbone e Ida Pisani, progetto ISRE. "
+                       "Inaugurazione giovedì 17 dicembre alle 18:00; visitabile fino al 28 marzo 2027.",
+        "start": "2026-12-17T18:00:00+01:00", "end": "2027-03-28T23:59:00+02:00",
+        "location_name": "Museo della Vita e delle Tradizioni Popolari Sarde", "address_complete": "Via Mereu 56, Nuoro",
+        "lat": 40.3166, "lon": 9.3353, "moods": [TRAD], "is_free": None, "price": None,
+        "link": "https://www.instagram.com/isresardegna/",
+    },
+    {
         "id": "manual-ugo-la-pietra-man-2026",
         "title": "Ugo La Pietra. Domus, Domo – mostra al MAN",
         "description": "Personale di Ugo La Pietra curata da Gabi Scardi: circa 80 opere dal 1960 a oggi tra acrilici, ceramiche, arazzi, installazioni, disegni e film d'artista. Orari 10-19, lunedì chiuso.",
