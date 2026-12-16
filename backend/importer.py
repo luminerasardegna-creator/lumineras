@@ -46,6 +46,18 @@ IMPORT_SOURCES = [
         "link_re": r'href="(https?://iltaccodibacco\.it/sardegna/eventi/(?:[0-9]{4}-[0-9]{2}-[0-9]{2}/[a-z0-9\-]+|[0-9]+\.html))/?"', "region_hint": "San Pantaleo, Olbia",
     },
     {
+        # Nuoro: galleria d'arte contemporanea (mostre); le mostre già chiuse vengono scartate
+        "name": "Mancaspazio Nuoro", "mode": "links", "url": "https://www.mancaspazio.com/mostre/",
+        "base": "https://www.mancaspazio.com",
+        "link_re": r'href="(https?://(?:www\.)?mancaspazio\.com/portfolio/[a-z0-9\-]+)/?"', "region_hint": "Nuoro",
+    },
+    {
+        # Arte.it, calendario mostre della provincia di Nuoro (MAN, musei, gallerie)
+        "name": "Arte.it Nuoro", "mode": "links", "url": "https://www.arte.it/calendario-arte/nuoro",
+        "base": "https://www.arte.it",
+        "link_re": r'href="((?:https://www\.arte\.it)?/calendario-arte/nuoro/[a-z0-9\-]+-[0-9]+)"', "region_hint": "Nuoro",
+    },
+    {
         "name": "Salude & Trigu", "mode": "ical", "ics_url": SALUDE_ICS_URL, "region_hint": "Sardegna",
     },
     # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
