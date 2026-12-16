@@ -78,7 +78,7 @@ export default function MyFavoritesScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="my-favorites-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="myfav-back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="myfav-back">
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
         <Text style={styles.headerTitle}>{t(lang, "my_favorites")}</Text>

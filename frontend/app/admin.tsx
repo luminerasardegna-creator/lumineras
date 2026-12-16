@@ -349,7 +349,7 @@ export default function AdminScreen() {
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
           <Text style={styles.errorText}>Admin only</Text>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}><Text style={styles.backText}>{t(lang, "close")}</Text></Pressable>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn}><Text style={styles.backText}>{t(lang, "close")}</Text></Pressable>
         </View>
       </SafeAreaView>
     );
@@ -358,7 +358,7 @@ export default function AdminScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="admin-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="admin-back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="admin-back">
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
         <View style={{ flex: 1 }}>

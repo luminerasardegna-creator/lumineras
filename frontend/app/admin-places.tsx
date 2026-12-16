@@ -76,7 +76,7 @@ export default function AdminPlacesScreen() {
     return (
       <SafeAreaView style={styles.container}><View style={styles.center}>
         <Text style={styles.metaText}>Admin only</Text>
-        <Pressable onPress={() => router.back()} style={styles.addBtn}><Text style={styles.addText}>Close</Text></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.addBtn}><Text style={styles.addText}>Close</Text></Pressable>
       </View></SafeAreaView>
     );
   }
@@ -86,7 +86,7 @@ export default function AdminPlacesScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="admin-places-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="places-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="places-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>{t(lang, "admin_places")}</Text>
           <Text style={styles.subtitle}>{items.length} · {t(lang, "admin_places_sub")}</Text>

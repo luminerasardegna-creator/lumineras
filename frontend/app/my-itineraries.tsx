@@ -43,7 +43,7 @@ export default function MyItinerariesScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="my-itineraries-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="myitin-back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="myitin-back">
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
         <Text style={styles.title}>{t(lang, "my_itineraries")}</Text>

@@ -14,7 +14,7 @@ export default function MissioneScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="missione-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} testID="missione-back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn} testID="missione-back">
           <Ionicons name="chevron-back" size={24} color={"#2E4D40"} />
         </Pressable>
       </View>

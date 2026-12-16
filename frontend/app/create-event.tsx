@@ -104,7 +104,7 @@ export default function CreateEventScreen() {
       setMsg({ ok: true, text: t(lang, "submit_ok") });
       setTitle(""); setDesc(""); setQuery(""); setSelectedLoc(null); setSelectedMoods([]);
       setIsFree(true); setPrice(""); setTicketLink(""); setImageUrl("");
-      setTimeout(() => router.back(), 1200);
+      setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/discover")), 1200);
     } else {
       const err = await r.json().catch(() => ({}));
       setMsg({ ok: false, text: err.detail || "Errore" });
@@ -115,7 +115,7 @@ export default function CreateEventScreen() {
     return (
       <SafeAreaView style={styles.container} testID="create-guest">
         <View style={styles.headerBar}>
-          <Pressable onPress={() => router.back()} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
           <Text style={styles.headerTitle}>{t(lang, "submit_title")}</Text>
           <View style={{ width: 40 }} />
         </View>
@@ -132,7 +132,7 @@ export default function CreateEventScreen() {
   return (
     <SafeAreaView style={styles.container} testID="create-event-screen">
       <View style={styles.headerBar}>
-        <Pressable onPress={() => router.back()} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
         <View style={{ alignItems: "center" }}>
           <Text style={styles.headerTitle}>{t(lang, "submit_title")}</Text>
           <Text style={styles.headerSubtitle}>{t(lang, "submit_hint")}</Text>

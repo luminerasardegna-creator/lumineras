@@ -23,7 +23,7 @@ export default function AuthScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const closeAuth = () => {
-    if (router.canGoBack()) router.back();
+    if (router.canGoBack()) (router.canGoBack() ? router.back() : router.replace("/discover"));
     else router.replace("/(tabs)/discover");
   };
 
