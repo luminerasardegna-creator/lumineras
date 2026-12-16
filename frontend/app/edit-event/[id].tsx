@@ -145,7 +145,7 @@ export default function EditEventScreen() {
       await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action: "approve" }) });
     }
     setSaving(false);
-    router.back();
+    (router.canGoBack() ? router.back() : router.replace("/discover"));
   };
 
   const changeDay = (delta: number) => {
@@ -163,7 +163,7 @@ export default function EditEventScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="edit-event-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="edit-back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="edit-back">
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
         <Text style={styles.title}>Modifica bozza</Text>

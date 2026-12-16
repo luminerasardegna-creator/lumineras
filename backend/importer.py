@@ -43,6 +43,18 @@ IMPORT_SOURCES = [
         "base": "https://iltaccodibacco.it",
         "link_re": r'href="(https?://iltaccodibacco\.it/sardegna/eventi/(?:[0-9]{4}-[0-9]{2}-[0-9]{2}/[a-z0-9\-]+|[0-9]+\.html))/?"', "region_hint": "San Pantaleo, Olbia",
     },
+    {
+        # MAN - Museo d'arte provincia di Nuoro: mostre (/event/...) e appuntamenti (/AAAA/MM/GG/...)
+        "name": "Museo MAN Nuoro", "mode": "links", "url": "https://www.museoman.it/",
+        "base": "https://www.museoman.it",
+        "link_re": r'href="(https?://(?:www\.)?museoman\.it/(?:event/[a-z0-9\-]+|20[0-9]{2}/[0-9]{2}/[0-9]{2}/[a-z0-9\-]+))/?"', "region_hint": "Nuoro",
+    },
+    {
+        # Arte.it, calendario mostre della provincia di Nuoro (MAN, musei, gallerie)
+        "name": "Arte.it Nuoro", "mode": "links", "url": "https://www.arte.it/calendario-arte/nuoro",
+        "base": "https://www.arte.it",
+        "link_re": r'href="((?:https://www\.arte\.it)?/calendario-arte/nuoro/[a-z0-9\-]+-[0-9]+)"', "region_hint": "Nuoro",
+    },
     # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
     {"name": "Porto San Paolo Turismo", "mode": "ai_listing", "url": "https://www.portosanpaoloturismo360.it/news/", "region_hint": "Porto San Paolo, Olbia"},
     {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
@@ -84,7 +96,7 @@ IMPORT_SOURCES = [
     {"name": "Comune di Sorso", "mode": "ai_listing", "url": "https://www.comune.sorso.ss.it/", "region_hint": "Sorso", "every_hours": 72},
     {"name": "Comune di Bosa", "mode": "ai_listing", "url": "https://www.comune.bosa.or.it/", "region_hint": "Bosa", "every_hours": 72},
     # WordPress "The Events Calendar": read through its API, no AI (structured.fetch_tribe_events)
-    {"name": "Alghero Turismo", "mode": "ai_listing", "url": "https://algheroturismo.eu/eventi-alghero/", "region_hint": "Alghero", "every_hours": 12},
+    {"name": "Alghero Turismo", "mode": "ai_listing", "url": "https://algheroturismo.eu/eventi-alghero/", "region_hint": "Alghero", "every_hours": 24},
     {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
     {"name": "NuoroApp Cinema Multiplex", "mode": "ai_listing", "url": "https://web.nuoroapp.it/eventi-nuoro-2/c/0/i/61753844/cinema-nuoro-multiplex-programmazione-settimanale-2023", "region_hint": "Nuoro", "force_mood": "mood-cinema"},
     {"name": "Cityplex Moderno (Cinema)", "mode": "ai_listing", "url": "https://cityplexmoderno.it/", "region_hint": "Sassari", "force_mood": "mood-cinema"},
@@ -245,9 +257,9 @@ def source_every_hours(src: dict, state: Optional[dict] = None) -> int:
     if src.get("every_hours"):
         return int(src["every_hours"])
     if src.get("mode") == "ical":
-        return 6                  # calendars cost no AI: keep them fresh
+        return 24                 # once a day is enough (Chiara, Dec 2026)
     if src.get("mode") in ("gsheet", "gdrive"):
-        return 12
+        return 24
     if src.get("force_mood") == "mood-cinema":
         return 24                 # cinema programmes change daily
     if any(h in (src.get("name", "") + src.get("url", "")).lower() for h in _SLOW_HINTS):
@@ -489,7 +501,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
             return _skip(url, "no date found (not an event)")
         title = (p.get("title_it") or "").strip()
         desc = (p.get("description_it") or "").strip()
-        image = p.get("image_url") or og_image
+        image = _clean_image_url(p.get("image_url")) or _clean_image_url(og_image)
         loc_name = p.get("location_name") or p.get("location_query") or ""
         sd = p.get("start_datetime")
         if sd:
@@ -554,7 +566,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         "latitude": lat, "longitude": lon,
         "location_name": loc_name or src["name"], "address_complete": addr,
         "is_free": is_free, "price": price,
-        "ticket_link": url, "image_url": image,
+        "ticket_link": url, "image_url": (__import__("urllib.parse").parse.urljoin(url, image) if image and not str(image).startswith("http") else image),
         "mood_ids": moods_ids, "time_preset": None,
         "status": IMPORT_STATUS, "source": "site_import",
         "source_name": src["name"], "source_url": url,

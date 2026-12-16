@@ -21,6 +21,7 @@ import jwt
 
 
 from core import (
+    ROOT_DIR,
     client, db, log,
     AI_ENABLED, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX, GOOGLE_CLIENT_ID,
     hash_password, verify_password, create_token,
@@ -1208,89 +1209,205 @@ async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depe
 
 # --------------------- Restaurants (Overpass / OSM) ---------------------
 
+_OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+             "https://overpass.private.coffee/api/interpreter")
+_SARDINIA_BBOX = "8.0,38.8,9.9,41.35"  # minLon,minLat,maxLon,maxLat (Photon)
+_PLACE_KINDS = {"restaurant": "ristorante", "cafe": "caffè", "bar": "bar", "pub": "pub", "fast_food": "fast food",
+                "ice_cream": "gelateria", "biergarten": "birreria", "pizzeria": "pizzeria", "bakery": "panetteria", "pastry": "pasticceria"}
+
+
+def _place_row(pid, name, plat, plon, kind, addr, lat, lon):
+    row = {"id": str(pid), "name": name, "latitude": plat, "longitude": plon,
+           "cuisine": _PLACE_KINDS.get(kind, kind or ""), "address": addr or ""}
+    if lat is not None and lon is not None:
+        row["distance_km"] = round(haversine_km(lat, lon, plat, plon), 2)
+    return row
+
+
+async def _overpass_places(lat: float, lon: float, radius_km: float, limit: int) -> list:
+    """Restaurants, cafés, bars, pubs... around a point from OpenStreetMap (nodes AND buildings).
+    Tries three public Overpass servers (the main one is often busy) and caches the answer for a week."""
+    import httpx
+    key = f"{round(lat, 2)},{round(lon, 2)},{int(radius_km)}"
+    cached = await db.places_cache.find_one({"key": key}, {"_id": 0})
+    if cached and cached.get("at", "") > (datetime.now(timezone.utc) - timedelta(days=7)).isoformat() and cached.get("rows"):
+        return cached["rows"]
+    r_m = int(radius_km * 1000)
+    r_m = min(r_m, 6000)  # a city centre has hundreds of places: 6 km is plenty and keeps the query light
+    q = (f'[out:json][timeout:25];'
+         f'nwr["amenity"~"^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten)$"]["name"](around:{r_m},{lat},{lon});'
+         f'out center qt {max(limit, 150)};')
+    for ep in _OVERPASS:
+        try:
+            async with httpx.AsyncClient(timeout=25.0) as h:
+                r = await h.post(ep, data={"data": q}, headers={"User-Agent": "LUMI-App/1.0 (events in Sardinia)"})
+            if r.status_code != 200:
+                continue
+            rows = []
+            for el in r.json().get("elements", []):
+                tags = el.get("tags", {})
+                plat = el.get("lat") or (el.get("center") or {}).get("lat")
+                plon = el.get("lon") or (el.get("center") or {}).get("lon")
+                if not tags.get("name") or plat is None:
+                    continue
+                addr = ", ".join(b for b in [" ".join(x for x in [tags.get("addr:street", ""), tags.get("addr:housenumber", "")] if x),
+                                             tags.get("addr:city", "")] if b)
+                rows.append(_place_row(f"osm{el['type'][0]}{el['id']}", tags["name"], plat, plon,
+                                       "pizzeria" if tags.get("cuisine", "").startswith("pizza") else tags.get("amenity"), addr, lat, lon))
+            rows.sort(key=lambda x: x.get("distance_km", 0))
+            if rows:
+                await db.places_cache.update_one({"key": key}, {"$set": {"key": key, "rows": rows, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+                return rows
+            # empty answer (busy server: "runtime error" remark with no elements) -> try the next one
+            log.warning(f"overpass {ep}: empty answer {str(r.json().get('remark', ''))[:120]}")
+        except Exception as e:
+            log.warning(f"overpass {ep}: {e}")
+    if cached and cached.get("rows"):
+        return cached["rows"]
+    rows = await _photon_places(lat, lon, radius_km)
+    if rows:
+        await db.places_cache.update_one({"key": key}, {"$set": {"key": key, "rows": rows, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    return rows
+
+
+async def _photon_places(lat: float, lon: float, radius_km: float) -> list:
+    """Fallback when every Overpass server refuses: ask Photon for common words
+    (ristorante, pizzeria, bar...) near the point and keep what is inside the radius."""
+    import httpx
+    rows, seen = [], set()
+    async with httpx.AsyncClient(timeout=9.0) as h:
+        for word in ("ristorante", "pizzeria", "trattoria", "bar", "caffè", "pub", "osteria", "gelateria"):
+            try:
+                r = await h.get("https://photon.komoot.io/api/",
+                                params={"q": word, "lat": lat, "lon": lon, "limit": 40, "lang": "it", "bbox": _SARDINIA_BBOX},
+                                headers={"User-Agent": "LUMI-App/1.0"})
+                if r.status_code != 200:
+                    continue
+                for f in r.json().get("features", []):
+                    pr = f.get("properties", {})
+                    c = (f.get("geometry") or {}).get("coordinates") or []
+                    if pr.get("osm_key") != "amenity" or not pr.get("name") or len(c) != 2:
+                        continue
+                    k = pr.get("osm_id")
+                    if k in seen:
+                        continue
+                    seen.add(k)
+                    street = " ".join(x for x in [pr.get("street", ""), pr.get("housenumber", "")] if x)
+                    row = _place_row(f"ph{k}", pr["name"], c[1], c[0], pr.get("osm_value"),
+                                     ", ".join(x for x in [street, pr.get("city") or pr.get("town") or pr.get("village") or ""] if x), lat, lon)
+                    if row["distance_km"] <= radius_km:
+                        rows.append(row)
+            except Exception as e:
+                log.warning(f"photon places {word}: {e}")
+    rows.sort(key=lambda x: x["distance_km"])
+    return rows
+
+
+@api.get("/health/places")
+async def health_places():
+    """Which map services answer from the server (for Sa Mesa)."""
+    import httpx
+    out = {}
+    async with httpx.AsyncClient(timeout=12.0) as h:
+        for ep in _OVERPASS:
+            try:
+                r = await h.post(ep, data={"data": '[out:json][timeout:5];node["amenity"="cafe"](around:300,40.7259,8.5557);out 1;'},
+                                 headers={"User-Agent": "LUMI-App/1.0"})
+                out[ep] = r.status_code
+            except Exception as e:
+                out[ep] = f"error: {str(e)[:60]}"
+        for name, url, params in (("photon", "https://photon.komoot.io/api/", {"q": "bar Sassari", "limit": 1}),
+                                  ("nominatim", "https://nominatim.openstreetmap.org/search", {"q": "Sassari", "format": "json", "limit": 1})):
+            try:
+                r = await h.get(url, params=params, headers={"User-Agent": "LUMI-App/1.0"})
+                out[name] = r.status_code
+            except Exception as e:
+                out[name] = f"error: {str(e)[:60]}"
+    return out
+
+
 @api.get("/restaurants")
 async def restaurants(lat: float, lon: float, radius_km: float = 8, limit: int = 40):
-    import httpx
-    q = (
-        f'[out:json][timeout:15];'
-        f'node["amenity"~"restaurant|cafe"]["name"](around:{int(radius_km*1000)},{lat},{lon});'
-        f'out {limit};'
-    )
-    try:
-        async with httpx.AsyncClient(timeout=20.0) as h:
-            r = await h.post("https://overpass-api.de/api/interpreter", data={"data": q}, headers={"User-Agent": "LUMI-App/1.0"})
-            data = r.json()
-        out = []
-        for el in data.get("elements", []):
-            tags = el.get("tags", {})
-            name = tags.get("name")
-            if not name or el.get("lat") is None:
-                continue
-            addr_bits = [tags.get("addr:street", ""), tags.get("addr:city", "")]
-            out.append({
-                "id": str(el["id"]),
-                "name": name,
-                "latitude": el["lat"], "longitude": el["lon"],
-                "cuisine": tags.get("cuisine", ""),
-                "address": ", ".join([b for b in addr_bits if b]),
-                "distance_km": round(haversine_km(lat, lon, el["lat"], el["lon"]), 2),
-            })
-        out.sort(key=lambda x: x["distance_km"])
-        if out:
-            return out[:limit]
-    except Exception as e:
-        log.warning(f"overpass error: {e}")
+    """Nearby places for Sa Mesa: restaurants, cafés, bars, pubs (OpenStreetMap)."""
+    rows = await _overpass_places(lat, lon, radius_km, limit)
+    if rows:
+        return rows[:limit]
     # fallback: seeded restaurant POIs
     pois = await db.pois.find({"kind": "restaurant"}, {"_id": 0}).to_list(50)
-    fb = []
-    for p in pois:
-        fb.append({"id": p["id"], "name": p["name"], "latitude": p["latitude"], "longitude": p["longitude"], "cuisine": "", "address": p.get("description", ""), "distance_km": round(haversine_km(lat, lon, p["latitude"], p["longitude"]), 2)})
+    fb = [_place_row(p["id"], p["name"], p["latitude"], p["longitude"], "restaurant", p.get("description", ""), lat, lon) for p in pois]
     fb.sort(key=lambda x: x["distance_km"])
     return fb
 
 
 @api.get("/restaurants/search")
 async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[float] = None, limit: int = 8):
-    """Search restaurants/venues by name via Nominatim (free OSM). Returns exact place names + coords."""
+    """Search restaurants, bars and cafés by name. Uses Photon (fuzzy, finds shops and bars by name,
+    biased towards the user's position and limited to Sardinia), then Nominatim, plus the nearby list."""
     import httpx
-    if not q or len(q.strip()) < 2:
+    q = (q or "").strip()
+    if len(q) < 2:
         return []
-    query = f"{q.strip()}, Sardegna"
-    try:
-        async with httpx.AsyncClient(timeout=9.0) as h:
-            r = await h.get(
-                "https://nominatim.openstreetmap.org/search",
-                params={"q": query, "format": "json", "addressdetails": 1, "namedetails": 1, "limit": limit, "countrycodes": "it"},
-                headers={"User-Agent": "LUMI-App/1.0"},
-            )
-            if r.status_code != 200:
-                return []
-            data = r.json()
-    except Exception as e:
-        log.warning(f"restaurant search error: {e}")
-        return []
-    out = []
-    for it in data:
+    out, seen = [], set()
+
+    def add(row):
+        k = (row["name"].lower(), round(row["latitude"], 3), round(row["longitude"], 3))
+        if k not in seen:
+            seen.add(k)
+            out.append(row)
+
+    # 1) places we already know around the user
+    if lat is not None and lon is not None:
         try:
-            rlat = float(it.get("lat")); rlon = float(it.get("lon"))
-        except Exception:
-            continue
-        nd = it.get("namedetails") or {}
-        addr = it.get("address") or {}
-        display = it.get("display_name", "")
-        name = nd.get("name") or (display.split(",")[0] if display else q)
-        addr_bits = [addr.get(k) for k in ["road", "suburb", "village", "town", "city", "municipality"] if addr.get(k)]
-        short_addr = ", ".join(dict.fromkeys([b for b in addr_bits if b]))
-        row = {
-            "id": str(it.get("osm_id") or it.get("place_id") or uuid.uuid4()),
-            "name": name,
-            "latitude": rlat, "longitude": rlon,
-            "cuisine": "",
-            "address": short_addr or display,
-        }
+            ql = q.lower()
+            for r in await _overpass_places(lat, lon, 10, 200):
+                if all(w in r["name"].lower() for w in ql.split() if len(w) > 2 and w not in ("bar", "ristorante", "sassari", "caffe", "caffè")) \
+                        and any(w in r["name"].lower() for w in ql.split() if len(w) > 2):
+                    add(r)
+        except Exception as e:
+            log.warning(f"search nearby cache: {e}")
+    # 2) Photon
+    try:
+        params = {"q": q, "limit": 15, "lang": "it", "bbox": _SARDINIA_BBOX}
         if lat is not None and lon is not None:
-            row["distance_km"] = round(haversine_km(lat, lon, rlat, rlon), 2)
-        out.append(row)
+            params.update({"lat": lat, "lon": lon})
+        async with httpx.AsyncClient(timeout=9.0) as h:
+            r = await h.get("https://photon.komoot.io/api/", params=params, headers={"User-Agent": "LUMI-App/1.0"})
+        if r.status_code == 200:
+            for f in r.json().get("features", []):
+                pr = f.get("properties", {})
+                coords = (f.get("geometry") or {}).get("coordinates") or []
+                if not pr.get("name") or len(coords) != 2:
+                    continue
+                if pr.get("osm_key") not in ("amenity", "shop", "tourism", "leisure", "craft"):
+                    continue
+                street = " ".join(x for x in [pr.get("street", ""), pr.get("housenumber", "")] if x)
+                addr = ", ".join(x for x in [street, pr.get("city") or pr.get("town") or pr.get("village") or ""] if x)
+                add(_place_row(f"ph{pr.get('osm_id')}", pr["name"], coords[1], coords[0], pr.get("osm_value"), addr, lat, lon))
+    except Exception as e:
+        log.warning(f"photon search: {e}")
+    # 3) Nominatim
+    if len(out) < limit:
+        try:
+            async with httpx.AsyncClient(timeout=9.0) as h:
+                r = await h.get("https://nominatim.openstreetmap.org/search",
+                                params={"q": f"{q}, Sardegna", "format": "json", "addressdetails": 1, "namedetails": 1,
+                                        "limit": limit, "countrycodes": "it"},
+                                headers={"User-Agent": "LUMI-App/1.0"})
+            if r.status_code == 200:
+                for it in r.json():
+                    try:
+                        rlat, rlon = float(it["lat"]), float(it["lon"])
+                    except Exception:
+                        continue
+                    nd = it.get("namedetails") or {}
+                    a = it.get("address") or {}
+                    name = nd.get("name") or (it.get("display_name", "").split(",")[0] or q)
+                    addr = ", ".join(dict.fromkeys(a.get(k) for k in ["road", "village", "town", "city"] if a.get(k)))
+                    add(_place_row(f"nm{it.get('osm_id')}", name, rlat, rlon, it.get("type"), addr, lat, lon))
+        except Exception as e:
+            log.warning(f"nominatim search: {e}")
+    if lat is not None and lon is not None:
+        out.sort(key=lambda x: x.get("distance_km", 999))
     return out[:limit]
 
 
@@ -1388,6 +1505,21 @@ def _share_html(title: str, desc: str, image: Optional[str], target_url: str, pa
 </body></html>"""
 
 
+# where "Apri in LUMI" leads: the app (Vercel), not this API server
+APP_URL = (os.environ.get("FRONTEND_URL") or "https://lumineras-frontend.vercel.app").rstrip("/")
+
+
+def _gone_page() -> HTMLResponse:
+    """Old link to something that no longer exists: open the app home instead of an error."""
+    return HTMLResponse(f"""<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/><title>LUMI</title>
+<meta http-equiv="refresh" content="2;url={APP_URL}/"/></head>
+<body style="font-family:sans-serif;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;height:100vh;margin:0;background:#E3EBE5">
+<p style="font-size:16px;text-align:center;padding:0 24px;color:#24332C">Questo evento non è più disponibile.<br/>Ti porto agli eventi di LUMI…</p>
+<a href="{APP_URL}/" style="background:#629983;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold">Apri LUMI</a>
+</body></html>""")
+
+
 def _abs_img(base: str, img: Optional[str]) -> Optional[str]:
     if not img:
         return None
@@ -1398,7 +1530,7 @@ def _abs_img(base: str, img: Optional[str]) -> Optional[str]:
 async def share_event_page(event_id: str, request: Request):
     d = await db.events.find_one({"id": event_id}, {"_id": 0})
     if not d:
-        raise HTTPException(404, "Event not found")
+        return _gone_page()
     base = _share_base(request)
     dt = ""
     try:
@@ -1409,7 +1541,7 @@ async def share_event_page(event_id: str, request: Request):
     desc = f"📅 {dt} · 📍 {d.get('location_name', '')}"
     return HTMLResponse(_share_html(
         d.get("title_it") or "Evento", desc, _abs_img(base, d.get("image_url")),
-        f"{base}/event/{event_id}", f"{base}/api/share/event/{event_id}",
+        f"{APP_URL}/event/{event_id}", f"{base}/api/share/event/{event_id}",
     ))
 
 
@@ -1417,7 +1549,7 @@ async def share_event_page(event_id: str, request: Request):
 async def share_mesa_page(mesa_id: str, request: Request):
     d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
     if not d:
-        raise HTTPException(404, "Sa Mesa not found")
+        return _gone_page()
     base = _share_base(request)
     dt = ""
     try:
@@ -1427,7 +1559,7 @@ async def share_mesa_page(mesa_id: str, request: Request):
     desc = f"🍽️ Sa Mesa · 📅 {dt} · 📍 {d.get('restaurant_address') or d.get('restaurant_name', '')}"
     return HTMLResponse(_share_html(
         d.get("restaurant_name") or "Sa Mesa", desc, f"{base}/api/share/mesa/{mesa_id}/card.png",
-        f"{base}/mesa/{mesa_id}", f"{base}/api/share/mesa/{mesa_id}",
+        f"{APP_URL}/mesa/{mesa_id}", f"{base}/api/share/mesa/{mesa_id}",
     ))
 
 
@@ -1629,7 +1761,7 @@ async def share_itinerary_page(itinerary_id: str, request: Request):
     return HTMLResponse(_share_html(
         title, (d.get("summary") or "")[:180] or f"{len(d.get('steps') or [])} tappe create con LUMI AI",
         f"{base}/api/share/itinerary/{itinerary_id}/card.png",
-        f"{base}/", f"{base}/api/share/itinerary/{itinerary_id}",
+        f"{APP_URL}/", f"{base}/api/share/itinerary/{itinerary_id}",
     ))
 
 
@@ -2548,7 +2680,7 @@ async def admin_import_status(_: dict = Depends(require_admin)):
         "last_run": _import_state["last_run"],
         "last_result": _import_state["last_result"],
         "sources": [s["name"] for s in IMPORT_SOURCES] + [c["name"] for c in custom],
-        "interval_hours": IMPORT_INTERVAL_HOURS,
+        "interval_hours": 24,  # every source is read at most once a day (slow ones every 3-7 days)
         "google_enabled": bool(GOOGLE_API_KEY and GOOGLE_CX),
     }
 
@@ -2861,6 +2993,18 @@ async def seed_db():
 
 
 
+def _st_for(body) -> list:
+    """Sardegna Turismo itineraries for the chosen city (or the user's position)."""
+    from st_itineraries import st_itineraries_near
+    from ai import _CITY_COORDS
+    c = _CITY_COORDS.get((body.city or "").strip().lower())
+    lat, lon = (c if c else (body.lat, body.lon))
+    try:
+        return st_itineraries_near(lat, lon)
+    except Exception:
+        return []
+
+
 class ItineraryIn(BaseModel):
     lang: str = "it"
     city: Optional[str] = None
@@ -2878,9 +3022,9 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
     if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     days = max(1, min(3, body.days))
-    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60)
+    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60, start_date=body.date, days=days)
     if not events:
-        return {"summary": "", "itinerary": [], "days": days}
+        return {"summary": "", "itinerary": [], "days": days, "st_itineraries": _st_for(body)}
     lang_name = _LANG_NAME.get(body.lang, "Italian")
     system = (
         f"You are LUMI, a Sardinia travel planner. Build a realistic {days}-day itinerary using ONLY the events provided. "
@@ -2888,14 +3032,15 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
     )
     day_hint = (
         "Organizza le tappe su un solo giorno." if days == 1
-        else f"Organizza le tappe su {days} giorni consecutivi partendo da oggi/domani: eventi in giorni diversi vanno in giornate diverse; raggruppa per vicinanza geografica."
+        else f"Organizza le tappe su {days} giorni consecutivi partendo dal giorno di partenza: eventi in giorni diversi vanno in giornate diverse; raggruppa per vicinanza geografica."
     )
     prompt = (
         f"Città: {body.city or 'qualsiasi'}. Giorno di partenza: {body.date or 'oggi'}. Durata: {days} giorni.\n"
         f"Eventi disponibili:\n{_events_brief(events, body.lang)}\n\n"
         'Restituisci JSON: {"summary": stringa breve, "itinerary": '
         '[{"day": numero da 1 a ' + str(days) + ',"time":"Mattina|Pomeriggio|Aperitivo|Sera","event_id":stringa o null,"title":stringa,"description":stringa breve}]}. '
-        f"{day_hint} Scegli 3-5 tappe per giorno, coerenti per orario e vicinanza. Usa event_id reali dalla lista quando corrispondono."
+        f"{day_hint} Scegli 3-5 tappe per giorno, coerenti per orario e vicinanza. Usa event_id reali dalla lista quando corrispondono. "
+        "Gli eventi di più giorni (mostre, mercatini, rassegne) si possono visitare in qualsiasi giorno del loro periodo."
     )
     raw = await _gemini_ask(system, prompt, "itinerary")
     data = _extract_json(raw) or {}
@@ -2909,7 +3054,7 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
         if ev:
             step["event"] = {"id": ev["id"], "image_url": ev.get("image_url"), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
     steps = sorted(data.get("itinerary") or [], key=lambda s: s.get("day", 1))
-    return {"summary": data.get("summary", ""), "itinerary": steps, "days": days}
+    return {"summary": data.get("summary", ""), "itinerary": steps, "days": days, "st_itineraries": _st_for(body)}
 
 
 # --------------------- Saved itineraries ---------------------
@@ -3178,6 +3323,12 @@ async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
 
 app.include_router(api)
 
+# Posters of the events Chiara typed in by hand (cut from her screenshots): /api/posters/<event-id>.jpg
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+_POSTERS_DIR = ROOT_DIR / "static" / "posters"
+if _POSTERS_DIR.exists():
+    app.mount("/api/posters", StaticFiles(directory=str(_POSTERS_DIR)), name="posters")
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -3377,6 +3528,9 @@ async def on_startup():
     # demo events removed (they looked like real events: Cala Brandinchi, Museo Sanna...)
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())
+    from manual_events import seed_manual_events
+    from scraping import _find_duplicate as _dup
+    asyncio.create_task(seed_manual_events(db, _dup))
     await backfill_translations()
     asyncio.create_task(backfill_event_images())
     asyncio.create_task(approve_pending_site_imports())
