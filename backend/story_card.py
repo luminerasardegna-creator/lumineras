@@ -118,3 +118,86 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
     out = io.BytesIO()
     img.save(out, "JPEG", quality=90)
     return out.getvalue()
+
+
+def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1) -> bytes:
+    """Story (1080x1920) of an itinerary, drawn like the app: a timeline of stops with time and title.
+    steps: list of dicts with day, time, title, kind ("event", "place" or "")."""
+    from PIL import Image, ImageDraw, ImageFont
+    font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
+    img = Image.new("RGB", (W, H), BG)
+    dr = ImageDraw.Draw(img)
+    dr.polygon([(0, 1650), (190, 1540), (340, 1620), (560, 1500), (790, 1640), (920, 1580), (1080, 1660), (1080, H), (0, H)], fill="#A9CDBB")
+    dr.ellipse([-500, 1640, 800, 2500], fill="#7DAF96")
+    dr.ellipse([300, 1690, 1700, 2600], fill=GREEN)
+
+    dr.rectangle([0, 0, W, 336], fill=TERRA)
+    logo = Image.open(ASSETS / "logo.png").convert("RGBA")
+    logo.thumbnail((128, 136))
+    f_brand = font("Poppins-Bold.ttf", 34)
+    brand = ["MAPPA DIGITALE", "DEGLI EVENTI IN SARDEGNA"]
+    bx = (W - logo.width - 28 - dr.textlength(brand[1], font=f_brand)) / 2
+    img.paste(logo, (int(bx), 182), logo)
+    for i, ln in enumerate(brand):
+        dr.text((bx + logo.width + 28, 202 + i * 46), ln, font=f_brand, fill="#8CC7AA")
+
+    room = W - 2 * MARGIN
+    y = 372
+    f_kick = font("Poppins-Bold.ttf", 34)
+    kick = "IL MIO ITINERARIO"
+    dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=GREEN)
+    y += 56
+    f_title = font("Gelasio-SemiBoldItalic.ttf", 84)
+    for ln in _balanced(dr, city or "Sardegna", f_title, room, 2):
+        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=TERRA)
+        y += 96
+    f_sub = font("Poppins-Regular.ttf", 36)
+    dr.text(((W - dr.textlength(subtitle, font=f_sub)) / 2, y), subtitle, font=f_sub, fill=DARK)
+    y += 76
+
+    # white card with the timeline
+    card_top, card_bottom = y, 1470
+    dr.rounded_rectangle([MARGIN - 20, card_top, W - MARGIN + 20, card_bottom], radius=40, fill="#F4F8F5")
+    f_time, f_step, f_day = font("Poppins-Bold.ttf", 30), font("Poppins-Regular.ttf", 36), font("Poppins-Bold.ttf", 32)
+    x_dot, x_text = MARGIN + 34, MARGIN + 90
+    text_w = W - MARGIN - x_text
+    y = card_top + 40
+    shown, last_day = 0, None
+    centers = []
+    for s in steps:
+        need = 46 + 2 * 46 + 26 + (54 if days > 1 and s.get("day") != last_day else 0)
+        if y + need > card_bottom - 70:
+            break
+        if days > 1 and s.get("day") != last_day:
+            last_day = s.get("day")
+            dr.text((x_dot - 14, y), f"GIORNO {last_day}", font=f_day, fill=GREEN)
+            y += 54
+        color = TERRA if s.get("kind") == "place" else GREEN
+        cy = y + 22
+        centers.append((cy, color))
+        label = (s.get("time") or "").upper()
+        if s.get("kind") == "event":
+            label += " · EVENTO"
+        elif s.get("kind") == "place":
+            label += " · LUOGO"
+        dr.text((x_text, y), label, font=f_time, fill=color)
+        y += 46
+        for ln in _wrap(dr, s.get("title") or "", f_step, text_w, 2):
+            dr.text((x_text, y), ln, font=f_step, fill=DARK)
+            y += 46
+        y += 26
+        shown += 1
+    # line and dots of the timeline
+    if len(centers) > 1:
+        dr.line([(x_dot, centers[0][0]), (x_dot, centers[-1][0])], fill="#B9D3C5", width=6)
+    for cy, color in centers:
+        dr.ellipse([x_dot - 20, cy - 20, x_dot + 20, cy + 20], fill=color)
+        dr.ellipse([x_dot - 7, cy - 7, x_dot + 7, cy + 7], fill="#FFFFFF")
+    rest = len(steps) - shown
+    if rest > 0:
+        more = f"+ altre {rest} tappe nell'app" if rest > 1 else "+ un'altra tappa nell'app"
+        f_more = font("Poppins-Bold.ttf", 30)
+        dr.text(((W - dr.textlength(more, font=f_more)) / 2, card_bottom - 62), more, font=f_more, fill=GREEN)
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=90)
+    return out.getvalue()

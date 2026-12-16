@@ -104,9 +104,16 @@ export default function ItineraryScreen() {
         method: "POST",
         body: JSON.stringify({ summary: result.summary, days: result.days ?? days, city, steps, start_date: startDate, st_itineraries: result.st_itineraries || [] }),
       });
-      if (r.ok) { const d = await r.json(); setSavedId(d.id || null); setSaved(true); }
+      if (r.ok) { const d = await r.json(); setSavedId(d.id || null); setSaved(true); return d.id || null; }
     } catch { /* silent */ }
     finally { setSaving(false); }
+    return null;
+  };
+
+  // sharing needs a saved copy (the link points to it): save first when needed
+  const shareItinerary = async () => {
+    const sid = savedId || (await saveItinerary());
+    if (sid) setShareOpen(true);
   };
 
   return (
@@ -211,8 +218,8 @@ export default function ItineraryScreen() {
                     </>
                   )}
                 </Pressable>
-                {saved && savedId && (
-                  <Pressable onPress={() => setShareOpen(true)} style={styles.shareItinBtn} testID="itinerary-share">
+                {(
+                  <Pressable onPress={shareItinerary} disabled={saving} style={styles.shareItinBtn} testID="itinerary-share">
                     <Ionicons name="share-social" size={16} color="#fff" />
                     <Text style={styles.shareItinText}>{t(lang, "share")}</Text>
                   </Pressable>
@@ -299,6 +306,8 @@ export default function ItineraryScreen() {
           message={`🗺️ ${t(lang, "my_itineraries")} · ${city || "Sardegna"} · LUMI\n${API}/api/share/itinerary/${savedId}`}
           title="Itinerario · LUMI"
           testPrefix="itin-sharecard"
+          storyUrl={`${API}/api/share/itinerary/${savedId}/story.jpg`}
+          storyLink={typeof window !== "undefined" && window.location ? `${window.location.origin}/itinerario/${savedId}` : undefined}
         />
       )}
     </SafeAreaView>
