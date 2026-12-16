@@ -481,6 +481,24 @@ MANUAL_EVENTS = [
         "lat": 40.3213, "lon": 9.3300, "moods": [TRAD], "is_free": None, "price": None, "link": None,
     },
     {
+        "id": "manual-ogulone-ottana-2027",
+        "title": "S'Ogulone de Sant'Antoni – Ottana",
+        "description": "Il grande falò di Sant'Antonio Abate a Ottana: benedizione del fuoco, pane votivo e prima uscita delle maschere di Boes, Merdules e Filonzana, con balli e cena in piazza.",
+        "start": "2027-01-16T16:00:00+01:00", "end": "2027-01-16T23:59:00+01:00",
+        "location_name": "Ottana", "address_complete": "Ottana (NU)",
+        "lat": 40.2348, "lon": 9.0447, "moods": [TRAD], "is_free": True, "price": None,
+        "link": "https://www.sardegnaturismo.it/it/eventi/sogulone-de-santantoni",
+    },
+    {
+        "id": "manual-fuochi-mamoiada-2027",
+        "title": "Fuochi di Sant'Antonio e prima uscita dei Mamuthones – Mamoiada",
+        "description": "A Mamoiada si accendono i falò di Sant'Antonio Abate nei rioni e Mamuthones e Issohadores fanno la prima uscita dell'anno: inizia il Carnevale. Date indicative, da confermare sul programma ufficiale.",
+        "start": "2027-01-16T18:00:00+01:00", "end": "2027-01-17T23:59:00+01:00",
+        "location_name": "Mamoiada", "address_complete": "Mamoiada (NU)",
+        "lat": 40.2148, "lon": 9.2826, "moods": [TRAD], "is_free": True, "price": None,
+        "link": "https://www.sardegnaturismo.it/it/node/288041",
+    },
+    {
         "id": "manual-faidu-marshmallow-bag-2027",
         "title": "Workshop Marshmallow Bag con Faidu Handmade",
         "description": "Due ore di laboratorio guidato per creare una borsa soffice e d'effetto con le tue mani, scatti fotografici e una dolce merenda. "
