@@ -46,6 +46,12 @@ IMPORT_SOURCES = [
         "link_re": r'href="(https?://iltaccodibacco\.it/sardegna/eventi/(?:[0-9]{4}-[0-9]{2}-[0-9]{2}/[a-z0-9\-]+|[0-9]+\.html))/?"', "region_hint": "San Pantaleo, Olbia",
     },
     {
+        # MAN - Museo d'arte provincia di Nuoro: mostre (/event/...) e appuntamenti (/AAAA/MM/GG/...)
+        "name": "Museo MAN Nuoro", "mode": "links", "url": "https://www.museoman.it/",
+        "base": "https://www.museoman.it",
+        "link_re": r'href="(https?://(?:www\.)?museoman\.it/(?:event/[a-z0-9\-]+|20[0-9]{2}/[0-9]{2}/[0-9]{2}/[a-z0-9\-]+))/?"', "region_hint": "Nuoro",
+    },
+    {
         # Arte.it, calendario mostre della provincia di Nuoro (MAN, musei, gallerie)
         "name": "Arte.it Nuoro", "mode": "links", "url": "https://www.arte.it/calendario-arte/nuoro",
         "base": "https://www.arte.it",
