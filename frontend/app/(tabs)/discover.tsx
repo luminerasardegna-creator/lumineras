@@ -131,7 +131,9 @@ export default function DiscoverScreen() {
     setRefreshing(false);
   }, [loc, whenKey, selectedMoods, city, debouncedQ, selectedDate, apiFetch]);
 
-  useEffect(() => { setLoading(true); loadEvents(); }, [loadEvents]);
+  // full-screen spinner only the first time: afterwards the list (and the search bar inside it)
+  // stays on screen while new results load, otherwise typing lost focus at every letter
+  useEffect(() => { loadEvents(); }, [loadEvents]);
 
   const onRefresh = () => { setRefreshing(true); loadEvents(); };
 
@@ -507,19 +509,6 @@ export default function DiscoverScreen() {
       <View style={styles.listWrap}>
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
-      ) : events.length === 0 ? (
-        <ScrollView
-          ref={emptyScrollRef}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: 120 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        >
-          {heroSection}
-          <View style={styles.sectionsWrap}>{placesHeader}</View>
-          <View style={styles.emptyWrap}>
-            <Ionicons name="compass-outline" size={56} color={colors.muted} />
-            <Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>
-          </View>
-        </ScrollView>
       ) : viewMode === "grid" ? (
         <FlatList
           ref={gridRef}
@@ -527,9 +516,15 @@ export default function DiscoverScreen() {
           data={events}
           keyExtractor={(e) => e.id}
           numColumns={GRID_COLS}
-          columnWrapperStyle={{ gap: GRID_GAP, paddingHorizontal: spacing.lg }}
+          columnWrapperStyle={events.length ? { gap: GRID_GAP, paddingHorizontal: spacing.lg } : undefined}
           contentContainerStyle={styles.gridContent}
           ListHeaderComponent={listHeader}
+          ListEmptyComponent={
+            <View style={styles.emptyWrap}>
+              <Ionicons name="compass-outline" size={56} color={colors.muted} />
+              <Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>
+            </View>
+          }
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
             <GridCard event={item} moods={moods} lang={lang as Lang} size={cellW} onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} />
@@ -544,6 +539,12 @@ export default function DiscoverScreen() {
           keyExtractor={(e) => e.id}
           contentContainerStyle={styles.listContent}
           ListHeaderComponent={listHeader}
+          ListEmptyComponent={
+            <View style={styles.emptyWrap}>
+              <Ionicons name="compass-outline" size={56} color={colors.muted} />
+              <Text style={styles.emptyText}>{t(lang, "empty_events")}</Text>
+            </View>
+          }
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderItem={({ item }) => (
             <View style={{ paddingHorizontal: spacing.lg }}>
