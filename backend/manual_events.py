@@ -481,6 +481,15 @@ MANUAL_EVENTS = [
         "lat": 40.3213, "lon": 9.3300, "moods": [TRAD], "is_free": None, "price": None, "link": None,
     },
     {
+        "id": "manual-ugo-la-pietra-man-2026",
+        "title": "Ugo La Pietra. Domus, Domo – mostra al MAN",
+        "description": "Personale di Ugo La Pietra curata da Gabi Scardi: circa 80 opere dal 1960 a oggi tra acrilici, ceramiche, arazzi, installazioni, disegni e film d'artista. Orari 10-19, lunedì chiuso.",
+        "start": "2026-11-27T10:00:00+01:00", "end": "2027-03-07T19:00:00+01:00",
+        "location_name": "MAN – Museo d'arte provincia di Nuoro", "address_complete": "Via Sebastiano Satta 27, Nuoro",
+        "lat": 40.3215, "lon": 9.3300, "moods": [TRAD], "is_free": False, "price": None,
+        "link": "https://www.arte.it/calendario-arte/nuoro/mostra-ugo-la-pietra-domus-domo-104788",
+    },
+    {
         "id": "manual-ogulone-ottana-2027",
         "title": "S'Ogulone de Sant'Antoni – Ottana",
         "description": "Il grande falò di Sant'Antonio Abate a Ottana: benedizione del fuoco, pane votivo e prima uscita delle maschere di Boes, Merdules e Filonzana, con balli e cena in piazza.",
