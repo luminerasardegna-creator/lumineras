@@ -1318,8 +1318,8 @@ MANUAL_EVENTS += [
      "lat": 39.241, "lon": 9.184, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://christmasiscoming.eu"},
     {"id": "manual-lughe-istella-tour-loculi-2026", "title": "Lughe 'e Istella – concerto a lume di candela a Loculi",
-     "description": 'Musica della tradizione sarda con Roberto Tangianu, Peppino Bande, Carlo Crisponi e Gianbattista Longu. Ingresso libero. Luogo e orario da verificare sul profilo degli organizzatori.',
-     "start": '2026-12-20T00:00:00+01:00', "end": None, "location_name": 'Loculi', "address_complete": 'Loculi',
+     "description": 'Musica della tradizione sarda con Roberto Tangianu, Peppino Bande, Carlo Crisponi e Gianbattista Longu. Ingresso libero. Apre la rassegna Lùmenes di Paideia, con una testimonianza della comunità e una breve guida all\'ascolto.',
+     "start": '2026-12-20T18:00:00+01:00', "end": None, "location_name": 'Chiesa di Nostra Signora della Difesa', "address_complete": 'Chiesa di Nostra Signora della Difesa, Loculi',
      "lat": 40.407, "lon": 9.612, "moods": [TRAD], "is_free": True, "price": None,
      "link": "https://www.instagram.com/bandetangianu/"},
     {"id": "manual-lughe-istella-tour-escolca-2026", "title": "Lughe 'e Istella – concerto a lume di candela a Escolca",
@@ -1328,8 +1328,8 @@ MANUAL_EVENTS += [
      "lat": 39.7, "lon": 9.127, "moods": [TRAD], "is_free": True, "price": None,
      "link": "https://www.instagram.com/bandetangianu/"},
     {"id": "manual-lughe-istella-tour-monti-2026", "title": "Lughe 'e Istella – concerto a lume di candela a Monti",
-     "description": 'Musica della tradizione sarda con Roberto Tangianu, Peppino Bande, Carlo Crisponi e Gianbattista Longu. Ingresso libero. Luogo e orario da verificare sul profilo degli organizzatori.',
-     "start": '2026-12-23T00:00:00+01:00', "end": None, "location_name": 'Monti', "address_complete": 'Monti',
+     "description": 'Musica della tradizione sarda con Roberto Tangianu, Peppino Bande, Carlo Crisponi e Gianbattista Longu. Ingresso libero.',
+     "start": '2026-12-23T18:30:00+01:00', "end": None, "location_name": 'Chiesa di San Gavino Martire', "address_complete": 'Chiesa di San Gavino Martire, Monti',
      "lat": 40.807, "lon": 9.327, "moods": [TRAD], "is_free": True, "price": None,
      "link": "https://www.instagram.com/bandetangianu/"},
     {"id": "manual-lughe-istella-tour-gairo-taquisara-2026", "title": "Lughe 'e Istella – concerto a lume di candela a Gairo Taquisara",
@@ -1373,8 +1373,8 @@ MANUAL_EVENTS += [
      "lat": 40.27, "lon": 9.17, "moods": [TRAD], "is_free": True, "price": None,
      "link": "https://www.instagram.com/bandetangianu/"},
     {"id": "manual-lughe-istella-tour-ollolai-2026", "title": "Lughe 'e Istella – concerto a lume di candela a Ollolai",
-     "description": 'Musica della tradizione sarda con Roberto Tangianu, Peppino Bande, Carlo Crisponi e Gianbattista Longu. Ingresso libero. Luogo e orario da verificare sul profilo degli organizzatori.',
-     "start": '2027-01-06T00:00:00+01:00', "end": None, "location_name": 'Ollolai', "address_complete": 'Ollolai',
+     "description": 'Musica della tradizione sarda con Roberto Tangianu, Peppino Bande, Carlo Crisponi e Gianbattista Longu. Ingresso libero. Ultima data del tour.',
+     "start": '2027-01-06T19:00:00+01:00', "end": None, "location_name": 'Chiesa di San Michele', "address_complete": 'Chiesa di San Michele, Ollolai',
      "lat": 40.168, "lon": 9.179, "moods": [TRAD], "is_free": True, "price": None,
      "link": "https://www.instagram.com/bandetangianu/"},
 ]
@@ -1622,7 +1622,10 @@ def _is_broken(d: dict) -> bool:
 
 
 # Times given only later: the published copy changes only if it still has the old one (Chiara's own edits stay)
-_TIME_FIXES = {"manual-carbonia-gala-sport": ("2026-12-18T00:00:00+01:00", "2026-12-18T16:00:00+01:00")}
+_TIME_FIXES = {"manual-carbonia-gala-sport": ("2026-12-18T00:00:00+01:00", "2026-12-18T16:00:00+01:00"),
+               "manual-lughe-istella-tour-loculi-2026": ("2026-12-20T00:00:00+01:00", "2026-12-20T18:00:00+01:00"),
+               "manual-lughe-istella-tour-monti-2026": ("2026-12-23T00:00:00+01:00", "2026-12-23T18:30:00+01:00"),
+               "manual-lughe-istella-tour-ollolai-2026": ("2027-01-06T00:00:00+01:00", "2027-01-06T19:00:00+01:00")}
 
 
 async def _fix_times(db):
