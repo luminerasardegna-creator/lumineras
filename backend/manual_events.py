@@ -1,0 +1,786 @@
+"""Events added by hand by Chiara (from posters she found on Instagram).
+
+Each event has a fixed id, so it is inserted once and never duplicated; it is also skipped
+if the automatic import already has the same event (same title and day nearby).
+To add more: append a dict to MANUAL_EVENTS and deploy.
+Times are Italian local time (+01:00 in winter). Time "00:00" = time not given (the app shows only the day).
+"""
+from datetime import datetime, timezone
+import logging
+
+log = logging.getLogger("lumi.manual")
+
+TRAD, WILD, FOOD, NIGHT, CINEMA, NEWYEAR = "mood-tradition", "mood-wild", "mood-food", "mood-nightlife", "mood-cinema", "mood-newyear"
+
+SASSARI = (40.7259, 8.5557)
+QUOD = {"location_name": "Quod Design", "address_complete": "Via Mercato 1B, Sassari", "lat": 40.7256, "lon": 8.5631}
+ABETONE = {"location_name": "Abetone Music Bar", "address_complete": "Viale Italia 1, Sassari", "lat": 40.7232, "lon": 8.5600}
+
+MANUAL_EVENTS = [
+    {
+        "id": "manual-krasa-trame-urbane-2026",
+        "title": "Trame Urbane: Krasa \"Immaginare nuove abitudini\"",
+        "description": "Linee di incontri tra musica, teatro e narrazioni sugli autobus ATP di Sassari. "
+                       "Sulla Linea 3, partenza dal capolinea di via Saragat: Krasa, fusion, soundtracks to explore thoughts. "
+                       "Programma completo su www.atpsassari.it, info 351 5616082. A cura de Il Colombre.",
+        "start": "2026-12-19T18:00:00+01:00", "end": None,
+        "location_name": "Linea 3 ATP, capolinea di via Saragat", "address_complete": "Via Saragat, Sassari",
+        "lat": 40.7140, "lon": 8.5350, "moods": [NIGHT, TRAD], "is_free": True, "price": None,
+        "link": "https://www.atpsassari.it",
+    },
+    {
+        "id": "manual-ewa-the-last-lesson-man-2026",
+        "title": "EWA – The Last Lesson al MAN",
+        "description": "Per la rassegna \"Drammaturgie del destino\" arriva al MAN il film di Andrea Mura e Federico Savonitto "
+                       "su una vita dedicata al teatro. A cura di TEN Teatro Eliseo Nuoro.",
+        "start": "2026-12-18T17:30:00+01:00", "end": None,
+        "location_name": "Isola di MAN – Museo d'Arte Provincia di Nuoro", "address_complete": "Via Sebastiano Satta 27, Nuoro",
+        "lat": 40.3213, "lon": 9.3306, "moods": [CINEMA, TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-zulu-kinky-sound-borderline-2026",
+        "title": "'O Zulù (99 Posse) & Kinky Sound + Natura Morta",
+        "description": "Live al C.C.S. Borderline con Sardinia Music Hub. Ingresso 10 € con tessera ARCI; "
+                       "per i non tesserati 16 € con tessera ARCI inclusa.",
+        "start": "2026-12-20T20:00:00+01:00", "end": None,
+        "location_name": "C.C.S. Borderline", "address_complete": "Via Rockefeller 16/C, Sassari",
+        "lat": 40.7186, "lon": 8.5485, "moods": [NIGHT], "is_free": False, "price": "10 € con tessera ARCI (16 € con tessera inclusa)",
+        "link": None,
+    },
+    {
+        "id": "manual-anglona-photocontest-premiazione-2026",
+        "title": "Anglona Photocontest 9ª edizione – Premiazione",
+        "description": "Premiazione degli scatti scelti dalla giuria al MAP di Perfugas. "
+                       "Conferma la partecipazione entro mercoledì 16 dicembre al 349 7777103.",
+        "start": "2026-12-18T18:00:00+01:00", "end": None,
+        "location_name": "MAP – Perfugas", "address_complete": "Perfugas",
+        "lat": 40.8327, "lon": 8.8836, "moods": [TRAD], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-a-natale-il-paese-racconta-2026",
+        "title": "A Natale il paese racconta il Natale",
+        "description": "Proverbi, storie, parole in dialetto e tradizioni natalizie dei paesi dell'Anglona: "
+                       "vieni a raccontarli in biblioteca per costruire il catalogo natalizio Sbangl. "
+                       "Sistema bibliotecario dell'Unione dei Comuni dell'Anglona e della Bassa Valle del Coghinas.",
+        "start": "2026-12-16T00:00:00+01:00", "end": "2026-12-24T23:00:00+01:00",
+        "location_name": "Biblioteche dell'Anglona", "address_complete": "Anglona",
+        "lat": 40.8327, "lon": 8.8836, "moods": [TRAD], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-el-bosque-shedan-2026",
+        "title": "El Bosque – Shedan Theater",
+        "description": "Spettacolo di Shedan Theater a Sassari, 20 e 21 dicembre.",
+        "start": "2026-12-20T00:00:00+01:00", "end": "2026-12-21T23:00:00+01:00",
+        "location_name": "Shedan Theater", "address_complete": "Sassari",
+        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-christmas-sewing-quod-2026",
+        "title": "Christmas Sewing con Simona Giuga",
+        "description": "Laboratorio creativo di cucito natalizio da Quod Design. Per iscriverti: corsicreativiquod@gmail.com.",
+        "start": "2026-12-18T00:00:00+01:00", "end": None,
+        **QUOD, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-double-one-concerto-natale-2026",
+        "title": "Double One – Concerto di Natale (canto e chitarra)",
+        "description": "La scuola di musica Double One presenta il concerto di Natale degli allievi di canto e chitarra.",
+        "start": "2026-12-20T17:00:00+01:00", "end": None,
+        **QUOD, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-vilma-quod-2026",
+        "title": "Vilma live",
+        "description": "La band Vilma suona \"a casa\", da Quod Design.",
+        "start": "2026-12-23T00:00:00+01:00", "end": None,
+        **QUOD, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-dancalia-abetone-2026",
+        "title": "Dancalia live",
+        "description": "Dancalia, gruppo che sperimenta tra synthpop, dance-punk e new wave, live all'Abetone Music Bar.",
+        "start": "2026-12-19T22:00:00+01:00", "end": None,
+        **ABETONE, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-packers-diana-abetone-2026",
+        "title": "Packers + Diana live",
+        "description": "Friday night all'Abetone Music Bar: Packers (alternative punk da Pesaro) e Diana (pop punk da Sassari). Ingresso libero.",
+        "start": "2026-12-18T21:30:00+01:00", "end": None,
+        **ABETONE, "moods": [NIGHT], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-natale-del-sole-porto-torres-2026",
+        "title": "Il Natale del Sole – Mito, luce e rinascita alle Domus de Janas",
+        "description": "Evento alle Domus de Janas di Porto Torres per il solstizio d'inverno. Info e prenotazioni 334 7062913.",
+        "start": "2026-12-20T00:00:00+01:00", "end": None,
+        "location_name": "Domus de Janas – Porto Torres", "address_complete": "Porto Torres",
+        "lat": 40.8226, "lon": 8.3994, "moods": [TRAD, WILD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-fuori-onda-circo-teatro-2026",
+        "title": "Fuori Onda – circo teatro sotto il tendone",
+        "description": "Spettacolo di circo teatro di Theatre en vol e Circo Krom: dieci artisti internazionali tra teatro fisico, "
+                       "acrobatica, equilibrismo, clownerie e musica live. Tendone riscaldato. "
+                       "Repliche: 23 dic ore 21; 26 dic 18.30 e 21 + concerto; 27 dic 16 e 18.30; 28 dic 18.30; 29 dic 16 e 18.30; "
+                       "30 dic 18.30 e 21; 31 dic ore 21 e festa; 2 gen 18.30 e 21; 3 e 4 gen 16 e 18.30; 5 gen 18.30 e 21 + concerto; 6 gen 16 e 18.30. "
+                       "Ingresso a offerta libera e consapevole, prenotazione obbligatoria al 328 2984086. Parcheggio gratuito, fermata linea MA.",
+        "start": "2026-12-23T21:00:00+01:00", "end": "2027-01-06T20:00:00+01:00",
+        "location_name": "Spazio TEV", "address_complete": "Via Giuseppe De Martini 5, Sassari",
+        "lat": 40.7150, "lon": 8.5420, "moods": [TRAD], "is_free": True, "price": "Offerta libera", "link": "https://www.theatrenvol.org",
+    },
+    {
+        "id": "manual-fuori-onda-capodanno-2026",
+        "title": "Capodanno al circo: Fuori Onda + brindisi e concerto",
+        "description": "Festeggia il Capodanno con Theatre en vol e Circo Krom: spettacolo Fuori Onda alle 21, poi brindisi e concerto. "
+                       "Tendone riscaldato, ingresso a offerta libera, prenotazione obbligatoria al 328 2984086.",
+        "start": "2026-12-31T21:00:00+01:00", "end": None,
+        "location_name": "Spazio TEV", "address_complete": "Via Giuseppe De Martini 5, Sassari",
+        "lat": 40.7150, "lon": 8.5420, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": "Offerta libera", "link": "https://www.theatrenvol.org",
+    },
+    # ---- second batch (15 Dec, late evening) ----
+    {
+        "id": "manual-edoardo-leo-sassari-2027",
+        "title": "Edoardo Leo – Ti racconto una storia",
+        "description": "Racconti semiseri e tragicomici, con le improvvisazioni musicali di Jonis Bascir. Stefano Francioni Produzioni, Vittoria Eventi.",
+        "start": "2027-03-07T21:00:00+01:00", "end": None,
+        "location_name": "Teatro Comunale di Sassari", "address_complete": "Sassari",
+        "lat": 40.7225, "lon": 8.5600, "moods": [TRAD], "is_free": False, "price": None, "link": None,
+    },
+    {
+        "id": "manual-galanias-tissi-2026",
+        "title": "Galanias – Festival del bello",
+        "description": "La nuova frontiera del turismo esperienziale: tre giorni all'ExMa e nel centro storico di Tissi. "
+                       "Direzione artistica di Leonardo Onida, un progetto del Comune di Tissi.",
+        "start": "2026-12-18T00:00:00+01:00", "end": "2026-12-20T23:00:00+01:00",
+        "location_name": "ExMa e centro storico", "address_complete": "Tissi",
+        "lat": 40.6785, "lon": 8.5610, "moods": [TRAD, FOOD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-codice-segreto-biblioteca-2026",
+        "title": "Il codice segreto della biblioteca – caccia al tesoro",
+        "description": "Scusorgius, scuola di magia e stregoneria del Nord Sardegna: caccia al tesoro in biblioteca dai 14 anni e per adulti. "
+                       "Ultimissimi posti, info e iscrizioni 351 5616082. Natale a Sassari.",
+        "start": "2026-12-17T17:30:00+01:00", "end": None,
+        "location_name": "Biblioteca comunale", "address_complete": "Piazza Tola, Sassari",
+        "lat": 40.7270, "lon": 8.5605, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-i-am-mai-festival-2026",
+        "title": "I AM M.AI – International AI Short Films Festival",
+        "description": "Festival internazionale di cortometraggi realizzati con l'intelligenza artificiale: 2896 candidature da 104 paesi e territori.",
+        "start": "2026-12-18T00:00:00+01:00", "end": "2026-12-20T23:00:00+01:00",
+        "location_name": "Cagliari", "address_complete": "Cagliari",
+        "lat": 39.2238, "lon": 9.1217, "moods": [CINEMA], "is_free": None, "price": None, "link": None,
+    },
+    *[{
+        "id": f"manual-poetry-slam-caats-{key}",
+        "title": f"Poetry Slam – Torneo del CAATS: {label}",
+        "description": "Torneo di poetry slam a Sassari (round I 23 gennaio, round II 27 febbraio, round III 20 marzo, finale 8 maggio 2027). "
+                       "Call for poets, premi per tutti i partecipanti. Info e iscrizioni: info.caats@gmail.com, WhatsApp 351 731 5263.",
+        "start": f"{day}T00:00:00+01:00" if day < "2027-03-28" else f"{day}T00:00:00+02:00", "end": None,
+        "location_name": "CAATS", "address_complete": "Sassari",
+        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    } for key, label, day in [("r1", "round I", "2027-01-23"), ("r2", "round II", "2027-02-27"),
+                              ("r3", "round III", "2027-03-20"), ("finale", "finale", "2027-05-08")]],
+    {
+        "id": "manual-landworks-mungitura-2026",
+        "title": "Dalla mungitura al formaggio",
+        "description": "Una mattinata alla scoperta della vita in fattoria, ospiti dell'Agriturismo La Genziana. "
+                       "Landworks e Mar Argentiera, in collaborazione con Rurale APS. Prenotazione richiesta.",
+        "start": "2026-12-19T00:00:00+01:00", "end": None,
+        "location_name": "Agriturismo La Genziana", "address_complete": "Alghero",
+        "lat": 40.6200, "lon": 8.3300, "moods": [FOOD, WILD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-landworks-vigna-2026",
+        "title": "Visita in vigna e degustazione dei vini",
+        "description": "Pomeriggio ospiti di Podere 45. Landworks e Mar Argentiera, in collaborazione con Rurale APS. Prenotazione richiesta.",
+        "start": "2026-12-19T00:00:00+01:00", "end": None,
+        "location_name": "Podere 45", "address_complete": "Nurra, Alghero",
+        "lat": 40.6500, "lon": 8.2800, "moods": [FOOD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-landworks-argentiera-2026",
+        "title": "Escursione all'Argentiera",
+        "description": "Tra paesaggio costiero e archeologia mineraria, condotta da Khirstwolf e Matteo Spano. Landworks e Mar Argentiera. Prenotazione richiesta.",
+        "start": "2026-12-20T00:00:00+01:00", "end": None,
+        "location_name": "Argentiera", "address_complete": "Argentiera, Sassari",
+        "lat": 40.7340, "lon": 8.1520, "moods": [WILD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-babbo-natale-vespa-sassari-2026",
+        "title": "Babbo Natale in Vespa – 17ª edizione",
+        "description": "I vespisti del Vespa Club Sassari vestiti da Babbo Natale portano i doni ai bambini ospiti di alcuni enti. "
+                       "Sabato 19: incontro alle 14.30 in piazza d'Italia, partenza alle 15. Domenica 20: incontro alle 8.30, partenza alle 9.30. "
+                       "Il club raccoglie offerte per l'acquisto dei regali.",
+        "start": "2026-12-19T14:30:00+01:00", "end": "2026-12-20T13:00:00+01:00",
+        "location_name": "Piazza d'Italia", "address_complete": "Piazza d'Italia, Sassari",
+        "lat": 40.7253, "lon": 8.5605, "moods": [TRAD], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-bosa-orologio-2026",
+        "title": "L'antico orologio torna a suonare",
+        "description": "Dopo il restauro torna a suonare l'orologio civico di Bosa. Ore 17.30 alla Società Operaia di Mutuo Soccorso (via Efisio Cugia 10): "
+                       "saluti e presentazione del restauro con la Soprintendenza e il restauratore Luca Rocca. Ore 19 alla chiesa del Santissimo Rosario "
+                       "(corso Vittorio Emanuele II): attivazione dell'orologio e brindisi, poi visita guidata della Fondazione Bosa.",
+        "start": "2026-12-18T17:30:00+01:00", "end": "2026-12-18T21:00:00+01:00",
+        "location_name": "Società Operaia di Mutuo Soccorso", "address_complete": "Via Efisio Cugia 10, Bosa",
+        "lat": 40.2985, "lon": 8.4985, "moods": [TRAD], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-bosa-incantata-3clowns-2026",
+        "title": "Bosa Incantata: 3Clowns (Les Bleus de Travail)",
+        "description": "Il Castello delle Meraviglie: spettacolo della compagnia Les Bleus de Travail con Cirko Vertigo. "
+                       "Venerdì 18 dicembre ore 18.30 e sabato 19 ore 16.30 allo chapiteau di piazza Nassiriya; domenica 20 ore 14.30 al Castello di Serravalle.",
+        "start": "2026-12-18T18:30:00+01:00", "end": "2026-12-20T16:30:00+01:00",
+        "location_name": "Chapiteau piazza Nassiriya", "address_complete": "Piazza Nassiriya, Bosa",
+        "lat": 40.2980, "lon": 8.4960, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-teatro-educatori-sassari-2027",
+        "title": "Laboratorio di teatro per educatori",
+        "description": "Teatro d'improvvisazione nella relazione educativa (GrAF, attestato riconosciuto MIM, Carta del docente). "
+                       "Info: 347 472 8611, francesco.bianchi@progettograf.it, www.progettografroma.com.",
+        "start": "2027-02-06T00:00:00+01:00", "end": "2027-02-07T20:00:00+01:00",
+        "location_name": "Sassari", "address_complete": "Sassari",
+        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [TRAD], "is_free": False, "price": None, "link": "https://www.progettografroma.com",
+    },
+    {
+        "id": "manual-dal-nulla-busachi-2026",
+        "title": "Dal Nulla – proiezione con il regista Joe Juanne Piras",
+        "description": "Proiezione del film di Joe Juanne Piras, alla presenza del regista. Natale a Busachi. Tutte le proiezioni su dalnulla.it.",
+        "start": "2026-12-16T18:45:00+01:00", "end": None,
+        "location_name": "Centro Servizi", "address_complete": "Via Brigata Sassari 235, Busachi",
+        "lat": 40.0340, "lon": 8.8990, "moods": [CINEMA], "is_free": None, "price": None, "link": "https://dalnulla.it",
+    },
+    *[{
+        "id": f"manual-natale-busachi-{key}",
+        "title": title, "description": desc + " Natale a Busachi – Sulle vie del presepe 2026.",
+        "start": start, "end": None, "location_name": place, "address_complete": "Busachi",
+        "lat": 40.0340, "lon": 8.8990, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    } for key, title, desc, start, place in [
+        ("villaggio", "Il piccolo villaggio di Babbo Natale", "Con Elena Ciccu.", "2026-12-21T15:00:00+01:00", "Piazza Italia"),
+        ("lughe-istella", "Concerto a lume di candela \"Lughe e Istella\"", "Concerto a lume di candela.", "2026-12-21T18:45:00+01:00", "Cunventu"),
+        ("gospel", "Concerto gospel di Natale – Sound of Light Singers Club", "Con il coro Sound of Light Singers Club di Cagliari.", "2026-12-27T18:45:00+01:00", "Cunventu"),
+        ("dolci-nonni", "I dolci di Natale assieme ai nonni", "Laboratorio creativo per bambini.", "2026-12-28T15:00:00+01:00", "Collegiu"),
+        ("vie-presepe", "Sulle vie del presepe", "Partenza dal centro Imparis, accompagnati dal coro Santa Usanna di Busachi.", "2027-01-03T15:30:00+01:00", "Centro Imparis"),
+        ("befana", "Aspettando la Befana", "Intrattenimento per i bambini.", "2027-01-06T15:30:00+01:00", "Collegiu"),
+    ]],
+    {
+        "id": "manual-lubinu-vampiri-tirrindo-2026",
+        "title": "Presentazione del libro \"L'unica vera storia di vampiri\" di Paolo Lubinu",
+        "description": "Rassegna Indielibri coordinata da Giovanni Fara di Catartica Edizioni: dialoga con l'autore Luana Farina Martinelli. "
+                       "Seguono dibattito e cena sociale.",
+        "start": "2026-12-17T18:30:00+01:00", "end": None,
+        "location_name": "Circolo Tirrindò", "address_complete": "Via Masia 2, Sassari",
+        "lat": 40.7268, "lon": 8.5590, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-comici-da-sbanco-2026",
+        "title": "Comici da Sbanco – Facciamo la spesa con Pino e gli Anticorpi",
+        "description": "Spettacolo comico tra i banchi del mercato. Ingresso libero. Con il Comune di Sassari.",
+        "start": "2026-12-20T10:00:00+01:00", "end": "2026-12-20T14:00:00+01:00",
+        "location_name": "Mercato Civico di Sassari", "address_complete": "Sassari",
+        "lat": 40.7246, "lon": 8.5622, "moods": [TRAD, FOOD], "is_free": True, "price": None, "link": None,
+    },
+    # ---- third batch: Nataleinsieme #ViviCarbonia 2026 + Sassari/Olzai ----
+    *[{
+        "id": f"manual-carbonia-{key}",
+        "title": title,
+        "description": (desc + " " if desc else "") + "Nataleinsieme #ViviCarbonia 2026 (dal 4 dicembre al 6 gennaio).",
+        "start": start, "end": end, "location_name": place, "address_complete": f"{place}, Carbonia",
+        "lat": 39.1672, "lon": 8.5222, "moods": moods, "is_free": None, "price": None,
+        "link": "https://www.carboniaturismo.it",
+    } for key, title, desc, start, end, place, moods in [
+        ("mercatini", "Mercatini di Natale", "Tutti i giorni dalle 10 alle 13 e dalle 16 alle 20.",
+         "2026-12-08T10:00:00+01:00", "2027-01-06T20:00:00+01:00", "Via Manno", [TRAD, FOOD]),
+        ("gala-sport", "Gran Galà dello Sport", "", "2026-12-18T00:00:00+01:00", None, "Teatro Centrale", [TRAD]),
+        ("artisti-locali-1", "Concerto con artisti locali – prima serata",
+         "Festeggiamenti per l'88° anniversario della città con un calice di spumante offerto ai presenti.",
+         "2026-12-18T19:00:00+01:00", None, "Piazza Roma", [NIGHT]),
+        ("tanka", "Antonio Tanka", "Spettacolo con fisarmonica e ballerine.", "2026-12-19T18:00:00+01:00", None, "Via Manno", [TRAD]),
+        ("artisti-locali-2", "Concerto con artisti locali – seconda serata", "", "2026-12-19T19:00:00+01:00", None, "Piazza Roma", [NIGHT]),
+        ("trenino", "Il Natale arriva nelle frazioni – trenino per bambini",
+         "19 dicembre Is Gannaus, 20 dicembre Barbusi, 21 dicembre Cortoghiana, 22 dicembre Bacu Abis, 23 dicembre Serbariu.",
+         "2026-12-19T00:00:00+01:00", "2026-12-23T22:00:00+01:00", "Frazioni di Carbonia", [TRAD]),
+        ("candlelight", "Candlelight Ennio Morricone", "Due concerti: alle 17 e alle 20.",
+         "2026-12-20T17:00:00+01:00", "2026-12-20T21:30:00+01:00", "Parrocchia di San Ponziano", [TRAD]),
+        ("ride-gorilla", "Ride Gorilla", "Musica e spettacolo con Luca Martelli.", "2026-12-20T18:30:00+01:00", None, "Via Manno", [TRAD]),
+        ("hercules", "Hercules – Il musical", "Imperial Dance & Fitness, 20 e 21 dicembre alle 20.30.",
+         "2026-12-20T20:30:00+01:00", "2026-12-21T22:30:00+01:00", "Teatro Centrale", [TRAD]),
+        ("villaggio-food", "Villaggio di Babbo Natale e Mercato del Food Europeo",
+         "A cura di Top Events Group, 22 e 23 dicembre, in piazza Roma lato Torre Civica e parcheggi adiacenti.",
+         "2026-12-22T00:00:00+01:00", "2026-12-23T23:00:00+01:00", "Piazza Roma", [FOOD, TRAD]),
+        ("creedence", "Concerto dei Creedence Clearwater Revived feat. Johnny \"Guitar\" Williamson", "",
+         "2026-12-22T20:30:00+01:00", None, "Piazza Roma", [NIGHT]),
+        ("skaosss", "Concerto Skaosss", "", "2026-12-23T20:30:00+01:00", None, "Piazza Roma", [NIGHT]),
+        ("christmas-day", "Christmas Day", "A cura di Angel Eventi.", "2026-12-25T17:00:00+01:00", None, "Piazza Roma", [TRAD]),
+        ("gospel", "Concerto Gospel", "", "2026-12-25T19:30:00+01:00", None, "Teatro Centrale", [TRAD]),
+        ("cartoon-tunz", "Cartoon Tunz", "A cura di Athena Eventi.", "2026-12-26T18:00:00+01:00", None, "Piazza Roma", [NIGHT]),
+        ("elena-ciccu", "Spettacolo itinerante con Elena Ciccu", "Trampolieri, giocolieri, mangiafuoco e musica itinerante.",
+         "2026-12-27T17:00:00+01:00", None, "Via Manno", [TRAD]),
+        ("gipsy-kings", "Gipsy Kings Expérience – Patchay Reyes", "", "2026-12-27T20:30:00+01:00", None, "Piazza Roma", [NIGHT]),
+        ("jazz", "Carbonia Jazz", "28 e 29 dicembre dalle 21.", "2026-12-28T21:00:00+01:00", "2026-12-29T23:30:00+01:00", "Teatro Centrale", [NIGHT]),
+        ("capodanno", "Il Capodanno di Carbonia",
+         "Radiolina Showcase, Big Mama Live Band, Claudio Cecchetto, Skin DJ set e after show con Dispe e Dancarinas.",
+         "2026-12-31T21:00:00+01:00", None, "Piazza Roma", [NEWYEAR, NIGHT]),
+        ("zirighiltaggia", "Concerto dei Zirighiltaggia", "", "2027-01-02T18:00:00+01:00", None, "Via Manno", [NIGHT, TRAD]),
+        ("colpevoli", "Concerto de I Colpevoli – Live Music", "", "2027-01-03T18:00:00+01:00", None, "Via Manno", [NIGHT]),
+        ("befana", "Festa della Befana", "In mattinata.", "2027-01-06T00:00:00+01:00", None, "Piazza Roma", [TRAD]),
+    ]],
+    {
+        "id": "manual-blitz-aperitivo-natale-2026",
+        "title": "Aperitivo di Natale da Blitz",
+        "description": "Degustazione vini delle Cantine Mario Bagella, degustazione dei panettoni artigianali Fiasconaro e musica dal vivo con Kya Carboni. Info 079 261050.",
+        "start": "2026-12-19T17:00:00+01:00", "end": None,
+        "location_name": "Blitz Home & Wedding", "address_complete": "Zona Industriale Predda Niedda, Strada 24, Sassari",
+        "lat": 40.7420, "lon": 8.5250, "moods": [FOOD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-la-melina-natale-matto-2026",
+        "title": "Quest'anno il Natale fa il matto – laboratorio per bambini",
+        "description": "Laboratorio ludico musicale a cura di Daniela Simula per bambini e bambine dai 3 agli 8 anni: marionette parlanti, "
+                       "giochi musicali e ritmici, piccole teatralizzazioni. Dalle 9 alle 13. Info e prenotazioni 351 868 2038.",
+        "start": "2026-12-19T09:00:00+01:00", "end": "2026-12-19T13:00:00+01:00",
+        "location_name": "La Melina – educazione in natura", "address_complete": "SV Mascrello 6, Sassari",
+        "lat": 40.7350, "lon": 8.5900, "moods": [WILD, TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-aperitivi-rurali-olzai-2026",
+        "title": "Aperitivi Rurali – ultima tappa a Olzai",
+        "description": "Il giro degli Aperitivi Rurali del GAL BMG si chiude nella Casa Museo di Carmelo Floris: progetti da raccontare, "
+                       "prodotti da assaggiare e un ultimo brindisi insieme.",
+        "start": "2026-12-17T17:30:00+01:00", "end": None,
+        "location_name": "Casa Museo Carmelo Floris", "address_complete": "Via S. Anastasio, Olzai",
+        "lat": 40.1810, "lon": 9.1470, "moods": [FOOD, TRAD], "is_free": None, "price": None, "link": "https://galbmg.it",
+    },
+    # ---- fourth batch (16 Dec, night) ----
+    {
+        "id": "manual-zuralpark-discarica-2026",
+        "title": "Zuralpark & Discarica Magazine: \"Mutate or Die\" con Rote Zora + live",
+        "description": "Presentazione del libro \"Mutate or Die – In viaggio con la Mutoid Waste Company\" con l'autrice Rote Zora (Agenzia X). "
+                       "A seguire live: Tenaglia (minaccia punk, Casteddu), Caino (agro oi!, Sassari), Canebot (acid, Marceddì), FCT (punk hc, Nuoro).",
+        "start": "2026-12-18T19:00:00+01:00", "end": None,
+        "location_name": "Bar Il Pino", "address_complete": "Via Napoli 209, Marrubiu",
+        "lat": 39.7510, "lon": 8.6370, "moods": [NIGHT, TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-ratapignata-inout-2026",
+        "title": "Ratapignata – Live Test",
+        "description": "Anteprima in esclusiva del nuovo progetto discografico dei Ratapignata. Sardegna Concerti e Medinsard.",
+        "start": "2026-12-30T21:00:00+01:00", "end": None,
+        "location_name": "INOUT Musiclub", "address_complete": "Cagliari",
+        "lat": 39.2238, "lon": 9.1217, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-zikitikis-25-exma-2026",
+        "title": "Zikitikis 25 – presentazione del doppio vinile \"Live a Cagliari\"",
+        "description": "Un'occasione per incontrare i Zikitikis e presentare il doppio vinile dal vivo. Con Radio X e MIS.",
+        "start": "2026-12-18T18:00:00+01:00", "end": None,
+        "location_name": "Torretta di Radio X – EXMA", "address_complete": "Via San Lucifero 71, Cagliari",
+        "lat": 39.2178, "lon": 9.1197, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-ludica-chiaramonti-2026",
+        "title": "LUDiCa 2026 – serata finale: la storia di Chiaramonti",
+        "description": "Gli studenti del LUDiCa (Università di Cagliari) e della Scuola di storia digitale e pubblica dell'AIPH presentano il lavoro "
+                       "svolto in paese e il portale dedicato alla storia di Chiaramonti. Incontro aperto a tutti, libero e gratuito.",
+        "start": "2026-12-19T17:30:00+01:00", "end": None,
+        "location_name": "Centro culturale Ciriaco Carru", "address_complete": "Via Bellini 2, Chiaramonti",
+        "lat": 40.7490, "lon": 8.8180, "moods": [TRAD], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-om-unit-campidarte-2027",
+        "title": "Samsara Beats: Om Unit – Acid Dub Studies Live",
+        "description": "Om Unit con il liveset \"Acid Dub Studies\" e altri ospiti da annunciare. Ingresso gratuito.",
+        "start": "2027-03-14T00:00:00+01:00", "end": None,
+        "location_name": "Campidarte", "address_complete": "Agriturismo Campidarte, SS 128 km 3, Ussana", "lat": 39.3850, "lon": 9.0750, "moods": [NIGHT], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-campidarte-margine-2026",
+        "title": "I festival hanno rotto il... margine? – Festival, territori, presìdi culturali",
+        "description": "Secondo incontro su festival, territori e presìdi culturali, con pranzo. Dalle 10. Info 392 403 6094.",
+        "start": "2026-12-20T10:00:00+01:00", "end": None,
+        "location_name": "Campidarte", "address_complete": "Agriturismo Campidarte, SS 128 km 3, Ussana", "lat": 39.3850, "lon": 9.0750, "moods": [TRAD, FOOD], "is_free": None, "price": None, "link": "https://www.campidarte.org",
+    },
+    {
+        "id": "manual-here-i-stay-2026",
+        "title": "20 years of Here I Stay",
+        "description": "Una giornata di concerti tra capannoni agricoli, murales e sculture in mezzo alla campagna: Zaatar (dj set), Peter Kernel, "
+                       "Memorials, Läzar, Andrea Cherchi, Wasabi Sun, Jimmy Jaguar, Yallah, Venusbeast, Spiritual Machines e l'installazione audio/video di Nerostato.",
+        "start": "2026-12-27T00:00:00+01:00", "end": None,
+        "location_name": "Campidarte", "address_complete": "Agriturismo Campidarte, SS 128 km 3, Ussana", "lat": 39.3850, "lon": 9.0750, "moods": [NIGHT], "is_free": None, "price": None, "link": "https://www.campidarte.org",
+    },
+    {
+        "id": "manual-sassari-gentrificadda-2026",
+        "title": "Sassari Gentrificadda – workshop di drammaturgia e antropologia politica",
+        "description": "A cura di Simone Azzu e Paolo D'Ascanio, dalle 16 alle 19. Progetto SHIP / Attraversa Menti con Fondazione di Sardegna.",
+        "start": "2026-12-22T16:00:00+01:00", "end": "2026-12-22T19:00:00+01:00",
+        "location_name": "Circolo Tirrindò", "address_complete": "Via Masia 2, Sassari",
+        "lat": 40.7268, "lon": 8.5590, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-ebri-knight-jester-2026",
+        "title": "Sardignitaly: Ebri Knight + Musalibre",
+        "description": "Sardignitaly – suoni oltre confini presenta Ebri Knight, in apertura Musalibre.",
+        "start": "2026-12-19T22:00:00+01:00", "end": None,
+        "location_name": "Jester Club", "address_complete": "Via Roma 257, Cagliari",
+        "lat": 39.2160, "lon": 9.1170, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-daytime-jetlag-castelsardo-2026",
+        "title": "Daytime Jetlag a Castelsardo",
+        "description": "Dalle 16 in piazza, ingresso libero. Line up: Fois – Gdifonte, Gigi Carbini, Federico Bonetti; voice Antonio Cantelmi. "
+                       "Con Città di Castelsardo, Pro Loco e Black Events.",
+        "start": "2026-12-27T16:00:00+01:00", "end": None,
+        "location_name": "Piazza Nuova", "address_complete": "Piazza Nuova, Castelsardo",
+        "lat": 40.9140, "lon": 8.7130, "moods": [NIGHT], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-zulu-jovine-tartaglia-cagliari-2026",
+        "title": "'O Zulù & Kinky Sound con Valerio Jovine e Andrea Tartaglia",
+        "description": "Due serate a Su Tzirculu (Associazione Arrexini): il 18 dicembre Tartaglia e Jovine, il 19 dicembre 'O Zulù con Jovine e Tartaglia.",
+        "start": "2026-12-18T00:00:00+01:00", "end": "2026-12-19T23:30:00+01:00",
+        "location_name": "Su Tzirculu", "address_complete": "Via Molise 58, Cagliari",
+        "lat": 39.2390, "lon": 9.1260, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-inna-one-vibe-orti-2026",
+        "title": "Inna One Vibe: Mellow Mood, Lion D, Forelock, KG Man",
+        "description": "Backed by DJ Papa Dome, opening act Original Sound, dj set Orto Tropicale Selection. "
+                       "Alle 17.30 talk di presentazione della mostra fotografica \"Paradiso in concessione\" di Alessandro Mirai. Ingresso gratuito, dalle 17. Natale a Sassari.",
+        "start": "2026-12-18T17:00:00+01:00", "end": None,
+        "location_name": "Orti di San Pietro", "address_complete": "Sassari",
+        "lat": 40.7330, "lon": 8.5530, "moods": [NIGHT], "is_free": True, "price": None, "link": None,
+    },
+    {
+        "id": "manual-natale-nei-fenici-2026",
+        "title": "Natale nei Fenici",
+        "description": "Un viaggio tra tradizioni, cultura e territorio: l'itinerario natalizio nell'Unione dei Comuni dei Fenici, "
+                       "a Palmas Arborea, Santa Giusta, Siamaggiore, Solarussa e Villaurbana.",
+        "start": "2026-12-08T00:00:00+01:00", "end": "2026-12-30T23:00:00+01:00",
+        "location_name": "Unione dei Comuni dei Fenici", "address_complete": "Santa Giusta",
+        "lat": 39.8800, "lon": 8.6100, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-jingle-jam-sala-2026",
+        "title": "Jingle Jam – jam session di Natale a S'ALA",
+        "description": "La consueta jam session di fine anno aperta a tutti: danza, musica, improvvisazione e un brindisi per farsi gli auguri. "
+                       "S'ALA Formazione, progetto Garage Sperimentale con Fondazione di Sardegna.",
+        "start": "2026-12-20T19:00:00+01:00", "end": None,
+        "location_name": "S'ALA – spazio per artisti", "address_complete": "Sassari",
+        "lat": SASSARI[0], "lon": SASSARI[1], "moods": [NIGHT, TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-fiera-libro-nuoro-2026",
+        "title": "Un'isola e i suoi libri – Fiera regionale del libro",
+        "description": "Editori da tutta la Sardegna con l'Associazione Editori Sardi, nei nuovi spazi dell'Ex Artiglieria di Nuoro.",
+        "start": "2026-12-17T00:00:00+01:00", "end": "2026-12-19T22:00:00+01:00",
+        "location_name": "Ex Artiglieria", "address_complete": "Nuoro",
+        "lat": 40.3213, "lon": 9.3300, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-ugo-la-pietra-man-2026",
+        "title": "Ugo La Pietra. Domus, Domo – mostra al MAN",
+        "description": "Personale di Ugo La Pietra curata da Gabi Scardi: circa 80 opere dal 1960 a oggi tra acrilici, ceramiche, arazzi, installazioni, disegni e film d'artista. Orari 10-19, lunedì chiuso.",
+        "start": "2026-11-27T10:00:00+01:00", "end": "2027-03-07T19:00:00+01:00",
+        "location_name": "MAN – Museo d'arte provincia di Nuoro", "address_complete": "Via Sebastiano Satta 27, Nuoro",
+        "lat": 40.3215, "lon": 9.3300, "moods": [TRAD], "is_free": False, "price": None,
+        "link": "https://www.arte.it/calendario-arte/nuoro/mostra-ugo-la-pietra-domus-domo-104788",
+    },
+    {
+        "id": "manual-ogulone-ottana-2027",
+        "title": "S'Ogulone de Sant'Antoni – Ottana",
+        "description": "Il grande falò di Sant'Antonio Abate a Ottana: benedizione del fuoco, pane votivo e prima uscita delle maschere di Boes, Merdules e Filonzana, con balli e cena in piazza.",
+        "start": "2027-01-16T16:00:00+01:00", "end": "2027-01-16T23:59:00+01:00",
+        "location_name": "Ottana", "address_complete": "Ottana (NU)",
+        "lat": 40.2348, "lon": 9.0447, "moods": [TRAD], "is_free": True, "price": None,
+        "link": "https://www.sardegnaturismo.it/it/eventi/sogulone-de-santantoni",
+    },
+    {
+        "id": "manual-fuochi-mamoiada-2027",
+        "title": "Fuochi di Sant'Antonio e prima uscita dei Mamuthones – Mamoiada",
+        "description": "A Mamoiada si accendono i falò di Sant'Antonio Abate nei rioni e Mamuthones e Issohadores fanno la prima uscita dell'anno: inizia il Carnevale. Date indicative, da confermare sul programma ufficiale.",
+        "start": "2027-01-16T18:00:00+01:00", "end": "2027-01-17T23:59:00+01:00",
+        "location_name": "Mamoiada", "address_complete": "Mamoiada (NU)",
+        "lat": 40.2148, "lon": 9.2826, "moods": [TRAD], "is_free": True, "price": None,
+        "link": "https://www.sardegnaturismo.it/it/node/288041",
+    },
+    {
+        "id": "manual-faidu-marshmallow-bag-2027",
+        "title": "Workshop Marshmallow Bag con Faidu Handmade",
+        "description": "Due ore di laboratorio guidato per creare una borsa soffice e d'effetto con le tue mani, scatti fotografici e una dolce merenda. "
+                       "Quota 60 € (minimo 8 persone), si può regalare con un buono. Info e posti: WhatsApp Rossella 389 151 2127. "
+                       "A Sorso, in una location accogliente.",
+        "start": "2027-01-15T17:00:00+01:00", "end": "2027-01-15T19:00:00+01:00",
+        "location_name": "Sorso", "address_complete": "Sorso",
+        "lat": 40.7990, "lon": 8.5770, "moods": [TRAD], "is_free": False, "price": 60, "link": None,
+    },
+    *[{
+        "id": f"manual-marchin-ostricas-{key}",
+        "title": "The Marchin' Ostricas – banda di strada",
+        "description": f"Parata musicale itinerante per le vie di Sassari con Theatre en vol e Royal Circus Ostrica: {when}. Natale a Sassari.",
+        "start": start, "end": None, "location_name": place, "address_complete": f"{place}, Sassari",
+        "lat": lat, "lon": lon, "moods": [TRAD, NIGHT], "is_free": True, "price": None, "link": None,
+    } for key, when, start, place, lat, lon in [
+        ("18dic", "partenza alle 18 da piazza d'Italia", "2026-12-18T18:00:00+01:00", "Piazza d'Italia", 40.7253, 8.5605),
+        ("23dic", "partenza alle 10.30 dall'Emiciclo Garibaldi", "2026-12-23T10:30:00+01:00", "Emiciclo Garibaldi", 40.7262, 8.5588),
+    ]],
+    {
+        "id": "manual-energie-patrimonio-cagliari-2026",
+        "title": "Conferenza: Energie rinnovabili e tutela del patrimonio culturale",
+        "description": "Con Barbara De Nicolo (ingegnere, Centro Studi Identità e Memoria) e Antonio Sannio (ingegnere, esperto in valutazione "
+                       "di impatto sul patrimonio). Nell'ambito della mostra archeologica esperienziale \"Janas – Vivere, credere, morire nella Sardegna preistorica\".",
+        "start": "2026-12-19T18:00:00+01:00", "end": None,
+        "location_name": "Fiera di Cagliari – Padiglione L", "address_complete": "Viale Armando Diaz 221, Cagliari",
+        "lat": 39.2085, "lon": 9.1250, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-muro-del-canto-sarroch-2026",
+        "title": "Il Muro del Canto in concerto",
+        "description": "Concerto in piazza a Sarroch con MIS – Made in Island Sound.",
+        "start": "2026-12-26T19:00:00+01:00", "end": None,
+        "location_name": "Piazza Repubblica", "address_complete": "Piazza Repubblica, Sarroch",
+        "lat": 39.0670, "lon": 9.0100, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    *[{
+        "id": f"manual-cagliari-{key}",
+        "title": title, "description": (desc + " " if desc else "") + "Natale a Cagliari, i consigli del Lazzaretto di Cagliari.",
+        "start": start, "end": end, "location_name": place, "address_complete": f"{place}, Cagliari",
+        "lat": lat, "lon": lon, "moods": moods, "is_free": None, "price": None, "link": "https://www.lazzarettodicagliari.it",
+    } for key, title, desc, start, end, place, lat, lon, moods in [
+        ("notte-gospel", "La Notte del Gospel", "", "2026-12-16T21:00:00+01:00", None, "Teatro Massimo", 39.2207, 9.1086, [TRAD]),
+        ("candlelight", "Candlelight: i classici del Natale", "", "2026-12-18T19:30:00+01:00", None, "Teatro Doglio", 39.2200, 9.1115, [TRAD]),
+        ("burattini", "Burattini e The Greatest Showman", "", "2026-12-19T00:00:00+01:00", None, "Centro storico", 39.2170, 9.1130, [TRAD]),
+        ("arpa", "Concerto d'arpa", "", "2026-12-19T18:15:00+01:00", None, "Santa Lucia in Castello", 39.2195, 9.1160, [TRAD]),
+        ("gazze", "Max Gazzè", "Dal 21 al 23 dicembre alle 21.", "2026-12-21T21:00:00+01:00", "2026-12-23T23:30:00+01:00", "Teatro Massimo", 39.2207, 9.1086, [NIGHT]),
+        ("slitta-rocky", "Slitta di Babbo Natale e Rocky Horror Picture Show", "", "2026-12-22T00:00:00+01:00", None, "Centro storico", 39.2170, 9.1130, [TRAD, NIGHT]),
+        ("slitta", "Slitta e animazione natalizia", "", "2026-12-23T00:00:00+01:00", None, "Centro storico", 39.2170, 9.1130, [TRAD]),
+        ("schiaccianoci", "Lo Schiaccianoci – balletto", "Dal 22 al 24 dicembre.", "2026-12-22T00:00:00+01:00", "2026-12-24T23:00:00+01:00", "Teatro Lirico", 39.2235, 9.1240, [TRAD]),
+        ("amy", "Amy Winehouse Tribute", "", "2026-12-26T00:00:00+01:00", None, "Jazzino", 39.2170, 9.1130, [NIGHT]),
+        ("mercatini", "Mercatini e Villaggio di Natale", "Piazza Yenne, Corso Vittorio Emanuele II e Piazza del Carmine, dal 1 dicembre al 6 gennaio.",
+         "2026-12-01T10:00:00+01:00", "2027-01-06T21:00:00+01:00", "Piazza Yenne", 39.2167, 9.1102, [TRAD, FOOD]),
+        ("fiera", "Fiera di Natale", "Quartiere fieristico, dalle 10 alle 20 (19 e 20 dicembre).", "2026-12-19T10:00:00+01:00", "2026-12-20T20:00:00+01:00",
+         "Quartiere fieristico", 39.2085, 9.1250, [TRAD, FOOD]),
+        ("gavino-piana", "Ala Nord – mostra personale di Gavino Piana", "Temporary Storing, via 29 Novembre 3/5, dal 4 dicembre al 4 gennaio.",
+         "2026-12-04T00:00:00+01:00", "2027-01-04T20:00:00+01:00", "Temporary Storing", 39.2215, 9.1170, [TRAD]),
+    ]],
+]
+
+
+# Reference page for each poster event (the organiser's Instagram) when the event has no website.
+IG = "https://www.instagram.com/"
+SOURCE_LINKS = {
+    "manual-krasa-trame-urbane-2026": IG + "il_colombre/",
+    "manual-ewa-the-last-lesson-man-2026": IG + "tenteatroeliseonuoro/",
+    "manual-zulu-kinky-sound-borderline-2026": IG + "sardinia_music_hub_/",
+    "manual-anglona-photocontest-premiazione-2026": IG + "anglonaphotocontest/",
+    "manual-a-natale-il-paese-racconta-2026": IG + "visit_anglona/",
+    "manual-el-bosque-shedan-2026": IG + "shedan_theater/",
+    "manual-christmas-sewing-quod-2026": IG + "quod.design/",
+    "manual-double-one-concerto-natale-2026": IG + "doubleonesassari/",
+    "manual-vilma-quod-2026": IG + "vilma.band/",
+    "manual-dancalia-abetone-2026": IG + "abetonemusicbar/",
+    "manual-packers-diana-abetone-2026": IG + "abetonemusicbar/",
+    "manual-edoardo-leo-sassari-2027": IG + "ragazzeterribili/",
+    "manual-galanias-tissi-2026": IG + "galanias_festival/",
+    "manual-codice-segreto-biblioteca-2026": IG + "scusorgius/",
+    "manual-i-am-mai-festival-2026": IG + "m.ai_festival/",
+    "manual-landworks-mungitura-2026": IG + "landworks.official/",
+    "manual-landworks-vigna-2026": IG + "landworks.official/",
+    "manual-landworks-argentiera-2026": IG + "landworks.official/",
+    "manual-babbo-natale-vespa-sassari-2026": IG + "vespaclubsassari/",
+    "manual-bosa-orologio-2026": IG + "fondazione_bosa/",
+    "manual-bosa-incantata-3clowns-2026": IG + "fondazione_bosa/",
+    "manual-lubinu-vampiri-tirrindo-2026": IG + "catarticaedizioni/",
+    "manual-comici-da-sbanco-2026": IG + "flcomunicazione.it/",
+    "manual-blitz-aperitivo-natale-2026": IG + "blitz_sassari/",
+    "manual-la-melina-natale-matto-2026": IG + "la_melina_educazione_in_natura/",
+    "manual-zuralpark-discarica-2026": IG + "zuralpark_festival/",
+    "manual-ratapignata-inout-2026": IG + "medinsard/",
+    "manual-zikitikis-25-exma-2026": IG + "sikitikis_official/",
+    "manual-ludica-chiaramonti-2026": IG + "comune_di_chiaramonti/",
+    "manual-om-unit-campidarte-2027": IG + "samsarabeats/",
+    "manual-campidarte-margine-2026": IG + "campidarte/",
+    "manual-here-i-stay-2026": IG + "hereistayfestival/",
+    "manual-sassari-gentrificadda-2026": IG + "simoneazzu/",
+    "manual-daytime-jetlag-castelsardo-2026": IG + "jetlag_events/",
+    "manual-zulu-jovine-tartaglia-cagliari-2026": IG + "sutzirculu/",
+    "manual-inna-one-vibe-orti-2026": IG + "ortidisanpietro/",
+    "manual-natale-nei-fenici-2026": IG + "nataleneifenici/",
+    "manual-jingle-jam-sala-2026": IG + "sala.sassari/",
+    "manual-fiera-libro-nuoro-2026": IG + "unisolaeisuoilibri/",
+    "manual-faidu-marshmallow-bag-2027": IG + "faidu_handmade/",
+    "manual-marchin-ostricas-18dic": IG + "theatrenvol_official/",
+    "manual-marchin-ostricas-23dic": IG + "theatrenvol_official/",
+    "manual-energie-patrimonio-cagliari-2026": IG + "domusdejanas_unesco/",
+    "manual-muro-del-canto-sarroch-2026": IG + "mis_madeislandsound/",
+}
+for _k in ("r1", "r2", "r3", "finale"):
+    SOURCE_LINKS[f"manual-poetry-slam-caats-{_k}"] = IG + "caats_ets/"
+for _k in ("villaggio", "lughe-istella", "gospel", "dolci-nonni", "vie-presepe", "befana"):
+    SOURCE_LINKS[f"manual-natale-busachi-{_k}"] = IG + "associazioneculturale_collegiu/"
+
+
+import os
+from pathlib import Path
+
+_POSTERS = Path(__file__).parent / "static" / "posters"
+_PUBLIC = (os.environ.get("RENDER_EXTERNAL_URL") or "https://lumi-backend-w4ic.onrender.com").rstrip("/")
+# events that share one poster (a whole programme on one image)
+_POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-marchin-ostricas", "manual-cagliari")
+
+
+def _poster(e: dict):
+    eid = e["id"]
+    if eid == "manual-fuori-onda-capodanno-2026":
+        eid = "manual-fuori-onda-circo-teatro-2026"
+    for g in _POSTER_GROUPS:
+        if eid.startswith(g + "-"):
+            eid = g
+    return f"{_PUBLIC}/api/posters/{eid}.jpg" if (_POSTERS / f"{eid}.jpg").exists() else None
+
+
+def _link(e: dict):
+    return e.get("link") or SOURCE_LINKS.get(e["id"])
+
+
+async def fix_relative_images(db) -> int:
+    """Some sites give images as "/images/..." (relative): the app can't show them.
+    Make them absolute using the event's source page address."""
+    from urllib.parse import urljoin
+    n = 0
+    async for ev in db.events.find({"image_url": {"$regex": "^/"}}, {"_id": 0, "id": 1, "image_url": 1, "source_url": 1, "ticket_link": 1}):
+        base = ev.get("source_url") or ev.get("ticket_link") or ""
+        if base.startswith("http"):
+            await db.events.update_one({"id": ev["id"]}, {"$set": {"image_url": urljoin(base, ev["image_url"])}})
+            n += 1
+    if n:
+        log.info(f"fix_relative_images: {n}")
+    return n
+
+
+async def fix_placeholder_images(db) -> int:
+    """Remove 'loading' animations saved as event pictures (Carbonia turismo and other lazy-loading sites).
+    Carbonia events get the Carbonia programme poster instead."""
+    from scraping import is_placeholder_image
+    carb = _poster({"id": "manual-carbonia-x"})
+    n = 0
+    async for ev in db.events.find({"image_url": {"$regex": "(?i)(loading|spinner|placeholder|blank\\.gif|lazy|ajax-loader)"}}, {"_id": 0, "id": 1, "image_url": 1, "source": 1, "title_it": 1}):
+        if not is_placeholder_image(ev.get("image_url")):
+            continue
+        new = carb if carb and "carbonia" in ((ev.get("source") or "") + " " + (ev.get("title_it") or "")).lower() else None
+        await db.events.update_one({"id": ev["id"]}, {"$set": {"image_url": new}})
+        n += 1
+    if n:
+        log.info(f"fix_placeholder_images: {n}")
+    return n
+
+
+async def seed_manual_events(db, find_duplicate=None) -> int:
+    await fix_relative_images(db)
+    await fix_placeholder_images(db)
+    # Mancaspazio's pages give exhibition dates without the year: old shows came in as future ones
+    r = await db.events.delete_many({"source_name": "Mancaspazio Nuoro"})
+    if r.deleted_count:
+        log.info(f"removed Mancaspazio imports: {r.deleted_count}")
+    added = 0
+    now = datetime.now(timezone.utc)
+    # the app's event model needs a true/false "free" flag: unknown -> false
+    await db.events.update_many({"source": "manual", "is_free": None}, {"$set": {"is_free": False}})
+    await db.events.update_many({"source": "manual", "price": {"$type": "string"}}, {"$set": {"price": None}})
+    # v2 rules (only published site events, at least 2 shared words): forget the old skip list once
+    if not await db.app_flags.find_one({"key": "manual_skipped_v3"}):
+        await db.manual_skipped.delete_many({})
+        await db.app_flags.insert_one({"key": "manual_skipped_v3"})
+    # site events that replaced a poster event: give them the poster if they still have no image
+    by_id = {e["id"]: e for e in MANUAL_EVENTS}
+    for d in await db.manual_skipped.find({}, {"_id": 0}).to_list(500):
+        e = by_id.get(d.get("id"))
+        if e and d.get("duplicate_of") and _poster(e):
+            await db.events.update_one({"id": d["duplicate_of"], "image_url": {"$not": {"$regex": "^https?://"}}},
+                                       {"$set": {"image_url": _poster(e)}})
+    skipped = {d["id"] for d in await db.manual_skipped.find({}, {"_id": 0, "id": 1}).to_list(500)}
+    for e in MANUAL_EVENTS:
+        try:
+            if e["id"] in skipped:
+                continue
+            old = await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1, "ticket_link": 1, "image_url": 1})
+            if old:
+                upd = {}
+                if not old.get("ticket_link") and _link(e):
+                    upd.update({"ticket_link": _link(e), "source_url": _link(e)})
+                if _poster(e) and old.get("image_url") != _poster(e):
+                    upd["image_url"] = _poster(e)
+                if upd:
+                    await db.events.update_one({"id": e["id"]}, {"$set": upd})
+                continue
+            end = datetime.fromisoformat(e["end"] or e["start"])
+            if end < now:
+                continue
+            # (the generic duplicate check also matched past or far-away events with similar titles;
+            #  real duplicates are removed afterwards by _drop_manual_duplicates: same days, published only)
+            await db.events.insert_one({
+                "id": e["id"],
+                "title_it": e["title"], "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
+                "description_it": e["description"], "description_en": None, "description_de": None, "description_fr": None, "description_es": None,
+                "start_datetime": e["start"], "end_datetime": e["end"],
+                "latitude": e["lat"], "longitude": e["lon"],
+                "location_name": e["location_name"], "address_complete": e["address_complete"],
+                "is_free": bool(e.get("is_free")),
+                # the app stores price as a number; text prices ("offerta libera", "10 € con tessera") stay in the description
+                "price": e["price"] if isinstance(e.get("price"), (int, float)) else None,
+                "ticket_link": _link(e), "image_url": _poster(e),
+                "mood_ids": e["moods"], "time_preset": None,
+                "status": "approved", "source": "manual", "source_name": "Inserito dalla redazione LUMI",
+                "source_url": _link(e), "created_by": None, "created_at": now.isoformat(),
+            })
+            added += 1
+        except Exception as ex:
+            log.warning(f"manual event {e.get('id')}: {ex}")
+    if added:
+        log.info(f"seed_manual_events: added {added}")
+    await _drop_manual_duplicates(db)
+    return added
+
+
+def _words(t: str) -> set:
+    import re
+    stop = {"di", "del", "della", "dei", "il", "la", "le", "lo", "i", "gli", "e", "a", "con", "per", "in", "al", "da", "de", "the"}
+    return {w for w in re.findall(r"[a-zàèéìòù0-9]+", (t or "").lower()) if len(w) > 2 and w not in stop}
+
+
+async def _drop_manual_duplicates(db):
+    """A poster event typed by hand may also arrive from a site (e.g. Carbonia Turismo):
+    keep the site's copy, remove the hand-made one and remember not to add it again."""
+    removed = 0
+    for e in MANUAL_EVENTS:
+        try:
+            day, last = e["start"][:10], (e["end"] or e["start"])[:10]
+            others = await db.events.find(
+                # same day, any place: imported events are sometimes geocoded to the wrong town
+                {"source": {"$ne": "manual"}, "status": "approved", "start_datetime": {"$gte": day, "$lte": last + "\uffff"},
+                 # ticket sites (BoxOffice, Orientare) are hidden in the main list: they don't replace a poster event
+                 "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}}},
+                {"_id": 0, "id": 1, "title_it": 1, "image_url": 1, "ticket_link": 1}).to_list(200)
+            mine = _words(e["title"])
+            for o in others:
+                theirs = _words(o.get("title_it"))
+                if len(mine & theirs) >= 2 and len(mine & theirs) / min(len(mine), len(theirs)) >= 0.5:
+                    # the site's copy wins, but gets our poster/link when it has none
+                    give = {}
+                    if not str(o.get("image_url") or "").startswith("http") and _poster(e):
+                        give["image_url"] = _poster(e)
+                    if not o.get("ticket_link") and _link(e):
+                        give["ticket_link"] = _link(e)
+                    if give:
+                        await db.events.update_one({"id": o["id"]}, {"$set": give})
+                    r = await db.events.delete_one({"id": e["id"], "source": "manual"})
+                    await db.manual_skipped.update_one({"id": e["id"]}, {"$set": {"id": e["id"], "duplicate_of": o["id"]}}, upsert=True)
+                    removed += r.deleted_count
+                    break
+        except Exception as ex:
+            log.warning(f"manual dup check {e.get('id')}: {ex}")
+    if removed:
+        log.info(f"manual events: removed {removed} duplicates of site events")

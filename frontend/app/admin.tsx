@@ -349,7 +349,7 @@ export default function AdminScreen() {
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
           <Text style={styles.errorText}>Admin only</Text>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}><Text style={styles.backText}>{t(lang, "close")}</Text></Pressable>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn}><Text style={styles.backText}>{t(lang, "close")}</Text></Pressable>
         </View>
       </SafeAreaView>
     );
@@ -358,7 +358,7 @@ export default function AdminScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="admin-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="admin-back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="admin-back">
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
         <View style={{ flex: 1 }}>
@@ -404,7 +404,7 @@ export default function AdminScreen() {
                 <Ionicons name="globe-outline" size={16} color={colors.moodWild} />
                 <Text style={styles.importTitle}>Import automatico dai siti</Text>
               </View>
-              <Text style={styles.importHint}>Gli eventi vengono importati automaticamente ogni {siteStatus?.interval_hours ?? 12}h da {siteStatus?.sources?.length ?? "molti"} siti e messi <Text style={{ fontFamily: font(600) }}>in attesa di approvazione</Text>: controlla foto e dati qui sotto prima di pubblicarli.</Text>
+              <Text style={styles.importHint}>Ogni sito viene letto automaticamente una volta al giorno ({siteStatus?.sources?.length ?? "molti"} siti). Gli eventi trovati vengono <Text style={{ fontFamily: font(600) }}>pubblicati subito</Text>: qui sotto puoi controllarli e toglierli se qualcosa non va.</Text>
               {customSources.length > 0 && (
                 <View style={styles.siteResult} testID="custom-sources-list">
                   {customSources.map((s) => (

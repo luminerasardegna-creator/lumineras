@@ -8,7 +8,7 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="LUMI" />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#7A2812" />
     <!-- Expo's default reset for single-page web output -->
     <style id="expo-reset">
       html,
@@ -17,16 +17,27 @@
       }
       body {
         overflow: hidden;
+        background: #7A2812;
+        margin: 0;
       }
+      #lumi-splash {
+        display: flex; align-items: center; justify-content: center;
+        width: 100%; height: 100%;
+      }
+      #lumi-splash img { width: 140px; height: auto; animation: lumipulse 1.6s ease-in-out infinite; }
+      @keyframes lumipulse { 0%,100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1); } }
       #root {
         display: flex;
         height: 100%;
         flex: 1;
       }
     </style>
+      <script>
+      window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__lumiInstall = e; });
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <div id="root"><div id="lumi-splash"><img src="/icons/lumi-splash.png" alt="LUMI" /></div></div>
   </body>
 </html>

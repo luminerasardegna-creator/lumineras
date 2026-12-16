@@ -28,7 +28,7 @@ export default function LeaderboardScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="leaderboard-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="lb-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="lb-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.title}>{t(lang, "leaderboard")}</Text>
         <View style={{ width: 40 }} />
       </View>

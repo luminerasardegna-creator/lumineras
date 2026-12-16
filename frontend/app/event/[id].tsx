@@ -118,7 +118,7 @@ export default function EventDetail() {
           />
           <LinearGradient colors={["rgba(28,28,26,0.5)", "transparent", "rgba(28,28,26,0.85)"]} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={["top"]} style={styles.heroTop}>
-            <Pressable onPress={() => router.back()} style={styles.backBtn} testID="event-back-btn">
+            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn} testID="event-back-btn">
               <Ionicons name="chevron-back" size={22} color="#fff" />
             </Pressable>
             <View style={{ flexDirection: "row", gap: spacing.sm }}>

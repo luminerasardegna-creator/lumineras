@@ -63,7 +63,7 @@ export default function MyTablesScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="my-tables-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="mytables-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="mytables-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.headerTitle}>{t(lang, "my_tables")}</Text>
         <View style={{ width: 40 }} />
       </View>

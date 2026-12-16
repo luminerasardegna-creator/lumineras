@@ -40,7 +40,7 @@ export default function ContestScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="contest-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn} testID="contest-back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn} testID="contest-back">
           <Ionicons name="chevron-back" size={24} color={colors.onSurface} />
         </Pressable>
         <Text style={styles.headerTitle}>{t(lang, "contest_title")}</Text>

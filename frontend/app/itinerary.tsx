@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator,
+  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -14,6 +14,8 @@ import { ShareCardModal } from "@/src/components/MesaShareCard";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
+const ST_ITINERARIES = "https://www.sardegnaturismo.it/it/itinerari";
+
 const CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Alghero"];
 const SLOT_ICON: Record<string, string> = {
   Mattina: "sunny-outline", Pomeriggio: "partly-sunny-outline", Aperitivo: "wine-outline", Sera: "moon-outline",
@@ -24,12 +26,17 @@ export default function ItineraryScreen() {
   const { lang, apiFetch, user } = useAuth();
   const [city, setCity] = useState<string | null>(null);
   const [days, setDays] = useState(1);
+  // start day of the trip: the next 30 days
+  const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const startDays = Array.from({ length: 30 }, (_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+  const [startDate, setStartDate] = useState(iso(startDays[0]));
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
-  const [result, setResult] = useState<{ summary: string; itinerary: any[]; days?: number } | null>(null);
+  const [result, setResult] = useState<{ summary: string; itinerary: any[]; days?: number; st_itineraries?: { title: string; url: string }[] } | null>(null);
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
 
   useEffect(() => {
@@ -53,7 +60,7 @@ export default function ItineraryScreen() {
     try {
       const r = await apiFetch("/api/ai/itinerary", {
         method: "POST",
-        body: JSON.stringify({ lang, city, days, lat: loc?.lat, lon: loc?.lon }),
+        body: JSON.stringify({ lang, city, days, date: startDate, lat: loc?.lat, lon: loc?.lon }),
       });
       if (r.ok) setResult(await r.json());
       else setResult({ summary: "", itinerary: [] });
@@ -85,7 +92,7 @@ export default function ItineraryScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="itinerary-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="itinerary-back">
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="itinerary-back">
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
         <Text style={styles.title}>{t(lang, "ai_itinerary_title")}</Text>
@@ -104,6 +111,21 @@ export default function ItineraryScreen() {
             </Pressable>
           ))}
         </View>
+
+        <Text style={styles.label}>{t(lang, "itin_start")}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayStrip} style={{ marginBottom: spacing.lg }}>
+          {startDays.map((d) => {
+            const k = iso(d);
+            const on = k === startDate;
+            return (
+              <Pressable key={k} onPress={() => setStartDate(k)} style={[styles.dayCell, on && styles.cityChipActive]} testID={`itin-start-${k}`}>
+                <Text style={[styles.dayCellWd, on && styles.cityTextActive]}>{d.toLocaleDateString(LOCALE, { weekday: "short" })}</Text>
+                <Text style={[styles.dayCellNum, on && styles.cityTextActive]}>{d.getDate()}</Text>
+                <Text style={[styles.dayCellWd, on && styles.cityTextActive]}>{d.toLocaleDateString(LOCALE, { month: "short" })}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         <Text style={styles.label}>{t(lang, "itin_days")}</Text>
         <View style={styles.cityWrap}>
@@ -187,6 +209,32 @@ export default function ItineraryScreen() {
             </View>
           )
         )}
+        <View style={styles.moreBox} testID="itin-sardegnaturismo">
+          <Text style={styles.moreLabel}>{t(lang, "itin_more")}</Text>
+          <View style={styles.moreRow}>
+            <View style={styles.moreIcon}><Ionicons name="map-outline" size={22} color="#fff" /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.moreTitle}>{t(lang, "itin_st_title")}</Text>
+              <Text style={styles.moreText}>{t(lang, "itin_st_text")}</Text>
+            </View>
+          </View>
+          {result?.st_itineraries && result.st_itineraries.length > 0 && (
+            <View style={{ gap: spacing.sm }} testID="itin-st-near">
+              <Text style={styles.stNearTitle}>{t(lang, "itin_st_near")}{city ? ` · ${city}` : ""}</Text>
+              {result.st_itineraries.map((it) => (
+                <Pressable key={it.url} onPress={() => Linking.openURL(it.url)} style={styles.stItem} testID="itin-st-item">
+                  <Ionicons name="trail-sign-outline" size={18} color={TITLE} />
+                  <Text style={styles.stItemText} numberOfLines={2}>{it.title}</Text>
+                  <Ionicons name="open-outline" size={16} color={colors.muted} />
+                </Pressable>
+              ))}
+            </View>
+          )}
+          <Pressable onPress={() => Linking.openURL(ST_ITINERARIES)} style={styles.moreBtn} testID="itin-sardegnaturismo-open">
+            <Ionicons name="open-outline" size={16} color="#fff" />
+            <Text style={styles.moreBtnText}>{t(lang, "itin_st_open")}</Text>
+          </Pressable>
+        </View>
       </ScrollView>
       {savedId && (
         <ShareCardModal
@@ -240,5 +288,20 @@ const styles = StyleSheet.create({
   stepDesc: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 4 },
   stepImg: { width: "100%", height: 120, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.surfaceTertiary },
   eventTag: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.sm, alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  dayStrip: { gap: spacing.sm, paddingRight: spacing.lg },
+  dayCell: { width: 58, alignItems: "center", paddingVertical: 8, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  dayCellWd: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "capitalize" },
+  dayCellNum: { fontFamily: font(700), fontSize: 18, color: colors.onSurface, marginVertical: 1 },
+  stNearTitle: { fontFamily: font(600), fontSize: 13, color: colors.onSurfaceTertiary },
+  stItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12 },
+  stItemText: { flex: 1, fontFamily: font(600), fontSize: 14, color: colors.onSurface },
+  moreBox: { marginTop: spacing.xl, borderTopWidth: 1.5, borderTopColor: TITLE, paddingTop: spacing.lg, gap: spacing.md },
+  moreLabel: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
+  moreRow: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  moreIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: TITLE, alignItems: "center", justifyContent: "center" },
+  moreTitle: { fontFamily: titleFont(700), fontSize: 16, color: colors.onSurface },
+  moreText: { fontFamily: font(400), fontSize: 13.5, lineHeight: 19, color: colors.onSurfaceTertiary, marginTop: 2 },
+  moreBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.pill, paddingVertical: 12, backgroundColor: TITLE },
+  moreBtnText: { fontFamily: font(600), fontSize: 14, color: "#fff" },
   eventTagText: { fontFamily: font(500), fontSize: 11, color: colors.onSurface, maxWidth: 200 },
 });

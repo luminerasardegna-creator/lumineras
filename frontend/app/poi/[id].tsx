@@ -66,7 +66,7 @@ export default function PoiScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="poi-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="poi-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="poi-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>{kindLabel}</Text>
         <View style={{ width: 40 }} />
       </View>
