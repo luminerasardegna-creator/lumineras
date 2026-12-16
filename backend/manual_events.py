@@ -1216,6 +1216,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     if not await db.app_flags.find_one({"key": "manual_skipped_v3"}):
         await db.manual_skipped.delete_many({})
         await db.app_flags.insert_one({"key": "manual_skipped_v3"})
+    await _recheck_skipped(db)
     # site events that replaced a poster event: give them the poster if they still have no image
     by_id = {e["id"]: e for e in MANUAL_EVENTS}
     for d in await db.manual_skipped.find({}, {"_id": 0}).to_list(500):
@@ -1280,6 +1281,44 @@ def _words(t: str) -> set:
     return {w for w in re.findall(r"[a-zàèéìòù0-9]+", (t or "").lower()) if len(w) > 2 and w not in stop}
 
 
+# Words found in many titles: alone they don't make two events the same
+_GENERIC = {"babbo", "natale", "natalizio", "natalizia", "natalizi", "christmas", "nadale", "concerto", "concerti", "festa", "feste",
+            "festival", "mercatino", "mercatini", "villaggio", "presepe", "presepio", "vivente", "casa", "casetta", "bambini",
+            "dicembre", "gennaio", "2026", "2027", "edizione", "live", "musica", "spettacolo", "laboratorio", "mostra"}
+
+
+def _same_title(mine: set, theirs: set) -> bool:
+    """At least 2 shared words, half of the shorter title, and one of them specific (a name, a place).
+    "Villaggio di Babbo Natale a Tissi" is not "Anche Babbo Natale ha bisogno di un clic!"."""
+    both = mine & theirs
+    if len(both) < 2 or len(both) / min(len(mine), len(theirs)) < 0.5:
+        return False
+    return bool(both - _GENERIC) or mine == theirs
+
+
+async def _recheck_skipped(db):
+    """Poster events skipped as duplicates: put back those whose "twin" is gone or is a different event,
+    and take our poster and link off the event that got them by mistake."""
+    by_id = {e["id"]: e for e in MANUAL_EVENTS}
+    for d in await db.manual_skipped.find({"duplicate_of": {"$exists": True}}, {"_id": 0}).to_list(500):
+        e = by_id.get(d.get("id"))
+        if not e:
+            continue
+        o = await db.events.find_one({"id": d["duplicate_of"]}, {"_id": 0, "id": 1, "title_it": 1, "image_url": 1, "ticket_link": 1})
+        if o and _same_title(_words(e["title"]), _words(o.get("title_it"))):
+            continue
+        if o:
+            fix = {}
+            if _poster(e) and o.get("image_url") == _poster(e):
+                fix["image_url"] = None
+            if _link(e) and o.get("ticket_link") == _link(e):
+                fix["ticket_link"] = None
+            if fix:
+                await db.events.update_one({"id": o["id"]}, {"$set": fix})
+        await db.manual_skipped.delete_one({"id": e["id"]})
+        log.info(f"manual event put back: {e['id']}")
+
+
 async def _drop_manual_duplicates(db):
     """A poster event typed by hand may also arrive from a site (e.g. Carbonia Turismo):
     keep the site's copy, remove the hand-made one and remember not to add it again."""
@@ -1296,7 +1335,7 @@ async def _drop_manual_duplicates(db):
             mine = _words(e["title"])
             for o in others:
                 theirs = _words(o.get("title_it"))
-                if len(mine & theirs) >= 2 and len(mine & theirs) / min(len(mine), len(theirs)) >= 0.5:
+                if _same_title(mine, theirs):
                     # the site's copy wins, but gets our poster/link when it has none
                     give = {}
                     if not str(o.get("image_url") or "").startswith("http") and _poster(e):
