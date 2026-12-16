@@ -10,20 +10,13 @@ import { useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
+import EventWhen from "@/src/components/EventWhen";
+import { isoDay } from "@/src/components/MonthCalendar";
+import { When, startOf, endOf, presetOf } from "@/src/eventTime";
 import { pickFromGallery, takePhoto, uploadImage, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
-
-const TIME_PRESETS = [
-  { key: "mattina", hour: 9 },
-  { key: "pomeriggio", hour: 15 },
-  { key: "aperitivo", hour: 18 },
-  { key: "sera", hour: 21 },
-  { key: "tutto_il_giorno", hour: 10 },
-];
-
-const daysAhead = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
 
 export default function CreateEventScreen() {
   const router = useRouter();
@@ -34,8 +27,7 @@ export default function CreateEventScreen() {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [selectedLoc, setSelectedLoc] = useState<Suggestion | null>(null);
-  const [dayOffset, setDayOffset] = useState(0);
-  const [timePreset, setTimePreset] = useState<string>("aperitivo");
+  const [when, setWhen] = useState<When>(() => ({ date: isoDay(new Date()), time: "", allDay: false, endDate: null }));
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [isFree, setIsFree] = useState(true);
   const [price, setPrice] = useState("");
@@ -67,47 +59,59 @@ export default function CreateEventScreen() {
     });
   };
 
+  const handlePicked = async (uri: string) => {
+    setPermBlocked(false);
+    setMsg(null);
+    setImageUrl(uri); // preview while it uploads
+    setUploading(true);
+    const hosted = await uploadImage(uri, token);
+    setUploading(false);
+    // never keep the phone's own address: nobody else could see that photo
+    setImageUrl(hosted || "");
+    if (!hosted) setMsg({ ok: false, text: t(lang, "ev_photo_fail") });
+  };
   const onPickGallery = async () => {
     const res = await pickFromGallery();
-    if (res.uri) { setPermBlocked(false); setImageUrl(res.uri); setUploading(true); const h = await uploadImage(res.uri, token); setUploading(false); if (h) setImageUrl(h); }
+    if (res.uri) await handlePicked(res.uri);
     else if (res.blocked) setPermBlocked(true);
   };
   const onTakePhoto = async () => {
     const res = await takePhoto();
-    if (res.uri) { setPermBlocked(false); setImageUrl(res.uri); setUploading(true); const h = await uploadImage(res.uri, token); setUploading(false); if (h) setImageUrl(h); }
+    if (res.uri) await handlePicked(res.uri);
     else if (res.blocked) setPermBlocked(true);
   };
 
   const submit = async () => {
-    if (!title || !selectedLoc || selectedMoods.length === 0) {
-      setMsg({ ok: false, text: lang === "de" ? "Bitte alle Felder ausfüllen" : lang === "en" ? "Please fill all fields" : "Compila tutti i campi" });
+    const start = startOf(when);
+    const missing = title.trim().length < 2 ? "ev_miss_title" : !selectedLoc ? "ev_miss_place" : !start ? "ev_miss_time"
+      : selectedMoods.length === 0 ? "ev_miss_mood" : uploading ? "ev_photo_wait" : null;
+    if (missing || !selectedLoc || !start) {
+      setMsg({ ok: false, text: t(lang, missing || "ev_miss_place") });
       return;
     }
     setSubmitting(true);
     setMsg(null);
-    const preset = TIME_PRESETS.find((p) => p.key === timePreset) || TIME_PRESETS[2];
-    const d = daysAhead(dayOffset);
-    d.setHours(preset.hour, 0, 0, 0);
     const body = {
-      title_it: title, description_it: desc,
-      start_datetime: d.toISOString(), end_datetime: null,
+      title_it: title.trim(), description_it: desc.trim(),
+      start_datetime: start.toISOString(), end_datetime: endOf(when)?.toISOString() ?? null,
       latitude: selectedLoc.lat, longitude: selectedLoc.lon,
       location_name: selectedLoc.display_name.split(",")[0],
       address_complete: selectedLoc.display_name,
-      is_free: isFree, price: isFree ? null : parseFloat(price) || null,
-      ticket_link: ticketLink || null, image_url: imageUrl || null,
-      mood_ids: selectedMoods, time_preset: timePreset,
+      is_free: isFree, price: isFree ? null : parseFloat(price.replace(",", ".")) || null,
+      ticket_link: ticketLink.trim() || null, image_url: imageUrl || null,
+      mood_ids: selectedMoods, time_preset: presetOf(when),
     };
     const r = await apiFetch("/api/events", { method: "POST", body: JSON.stringify(body) });
     setSubmitting(false);
     if (r.ok) {
       setMsg({ ok: true, text: t(lang, "submit_ok") });
+      setWhen({ date: isoDay(new Date()), time: "", allDay: false, endDate: null });
       setTitle(""); setDesc(""); setQuery(""); setSelectedLoc(null); setSelectedMoods([]);
       setIsFree(true); setPrice(""); setTicketLink(""); setImageUrl("");
-      setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/discover")), 1200);
+      setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/discover")), 2500);
     } else {
       const err = await r.json().catch(() => ({}));
-      setMsg({ ok: false, text: err.detail || "Errore" });
+      setMsg({ ok: false, text: typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || "").includes("ticket_link") ? t(lang, "ev_bad_link") : t(lang, "pwd_error") });
     }
   };
 
@@ -135,7 +139,7 @@ export default function CreateEventScreen() {
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
         <View style={{ alignItems: "center" }}>
           <Text style={styles.headerTitle}>{t(lang, "submit_title")}</Text>
-          <Text style={styles.headerSubtitle}>{t(lang, "submit_hint")}</Text>
+          <Text style={styles.headerSubtitle}>{t(lang, "ev_review")}</Text>
         </View>
         <View style={{ width: 40 }} />
       </View>
@@ -176,27 +180,7 @@ export default function CreateEventScreen() {
           </Field>
 
           <Field label={t(lang, "field_when")}>
-            <View style={styles.dayRow}>
-              {[0, 1, 2, 3, 4, 5, 6].map((n) => {
-                const dd = daysAhead(n); const active = dayOffset === n;
-                return (
-                  <Pressable key={n} onPress={() => setDayOffset(n)} style={[styles.dayCard, active && styles.dayCardActive]} testID={`day-${n}`}>
-                    <Text style={[styles.dayNum, active && styles.dayNumActive]}>{dd.getDate()}</Text>
-                    <Text style={[styles.dayLabel, active && styles.dayLabelActive]}>{dd.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "short" })}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <View style={styles.timePillsWrap}>
-              {TIME_PRESETS.map((p) => {
-                const active = timePreset === p.key;
-                return (
-                  <Pressable key={p.key} onPress={() => setTimePreset(p.key)} style={[styles.timePill, active && styles.timePillActive]} testID={`time-${p.key}`}>
-                    <Text style={[styles.timePillText, active && styles.timePillTextActive]}>{t(lang, p.key)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <EventWhen value={when} onChange={setWhen} lang={lang} />
           </Field>
 
           <Field label={t(lang, "field_moods")}>
@@ -221,15 +205,18 @@ export default function CreateEventScreen() {
             {!isFree && (
               <View style={{ gap: spacing.md, marginTop: spacing.md }}>
                 <TextInput value={price} onChangeText={setPrice} style={styles.input} keyboardType="decimal-pad" placeholder={t(lang, "field_price")} placeholderTextColor={colors.muted} testID="input-price" />
-                <TextInput value={ticketLink} onChangeText={setTicketLink} style={styles.input} autoCapitalize="none" placeholder={t(lang, "field_ticket")} placeholderTextColor={colors.muted} testID="input-ticket" />
               </View>
             )}
           </Field>
 
-          <Field label={t(lang, "field_image")}>
+          <Field label={t(lang, "ev_link")}>
+            <TextInput value={ticketLink} onChangeText={setTicketLink} style={styles.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="www..." placeholderTextColor={colors.muted} testID="input-ticket" />
+          </Field>
+
+          <Field label={t(lang, "ev_photo")}>
             {imageUrl ? (
               <View>
-                <Image source={{ uri: imageUrl }} style={styles.imgPreview} contentFit="cover" testID="create-image-preview" />
+                <Image source={{ uri: imageUrl }} style={styles.imgPreview} contentFit="contain" testID="create-image-preview" />
                 {uploading && <View style={styles.uploadOverlay} testID="create-uploading"><ActivityIndicator color="#fff" /></View>}
               </View>
             ) : null}
@@ -251,7 +238,6 @@ export default function CreateEventScreen() {
                 <Text style={styles.settingsText}>{t(lang, "open_settings")}</Text>
               </Pressable>
             )}
-            <TextInput value={imageUrl.startsWith("data:") ? "" : imageUrl} onChangeText={setImageUrl} autoCapitalize="none" style={[styles.input, { marginTop: spacing.sm }]} placeholder="oppure incolla un URL https://..." placeholderTextColor={colors.muted} testID="input-image" />
           </Field>
 
           {msg && (
@@ -263,7 +249,7 @@ export default function CreateEventScreen() {
         </ScrollView>
         <View style={styles.stickyBar}>
           <Pressable onPress={submit} disabled={submitting} style={[styles.publishBtn, submitting && { opacity: 0.6 }]} testID="publish-btn">
-            {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.publishText}>{t(lang, "publish")}</Text>}
+            {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.publishText}>{t(lang, "ev_send")}</Text>}
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -294,18 +280,6 @@ const styles = StyleSheet.create({
   suggestionText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface, flex: 1 },
   locConfirmed: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm, padding: spacing.md, backgroundColor: colors.success + "18", borderRadius: radius.md },
   locConfirmedText: { fontFamily: font(500), fontSize: 12, color: colors.success, flex: 1 },
-  dayRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
-  dayCard: { flex: 1, alignItems: "center", paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
-  dayCardActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
-  dayNum: { fontFamily: font(500), fontSize: 16, color: colors.onSurface },
-  dayNumActive: { color: colors.onSurfaceInverse },
-  dayLabel: { fontFamily: font(400), fontSize: 10, color: colors.onSurfaceTertiary, marginTop: 2, textTransform: "uppercase" },
-  dayLabelActive: { color: colors.onSurfaceInverse, opacity: 0.7 },
-  timePillsWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  timePill: { paddingHorizontal: spacing.lg, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
-  timePillActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
-  timePillText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
-  timePillTextActive: { color: colors.onBrandPrimary },
   moodGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   moodItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   moodDot: { width: 10, height: 10, borderRadius: 5 },

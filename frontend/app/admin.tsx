@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, TextInput, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, TextInput, KeyboardAvoidingView, Platform, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -759,6 +759,18 @@ export default function AdminScreen() {
                   )}
                 </View>
                 <Text style={styles.cardMeta} numberOfLines={1}>{item.location_name}</Text>
+                <Text style={styles.cardMeta}>
+                  {new Date(item.start_datetime).toLocaleString("it-IT", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                  {item.end_datetime ? ` → ${new Date(item.end_datetime).toLocaleDateString("it-IT", { day: "numeric", month: "short" })}` : ""}
+                  {item.is_free ? " · gratis" : item.price ? ` · ${item.price} €` : ""}
+                </Text>
+                {item.description_it ? <Text style={styles.cardMeta} numberOfLines={4}>{item.description_it}</Text> : null}
+                {item.ticket_link ? (
+                  <Pressable onPress={() => Linking.openURL(item.ticket_link)} style={styles.modLink} testID={`pending-link-${item.id}`}>
+                    <Ionicons name="open-outline" size={14} color={colors.moodFood} />
+                    <Text style={styles.modLinkText} numberOfLines={2}>Controlla il link: {item.ticket_link}</Text>
+                  </Pressable>
+                ) : null}
                 <View style={styles.moodRow}>
                   {(item.mood_ids || []).map((mid: string) => (
                     <View key={mid} style={[styles.moodDot, { backgroundColor: moodColor(mid) }]} />
@@ -809,6 +821,8 @@ const styles = StyleSheet.create({
   importBtnText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 14 },
   importToast: { padding: spacing.md, borderRadius: radius.md, marginTop: spacing.md },
   importToastText: { fontFamily: font(500), fontSize: 13 },
+  modLink: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
+  modLinkText: { flex: 1, fontFamily: font(500), fontSize: 12.5, color: colors.moodFood, textDecorationLine: "underline" },
   pendingLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1 },
   pendingHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.lg },
   approveAllBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 7 },

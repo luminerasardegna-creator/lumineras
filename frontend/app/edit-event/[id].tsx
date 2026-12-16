@@ -10,18 +10,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
+import EventWhen from "@/src/components/EventWhen";
+import { isoDay } from "@/src/components/MonthCalendar";
+import { When, startOf, endOf, presetOf } from "@/src/eventTime";
 import { pickFromGallery, takePhoto, uploadImage, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
-
-const TIME_PRESETS = [
-  { key: "mattina", hour: 9 },
-  { key: "pomeriggio", hour: 15 },
-  { key: "aperitivo", hour: 18 },
-  { key: "sera", hour: 21 },
-  { key: "tutto_il_giorno", hour: 10 },
-];
 
 export default function EditEventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,8 +33,8 @@ export default function EditEventScreen() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [addr, setAddr] = useState("");
-  const [startDate, setStartDate] = useState<Date>(new Date());
-  const [timePreset, setTimePreset] = useState<string>("aperitivo");
+  const [when, setWhen] = useState<When>(() => ({ date: isoDay(new Date()), time: "", allDay: false, endDate: null }));
+  const [loadedWhen, setLoadedWhen] = useState<{ start: string; end: string | null; endDate: string | null; preset: string | null; key: string } | null>(null);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [isFree, setIsFree] = useState(true);
   const [price, setPrice] = useState("");
@@ -56,7 +51,7 @@ export default function EditEventScreen() {
     const hosted = await uploadImage(uri, token);
     setUploading(false);
     if (hosted) setImageUrl(hosted);
-    else setMsg("Upload immagine non riuscito");
+    else { setImageUrl(""); setMsg(t(lang, "ev_photo_fail")); }
   };
   const onPickGallery = async () => {
     const res = await pickFromGallery();
@@ -80,8 +75,16 @@ export default function EditEventScreen() {
         setQuery(e.location_name || "");
         setAddr(e.address_complete || "");
         setCoords({ lat: e.latitude, lon: e.longitude });
-        setStartDate(e.start_datetime ? new Date(e.start_datetime) : new Date());
-        setTimePreset(e.time_preset || "aperitivo");
+        const s = e.start_datetime ? new Date(e.start_datetime) : new Date();
+        const endDay = e.end_datetime ? isoDay(new Date(e.end_datetime)) : null;
+        const w: When = {
+          date: isoDay(s),
+          time: `${String(s.getHours()).padStart(2, "0")}:${String(s.getMinutes()).padStart(2, "0")}`,
+          allDay: e.time_preset === "tutto_il_giorno",
+          endDate: endDay && endDay > isoDay(s) ? endDay : null,
+        };
+        setWhen(w);
+        setLoadedWhen({ start: s.toISOString(), end: e.end_datetime || null, endDate: w.endDate, preset: e.time_preset || null, key: `${w.date}|${w.time}|${w.allDay}` });
         setSelectedMoods(e.mood_ids || []);
         setIsFree(!!e.is_free);
         setPrice(e.price != null ? String(e.price) : "");
@@ -109,20 +112,21 @@ export default function EditEventScreen() {
     });
   };
 
-  const buildStart = () => {
-    const preset = TIME_PRESETS.find((p) => p.key === timePreset) || TIME_PRESETS[2];
-    const d = new Date(startDate);
-    d.setHours(preset.hour, 0, 0, 0);
-    return d;
-  };
-
   const save = async (thenApprove: boolean) => {
+    // day and time not touched: keep exactly what the event had
+    const sameStart = !!loadedWhen && loadedWhen.key === `${when.date}|${when.time}|${when.allDay}`;
+    const start = sameStart && loadedWhen ? new Date(loadedWhen.start) : startOf(when);
+    if (!start) { setMsg(t(lang, "ev_miss_time")); return; }
+    if (uploading) { setMsg(t(lang, "ev_photo_wait")); return; }
+    let end = loadedWhen && when.endDate === loadedWhen.endDate ? loadedWhen.end : endOf(when)?.toISOString() ?? null;
+    if (end && new Date(end) < start) end = null;
     setSaving(true);
     setMsg(null);
     const body: any = {
       title_it: title,
       description_it: desc,
-      start_datetime: buildStart().toISOString(),
+      start_datetime: start.toISOString(),
+      end_datetime: end,
       location_name: query.split(",")[0],
       address_complete: addr,
       is_free: isFree,
@@ -130,14 +134,14 @@ export default function EditEventScreen() {
       ticket_link: ticketLink || null,
       image_url: imageUrl || null,
       mood_ids: selectedMoods,
-      time_preset: timePreset,
+      time_preset: sameStart && loadedWhen ? loadedWhen.preset : presetOf(when),
     };
     if (coords) { body.latitude = coords.lat; body.longitude = coords.lon; }
 
     const r = await apiFetch(`/api/admin/events/${id}`, { method: "PATCH", body: JSON.stringify(body) });
     if (!r.ok) {
       const err = await r.json().catch(() => ({}));
-      setMsg(err.detail || "Errore salvataggio");
+      setMsg(typeof err.detail === "string" ? err.detail : "Errore salvataggio");
       setSaving(false);
       return;
     }
@@ -146,14 +150,6 @@ export default function EditEventScreen() {
     }
     setSaving(false);
     (router.canGoBack() ? router.back() : router.replace("/discover"));
-  };
-
-  const changeDay = (delta: number) => {
-    setStartDate((prev) => {
-      const d = new Date(prev);
-      d.setDate(d.getDate() + delta);
-      return d;
-    });
   };
 
   if (loading) {
@@ -218,21 +214,7 @@ export default function EditEventScreen() {
           </Field>
 
           <Field label={t(lang, "field_when")}>
-            <View style={styles.dateRow}>
-              <Pressable onPress={() => changeDay(-1)} style={styles.dateArrow} testID="edit-day-prev"><Ionicons name="chevron-back" size={18} color={colors.onSurface} /></Pressable>
-              <Text style={styles.dateText}>{startDate.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "long", day: "numeric", month: "long" })}</Text>
-              <Pressable onPress={() => changeDay(1)} style={styles.dateArrow} testID="edit-day-next"><Ionicons name="chevron-forward" size={18} color={colors.onSurface} /></Pressable>
-            </View>
-            <View style={styles.timePillsWrap}>
-              {TIME_PRESETS.map((p) => {
-                const active = timePreset === p.key;
-                return (
-                  <Pressable key={p.key} onPress={() => setTimePreset(p.key)} style={[styles.timePill, active && styles.timePillActive]} testID={`edit-time-${p.key}`}>
-                    <Text style={[styles.timePillText, active && styles.timePillTextActive]}>{t(lang, p.key)}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <EventWhen value={when} onChange={setWhen} lang={lang} />
           </Field>
 
           <Field label={t(lang, "field_moods")}>
