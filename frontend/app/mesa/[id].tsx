@@ -9,6 +9,7 @@ import { colors, spacing, radius, font, oswald, BORDEAUX } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MesaShareCard from "@/src/components/MesaShareCard";
+import { Avatar } from "@/src/avatars";
 import { addToCalendarWeb, usesIcsFile } from "@/src/webCalendar";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
 
@@ -17,7 +18,7 @@ type Mesa = {
   restaurant_lat: number; restaurant_lon: number; restaurant_image?: string | null;
   datetime: string; seats_total: number; seats_taken: number;
   host_id: string; host_name: string; note: string;
-  attendees: { id: string; name: string }[];
+  attendees: { id: string; name: string; avatar?: string | null }[];
   local_food?: boolean; sustainability_avg?: number; sustainability_count?: number; my_rating?: number | null;
 };
 
@@ -339,10 +340,10 @@ export default function MesaDetail() {
         )}
         <View style={styles.attendees}>
           {mesa.attendees.map((a) => (
-            <View key={a.id} style={styles.attendee} testID={`attendee-${a.id}`}>
-              <View style={styles.avatar}><Text style={styles.avatarText}>{a.name ? a.name.charAt(0).toUpperCase() : "?"}</Text></View>
+            <Pressable key={a.id} disabled={!user || a.id.startsWith("anon-")} onPress={() => router.push({ pathname: "/utente/[id]", params: { id: a.id } })} style={styles.attendee} testID={`attendee-${a.id}`}>
+              <Avatar avatar={a.avatar} name={a.name} size={36} />
               {!!a.name && <Text style={styles.attendeeName} numberOfLines={1}>{a.name}{a.id === mesa.host_id ? " ⭐" : ""}</Text>}
-            </View>
+            </Pressable>
           ))}
         </View>
 
