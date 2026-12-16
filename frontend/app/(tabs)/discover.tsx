@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
-  ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput, Linking, Animated, Easing } from "react-native";
+  ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput, Linking, Animated, Easing, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,8 +11,8 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
 import JustifiedLines from "@/src/components/JustifiedLines";
 const LOGO_T = require("../../assets/images/lumi-logo-transparent.png");
-const TERRA = "#A13A1C";      // header band (terracotta, light)
-const TERRA_INK = "#D9EFE3";  // dark green text on it
+const TERRA = "#7A2812";      // header band (terracotta, light)
+const TERRA_INK = "#6AA98A"; // same green as "LUMI" inside the logo  // dark green text on it
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -100,6 +100,26 @@ export default function DiscoverScreen() {
   const LOGO_W = Math.min(96, Math.round(Dimensions.get("window").width / 4.6));
   const TAG_W = Math.min(250, Dimensions.get("window").width - LOGO_W - 72);
   // Opening: logo + tagline, the tagline folds away and the logo glides to the centre, then everything comes back and stays.
+  // "Installa l'app": the browser offers installing only once by itself; keep its offer and show our own button
+  const [installEvt, setInstallEvt] = useState<any>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const w: any = window;
+    if (w.matchMedia?.("(display-mode: standalone)").matches) return;
+    if (w.__lumiInstall) setInstallEvt(w.__lumiInstall);
+    const onPrompt = (e: any) => { e.preventDefault(); w.__lumiInstall = e; setInstallEvt(e); };
+    const onDone = () => { w.__lumiInstall = null; setInstallEvt(null); };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onDone);
+    return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onDone); };
+  }, []);
+  const doInstall = async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch { /* */ }
+    (window as any).__lumiInstall = null;
+    setInstallEvt(null);
+  };
   const tagAnim = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     const ease = Easing.inOut(Easing.cubic);
@@ -302,7 +322,7 @@ export default function DiscoverScreen() {
             <View style={styles.dropdownInline} testID={`dropdown-${activeFilter}`}>
               {activeFilter === "cosa" && (
                 <>
-                  <Pressable onPress={() => { setSelectedMoods([]); }} style={styles.dropItem} testID="opt-cosa-all">
+                  <Pressable onPress={() => { setSelectedMoods([]); setActiveFilter(null); }} style={styles.dropItem} testID="opt-cosa-all">
                     <Ionicons name="apps-outline" size={16} color={colors.onSurfaceTertiary} />
                     <Text style={styles.dropText}>{t(lang, "all_moods")}</Text>
                     {selectedMoods.length === 0 && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
@@ -310,7 +330,7 @@ export default function DiscoverScreen() {
                   {moods.map((m) => {
                     const on = selectedMoods.includes(m.id);
                     return (
-                      <Pressable key={m.id} onPress={() => toggleMood(m.id)} style={styles.dropItem} testID={`opt-cosa-${m.id}`}>
+                      <Pressable key={m.id} onPress={() => { toggleMood(m.id); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-cosa-${m.id}`}>
                         <View style={[styles.dropDot, { backgroundColor: moodColor(m.id) }]} />
                         <Text style={styles.dropText}>{localizedMood(lang as Lang, m)}</Text>
                         {on && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
@@ -435,6 +455,12 @@ export default function DiscoverScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
         <View style={styles.topBar}>
+        {installEvt && (
+          <Pressable onPress={doInstall} style={styles.installBtn} testID="header-install-btn">
+            <Ionicons name="download-outline" size={15} color="#fff" />
+            <Text style={styles.installText}>{t(lang, "install_app")}</Text>
+          </Pressable>
+        )}
         <Pressable onPress={() => setLangOpen(true)} style={styles.langBtn} testID="header-lang-btn">
           <Text style={styles.langBtnFlag}>{(LANGS.find((l) => l.code === lang) || LANGS[0]).flag}</Text>
           <Text style={styles.langBtnCode}>{lang.toUpperCase()}</Text>
@@ -668,6 +694,8 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: NIGHT_CARD },
   header: { backgroundColor: TERRA, paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: spacing.sm },
+  installBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: BRAND_GREEN, marginRight: "auto" },
+  installText: { fontFamily: font(600), fontSize: 12.5, color: "#fff" },
   topBar: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 6 },
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: -6, paddingHorizontal: spacing.sm },
   filtersWrap: { marginHorizontal: -spacing.lg },
