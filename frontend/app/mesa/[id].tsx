@@ -323,6 +323,10 @@ export default function MesaDetail() {
           </Pressable>
         </View>
 
+        <View style={styles.disclaimer} testID="mesa-disclaimer">
+          <Ionicons name="information-circle-outline" size={18} color="#7A2812" />
+          <Text style={styles.disclaimerText}>{t(lang, "mesa_disclaimer")}</Text>
+        </View>
         {!!mesa.note && (
           <View style={styles.noteBox}>
             <Text style={styles.noteText}>{mesa.note}</Text>
@@ -421,6 +425,8 @@ const Row = ({ icon, text, accent }: { icon: any; text: string; accent?: boolean
 );
 
 const styles = StyleSheet.create({
+  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "rgba(122,40,18,0.08)", borderRadius: 12, padding: 12, marginVertical: 12 },
+  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#7A2812" },
   container: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },

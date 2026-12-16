@@ -308,6 +308,10 @@ export default function CreateMesaScreen() {
             <Ionicons name={localFood ? "checkmark-circle" : "ellipse-outline"} size={22} color={localFood ? colors.success : colors.muted} />
           </Pressable>
 
+          <View style={styles.disclaimer} testID="mesa-disclaimer">
+            <Ionicons name="information-circle-outline" size={18} color="#7A2812" />
+            <Text style={styles.disclaimerText}>{t(lang, "mesa_host_commit")}</Text>
+          </View>
           {msg && <Text style={styles.errorText}>{msg}</Text>}
           <View style={{ height: 40 }} />
         </ScrollView>
@@ -322,6 +326,8 @@ export default function CreateMesaScreen() {
 }
 
 const styles = StyleSheet.create({
+  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "rgba(122,40,18,0.08)", borderRadius: 12, padding: 12, marginVertical: 12 },
+  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#7A2812" },
   container: { flex: 1, backgroundColor: colors.surface },
   headerBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
   closeBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
