@@ -1,3 +1,4 @@
+import random
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query, BackgroundTasks, UploadFile, File, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import Response, HTMLResponse
@@ -56,6 +57,7 @@ class UserPublic(BaseModel):
     name: str
     role: Role
     language: str = "it"
+    nickname: Optional[str] = None
 
 
 class RegisterIn(BaseModel):
@@ -311,7 +313,23 @@ async def login(body: LoginIn, request: Request):
 
 @api.get("/auth/me", response_model=UserPublic)
 async def me(user: dict = Depends(get_current_user)):
-    return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"))
+    return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"),
+                      nickname=await nickname_of(user["id"]))
+
+
+class NicknameIn(BaseModel):
+    nickname: str = Field(min_length=2, max_length=24)
+
+
+@api.patch("/auth/me/nickname")
+async def set_nickname(body: NicknameIn, user: dict = Depends(get_current_user)):
+    nick = " ".join(body.nickname.split())
+    if len(nick) < 2:
+        raise HTTPException(400, "Soprannome troppo corto")
+    if "@" in nick or "http" in nick.lower():
+        raise HTTPException(400, "Soprannome non valido")
+    await db.users.update_one({"id": user["id"]}, {"$set": {"nickname": nick}})
+    return {"nickname": nick}
 
 
 class ChangePasswordIn(BaseModel):
@@ -2237,6 +2255,41 @@ async def _enrich_museum_photos() -> None:
 
 # --------------------- Sa Mesa (community lunches) ---------------------
 
+# --------------------- Lumi nicknames ---------------------
+# At Sa Mesa people appear with a playful nickname, never with their real name.
+LUMI_NICKS = ["Lumighost", "Lumicciolo", "Lumino", "Lumina", "Lumicuore", "Lumistella", "Lumiwow", "Lumaccone",
+              "Lumandorla", "Lumare", "Lusole", "Luvinu", "Lumiluna", "Lumirto", "Lumifiore", "Lumicchio",
+              "Lumisorriso", "Lumivento", "Lumonda", "Lumicorbezzolo", "Lumigatto", "Lumiseadas", "Luminuraghe", "Lumipane"]
+
+
+async def nickname_of(user_id: str) -> str:
+    """The user's Lumi nickname, created the first time it is needed (e.g. "Lumistella 27")."""
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "nickname": 1})
+    if u and u.get("nickname"):
+        return u["nickname"]
+    nick = f"{random.choice(LUMI_NICKS)} {random.randint(1, 99)}"
+    if u is not None:
+        await db.users.update_one({"id": user_id, "nickname": {"$in": [None, ""]}}, {"$set": {"nickname": nick}})
+        u = await db.users.find_one({"id": user_id}, {"_id": 0, "nickname": 1})
+        return (u or {}).get("nickname") or nick
+    return nick
+
+
+async def _nick_mesa(doc: dict) -> dict:
+    """Swap real names in a table for nicknames."""
+    if not doc:
+        return doc
+    cache = {}
+    async def nk(uid):
+        if uid not in cache:
+            cache[uid] = await nickname_of(uid)
+        return cache[uid]
+    doc["attendees"] = [{"id": a["id"], "name": await nk(a["id"])} for a in doc.get("attendees", [])]
+    if doc.get("host_id"):
+        doc["host_name"] = await nk(doc["host_id"])
+    return doc
+
+
 def _mesa_out(doc: dict, viewer: Optional[dict] = None, public: bool = False) -> dict:
     doc.pop("_id", None)
     if public and not viewer:
@@ -2261,7 +2314,7 @@ async def list_mesa(lat: Optional[float] = None, lon: Optional[float] = None, ra
             if dist > radius_km:
                 continue
             d["distance_km"] = round(dist, 2)
-        out.append(_mesa_out(d, user, public=True))
+        out.append(_mesa_out(await _nick_mesa(d), user, public=True))
     if lat is not None and lon is not None:
         out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
     return out
@@ -2275,7 +2328,7 @@ async def my_mesas(user: dict = Depends(get_current_user)):
     now = datetime.now(timezone.utc).isoformat()
     hosting, attending = [], []
     for d in docs:
-        m = _mesa_out(d)
+        m = _mesa_out(await _nick_mesa(d))
         m["is_past"] = (m.get("datetime") or "") < now if isinstance(m.get("datetime"), str) else False
         if d.get("host_id") == uid:
             hosting.append(m)
@@ -2319,7 +2372,7 @@ async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
     if not body.restaurant_image:
         asyncio.create_task(_fill_mesa_photo(mid, body.restaurant_lat, body.restaurant_lon, body.restaurant_name))
     asyncio.create_task(_mesa_confirm(user, doc))
-    return _mesa_out(doc)
+    return _mesa_out(await _nick_mesa(doc))
 
 
 async def _fill_mesa_photo(mesa_id: str, lat: float, lon: float, name: str):
@@ -2336,7 +2389,7 @@ async def get_mesa(mesa_id: str, user: Optional[dict] = Depends(get_current_user
     d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Tavolo non trovato")
-    out = _mesa_out(d, user, public=True)
+    out = _mesa_out(await _nick_mesa(d), user, public=True)
     if user:
         mine = await db.mesa_ratings.find_one({"mesa_id": mesa_id, "user_id": user["id"]}, {"_id": 0})
         out["my_rating"] = mine["stars"] if mine else None
@@ -2369,7 +2422,7 @@ async def rate_mesa(mesa_id: str, body: RatingIn, user: dict = Depends(get_curre
     )
     stats = await _recompute_mesa_rating(mesa_id)
     d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
-    out = _mesa_out(d)
+    out = _mesa_out(await _nick_mesa(d))
     out["my_rating"] = body.stars
     return out
 
@@ -2389,9 +2442,9 @@ async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     d["attendees"] = attendees
     # notify existing attendees (everyone already at the table) that someone joined
     others = [a["id"] for a in attendees if a["id"] != user["id"]]
-    await _notify(others, "mesa_join", "Nuovo partecipante", f'{user["name"]} si è unito a "{d.get("restaurant_name","")}"', mesa_id)
+    await _notify(others, "mesa_join", "Nuovo partecipante", f'{await nickname_of(user["id"])} si è unito a "{d.get("restaurant_name","")}"', mesa_id)
     asyncio.create_task(_mesa_confirm(user, d))
-    return _mesa_out(d)
+    return _mesa_out(await _nick_mesa(d))
 
 
 @api.post("/mesa/{mesa_id}/leave", response_model=MesaOut)
@@ -2404,7 +2457,7 @@ async def leave_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     attendees = [a for a in d.get("attendees", []) if a["id"] != user["id"]]
     await db.mesa.update_one({"id": mesa_id}, {"$set": {"attendees": attendees}})
     d["attendees"] = attendees
-    return _mesa_out(d)
+    return _mesa_out(await _nick_mesa(d))
 
 
 class MesaUpdate(BaseModel):
@@ -2453,7 +2506,7 @@ async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_c
     if loc_changed:
         upd_name = upd.get("restaurant_name", d.get("restaurant_name", ""))
         asyncio.create_task(_fill_mesa_photo(mesa_id, d["restaurant_lat"], d["restaurant_lon"], upd_name))
-    return _mesa_out(d)
+    return _mesa_out(await _nick_mesa(d))
 
 
 @api.delete("/mesa/{mesa_id}")
@@ -2587,6 +2640,10 @@ async def mesa_messages(mesa_id: str, user: dict = Depends(get_current_user)):
                     {"user_id": host, "to_id": {"$in": [None, user["id"]]}},
                     {"user_id": host, "to_id": {"$exists": False}}]
     msgs = await db.mesa_messages.find(q, {"_id": 0}).sort("created_at", 1).to_list(500)
+    for m in msgs:  # older messages were saved with real names
+        m["user_name"] = await nickname_of(m["user_id"])
+        if m.get("to_id") and m["to_id"] != host:
+            m["to_name"] = await nickname_of(m["to_id"])
     return msgs
 
 
@@ -2601,7 +2658,7 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
         "id": str(uuid.uuid4()),
         "mesa_id": mesa_id,
         "user_id": user["id"],
-        "user_name": user["name"],
+        "user_name": await nickname_of(user["id"]),
         "text": body.text.strip(),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -2609,7 +2666,7 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
     if user["id"] == host:
         to = body.to_id if body.to_id and any(a["id"] == body.to_id for a in mesa.get("attendees", [])) else None
         doc["to_id"] = to
-        doc["to_name"] = next((a["name"] for a in mesa.get("attendees", []) if a["id"] == to), None) if to else None
+        doc["to_name"] = await nickname_of(to) if to else None
         others = [to] if to else [a["id"] for a in mesa.get("attendees", []) if a["id"] != user["id"]]
     else:
         # guests write only to the organiser
@@ -2618,7 +2675,7 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
     await db.mesa_messages.insert_one(dict(doc))
     doc.pop("_id", None)
     preview = doc["text"][:60]
-    await _notify(others, "mesa_chat", f'Nuovo messaggio · {mesa.get("restaurant_name","")}', f'{user["name"]}: {preview}', mesa_id)
+    await _notify(others, "mesa_chat", f'Nuovo messaggio · {mesa.get("restaurant_name","")}', f'{doc["user_name"]}: {preview}', mesa_id)
     return doc
 
 
