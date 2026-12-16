@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput, Share, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
+import EventCover from "@/src/components/EventCover";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
@@ -111,11 +112,7 @@ export default function EventDetail() {
     <View style={styles.container} testID="event-detail">
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Image
-            source={{ uri: event.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=1200" }}
-            style={styles.heroImage}
-            contentFit="cover"
-          />
+          <EventCover uri={event.image_url} seed={event.id} label={event.location_name} moodId={event.mood_ids?.[0]} style={styles.heroImage} />
           <LinearGradient colors={["rgba(28,28,26,0.5)", "transparent", "rgba(28,28,26,0.85)"]} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={["top"]} style={styles.heroTop}>
             <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn} testID="event-back-btn">

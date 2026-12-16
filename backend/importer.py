@@ -1148,10 +1148,30 @@ async def _import_scheduler():
             # wakes up hourly; each source has its own interval (see source_every_hours)
             await run_site_import(due_only=True)
             await tag_new_year_events()
+            await tag_kids_events()
         except Exception as e:
             log.warning(f"import scheduler error: {e}")
         await asyncio.sleep(SCHEDULER_TICK_HOURS * 3600)
 
+
+
+KIDS_RX = (r"bambin|\bbimb[ie]\b|\bkids?\b|per famiglie|in famiglia|tutta la famiglia|famiglie con|"
+           r"per i (pi[uù] )?piccoli|burattin|marionett|\bfiab[ae]\b|letture animate|ludoteca|infanzia|"
+           r"teatro ragazzi|per ragazzi|babbo natale|befana|giocoleria|truccabimbi|gonfiabil")
+
+
+async def tag_kids_events() -> int:
+    """Add the "Kids" category (mood-kids) to events for children and families, keeping the others."""
+    try:
+        rx = {"$regex": KIDS_RX, "$options": "i"}
+        q = {"mood_ids": {"$ne": "mood-kids"}, "$or": [{"title_it": rx}, {"description_it": rx}]}
+        res = await db.events.update_many(q, {"$addToSet": {"mood_ids": "mood-kids"}})
+        if res.modified_count:
+            log.info(f"tag_kids_events: {res.modified_count} events tagged Kids")
+        return res.modified_count
+    except Exception as e:
+        log.warning(f"tag_kids_events: {e}")
+        return 0
 
 
 async def tag_new_year_events() -> int:

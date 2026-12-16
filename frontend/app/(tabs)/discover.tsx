@@ -4,6 +4,7 @@ import {
   ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput, Linking, Animated, Easing, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
+import EventCover from "@/src/components/EventCover";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -30,8 +31,9 @@ const NEW_YEAR = "mood-newyear";
 const GOLD_LIGHT = "#F2D08A";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
-const WHEN_OPTIONS = ["when_now", "when_today", "when_tonight", "when_tomorrow", "when_week"] as const;
+const WHEN_OPTIONS = ["when_all", "when_now", "when_today", "when_tonight", "when_tomorrow", "when_week"] as const;
 const WHEN_MAP: Record<string, string> = {
+  when_all: "all",
   when_now: "week",
   when_today: "today",
   when_tonight: "tonight",
@@ -228,7 +230,7 @@ export default function DiscoverScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recoRow}>
         {recos.map((rc) => (
           <Pressable key={rc.event_id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: rc.event_id } })} style={styles.recoCard} testID={`reco-${rc.event_id}`}>
-            <Image source={{ uri: rc.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=600" }} style={styles.recoImg} contentFit="cover" />
+            <EventCover uri={rc.image_url} seed={rc.event_id} label={rc.location_name || ""} style={styles.recoImg} small />
             <Text style={styles.recoCardTitle} numberOfLines={2}>{rc.title}</Text>
             {rc.reason ? <Text style={styles.recoReason} numberOfLines={2}>{rc.reason}</Text> : null}
           </Pressable>
@@ -250,7 +252,7 @@ export default function DiscoverScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recoRow}>
           {nye.slice(0, 12).map((ev) => (
             <Pressable key={ev.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: ev.id } })} style={styles.recoCard} testID={`feste-${ev.id}`}>
-              <Image source={{ uri: ev.image_url }} style={styles.recoImg} contentFit="cover" />
+              <EventCover uri={ev.image_url} seed={ev.id} label={ev.location_name} moodId={NEW_YEAR} style={styles.recoImg} small />
               <Text style={styles.recoCardTitle} numberOfLines={3}>{localizedTitle(lang as Lang, ev)}</Text>
             </Pressable>
           ))}
@@ -403,7 +405,7 @@ export default function DiscoverScreen() {
                 <>
                   {WHEN_OPTIONS.map((k) => (
                     <Pressable key={k} onPress={() => { setWhenKey(k); setSelectedDate(null); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-quando-${k}`}>
-                      <Ionicons name="time-outline" size={16} color={colors.onSurfaceTertiary} />
+                      <Ionicons name={k === "when_all" ? "infinite-outline" : "time-outline"} size={16} color={colors.onSurfaceTertiary} />
                       <Text style={styles.dropText}>{t(lang, k)}</Text>
                       {!selectedDate && whenKey === k && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
                     </Pressable>
@@ -665,12 +667,7 @@ function EventCard({ event, moods, lang, onPress }: { event: EventT; moods: Mood
 
   return (
     <Pressable onPress={onPress} style={styles.card} testID={`event-card-${event.id}`}>
-      <Image
-        source={{ uri: event.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=1200" }}
-        style={styles.cardImage}
-        contentFit="cover"
-        transition={200}
-      />
+      <EventCover uri={event.image_url} seed={event.id} moodId={event.mood_ids?.[0]} style={styles.cardImage} transition={200} />
       <LinearGradient
         colors={["transparent", "rgba(28,28,26,0.15)", "rgba(28,28,26,0.85)"]}
         locations={[0, 0.45, 1]}
@@ -720,12 +717,7 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
   return (
     <Pressable onPress={onPress} style={[styles.gridCard, { width: size }]} testID={`event-grid-${event.id}`}>
       <View style={{ height: size * 0.78 }}>
-        <Image
-          source={{ uri: event.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=600" }}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={150}
-        />
+        <EventCover uri={event.image_url} seed={event.id} label={event.location_name} moodId={event.mood_ids?.[0]} style={StyleSheet.absoluteFill} transition={150} small />
         {moodObj && <View style={[styles.gridBadge, { backgroundColor: moodObj.color }]}><Text style={styles.gridBadgeText}>{localizedMood(lang, moodObj)}</Text></View>}
         {event.is_free && <View style={styles.gridFree}><Text style={styles.gridFreeText}>{lang === "en" ? "Free" : "Gratis"}</Text></View>}
       </View>
@@ -746,7 +738,7 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: NIGHT_CARD },
-  header: { backgroundColor: TERRA, paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: spacing.sm },
+  header: { backgroundColor: "rgba(122,40,18,0.7)", paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: spacing.sm },
   installBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: BRAND_GREEN, marginRight: "auto" },
   installText: { fontFamily: font(600), fontSize: 12.5, color: "#fff" },
   topBar: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 6 },

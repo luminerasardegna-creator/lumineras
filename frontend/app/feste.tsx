@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
+import EventCover from "@/src/components/EventCover";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
@@ -60,7 +60,7 @@ export default function FesteScreen() {
             const d = new Date(item.start_datetime);
             return (
               <Pressable onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} style={styles.row} testID={`feste-event-${item.id}`}>
-                <Image source={{ uri: item.image_url }} style={styles.img} contentFit="cover" />
+                <EventCover uri={item.image_url} seed={item.id} moodId={item.mood_ids?.[0]} style={styles.img} small />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.date}>{d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Rome" })}</Text>
                   <Text style={styles.name} numberOfLines={2}>{localizedTitle(lang as Lang, item)}</Text>

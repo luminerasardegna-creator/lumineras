@@ -127,7 +127,7 @@ def _clean_image_url(u) -> Optional[str]:
     return u
 
 
-_PLACEHOLDER_HINTS = ("loading", "spinner", "placeholder", "blank.gif", "lazy", "pixel.gif", "spacer", "transparent.gif", "ajax-loader")
+_PLACEHOLDER_HINTS = ("loading", "spinner", "placeholder", "blank.gif", "lazy", "pixel.gif", "spacer", "transparent.gif", "ajax-loader", "foto-generica", "generica-", "-generica")
 
 
 def is_placeholder_image(u) -> bool:

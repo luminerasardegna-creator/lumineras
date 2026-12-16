@@ -35,7 +35,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, tag_kids_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
@@ -2237,8 +2237,11 @@ async def _enrich_museum_photos() -> None:
 
 # --------------------- Sa Mesa (community lunches) ---------------------
 
-def _mesa_out(doc: dict) -> dict:
+def _mesa_out(doc: dict, viewer: Optional[dict] = None, public: bool = False) -> dict:
     doc.pop("_id", None)
+    if public and not viewer:
+        # names of the people at a table are shown only to registered users
+        doc["attendees"] = [{"id": f"anon-{i}", "name": ""} for i, _ in enumerate(doc.get("attendees", []))]
     doc["seats_taken"] = len(doc.get("attendees", []))
     doc.setdefault("local_food", False)
     doc.setdefault("sustainability_avg", 0)
@@ -2247,7 +2250,8 @@ def _mesa_out(doc: dict) -> dict:
 
 
 @api.get("/mesa", response_model=List[MesaOut])
-async def list_mesa(lat: Optional[float] = None, lon: Optional[float] = None, radius_km: float = 100):
+async def list_mesa(lat: Optional[float] = None, lon: Optional[float] = None, radius_km: float = 100,
+                    user: Optional[dict] = Depends(get_current_user_optional)):
     now = datetime.now(timezone.utc).isoformat()
     docs = await db.mesa.find({"datetime": {"$gte": now}}, {"_id": 0}).sort("datetime", 1).to_list(300)
     out = []
@@ -2257,7 +2261,7 @@ async def list_mesa(lat: Optional[float] = None, lon: Optional[float] = None, ra
             if dist > radius_km:
                 continue
             d["distance_km"] = round(dist, 2)
-        out.append(_mesa_out(d))
+        out.append(_mesa_out(d, user, public=True))
     if lat is not None and lon is not None:
         out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
     return out
@@ -2332,7 +2336,7 @@ async def get_mesa(mesa_id: str, user: Optional[dict] = Depends(get_current_user
     d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Tavolo non trovato")
-    out = _mesa_out(d)
+    out = _mesa_out(d, user, public=True)
     if user:
         mine = await db.mesa_ratings.find_one({"mesa_id": mesa_id, "user_id": user["id"]}, {"_id": 0})
         out["my_rating"] = mine["stars"] if mine else None
@@ -2519,6 +2523,7 @@ async def sustainability(lang: str = "it"):
 
 class MesaMessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
+    to_id: Optional[str] = None  # organiser only: reply to one guest
 
 
 class FavoriteIn(BaseModel):
@@ -2574,7 +2579,14 @@ async def mesa_messages(mesa_id: str, user: dict = Depends(get_current_user)):
         raise HTTPException(404, "Tavolo non trovato")
     if not await _is_attendee(mesa, user["id"]):
         raise HTTPException(403, "Solo i partecipanti possono vedere la chat")
-    msgs = await db.mesa_messages.find({"mesa_id": mesa_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    q = {"mesa_id": mesa_id}
+    host = mesa["host_id"]
+    if user["id"] != host:
+        # a guest sees only their own messages and what the organiser wrote to everyone or to them
+        q["$or"] = [{"user_id": user["id"]},
+                    {"user_id": host, "to_id": {"$in": [None, user["id"]]}},
+                    {"user_id": host, "to_id": {"$exists": False}}]
+    msgs = await db.mesa_messages.find(q, {"_id": 0}).sort("created_at", 1).to_list(500)
     return msgs
 
 
@@ -2593,10 +2605,18 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
         "text": body.text.strip(),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    host = mesa["host_id"]
+    if user["id"] == host:
+        to = body.to_id if body.to_id and any(a["id"] == body.to_id for a in mesa.get("attendees", [])) else None
+        doc["to_id"] = to
+        doc["to_name"] = next((a["name"] for a in mesa.get("attendees", []) if a["id"] == to), None) if to else None
+        others = [to] if to else [a["id"] for a in mesa.get("attendees", []) if a["id"] != user["id"]]
+    else:
+        # guests write only to the organiser
+        doc["to_id"] = host
+        others = [host]
     await db.mesa_messages.insert_one(dict(doc))
     doc.pop("_id", None)
-    # notify all other attendees about the new message
-    others = [a["id"] for a in mesa.get("attendees", []) if a["id"] != user["id"]]
     preview = doc["text"][:60]
     await _notify(others, "mesa_chat", f'Nuovo messaggio · {mesa.get("restaurant_name","")}', f'{user["name"]}: {preview}', mesa_id)
     return doc
@@ -3092,6 +3112,7 @@ async def seed_db():
         {"id": "mood-nightlife", "slug": "nightlife", "name_it": "Nightlife", "name_en": "Nightlife", "name_de": "Nachtleben", "name_fr": "Vie Nocturne", "name_es": "Vida Nocturna", "icon": "moon-outline", "color": "#DDA74F"},
         {"id": "mood-cinema", "slug": "cinema", "name_it": "Cinema", "name_en": "Cinema", "name_de": "Kino", "name_fr": "Cinéma", "name_es": "Cine", "icon": "film-outline", "color": "#5B4B8A"},
         {"id": "mood-newyear", "slug": "newyear", "name_it": "Capodanno", "name_en": "New Year's Eve", "name_de": "Silvester", "name_fr": "Réveillon du Nouvel An", "name_es": "Nochevieja", "icon": "sparkles-outline", "color": "#C99A2E"},
+        {"id": "mood-kids", "slug": "kids", "name_it": "Kids & Famiglie", "name_en": "Kids & Families", "name_de": "Kinder & Familien", "name_fr": "Enfants & Familles", "name_es": "Niños y Familias", "icon": "happy-outline", "color": "#E0913A"},
     ]
     for m in moods:
         await db.moods.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
@@ -3873,6 +3894,7 @@ async def on_startup():
     # demo events removed (they looked like real events: Cala Brandinchi, Museo Sanna...)
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())
+    asyncio.create_task(tag_kids_events())
     from manual_events import seed_manual_events
     from scraping import _find_duplicate as _dup
     asyncio.create_task(seed_manual_events(db, _dup))
