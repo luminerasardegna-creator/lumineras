@@ -1,8 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import {
   View, Text, StyleSheet, ScrollView, FlatList, Pressable,
-  ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput, Linking,
-} from "react-native";
+  ActivityIndicator, RefreshControl, Dimensions, Modal, TextInput, Linking, Animated, Easing } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -12,8 +11,8 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
 import JustifiedLines from "@/src/components/JustifiedLines";
 const LOGO_T = require("../../assets/images/lumi-logo-transparent.png");
-const TERRA = "#E7C3AE";      // header band (terracotta, light)
-const TERRA_INK = "#2E5E4C";  // dark green text on it
+const TERRA = "#D29A7C";      // header band (terracotta, light)
+const TERRA_INK = "#1D4537";  // dark green text on it
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -99,6 +98,12 @@ export default function DiscoverScreen() {
   const GRID_GAP = spacing.sm;
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
   const LOGO_W = Math.min(96, Math.round(Dimensions.get("window").width / 4.6));
+  const TAG_W = Math.min(250, Dimensions.get("window").width - LOGO_W - 72);
+  // Opening: the logo shows alone in the centre, then slides left while the tagline appears.
+  const tagAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(tagAnim, { toValue: 1, duration: 700, delay: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [tagAnim]);
 
   useEffect(() => {
     (async () => {
@@ -446,7 +451,7 @@ export default function DiscoverScreen() {
         </View>
         <View style={styles.brandRow} testID="header-brand">
           <Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" />
-          <View style={[styles.headerTaglineWrap, { width: Math.min(250, Dimensions.get("window").width - LOGO_W - 72) }]}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View>
+          <Animated.View style={[styles.headerTaglineWrap, { width: tagAnim.interpolate({ inputRange: [0, 1], outputRange: [0, TAG_W] }), opacity: tagAnim }]}><View style={{ width: TAG_W }}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View></Animated.View>
         </View>
       </View>
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
@@ -671,7 +676,7 @@ const styles = StyleSheet.create({
   townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  headerTaglineWrap: { minWidth: 0 },
+  headerTaglineWrap: { minWidth: 0, overflow: "hidden" },
   headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
