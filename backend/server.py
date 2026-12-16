@@ -38,6 +38,7 @@ from importer import (
     run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
+from mailer import MAIL_ENABLED, send_reset_email
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -323,6 +324,76 @@ async def change_password(body: ChangePasswordIn, user: dict = Depends(get_curre
     return Response(status_code=204)
 
 
+# --- Forgotten password: one-time link sent by email ---
+RESET_MINUTES = 30
+
+
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+    lang: str = Field(default="it", max_length=5)
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    new_password: str = Field(min_length=6, max_length=256)
+
+
+def _token_hash(token: str) -> str:
+    import hashlib
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+async def _send_reset_link(email: str, lang: str):
+    import secrets
+    try:
+        user = await db.users.find_one({"email": email}, {"id": 1})
+        if not user:
+            return
+        token = secrets.token_urlsafe(32)
+        await db.password_resets.delete_many({"user_id": user["id"]})
+        await db.password_resets.insert_one({
+            "token_hash": _token_hash(token), "user_id": user["id"],
+            "expires_at": datetime.now(timezone.utc) + timedelta(minutes=RESET_MINUTES),
+        })
+        await send_reset_email(email, lang, f"{APP_URL}/reset-password?token={token}")
+    except Exception as e:
+        log.warning(f"password reset email error: {e}")
+
+
+@api.get("/auth/options")
+async def auth_options():
+    return {"password_reset": MAIL_ENABLED}
+
+
+@api.post("/auth/forgot-password")
+async def forgot_password(body: ForgotPasswordIn, request: Request, background: BackgroundTasks):
+    """Always the same answer, so nobody can find out which emails are registered."""
+    if not MAIL_ENABLED:
+        raise HTTPException(503, "Recupero password non ancora attivo")
+    email = body.email.lower()
+    _rate_limit(f"forgot:{_client_ip(request)}", per_min=5, per_day=30)
+    _rate_limit(f"forgot-mail:{email}", per_min=2, per_day=6)
+    background.add_task(_send_reset_link, email, body.lang)
+    return {"ok": True}
+
+
+@api.post("/auth/reset-password")
+async def reset_password(body: ResetPasswordIn, request: Request):
+    _rate_limit(f"reset:{_client_ip(request)}", per_min=10, per_day=100)
+    if len(body.new_password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=422, detail="La nuova password è troppo lunga")
+    now = datetime.now(timezone.utc)
+    # found and deleted in one step: the link works only once
+    row = await db.password_resets.find_one_and_delete({"token_hash": _token_hash(body.token), "expires_at": {"$gt": now}})
+    if not row:
+        raise HTTPException(status_code=400, detail="Link non valido o scaduto: chiedine uno nuovo")
+    await db.users.update_one(
+        {"id": row["user_id"]},
+        {"$set": {"password_hash": hash_password(body.new_password), "sessions_valid_from": int(now.timestamp())}},
+    )
+    return {"ok": True}
+
+
 @api.delete("/auth/me")
 async def delete_account(user: dict = Depends(get_current_user)):
     """Permanently delete the account and all associated personal data (store-review requirement)."""
@@ -333,6 +404,7 @@ async def delete_account(user: dict = Depends(get_current_user)):
     await db.favorites.delete_many({"user_id": uid})
     await db.itineraries.delete_many({"user_id": uid})
     await db.notifications.delete_many({"user_id": uid})
+    await db.password_resets.delete_many({"user_id": uid})
     await db.users.delete_one({"id": uid})
     return {"deleted": True}
 
@@ -3038,8 +3110,8 @@ async def seed_db():
 def _st_for(body) -> list:
     """Sardegna Turismo itineraries for the chosen city (or the user's position)."""
     from st_itineraries import st_itineraries_near
-    from ai import _CITY_COORDS
-    c = _CITY_COORDS.get((body.city or "").strip().lower())
+    from ai import city_coords
+    c = city_coords(body.city)
     lat, lon = (c if c else (body.lat, body.lon))
     try:
         return st_itineraries_near(lat, lon)
@@ -3051,10 +3123,40 @@ class ItineraryIn(BaseModel):
     lang: str = "it"
     city: Optional[str] = None
     mood_id: Optional[str] = None
+    mood_ids: List[str] = Field(default_factory=list, max_length=10)
     date: Optional[str] = None
     lat: Optional[float] = None
     lon: Optional[float] = None
     days: int = Field(default=1, ge=1, le=3)
+
+
+async def _itinerary_places(body, events: list, max_km: float = 35, limit: int = 8) -> list:
+    """Places to discover near the chosen town (or the user, or the events found): only for itineraries, never among the events."""
+    from ai import city_coords
+    c = city_coords(body.city)
+    if c:
+        centres = [c]
+    elif body.lat is not None and body.lon is not None and not body.city:
+        centres = [(body.lat, body.lon)]
+    else:
+        centres = [(e["latitude"], e["longitude"]) for e in events if e.get("latitude") is not None and e.get("longitude") is not None]
+    if not centres:
+        return []
+    near = []
+    for p in await db.pois.find({"kind": {"$ne": "restaurant"}, "source_url": {"$nin": [None, ""]}}, {"_id": 0}).to_list(500):
+        try:
+            d = min(haversine_km(la, lo, p["latitude"], p["longitude"]) for la, lo in centres)
+        except Exception:
+            continue
+        if d <= max_km:
+            near.append((d, p))
+    near.sort(key=lambda x: x[0])
+    keys = ("id", "name", "kind", "city", "latitude", "longitude", "description", "image_url", "source_name", "source_url")
+    return [{k: p.get(k) for k in keys} for _, p in near[:limit]]
+
+
+def _places_brief(places: list) -> str:
+    return "\n".join(f'- id={p["id"]} | "{p["name"]}" | {p.get("kind") or ""} | {p.get("city") or ""} | {(p.get("description") or "")[:120]}' for p in places)
 
 
 @api.post("/ai/itinerary")
@@ -3064,12 +3166,13 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
     if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     days = max(1, min(3, body.days))
-    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60, start_date=body.date, days=days)
+    events = await _upcoming_events_near(body.lat, body.lon, city=body.city, mood_id=body.mood_id, limit=40 if days == 1 else 60, start_date=body.date, days=days, prefer_moods=body.mood_ids)
     if not events:
         return {"summary": "", "itinerary": [], "days": days, "st_itineraries": _st_for(body)}
+    places = await _itinerary_places(body, events)
     lang_name = _LANG_NAME.get(body.lang, "Italian")
     system = (
-        f"You are LUMI, a Sardinia travel planner. Build a realistic {days}-day itinerary using ONLY the events provided. "
+        f"You are LUMI, a Sardinia travel planner. Build a realistic {days}-day itinerary using ONLY the events and places provided. "
         f"Reply in {lang_name}. Output ONLY valid JSON, no markdown."
     )
     day_hint = (
@@ -3078,15 +3181,20 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
     )
     prompt = (
         f"Città: {body.city or 'qualsiasi'}. Giorno di partenza: {body.date or 'oggi'}. Durata: {days} giorni.\n"
-        f"Eventi disponibili:\n{_events_brief(events, body.lang)}\n\n"
-        'Restituisci JSON: {"summary": stringa breve, "itinerary": '
-        '[{"day": numero da 1 a ' + str(days) + ',"time":"Mattina|Pomeriggio|Aperitivo|Sera","event_id":stringa o null,"title":stringa,"description":stringa breve}]}. '
+        f"Eventi disponibili:\n{_events_brief(events, body.lang, body.mood_ids)}\n\n"
+        + (f"Luoghi da scoprire (non sono eventi):\n{_places_brief(places)}\n\n" if places else "")
+        + 'Restituisci JSON: {"summary": stringa breve, "itinerary": '
+        '[{"day": numero da 1 a ' + str(days) + ',"time":"Mattina|Pomeriggio|Aperitivo|Sera","event_id":stringa o null,"place_id":stringa o null,"title":stringa,"description":stringa breve}]}. '
         f"{day_hint} Scegli 3-5 tappe per giorno, coerenti per orario e vicinanza. Usa event_id reali dalla lista quando corrispondono. "
         "Gli eventi di più giorni (mostre, mercatini, rassegne) si possono visitare in qualsiasi giorno del loro periodo."
+        + (" Dai la precedenza agli eventi segnati con [preferito]: sono gli interessi di chi viaggia." if body.mood_ids else "")
+        + (" Gli eventi vengono prima: usa al massimo un luogo da scoprire al giorno, solo per riempire una mattina o un pomeriggio libero, "
+           "con il suo place_id reale ed event_id null. Non inventare orari o prezzi dei luoghi." if places else "")
     )
     raw = await _gemini_ask(system, prompt, "itinerary")
     data = _extract_json(raw) or {}
     by_id = {e["id"]: e for e in events}
+    places_by_id = {p["id"]: p for p in places}
     for step in (data.get("itinerary") or []):
         try:
             step["day"] = max(1, min(days, int(step.get("day") or 1)))
@@ -3095,6 +3203,8 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)
         ev = by_id.get(step.get("event_id"))
         if ev:
             step["event"] = {"id": ev["id"], "image_url": ev.get("image_url"), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
+        elif step.get("place_id") in places_by_id:
+            step["place"] = places_by_id[step["place_id"]]
     steps = sorted(data.get("itinerary") or [], key=lambda s: s.get("day", 1))
     return {"summary": data.get("summary", ""), "itinerary": steps, "days": days, "st_itineraries": _st_for(body)}
 
@@ -3106,6 +3216,8 @@ class ItinerarySaveIn(BaseModel):
     days: int = Field(default=1, ge=1, le=3)
     city: Optional[str] = None
     steps: List[dict] = Field(default_factory=list)
+    start_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    st_itineraries: List[dict] = Field(default_factory=list)
 
 
 @api.post("/itineraries")
@@ -3116,6 +3228,11 @@ async def save_itinerary(body: ItinerarySaveIn, user: dict = Depends(get_current
         "id": str(uuid.uuid4()), "user_id": user["id"],
         "summary": body.summary, "days": body.days, "city": body.city,
         "steps": body.steps[:30],
+        "start_date": body.start_date,
+        "st_itineraries": [
+            {"title": str(x.get("title") or "")[:200], "url": x["url"]} for x in body.st_itineraries[:5]
+            if str(x.get("url") or "").startswith("https://www.sardegnaturismo.it/")
+        ],
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.itineraries.insert_one(dict(doc))
@@ -3567,6 +3684,10 @@ async def retag_cinema_events():
 @app.on_event("startup")
 async def on_startup():
     await seed_db()
+    try:
+        await db.password_resets.create_index("expires_at", expireAfterSeconds=0)
+    except Exception as e:
+        log.warning(f"password_resets index: {e}")
     # demo events removed (they looked like real events: Cala Brandinchi, Museo Sanna...)
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())

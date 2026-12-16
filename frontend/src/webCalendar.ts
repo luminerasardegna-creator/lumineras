@@ -7,12 +7,16 @@ type CalEvent = { title: string; start: Date; end: Date; location?: string; deta
 const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const esc = (s: string) => (s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 
+// Apple devices get an .ics file, which can carry reminders. Google Calendar links cannot.
+export function usesIcsFile(): boolean {
+  const ua = ((typeof window !== "undefined" && window.navigator?.userAgent) || "").toLowerCase();
+  return /iphone|ipad|ipod|macintosh/.test(ua) && !/android/.test(ua);
+}
+
 export function addToCalendarWeb(ev: CalEvent) {
   const w: any = typeof window !== "undefined" ? window : null;
   if (!w) return;
-  const ua = (w.navigator?.userAgent || "").toLowerCase();
-  const isApple = /iphone|ipad|ipod|macintosh/.test(ua) && !/android/.test(ua);
-  if (isApple) {
+  if (usesIcsFile()) {
     const alarms = (ev.reminderMinutes || []).map((m) =>
       ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(ev.title)}`, `TRIGGER:-PT${m}M`, "END:VALARM"].join("\r\n"));
     const ics = [

@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from core import db, log, AI_ENABLED, haversine_km
 from llm import llm_ask
+from towns import TOWNS
 
 # --------------------- AI Features (Gemini) ---------------------
 
@@ -38,12 +39,19 @@ _CITY_COORDS = {
     "cagliari": (39.2238, 9.1217), "sassari": (40.7259, 8.5557), "nuoro": (40.3209, 9.3297),
     "oristano": (39.9037, 8.5917), "olbia": (40.9234, 9.4964), "alghero": (40.5589, 8.3190),
 }
+for _name, _la, _lo in TOWNS:
+    _CITY_COORDS.setdefault(_name.lower(), (_la, _lo))
 
 
-async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None, limit=40, start_date=None, days=None):
+def city_coords(city):
+    return _CITY_COORDS.get((city or "").strip().lower())
+
+
+async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None, limit=40, start_date=None, days=None, prefer_moods=None):
     """Events happening in a time window (default: the next 10 days).
     start_date ("YYYY-MM-DD", Rome day) + days choose the window; events already running
-    (started before, still on) count too. With a city: events whose place names it, or within 25 km of it."""
+    (started before, still on) count too. With a city: events whose place names it, or within 25 km of it.
+    prefer_moods: events of these categories come first (the others stay, so the list is never empty)."""
     from zoneinfo import ZoneInfo
     rome = ZoneInfo("Europe/Rome")
     now = datetime.now(timezone.utc)
@@ -63,9 +71,9 @@ async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None,
          ]}]}
     if mood_id:
         q["mood_ids"] = mood_id
-    city_c = _CITY_COORDS.get((city or "").strip().lower())
+    city_c = city_coords(city)
     if city:
-        rx = {"$regex": city, "$options": "i"}
+        rx = {"$regex": r"\b" + re.escape(city.strip()), "$options": "i"}
         ors = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}, {"title_it": rx}]
         if city_c:
             la, lo = city_c
@@ -91,10 +99,16 @@ async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None,
         out.append(d)
     if any(x.get("distance_km") is not None for x in out):
         out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 999)
+    if prefer_moods:
+        out.sort(key=lambda x: not _is_preferred(x, prefer_moods))
     return out[:limit]
 
 
-def _events_brief(events, lang="it"):
+def _is_preferred(event, moods) -> bool:
+    return bool(set(event.get("mood_ids") or []) & set(moods or []))
+
+
+def _events_brief(events, lang="it", prefer_moods=None):
     lines = []
     for e in events:
         title = e.get(f"title_{lang}") or e.get("title_it")
@@ -102,6 +116,6 @@ def _events_brief(events, lang="it"):
         if e.get("end_datetime") and (e.get("end_datetime") or "")[:10] != (e.get("start_datetime") or "")[:10]:
             dt += f' → {(e.get("end_datetime") or "")[:10]} (più giorni)'
         price = "gratis" if e.get("is_free") else (f'{e.get("price")}€' if e.get("price") else "")
-        lines.append(f'- id={e["id"]} | "{title}" | {e.get("location_name","")} | {dt} | {price}')
+        lines.append(f'- id={e["id"]} | "{title}" | {e.get("location_name","")} | {dt} | {price}' + (" | [preferito]" if _is_preferred(e, prefer_moods) else ""))
     return "\n".join(lines)
 
