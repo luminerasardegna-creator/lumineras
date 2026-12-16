@@ -691,6 +691,13 @@ MANUAL_EVENTS = [
         "lat": 40.321, "lon": 9.33, "moods": [TRAD], "is_free": False, "price": 40, "link": 'https://www.instagram.com/spazioilisso/',
     },
     {
+        "id": 'manual-barbagia-winter-comici-nuoro-2026', "title": 'Barbagia Winter Event – A Nuoro si ride',
+        "description": "Serata di comicità sarda al Barbagia Winter Event: sul palco Cristiano Del Rio, Giuseppe Masia, Pino e gli Anticorpi e Benito Urgu. Presentano Giuliano Marongiu, Tangianu Bande e Longu. Ingresso libero. Orario da confermare.",
+        "start": '2026-12-27T21:00:00+01:00', "end": '2026-12-27T23:59:00+01:00',
+        "location_name": 'Loc. Sa Terra Mala (Campi Neri)', "address_complete": 'Via Kandinskij / Viale Sardegna 1, Nuoro',
+        "lat": 40.3275, "lon": 9.3215, "moods": [NIGHT], "is_free": True, "price": None, "link": 'https://www.instagram.com/barbagiawinterevent/',
+    },
+    {
         "id": "manual-ugo-la-pietra-man-2026",
         "title": "Ugo La Pietra. Domus, Domo – mostra al MAN",
         "description": "Personale di Ugo La Pietra curata da Gabi Scardi: circa 80 opere dal 1960 a oggi tra acrilici, ceramiche, arazzi, installazioni, disegni e film d'artista. Orari 10-19, lunedì chiuso.",
