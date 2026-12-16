@@ -868,7 +868,86 @@ from pathlib import Path
 _POSTERS = Path(__file__).parent / "static" / "posters"
 _PUBLIC = (os.environ.get("RENDER_EXTERNAL_URL") or "https://lumi-backend-w4ic.onrender.com").rstrip("/")
 # events that share one poster (a whole programme on one image)
-_POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-marchin-ostricas", "manual-cagliari")
+MANUAL_EVENTS += [
+    {
+        "id": "manual-andamusu-a-sa-grutta-nulvi-2026",
+        "title": "Andamusu a sa Grutta – Presepe vivente in tradizione",
+        "description": "Presepe vivente con abiti e tradizioni di Nulvi, lungo un percorso enogastronomico in 10 tappe nel centro storico. "
+                       "Dalle 18:00, in Piazza del Popolo, ritiro di 500 ticket gratuiti con 10 vini e 10 degustazioni; finiti i ticket, degustazioni a pagamento nei singoli stand. "
+                       "Dalle 19:00 musica itinerante con Caravan Street Band, Canthendi in Sassari e The Punch. "
+                       "Tra le pietanze: arrosticini di pecora, seadas o castagnole senza glutine, zuppa di ceci, pirighitti, formaggi, vin brulé e polenta. "
+                       "A cura di Nulvi Project con il Comune di Nulvi.",
+        "start": "2026-12-19T18:00:00+01:00", "end": None,
+        "location_name": "Centro storico, ritiro ticket in Piazza del Popolo", "address_complete": "Piazza del Popolo, Nulvi",
+        "lat": 40.7836, "lon": 8.7440, "moods": [TRAD, FOOD], "is_free": None, "price": None,
+        "link": "https://www.instagram.com/nulviproject/",
+    },
+    {
+        "id": "manual-contact-002-sennori-2026",
+        "title": "Contact 002 Open Air – Notte bianca di Sennori",
+        "description": "Musica elettronica a cielo aperto alla Scala, per la decima notte bianca sennorese \"Nadale in Carrela\". "
+                       "In consolle DJ Raimondino (16:00-17:30), Fabio Foddai (17:30-19:30) e Nicola Contini (19:30-22:00), con le percussioni dal vivo di Nanni Solinas. "
+                       "Area beverage di Teddy's Pub e The Sound Sennori.",
+        "start": "2026-12-20T16:00:00+01:00", "end": "2026-12-20T22:00:00+01:00",
+        "location_name": "La Scala", "address_complete": "Via Roma, Sennori",
+        "lat": 40.7900, "lon": 8.5930, "moods": [NIGHT], "is_free": None, "price": None,
+        "link": "https://www.instagram.com/comune.sennori/",
+    },
+]
+
+# Pasca de Nadale 2026, Nuoro: the Comune's Christmas programme, one entry for each appointment
+_NUORO = {
+    "SATTA": {"location_name": "Piazza Sebastiano Satta", "address_complete": "Piazza Sebastiano Satta, Nuoro", "lat": 40.3213, "lon": 9.3306},
+    "CORSO": {"location_name": "Corso Garibaldi", "address_complete": "Corso Garibaldi, Nuoro", "lat": 40.3222, "lon": 9.3325},
+    "MAZZINI": {"location_name": "Piazza Mazzini", "address_complete": "Piazza Mazzini, Nuoro", "lat": 40.3225, "lon": 9.3340},
+    "GRAZIE": {"location_name": "Piazza Nostra Signora delle Grazie", "address_complete": "Piazza Nostra Signora delle Grazie, Nuoro", "lat": 40.3235, "lon": 9.3290},
+    "LARGO": {"location_name": "Largo IV Marzo, corso Garibaldi", "address_complete": "Corso Garibaldi, Nuoro", "lat": 40.3222, "lon": 9.3325},
+}
+MANUAL_EVENTS += [
+    {"id": f"manual-pasca-de-nadale-{slug}-2026", "title": title, "description": f"{desc} Fa parte di Pasca de Nadale, il Natale a Nuoro curato dal Comune.",
+     "start": start, "end": end, **_NUORO[where], "moods": moods, "is_free": None, "price": None,
+     "link": "https://www.comune.nuoro.it/it/eventi/pasca-de-nadale"}
+    for slug, title, desc, start, end, where, moods in [
+        ("botteghe", "Le Botteghe di Natale",
+         "Ogni giorno fino alla Vigilia: artigianato, specialità del territorio, show cooking, laboratori e dimostrazioni. Per i bambini la giostra a pedali gratuita \"L'ABiCi della gioia\".",
+         "2026-12-16T00:00:00+01:00", "2026-12-24T23:59:00+01:00", "SATTA", [TRAD, FOOD]),
+        ("pacchetto-rosso", "Il pacchetto rosso – laboratorio per bambini",
+         "Laboratorio creativo di Bocheteatro per bambini dai 6 anni, ispirato al libro di Linda Wolfsgruber e Gino Alberti.",
+         "2026-12-17T17:00:00+01:00", None, "SATTA", [TRAD]),
+        ("parata", "Parata musicale di Maccabanda e Bocheteatro",
+         "Festa itinerante con fiati, percussioni e artisti di strada: da via Lamarmora a corso Garibaldi, fino a piazza Satta.",
+         "2026-12-18T16:30:00+01:00", None, "CORSO", [TRAD]),
+        ("viva-christmas", "Viva Christmas – Superanimatori",
+         "Giochi e musica con Babbo Natale e gli elfi, foto allo specchio magico e una casa di marzapane gigante.",
+         "2026-12-19T16:30:00+01:00", None, "SATTA", [TRAD]),
+        ("live-19", "The Carol Singer, Bette the Band e Nameless dal vivo",
+         "Musica dal vivo lungo il Corso dalle 18:00. Dalle 19:30, in piazza Satta, \"Un sorso di meraviglia\": aperitivo in bicchieri di cioccolato con Ivan Deriu e Stefano Mereu.",
+         "2026-12-19T18:00:00+01:00", None, "CORSO", [NIGHT, FOOD]),
+        ("street-food", "Tipico Street Food e musica dal vivo in Corso",
+         "Assaggi e specialità del territorio dalle 16:00, animazione con il clown Pietrosky dalle 16:30. Dalle 18:00 Over Duo, Moon Project, Stefano Galeano, Cuarto de Cuba e la Corale Femminile P. Gallisay.",
+         "2026-12-20T16:00:00+01:00", None, "CORSO", [FOOD, TRAD]),
+        ("live-21", "Rock in Trio e Roosty & the Reverend Trio",
+         "DJ set lungo il Corso dalle 12:00, musica dal vivo dalle 18:00.",
+         "2026-12-21T18:00:00+01:00", None, "CORSO", [NIGHT]),
+        ("sweet-inspiration", "The Sweet Inspiration – gospel a Nuoro",
+         "Concerto gospel dalle 11:00 alle 13:00.",
+         "2026-12-22T11:00:00+01:00", "2026-12-22T13:00:00+01:00", "MAZZINI", [TRAD]),
+        ("elfi", "Arrivano gli elfi! E musica dal vivo in Corso",
+         "Spettacolo con equilibrismo, giocoleria luminosa e sculture di palloncini. Dalle 18:00 Rita Casiddu, Peppino Anfossi Duo e Old Time Queen.",
+         "2026-12-22T16:30:00+01:00", None, "CORSO", [TRAD, NIGHT]),
+        ("giochi-legno", "Grandi giochi in legno e Zampognari di Sardegna",
+         "Giochi in legno per bambini e adulti dalle 10:00 alle 18:00, DJ set dalle 12:00, zampognari dalle 17:00 e Donna Sanna Duo dal vivo dalle 18:00.",
+         "2026-12-23T10:00:00+01:00", None, "CORSO", [TRAD]),
+        ("gospel-vigilia", "Nathan Mitchell & The Voices of Inspiration",
+         "Concerto gospel della Vigilia dalle 11:00 alle 13:00, con brindisi finale.",
+         "2026-12-24T11:00:00+01:00", "2026-12-24T13:00:00+01:00", "GRAZIE", [TRAD]),
+        ("retro-christmas", "Retro Christmas – Nuoro Swing Pioneers",
+         "Musica e ballo swing in largo IV Marzo, DJ set lungo il Corso. Dalle 23:00 brindisi di Natale nei locali di corso Garibaldi.",
+         "2026-12-24T12:00:00+01:00", None, "LARGO", [TRAD, NIGHT]),
+    ]
+]
+
+_POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):

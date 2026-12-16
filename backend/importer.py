@@ -17,6 +17,9 @@ from structured import (all_jsonld_events, find_ics_links, find_feed_links, fetc
 # --------------------- Automatic site event importer ---------------------
 
 
+# Offices' notices that share the page with the real events; "Pasca de Nadale" is already in manual_events, day by day
+_NUORO_SKIP = r"avvis|band[oi]\b|selezion|mobilit|gara d|manifestazione di interesse|borsa di studio|patentino|consiglio comunale|pasca de na"
+
 IMPORT_SOURCES = [
     {
         "name": "Sardegna Turismo", "mode": "links", "url": "https://www.sardegnaturismo.it/it/eventi",
@@ -115,6 +118,9 @@ IMPORT_SOURCES = [
     {"name": "Comune di Ozieri", "mode": "ai_listing", "url": "https://comune.ozieri.ss.it/eventi", "region_hint": "Ozieri", "every_hours": 72},
     {"name": "Comune di Ittiri", "mode": "ai_listing", "url": "https://www.comune.ittiri.ss.it/it/events", "region_hint": "Ittiri", "every_hours": 72},
     {"name": "Comune di Sorso", "mode": "ai_listing", "url": "https://www.comune.sorso.ss.it/", "region_hint": "Sorso", "every_hours": 72},
+    {"name": "Comune di Nuoro", "mode": "ai_listing", "url": "https://www.comune.nuoro.it/it/vivere/eventi", "region_hint": "Nuoro", "every_hours": 72, "skip_re": _NUORO_SKIP},
+    # ISRE: the Eventi and Mostre pages have no dates, the appointments are in the News
+    {"name": "ISRE Nuoro", "mode": "ai_listing", "url": "https://www.isresardegna.org/category/news/", "region_hint": "Nuoro", "every_hours": 72, "skip_re": _NUORO_SKIP},
     {"name": "Comune di Bosa", "mode": "ai_listing", "url": "https://www.comune.bosa.or.it/", "region_hint": "Bosa", "every_hours": 72},
     # WordPress "The Events Calendar": read through its API, no AI (structured.fetch_tribe_events)
     {"name": "Alghero Turismo", "mode": "ai_listing", "url": "https://algheroturismo.eu/eventi-alghero/", "region_hint": "Alghero", "every_hours": 24},
@@ -841,6 +847,8 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
             title = (parsed.get("title_it") or "").strip()
             if not title or not parsed.get("start_datetime"):
                 continue  # no date -> tourist info, not an event
+            if src.get("skip_re") and re.search(src["skip_re"], title, re.I):
+                continue
             if await db.events.find_one({"source_url": src_url, "title_it": title}, {"_id": 1}):
                 continue
             if await _same_event_exists(title, parsed.get("start_datetime")):
