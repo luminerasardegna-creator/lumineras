@@ -1012,6 +1012,45 @@ MANUAL_EVENTS += [
      "link": "https://saludetrigu.it/evento/pasca-di-natali-in-carrera-2026-2-gennaio/", "image": None},
 ]
 
+# Posters sent by Chiara on 16/12/2026 (evening)
+MANUAL_EVENTS += [
+    {"id": "manual-belle-epoque-assemini-2026", "title": 'La Belle Époque – antico carosello ad Assemini',
+     "description": 'Carosello a due piani con cavalli dipinti a mano, carrozze e mongolfiere. Inaugurazione giovedì 17 dicembre alle 15:30, poi tutti i giorni dalle 16:00 alle 21:00. Ogni giorno fino al 10 gennaio il primo giro è gratuito con i 36 biglietti numerati distribuiti in ordine di arrivo.',
+     "start": '2026-12-17T15:30:00+01:00', "end": '2027-01-10T21:00:00+01:00', "location_name": 'Anfiteatro Comunale', "address_complete": 'Anfiteatro Comunale, Assemini',
+     "lat": 39.2895, "lon": 9.003, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/labelleepoquecarousel/"},
+    {"id": "manual-lacana-blues-sennori-2026", "title": 'Lacana Blues – Francesco Piu e Pierpaolo Vacca',
+     "description": "Blues di confine tra la chitarra slide di Francesco Piu e l'organetto di Pierpaolo Vacca. Degustazioni a cura di Vinos e Margot Caffetteria. Ingresso libero e gratuito. Organizza il Comune di Sennori con la Pro Loco e Good Vibrations, per il Natale Sennorese 2026.",
+     "start": '2026-12-19T21:30:00+01:00', "end": None, "location_name": 'Auditorium Comunale', "address_complete": 'Via Farina 32, Sennori',
+     "lat": 40.789, "lon": 8.593, "moods": [NIGHT, FOOD], "is_free": True, "price": None,
+     "link": "https://www.instagram.com/comune.sennori/"},
+    {"id": "manual-villaggio-babbo-natale-tissi-2026", "title": 'Villaggio di Babbo Natale a Tissi',
+     "description": 'Dalle 16:00 apertura del villaggio, gonfiabili e stand gastronomico. Alle 19:00 musica con il gruppo Unu Sero Festende. Per grandi e bambini, a cura della Pro Loco e del Comune di Tissi.',
+     "start": '2026-12-22T16:00:00+01:00', "end": None, "location_name": 'Piazza Bartolomeo Serra', "address_complete": 'Piazza Bartolomeo Serra, Tissi',
+     "lat": 40.676, "lon": 8.56, "moods": [TRAD, FOOD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/prolocotissi2026/"},
+    {"id": "manual-natale-in-frequenza-aggius-2026", "title": 'Natale in Frequenza – DJ set itinerante ad Aggius',
+     "description": 'La pista cambia indirizzo ogni due ore: 13:00 Derix in Largo Andrea Vasa, 15:00 Rōra Nagasaky in Piazza Matteotti, 17:00 Mirko MC in Via Roma. Performance dal vivo a cura di Parola Bianca e proposte gastronomiche dei bar a ogni tappa. Con Ovrtime Collective e Pro Loco Aggius.',
+     "start": '2026-12-24T13:00:00+01:00', "end": '2026-12-24T19:00:00+01:00', "location_name": 'Centro storico, partenza da Largo Andrea Vasa', "address_complete": 'Largo Andrea Vasa, Aggius',
+     "lat": 40.93, "lon": 9.064, "moods": [NIGHT, FOOD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/ovrtimecollective/"},
+    {"id": "manual-jetlag-maden-alghero-2026", "title": 'Jetlag – 8 anni di Jetlag al Maden',
+     "description": 'Venerdì 25 dicembre, inizio a mezzanotte (00:00). In consolle Alec, Gabby e Gigi Carbini, voce Antonio Cantelmi. Info e biglietti nel profilo Instagram degli organizzatori.',
+     "start": '2026-12-25T00:00:00+01:00', "end": None, "location_name": 'Maden Club', "address_complete": 'Maden Club, Alghero',
+     "lat": 40.558, "lon": 8.318, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/jetlag_events/"},
+    {"id": "manual-natale-a-sassari-atrium-2026", "title": 'Natale a Sassari Vol. 3 – Atrium Club',
+     "description": 'Sabato 26 dicembre dalle 00:30. DJ set di Pasquale Azzena, Giuseppe Benelli, Samuele Marras e Fabio Foddai.',
+     "start": '2026-12-26T00:30:00+01:00', "end": None, "location_name": 'Atrium Club', "address_complete": 'Via Milano 40, Sassari',
+     "lat": 40.718, "lon": 8.556, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/atrium_clubss/"},
+    {"id": "manual-esporlatu-contro-violenza-2027", "title": 'Esporlatu contro la violenza sulle donne',
+     "description": 'Annunciata la data della prossima edizione: 3 luglio 2027. Iscrizioni, orari e programma saranno comunicati dagli organizzatori.',
+     "start": '2027-07-03T00:00:00+02:00', "end": None, "location_name": 'Esporlatu', "address_complete": 'Esporlatu',
+     "lat": 40.386, "lon": 8.99, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/esporlatucontrolaviolenza/"},
+]
+
 _POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
