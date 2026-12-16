@@ -1051,7 +1051,46 @@ MANUAL_EVENTS += [
      "link": "https://www.instagram.com/esporlatucontrolaviolenza/"},
 ]
 
-_POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+# Posters sent by Chiara on 16/12/2026 (evening, second batch)
+MANUAL_EVENTS += [
+    {"id": "manual-carmen-fiaba-musicale-sassari-2026", "title": 'Carmen – fiaba musicale per bambini',
+     "description": "Spettacolo per bambini e famiglie tra musica e narrazione, ispirato all'opera di Georges Bizet. Voce recitante Denise Gueye, chitarra Marco Carta, flauto Anna Maria Carroni, clarinetto Cristiana Nuvoli. Festival Nessun Dorma, Christmas Edition, a cura di Ars Aurelia.",
+     "start": "2026-12-19T11:00:00+01:00", "end": None, "location_name": 'Museo Nazionale G. A. Sanna', "address_complete": 'Via Roma 64, Sassari',
+     "lat": 40.7226, "lon": 8.5647, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/arsaurelia/"},
+    {"id": "manual-magico-natale-usini-cielo-terra-2026", "title": 'Magia tra Cielo e Terra – acrobatica aerea e violino a Usini',
+     "description": 'Acrobazie sospese nel vuoto accompagnate dal violino dal vivo. Fa parte di Magico Natale a Usini, a cura di AngedraS Eventi con il Comune di Usini. Ingresso gratuito.',
+     "start": "2026-12-19T18:30:00+01:00", "end": None, "location_name": 'Piazza Castello', "address_complete": 'Piazza Castello, Usini',
+     "lat": 40.663, "lon": 8.54, "moods": [TRAD], "is_free": True, "price": None,
+     "link": "https://www.instagram.com/angedras_eventi/"},
+    {"id": "manual-unu-sero-festende-bottidda-2026", "title": 'Nadale in sas Carrelas – Unu Sero Festende a Bottidda',
+     "description": 'Musica itinerante lungo le vie del paese con il gruppo Unu Sero Festende, in collaborazione con Costantino Lai e Fabio Calzia.',
+     "start": "2026-12-20T16:00:00+01:00", "end": None, "location_name": 'Vie del paese', "address_complete": 'Bottidda',
+     "lat": 40.393, "lon": 9.009, "moods": [TRAD, NIGHT], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/unuserofestende/"},
+    {"id": "manual-show-cooking-tavera-sassari-2026", "title": 'Show cooking con lo chef Fausto Tavera',
+     "description": 'Cucina dal vivo tra i banchi del Mercato Civico, dalle 9:00, nella mattinata di Comici da Sbanco con Pino e gli Anticorpi. Ingresso libero.',
+     "start": "2026-12-20T09:00:00+01:00", "end": None, "location_name": 'Mercato Civico', "address_complete": 'Mercato Civico, Sassari',
+     "lat": 40.7285, "lon": 8.559, "moods": [FOOD], "is_free": True, "price": None,
+     "link": "https://www.instagram.com/flcomunicazione.it/"},
+    {"id": "manual-magico-natale-usini-danza-luce-2026", "title": 'Danza di Luce – parata delle farfalle luminose a Usini',
+     "description": 'Creature luminose danzano lungo le strade del paese, poi festa di Natale in Piazza Europa e incontro dei bambini con Babbo Natale. Fa parte di Magico Natale a Usini, a cura di AngedraS Eventi con il Comune di Usini. Ingresso gratuito.',
+     "start": "2026-12-22T17:30:00+01:00", "end": None, "location_name": 'Vie del paese e Piazza Europa', "address_complete": 'Piazza Europa, Usini',
+     "lat": 40.663, "lon": 8.54, "moods": [TRAD], "is_free": True, "price": None,
+     "link": "https://www.instagram.com/angedras_eventi/"},
+    {"id": "manual-sanluri-music-festival-2026", "title": 'Sanluri Music Festival – Sayf',
+     "description": 'Sayf è il primo nome annunciato della line-up. Orario e altri artisti saranno comunicati dagli organizzatori.',
+     "start": "2026-12-27T00:00:00+01:00", "end": None, "location_name": "Parco Comunale S'Arei", "address_complete": "Parco Comunale S'Arei, Sanluri",
+     "lat": 39.562, "lon": 8.899, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/comunedisanluri/"},
+    {"id": "manual-magico-natale-usini-befana-2026", "title": 'Una Befana Frizzante – concerto gospel a Usini',
+     "description": 'Concerto gospel "Note di Natale", gran finale delle feste. Fa parte di Magico Natale a Usini, a cura di AngedraS Eventi con il Comune di Usini. Ingresso gratuito.',
+     "start": "2027-01-05T21:00:00+01:00", "end": None, "location_name": 'Auditorium Comunale', "address_complete": 'Auditorium Comunale, Usini',
+     "lat": 40.663, "lon": 8.54, "moods": [TRAD], "is_free": True, "price": None,
+     "link": "https://www.instagram.com/angedras_eventi/"},
+]
+
+_POSTER_GROUPS = ("manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
