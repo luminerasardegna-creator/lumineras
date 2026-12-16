@@ -947,10 +947,82 @@ MANUAL_EVENTS += [
     ]
 ]
 
+# Salude & Trigu: calendar file (.ics) downloaded by Chiara on 16/12/2026, the server cannot read it (CAPTCHA).
+# Left out: what Alghero Turismo and Turismo Sassari already bring, and a TV broadcast.
+MANUAL_EVENTS += [
+    {"id": "manual-st-demuro-tempio-2026", "title": 'Francesco Demuro in concerto – Festival Bernardo de Muro',
+     "description": 'Appuntamento del Festival Bernardo de Muro 2026.',
+     "start": '2026-12-16T21:00:00+01:00', "end": None, "location_name": 'Teatro del Carmine', "address_complete": 'Teatro del Carmine, Tempio Pausania',
+     "lat": 40.901, "lon": 9.104, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/festival-bernardo-de-muro-16-dicembre-2/", "image": None},
+    {"id": "manual-st-birralguer-winter-2026", "title": 'Birralguer Winter Edition – festival della birra artigianale',
+     "description": 'Tre serate dalle 17:00 a mezzanotte, dal 18 al 20 dicembre, con musica e stand dei birrifici artigianali.',
+     "start": '2026-12-18T17:00:00+01:00', "end": '2026-12-20T23:59:00+01:00', "location_name": 'Ex Mercato Ortofrutticolo', "address_complete": 'Ex Mercato Ortofrutticolo, Alghero',
+     "lat": 40.557, "lon": 8.319, "moods": [FOOD, NIGHT], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/birralguer-sardinian-craft-beer-festival-2026-18-dicembre/", "image": 'https://saludetrigu.it/wp-content/uploads/1_2-birralguerLedda.jpg'},
+    {"id": "manual-st-calangianus-19-2026", "title": 'Pasca di Natali in Carrera – Lu Ciocca, ciocca',
+     "description": 'San Giuseppe e la Madonna girano per le vie del paese in cerca di alloggio. Mercatino di Natale, poi cena con piatti tipici e intrattenimento musicale.',
+     "start": '2026-12-19T18:00:00+01:00', "end": None, "location_name": 'Centro storico', "address_complete": 'Centro storico, Calangianus',
+     "lat": 40.921, "lon": 9.191, "moods": [TRAD, FOOD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/pasca-di-natali-in-carrera-2026-19-dicembre/", "image": None},
+    {"id": "manual-st-voci-avvento-san-teodoro-2026", "title": "Le Voci dell'Avvento – concerto di Natale",
+     "description": "Con l'Insieme Vocale Nova Euphonia e la Corale Studentesca Città di Sassari, diretti da Vincenzo Cossu. Tappa del Festival delle Bellezze 2026.",
+     "start": '2026-12-19T20:00:00+01:00', "end": None, "location_name": 'Chiesa di Santa Teresa di Calcutta', "address_complete": 'Chiesa di Santa Teresa di Calcutta, San Teodoro',
+     "lat": 40.773, "lon": 9.668, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/festival-delle-bellezze-2026-19-dicembre/", "image": 'https://saludetrigu.it/wp-content/uploads/bellezze22-11.jpg'},
+    {"id": "manual-st-54-di-doc-2026", "title": 'Nadale in Carrela e 54 di Doc – Notte bianca di Sennori',
+     "description": 'Decima edizione: street food e mercatini con produttori, cantine e frantoi, e il Moscato Doc Sorso Sennori con la Confraternita del Moscato. Area bambini con giochi, Babbo Natale e gli elfi. Spettacoli itineranti con mangiafuoco, marching band e scuola di reggaeton. Organizzano il Comune, la Pro Loco Sennori e i ragazzi del Servizio Civile.',
+     "start": '2026-12-20T00:00:00+01:00', "end": None, "location_name": 'Via Roma', "address_complete": 'Via Roma, Sennori',
+     "lat": 40.789, "lon": 8.593, "moods": [FOOD, TRAD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/54-di-doc-2026-20-dicembre/", "image": 'https://saludetrigu.it/wp-content/uploads/Calice-rubino-tra-le-bancarelle-compr.jpg'},
+    {"id": "manual-st-gospel-calangianus-2026", "title": 'Gospel Arthur a Calangianus – Festival Bernardo de Muro',
+     "description": "Concerto gospel del Festival Bernardo de Muro 2026. Orario e luogo da verificare nella pagina dell'evento.",
+     "start": '2026-12-21T00:00:00+01:00', "end": None, "location_name": 'Calangianus', "address_complete": 'Calangianus',
+     "lat": 40.921, "lon": 9.191, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/festival-bernardo-de-muro-21-dicembre/", "image": None},
+    {"id": "manual-st-ceremony-of-carols-2026", "title": 'A Ceremony of Carols – Lolek Vocal Ensemble e arpa',
+     "description": "Le voci bianche del Lolek Vocal Ensemble, dirette da Barbara Agnello, con l'arpa di Beatrice Melis: musiche di Benjamin Britten e Folk Songs. Appuntamento del Festival Internazionale Contrasti.",
+     "start": '2026-12-21T00:00:00+01:00', "end": None, "location_name": 'Chiesa del Rosario', "address_complete": 'Chiesa del Rosario, Sassari',
+     "lat": 40.7259, "lon": 8.5557, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/festival-internazionale-contrasti-21-dicembre/", "image": None},
+    {"id": "manual-st-gospel-arzachena-2026", "title": 'Gospel Arthur ad Arzachena – Festival Bernardo de Muro',
+     "description": "Concerto gospel del Festival Bernardo de Muro 2026. Orario e luogo da verificare nella pagina dell'evento.",
+     "start": '2026-12-22T00:00:00+01:00', "end": None, "location_name": 'Arzachena', "address_complete": 'Arzachena',
+     "lat": 41.078, "lon": 9.39, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/festival-bernardo-de-muro-22-dicembre/", "image": None},
+    {"id": "manual-st-natale-in-swing-2026", "title": 'Natale in Swing – Orchestra Jazz della Sardegna',
+     "description": "23 e 24 dicembre: l'orchestra diretta da Gavino Mele con la cantante Joyce Elaine Yuille e il Movin' On Up Gospel Choir di Pina Muroni. Chiude i Concerti Aperitivo di (to) be in Jazz.",
+     "start": '2026-12-23T00:00:00+01:00', "end": '2026-12-24T23:59:00+01:00', "location_name": 'Teatro Verdi', "address_complete": 'Teatro Verdi, Sassari',
+     "lat": 40.724, "lon": 8.566, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/to-be-in-jazz-2026-23-dicembre/", "image": 'https://saludetrigu.it/wp-content/uploads/Natale-in-Swing_23-e-24-dicembre-2026_1-Rachele-Falchi.jpg'},
+    {"id": "manual-st-fabbrica-dei-sogni-2026", "title": 'La Fabbrica dei Sogni – musical',
+     "description": 'Musical con le musiche Disney, appuntamento del Festival Bernardo de Muro 2026.',
+     "start": '2026-12-23T21:00:00+01:00', "end": None, "location_name": 'Teatro comunale', "address_complete": 'Teatro comunale, Tempio Pausania',
+     "lat": 40.903, "lon": 9.104, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/festival-bernardo-de-muro-23-dicembre/", "image": None},
+    {"id": "manual-st-calangianus-26-2026", "title": 'Pasca di Natali in Carrera – presepio vivente',
+     "description": 'Presepio vivente nella zona di Piazza Angioi, con Palazzo Corda e le sue cantine in granito: figuranti in abiti tradizionali tra vie, dimore tipiche e botteghe artigiane, la vecchia scuola e la legione romana. Punti ristoro con piatti tipici, giochi per bambini, gruppi folk, cori e concerti a fine serata.',
+     "start": '2026-12-26T11:30:00+01:00', "end": None, "location_name": 'Piazza Angioi', "address_complete": 'Piazza Angioi, Calangianus',
+     "lat": 40.921, "lon": 9.191, "moods": [TRAD, FOOD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/pasca-di-natali-in-carrera-2026-26-dicembre/", "image": None},
+    {"id": "manual-st-50-anys-polifonia-2026", "title": '50 Anys en Polifonia – Coro Polifonico Algherese',
+     "description": "Concerto per i cinquant'anni del Coro Polifonico Algherese, con i coristi di ieri e di oggi e un ensemble strumentale. Chiude la rassegna Estudi Polifònic. Ingresso libero e gratuito.",
+     "start": '2026-12-28T20:30:00+01:00', "end": None, "location_name": 'Cattedrale di Santa Maria', "address_complete": 'Cattedrale di Santa Maria, Alghero',
+     "lat": 40.5592, "lon": 8.313, "moods": [TRAD], "is_free": True, "price": None,
+     "link": "https://saludetrigu.it/evento/estudi-polifonic-2026-28-dicembre/", "image": 'https://saludetrigu.it/wp-content/uploads/ESTUDI-POLIFONIC-2026-12-28-_-50-Anys-en-Polifonia-compr.jpg'},
+    {"id": "manual-st-calangianus-02-2026", "title": 'Pasca di Natali in Carrera – presepio vivente',
+     "description": 'Presepio vivente nella zona di Piazza Angioi, con Palazzo Corda e le sue cantine in granito: figuranti in abiti tradizionali tra vie, dimore tipiche e botteghe artigiane, la vecchia scuola e la legione romana. Punti ristoro con piatti tipici, giochi per bambini, gruppi folk, cori e concerti a fine serata.',
+     "start": '2027-01-02T11:30:00+01:00', "end": None, "location_name": 'Piazza Angioi', "address_complete": 'Piazza Angioi, Calangianus',
+     "lat": 40.921, "lon": 9.191, "moods": [TRAD, FOOD], "is_free": None, "price": None,
+     "link": "https://saludetrigu.it/evento/pasca-di-natali-in-carrera-2026-2-gennaio/", "image": None},
+]
+
 _POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
+    if e.get("image"):
+        return e["image"]  # picture on the organiser's site
     eid = e["id"]
     if eid == "manual-fuori-onda-capodanno-2026":
         eid = "manual-fuori-onda-circo-teatro-2026"
