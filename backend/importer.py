@@ -1199,7 +1199,10 @@ async def tag_culture_events() -> int:
     """Add the "Cultura & Storia" category (mood-culture), keeping the others. Cinema screenings stay out."""
     try:
         title = {"$regex": CULTURE_TITLE_RX, "$options": "i"}
-        q = {"mood_ids": {"$nin": ["mood-culture", "mood-cinema"]}, "$or": [
+        # matched by a word in the text, but they are a reggae night and a food tasting
+        wrong = ["manual-inna-one-vibe-orti-2026", "manual-aperitivi-rurali-olzai-2026"]
+        await db.events.update_many({"id": {"$in": wrong}}, {"$pull": {"mood_ids": "mood-culture"}})
+        q = {"id": {"$nin": wrong}, "mood_ids": {"$nin": ["mood-culture", "mood-cinema"]}, "$or": [
             {"title_it": title},
             {"description_it": {"$regex": CULTURE_TEXT_RX, "$options": "i"}},
             {"location_name": {"$regex": r"\bmuse[oi]\b|bibliotec|pinacoteca", "$options": "i"}},
