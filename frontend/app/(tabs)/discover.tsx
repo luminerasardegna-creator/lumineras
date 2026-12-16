@@ -482,7 +482,7 @@ export default function DiscoverScreen() {
         </Pressable>
         </View>
         <View style={styles.brandRow} testID="header-brand">
-          <View style={Platform.OS === "web" ? ({ filter: "drop-shadow(1px 1px 1.5px rgba(0,0,0,0.75))" } as any) : { shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 2, shadowOffset: { width: 1, height: 1 } }}><Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" /></View>
+          <View style={Platform.OS === "web" ? ({ filter: "drop-shadow(0 0 4px rgba(255,255,255,0.75))" } as any) : { shadowColor: "#fff", shadowOpacity: 0.75, shadowRadius: 4, shadowOffset: { width: 0, height: 0 } }}><Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" /></View>
           <Animated.View style={[styles.headerTaglineWrap, { width: tagAnim.interpolate({ inputRange: [0, 1], outputRange: [0, TAG_W] }), opacity: tagAnim }]}><View style={{ width: TAG_W }}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View></Animated.View>
         </View>
       </View>
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
   headerTaglineWrap: { minWidth: 0, overflow: "hidden" },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK, textShadowColor: "rgba(0,0,0,0.75)", textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 2 },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK, textShadowColor: "rgba(255,255,255,0.7)", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
