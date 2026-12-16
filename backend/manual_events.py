@@ -10,6 +10,7 @@ import logging
 
 log = logging.getLogger("lumi.manual")
 
+CULTURE = "mood-culture"
 TRAD, WILD, FOOD, NIGHT, CINEMA, NEWYEAR = "mood-tradition", "mood-wild", "mood-food", "mood-nightlife", "mood-cinema", "mood-newyear"
 
 SASSARI = (40.7259, 8.5557)
@@ -1163,6 +1164,15 @@ MANUAL_EVENTS += [
      "start": '2027-03-20T00:00:00+01:00', "end": '2027-03-21T23:59:00+01:00', "location_name": 'Berchidda', "address_complete": 'Berchidda',
      "lat": 40.785, "lon": 9.166, "moods": [WILD], "is_free": None, "price": None,
      "link": "https://www.instagram.com/limbaratrail/"},
+]
+
+MANUAL_EVENTS += [
+    {"id": "manual-controvento-deledda-2026", "title": "Controvento – Cinque svolte nella vita di Grazia Deledda",
+     "description": "Anteprima del vodcast dedicato a Grazia Deledda, alla Biblioteca regionale che porta il suo nome.",
+     "start": "2026-12-17T17:30:00+01:00", "end": None,
+     "location_name": "Bi.G, Biblioteca regionale Grazia Deledda", "address_complete": "Viale Trieste 137, Cagliari",
+     "lat": 39.2215, "lon": 9.1010, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": "https://www.sardegnacultura.it/articolo/controvento-cinque-svolte-nella-vita-di-grazia-deledda"},
 ]
 
 _POSTER_GROUPS = ("manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")

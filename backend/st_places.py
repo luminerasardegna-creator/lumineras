@@ -69,3 +69,19 @@ ST_PLACES = [
      "source_url": f"{_ST}esplora/{slug}", "route_url": f"{_ST}itinerari/{route}"}
     for slug, name, town, lat, lon, route, themes, note in _ROWS
 ]
+
+# The towns of six writers, from "Pagine di Sardegna" (Sardegna Turismo)
+_WRITERS = [
+    ("atzeni-cagliari", "La Cagliari di Sergio Atzeni", "Cagliari", 39.217, 9.114, "I quartieri di Cagliari raccontati in Bellas mariposas."),
+    ("dessi-villacidro", "La Villacidro di Giuseppe Dessì", "Villacidro", 39.457, 8.741, "Il paese che ha ispirato Paese d'ombre."),
+    ("murgia-cabras", "La Cabras di Michela Murgia", "Cabras", 39.930, 8.532, "Il paese del Sinis dove è ambientato L'incontro."),
+    ("satta-nuoro", "La Nuoro di Salvatore Satta", "Nuoro", 40.321, 9.330, "Le strade e il Corso de Il giorno del giudizio."),
+    ("deledda-galtelli", "La Galtellì di Grazia Deledda", "Galtellì", 40.386, 9.614, "Il borgo della Baronia legato a Canne al vento."),
+    ("costa-aggius", "L'Aggius di Enrico Costa", "Aggius", 40.930, 9.064, "Il paese della Gallura de Il muto di Gallura."),
+]
+ST_PLACES += [
+    {"id": f"st-{slug}", "name": name, "kind": "attraction", "city": town, "latitude": lat, "longitude": lon,
+     "themes": "libri, borghi", "description": note, "image_url": None, "source_name": "Sardegna Turismo",
+     "source_url": f"{_ST}pagine-di-sardegna", "route_url": f"{_ST}pagine-di-sardegna"}
+    for slug, name, town, lat, lon, note in _WRITERS
+]

@@ -1,0 +1,130 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { useRouter } from "expo-router";
+import EventCover from "@/src/components/EventCover";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t, localizedTitle, Lang } from "@/src/i18n";
+
+const SC = "https://www.sardegnacultura.it/categoria/";
+const STEP = 12;
+
+// Sardegna Cultura topics; the titles stay in Italian like the pages they open
+const TOPICS: { title: string; url: string; icon: string }[] = [
+  { title: "Storia", url: `${SC}storia`, icon: "hourglass-outline" },
+  { title: "Siti archeologici", url: `${SC}luoghi/siti-archeologici`, icon: "prism-outline" },
+  { title: "Letteratura", url: `${SC}arti/letteratura`, icon: "book-outline" },
+  { title: "Arti", url: `${SC}arti`, icon: "color-palette-outline" },
+  { title: "Lingua sarda", url: `${SC}lingua`, icon: "chatbubbles-outline" },
+  { title: "Feste e tradizioni", url: `${SC}tradizioni`, icon: "flame-outline" },
+];
+
+// Culture section: upcoming cultural events, museums, themed itineraries and Sardegna Cultura. Link to share: /cultura
+export default function CulturaScreen() {
+  const router = useRouter();
+  const { lang, apiFetch } = useAuth();
+  const [events, setEvents] = useState<any[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [shown, setShown] = useState(STEP);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const r = await apiFetch("/api/events?mood_id=mood-culture&when=all");
+      if (r.ok) setEvents(await r.json());
+      else setFailed(true);
+    } catch { setFailed(true); }
+  }, [apiFetch]);
+  useEffect(() => { load(); }, [load]);
+
+  const locale = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
+  const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Rome" });
+  // exhibitions already open: the closing day says more than the first one
+  const when = (ev: any) => (new Date(ev.start_datetime) < new Date() && ev.end_datetime ? `${t(lang, "cult_until")} ${day(ev.end_datetime)}` : day(ev.start_datetime));
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="cultura-screen">
+      <View style={styles.header}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="cultura-back">
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+        <Text style={styles.title}>{t(lang, "cult_title")}</Text>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.quick}>
+          <Pressable onPress={() => router.push("/museums")} style={[styles.quickBtn, { backgroundColor: "#2F5F80" }]} testID="cultura-museums">
+            <Ionicons name="business-outline" size={24} color="#fff" />
+            <Text style={styles.quickText}>{t(lang, "museums_title")}</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { tema: "letterari" } })} style={[styles.quickBtn, { backgroundColor: "#5B4B8A" }]} testID="cultura-letterari">
+            <Ionicons name="book-outline" size={24} color="#fff" />
+            <Text style={styles.quickText}>{t(lang, "perc_letterari")}</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { tema: "storia" } })} style={[styles.quickBtn, { backgroundColor: "#7A2812" }]} testID="cultura-storia">
+            <Ionicons name="hourglass-outline" size={24} color="#fff" />
+            <Text style={styles.quickText}>{t(lang, "perc_storia")}</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.section}>{t(lang, "cult_events")}</Text>
+        {!events && !failed ? <ActivityIndicator style={{ marginVertical: spacing.xl }} color={colors.brandPrimary} /> : null}
+        {failed ? <Pressable onPress={load}><Text style={styles.empty}>{t(lang, "pwd_error")}</Text></Pressable> : null}
+        {events && events.length === 0 ? <Text style={styles.empty}>{t(lang, "empty_events")}</Text> : null}
+        {(events || []).slice(0, shown).map((ev) => (
+          <Pressable key={ev.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: ev.id } })} style={styles.row} testID={`cultura-event-${ev.id}`}>
+            <EventCover uri={ev.image_url} seed={ev.id} moodId="mood-culture" style={styles.img} small />
+            <View style={{ flex: 1, paddingVertical: spacing.sm }}>
+              <Text style={styles.date}>{when(ev)}</Text>
+              <Text style={styles.name} numberOfLines={2}>{localizedTitle(lang as Lang, ev)}</Text>
+              <Text style={styles.place} numberOfLines={1}>{ev.location_name}</Text>
+            </View>
+          </Pressable>
+        ))}
+        {events && events.length > shown && (
+          <Pressable onPress={() => setShown((n) => n + STEP)} style={styles.more} testID="cultura-more">
+            <Text style={styles.moreText}>{t(lang, "cult_more")}</Text>
+          </Pressable>
+        )}
+
+        <Text style={styles.section}>{t(lang, "cult_read")}</Text>
+        <Text style={styles.text}>{t(lang, "cult_read_sub")}</Text>
+        <View style={styles.topics}>
+          {TOPICS.map((x) => (
+            <Pressable key={x.url} onPress={() => Linking.openURL(x.url)} style={styles.topic} testID="cultura-topic">
+              <Ionicons name={x.icon as any} size={18} color={TITLE} />
+              <Text style={styles.topicText}>{x.title}</Text>
+              <Ionicons name="open-outline" size={14} color={colors.muted} />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
+  scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
+  quick: { flexDirection: "row", gap: spacing.sm },
+  quickBtn: { flex: 1, minHeight: 96, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between" },
+  quickText: { fontFamily: font(600), fontSize: 13.5, lineHeight: 17, color: "#fff" },
+  section: { fontFamily: titleFont(700), fontSize: 18, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
+  text: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden", paddingRight: spacing.md, marginBottom: spacing.md },
+  img: { width: 96, height: 96, backgroundColor: colors.surfaceTertiary },
+  date: { fontFamily: font(600), fontSize: 12.5, color: BRAND_GREEN },
+  name: { fontFamily: font(600), fontSize: 14.5, lineHeight: 19, color: colors.onSurface, marginTop: 1 },
+  place: { fontFamily: font(400), fontSize: 12.5, color: colors.onSurfaceTertiary, marginTop: 2 },
+  more: { alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1.5, borderColor: TITLE },
+  moreText: { fontFamily: font(600), fontSize: 13.5, color: TITLE },
+  topics: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  topic: { flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: spacing.md, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  topicText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface },
+  empty: { textAlign: "center", marginVertical: spacing.xl, fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
+});

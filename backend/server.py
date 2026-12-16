@@ -37,7 +37,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, tag_kids_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, tag_kids_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
@@ -656,6 +656,13 @@ async def holiday_events():
         if is_placeholder_image(e.get("image_url")):
             e["image_url"] = None
     return {"capodanno": [{k: e.get(k) for k in keys} for e in nye], "feste": [{k: e.get(k) for k in keys} for e in before]}
+
+
+@api.get("/percorsi")
+async def list_percorsi():
+    """Themed routes (wild, literary, history, art, food, sea) for the Itinerari page."""
+    from percorsi import percorsi
+    return percorsi()
 
 
 @api.get("/events/town-counts")
@@ -3171,7 +3178,8 @@ async def root():
 async def seed_db():
     # Moods
     moods = [
-        {"id": "mood-tradition", "slug": "tradition", "name_it": "Tradizione & Cultura", "name_en": "Tradition & Culture", "name_de": "Tradition & Kultur", "name_fr": "Tradition & Culture", "name_es": "Tradición y Cultura", "icon": "book-outline", "color": "#C65A41"},
+        {"id": "mood-tradition", "slug": "tradition", "name_it": "Tradizioni", "name_en": "Traditions", "name_de": "Traditionen", "name_fr": "Traditions", "name_es": "Tradiciones", "icon": "book-outline", "color": "#C65A41"},
+        {"id": "mood-culture", "slug": "culture", "name_it": "Cultura & Storia", "name_en": "Culture & History", "name_de": "Kultur & Geschichte", "name_fr": "Culture & Histoire", "name_es": "Cultura e Historia", "icon": "library-outline", "color": "#3A6B8C"},
         {"id": "mood-wild", "slug": "wild", "name_it": "Wild & Active", "name_en": "Wild & Active", "name_de": "Wild & Aktiv", "name_fr": "Wild & Active", "name_es": "Wild & Active", "icon": "leaf-outline", "color": "#3A6B4E"},
         {"id": "mood-food", "slug": "food", "name_it": "Enogastronomia", "name_en": "Food & Wine", "name_de": "Essen & Wein", "name_fr": "Gastronomie & Vin", "name_es": "Gastronomía y Vino", "icon": "wine-outline", "color": "#8A3A40"},
         {"id": "mood-nightlife", "slug": "nightlife", "name_it": "Nightlife", "name_en": "Nightlife", "name_de": "Nachtleben", "name_fr": "Vie Nocturne", "name_es": "Vida Nocturna", "icon": "moon-outline", "color": "#DDA74F"},
@@ -3973,6 +3981,7 @@ async def on_startup():
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())
     asyncio.create_task(tag_kids_events())
+    asyncio.create_task(tag_culture_events())
     asyncio.create_task(_remove_test_tables())
     from manual_events import seed_manual_events
     from scraping import _find_duplicate as _dup

@@ -126,6 +126,8 @@ export const moodColor = (moodId: string): string => {
       return colors.moodNightlife;
     case "mood-newyear":
       return colors.moodNewYear;
+    case "mood-culture":
+      return "#3A6B8C";
     case "mood-kids":
       return "#E0913A";
     default:

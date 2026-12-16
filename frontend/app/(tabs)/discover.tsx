@@ -10,6 +10,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont, TERRA_DEEP } from "@/src/theme";
+import { THEMES } from "@/src/percorsi";
 import JustifiedLines from "@/src/components/JustifiedLines";
 const LOGO_T = require("../../assets/images/lumi-logo-outline.png");
 const TERRA = TERRA_DEEP;      // header band (deep terracotta)
@@ -269,6 +270,38 @@ export default function DiscoverScreen() {
     </View>
   ) : null;
 
+  // itineraries by theme + the culture section, always on the home page
+  const percorsiHeader = (
+    <View style={styles.recoWrap} testID="home-itinerari">
+      <Pressable onPress={() => router.push("/itinerari")} style={styles.percHead} testID="home-itinerari-open">
+        <View style={{ flex: 1 }}>
+          <Text style={styles.percTitle}>{t(lang, "perc_title")}</Text>
+          <Text style={styles.percSub}>{t(lang, "perc_home_sub")}</Text>
+        </View>
+        <Text style={styles.percAll}>{t(lang, "perc_all")}</Text>
+        <Ionicons name="chevron-forward" size={16} color={TITLE} />
+      </Pressable>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recoRow}>
+        {THEMES.map((x) => (
+          <Pressable key={x.id} onPress={() => router.push({ pathname: "/itinerari", params: { tema: x.id } })} style={[styles.percTile, { backgroundColor: x.color }]} testID={`home-tema-${x.id}`}>
+            <Ionicons name={x.icon as any} size={26} color="#fff" />
+            <Text style={styles.percTileText}>{t(lang, `perc_${x.id}`)}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <View style={styles.festeBtns}>
+        <Pressable onPress={() => router.push("/itinerary")} style={[styles.percBtn, { backgroundColor: BRAND_GREEN }]} testID="home-itin-create">
+          <Ionicons name="sparkles-outline" size={16} color="#fff" />
+          <Text style={styles.percBtnText}>{t(lang, "ai_itinerary")}</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push("/cultura")} style={[styles.percBtn, { backgroundColor: "#2F5F80" }]} testID="home-cultura">
+          <Ionicons name="library-outline" size={16} color="#fff" />
+          <Text style={styles.percBtnText}>{t(lang, "cult_title")}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
   // in the holiday season New Year comes first and the category with the fewest events makes room for it
   const shownMoods = festive
     ? [...moods.filter((m) => m.id === NEW_YEAR), ...moods.filter((m) => m.id !== NEW_YEAR && m.id !== "mood-wild")]
@@ -504,7 +537,7 @@ export default function DiscoverScreen() {
     <Text style={styles.sectionTitle} testID="featured-title">{t(lang, "featured_events")}</Text>
   );
 
-  const listHeader = <>{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : festiveHeader}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
+  const listHeader = <>{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : <>{festiveHeader}{percorsiHeader}</>}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
@@ -560,6 +593,22 @@ export default function DiscoverScreen() {
             >
               <Ionicons name="sparkles-outline" size={20} color={colors.onSurface} />
               <Text style={styles.menuItemText}>{t(lang, "ai_assistant")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => { setMenuOpen(false); router.push("/itinerari"); }}
+              style={styles.menuItem}
+              testID="menu-itinerari-btn"
+            >
+              <Ionicons name="compass-outline" size={20} color={colors.onSurface} />
+              <Text style={styles.menuItemText}>{t(lang, "perc_title")}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => { setMenuOpen(false); router.push("/cultura"); }}
+              style={styles.menuItem}
+              testID="menu-cultura-btn"
+            >
+              <Ionicons name="library-outline" size={20} color={colors.onSurface} />
+              <Text style={styles.menuItemText}>{t(lang, "cult_title")}</Text>
             </Pressable>
             <Pressable
               onPress={() => { setMenuOpen(false); router.push("/itinerary"); }}
@@ -885,6 +934,14 @@ const styles = StyleSheet.create({
   festeBtns: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   festeBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: GOLD_LIGHT },
   festeBtnText: { fontFamily: font(600), fontSize: 13, color: TERRA_DEEP, textAlign: "center" },
+  percHead: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: spacing.md },
+  percTitle: { fontFamily: titleFont(700), fontSize: 20, color: TITLE },
+  percSub: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary },
+  percAll: { fontFamily: font(600), fontSize: 13.5, color: TITLE },
+  percTile: { width: 122, height: 104, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between" },
+  percTileText: { fontFamily: titleFont(700), fontSize: 15, lineHeight: 18, color: "#fff" },
+  percBtn: { flex: 1, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingVertical: 12, paddingHorizontal: spacing.sm, borderRadius: radius.pill },
+  percBtnText: { fontFamily: font(600), fontSize: 13.5, color: "#fff" },
   recoHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
   recoTitle: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
   recoRow: { gap: spacing.md, paddingBottom: 2 },
