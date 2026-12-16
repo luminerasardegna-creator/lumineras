@@ -11,7 +11,7 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
 import JustifiedLines from "@/src/components/JustifiedLines";
 const LOGO_T = require("../../assets/images/lumi-logo-transparent.png");
-const TERRA = "#8C4430";      // header band (terracotta, light)
+const TERRA = "#A13A1C";      // header band (terracotta, light)
 const TERRA_INK = "#D9EFE3";  // dark green text on it
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
