@@ -583,8 +583,8 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
             end = datetime.fromisoformat(e["end"] or e["start"])
             if end < now:
                 continue
-            if find_duplicate and await find_duplicate(e["title"], e["start"], e["lat"], e["lon"]):
-                continue
+            # (the generic duplicate check also matched past or far-away events with similar titles;
+            #  real duplicates are removed afterwards by _drop_manual_duplicates: same days, published only)
             await db.events.insert_one({
                 "id": e["id"],
                 "title_it": e["title"], "title_en": None, "title_de": None, "title_fr": None, "title_es": None,
