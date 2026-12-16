@@ -938,7 +938,7 @@ const styles = StyleSheet.create({
   percTitle: { fontFamily: titleFont(700), fontSize: 20, color: TITLE },
   percSub: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary },
   percAll: { fontFamily: font(600), fontSize: 13.5, color: TITLE },
-  percTile: { width: 122, height: 104, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between" },
+  percTile: { width: 140, height: 108, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between" },
   percTileText: { fontFamily: titleFont(700), fontSize: 15, lineHeight: 18, color: "#fff" },
   percBtn: { flex: 1, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", paddingVertical: 12, paddingHorizontal: spacing.sm, borderRadius: radius.pill },
   percBtnText: { fontFamily: font(600), fontSize: 13.5, color: "#fff" },

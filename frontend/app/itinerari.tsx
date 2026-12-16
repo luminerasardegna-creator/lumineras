@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   heroTitle: { fontFamily: titleFont(700), fontSize: 22, color: "#fff" },
   section: { fontFamily: titleFont(700), fontSize: 17, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
-  rowTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: colors.onSurface },
+  rowTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: colors.onSurfaceTertiary },
   rowText: { fontFamily: font(400), fontSize: 13.5, lineHeight: 19, color: colors.onSurfaceTertiary, marginTop: 2 },
   rowSource: { fontFamily: font(400), fontSize: 12.5, color: colors.onSurfaceTertiary, marginTop: 3 },
   more: { alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1.5, borderColor: TITLE, marginTop: spacing.xs },

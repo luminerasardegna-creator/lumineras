@@ -64,6 +64,8 @@ def percorsi() -> list:
     for theme, slugs in ROUTES.items():
         words = PLACE_WORDS[theme]
         places = [p for p in ST_PLACES if words & {w.strip() for w in p["themes"].split(",")}]
+        if theme == "letterari":
+            places.sort(key=lambda p: not p["source_url"].endswith("pagine-di-sardegna"))  # the writers' towns first
         out.append({
             "id": theme,
             "routes": [{"title": title[s], "url": _BASE + s} for s in slugs],
