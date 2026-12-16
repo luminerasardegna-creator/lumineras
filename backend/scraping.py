@@ -122,7 +122,18 @@ def _clean_image_url(u) -> Optional[str]:
         return None
     if u.lower().startswith("data:") or u.lower().endswith(".svg"):
         return None
+    if is_placeholder_image(u):
+        return None
     return u
+
+
+_PLACEHOLDER_HINTS = ("loading", "spinner", "placeholder", "blank.gif", "lazy", "pixel.gif", "spacer", "transparent.gif", "ajax-loader")
+
+
+def is_placeholder_image(u) -> bool:
+    """Lazy-loading sites show a 'loading' animation first: that is not the event's picture."""
+    name = str(u or "").lower().split("?")[0]
+    return any(h in name for h in _PLACEHOLDER_HINTS)
 
 
 def _image_catalog(images: Optional[list]) -> str:

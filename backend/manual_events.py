@@ -634,8 +634,26 @@ async def fix_relative_images(db) -> int:
     return n
 
 
+async def fix_placeholder_images(db) -> int:
+    """Remove 'loading' animations saved as event pictures (Carbonia turismo and other lazy-loading sites).
+    Carbonia events get the Carbonia programme poster instead."""
+    from scraping import is_placeholder_image
+    carb = _poster({"id": "manual-carbonia-x"})
+    n = 0
+    async for ev in db.events.find({"image_url": {"$regex": "(?i)(loading|spinner|placeholder|blank\\.gif|lazy|ajax-loader)"}}, {"_id": 0, "id": 1, "image_url": 1, "source": 1, "title_it": 1}):
+        if not is_placeholder_image(ev.get("image_url")):
+            continue
+        new = carb if carb and "carbonia" in ((ev.get("source") or "") + " " + (ev.get("title_it") or "")).lower() else None
+        await db.events.update_one({"id": ev["id"]}, {"$set": {"image_url": new}})
+        n += 1
+    if n:
+        log.info(f"fix_placeholder_images: {n}")
+    return n
+
+
 async def seed_manual_events(db, find_duplicate=None) -> int:
     await fix_relative_images(db)
+    await fix_placeholder_images(db)
     added = 0
     now = datetime.now(timezone.utc)
     # the app's event model needs a true/false "free" flag: unknown -> false
