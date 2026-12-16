@@ -738,7 +738,7 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: NIGHT_CARD },
-  header: { backgroundColor: "rgba(122,40,18,0.7)", paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: spacing.sm },
+  header: { backgroundColor: "#FBF5EA", borderWidth: 1, borderColor: TERRA_DEEP, borderRadius: radius.lg, marginHorizontal: spacing.sm, marginTop: 4, paddingHorizontal: spacing.md, paddingTop: 2, paddingBottom: spacing.sm },
   installBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: BRAND_GREEN, marginRight: "auto" },
   installText: { fontFamily: font(600), fontSize: 12.5, color: "#fff" },
   topBar: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 6 },
