@@ -51,6 +51,12 @@ IMPORT_SOURCES = [
         "link_re": r'href="(https?://(?:www\.)?museoman\.it/(?:event/[a-z0-9\-]+|20[0-9]{2}/[0-9]{2}/[0-9]{2}/[a-z0-9\-]+))/?"', "region_hint": "Nuoro",
     },
     {
+        # Museo Nivola (Orani): mostre ed eventi, pagine /mostra-evento/<slug>/ con date e anno
+        "name": "Museo Nivola Orani", "mode": "links", "url": "https://museonivola.it/",
+        "base": "https://museonivola.it",
+        "link_re": r'href="(https?://(?:www\.)?museonivola\.it/mostra-evento/[a-z0-9\-]+)/?"', "region_hint": "Orani, Nuoro",
+    },
+    {
         # Arte.it, calendario mostre della provincia di Nuoro (MAN, musei, gallerie)
         "name": "Arte.it Nuoro", "mode": "links", "url": "https://www.arte.it/calendario-arte/nuoro",
         "base": "https://www.arte.it",
@@ -79,6 +85,9 @@ IMPORT_SOURCES = [
     # "Nuoro App" (web.nuoroapp.it) tolta il 16/12/2026: è un'app JavaScript, il server legge una pagina vuota.
     # Nuoro ora arriva da Museo MAN Nuoro e Arte.it Nuoro.
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
+    # Musei del Nuorese senza elenco con link fissi: lettura AI ogni 3 giorni (solo se la pagina cambia)
+    {"name": "Spazio Ilisso Nuoro", "mode": "ai_listing", "url": "https://spazioilisso.it/", "region_hint": "Nuoro", "every_hours": 72},
+    {"name": "Stazione dell'Arte Ulassai", "mode": "ai_listing", "url": "https://www.stazionedellarte.it/", "region_hint": "Ulassai, Nuoro", "every_hours": 72},
     {"name": "Fondazione Pula Cultura", "mode": "ai_listing", "url": "https://www.fondazionepulacultura.it", "region_hint": "Pula, Cagliari"},
     {"name": "Ecomuseo Seulo", "mode": "ai_listing", "url": "https://www.ecomuseoseulo.it/", "region_hint": "Seulo, Nuoro"},
     {"name": "Orientare Biglietti", "mode": "ai_listing", "url": "https://ticket.orientare.it/biglietti/", "region_hint": "Sardegna"},
