@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicator, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, NIGHT, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
+import { Avatar } from "@/src/avatars";
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -19,14 +20,15 @@ export default function ProfileScreen() {
   const [pwdSaving, setPwdSaving] = useState(false);
   const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [nick, setNick] = useState("");
+  const [me, setMe] = useState<any | null>(null);
   const [nickDraft, setNickDraft] = useState("");
   const [nickEdit, setNickEdit] = useState(false);
   const [nickMsg, setNickMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (!user) return;
-    apiFetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.nickname) setNick(d.nickname); }).catch(() => {});
-  }, [user, apiFetch]);
+    apiFetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { setMe(d); if (d.nickname) setNick(d.nickname); } }).catch(() => {});
+  }, [user, apiFetch]));
 
   const saveNick = async () => {
     setNickMsg(null);
@@ -178,23 +180,15 @@ export default function ProfileScreen() {
           </>
         )}
 
-        {user && !!nick && (
-          <View style={[styles.pwdBox, { marginTop: spacing.lg }]} testID="nickname-box">
-            <Text style={styles.pwdMsg}>{t(lang, "nickname_label")}</Text>
-            {nickEdit ? (
-              <>
-                <TextInput value={nickDraft} onChangeText={setNickDraft} maxLength={24} autoCorrect={false} style={styles.pwdInput} testID="nickname-input" />
-                {nickMsg && <Text style={[styles.pwdMsg, { color: colors.error }]}>{nickMsg}</Text>}
-                <Pressable onPress={saveNick} disabled={nickDraft.trim().length < 2} style={[styles.pwdSaveBtn, nickDraft.trim().length < 2 && { opacity: 0.5 }]} testID="nickname-save">
-                  <Text style={styles.pwdSaveText}>{t(lang, "nickname_save")}</Text>
-                </Pressable>
-              </>
-            ) : (
-              <Pressable onPress={() => { setNickDraft(nick); setNickEdit(true); }} style={{ alignItems: "center" }} testID="nickname-edit">
-                <Text style={[styles.rowBtnText, { textAlign: "center" }]}>{nick} ✎</Text>
-              </Pressable>
-            )}
-          </View>
+        {user && (
+          <Pressable onPress={() => router.push("/profilo-modifica")} style={[styles.pwdBox, { marginTop: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md }]} testID="community-profile">
+            <Avatar avatar={me?.avatar} name={me?.show_real_name ? me?.name : nick} size={56} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowBtnText}>{me?.show_real_name ? me?.name : nick}</Text>
+              <Text style={styles.pwdMsg} numberOfLines={2}>{me?.bio || t(lang, "prof_intro")}</Text>
+            </View>
+            <Ionicons name="create-outline" size={20} color={colors.muted} />
+          </Pressable>
         )}
 
         {user && (

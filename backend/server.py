@@ -59,6 +59,11 @@ class UserPublic(BaseModel):
     role: Role
     language: str = "it"
     nickname: Optional[str] = None
+    avatar: Optional[str] = None
+    bio: str = ""
+    interests: List[str] = []
+    show_real_name: bool = False
+    profile_done: bool = False
 
 
 class RegisterIn(BaseModel):
@@ -315,7 +320,59 @@ async def login(body: LoginIn, request: Request):
 @api.get("/auth/me", response_model=UserPublic)
 async def me(user: dict = Depends(get_current_user)):
     return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"),
-                      nickname=await nickname_of(user["id"]))
+                      nickname=await nickname_of(user["id"]), avatar=user.get("avatar"), bio=user.get("bio") or "",
+                      interests=user.get("interests") or [], show_real_name=bool(user.get("show_real_name")),
+                      profile_done=bool(user.get("profile_done")))
+
+
+INTEREST_KEYS = {"live", "sagre", "tradizioni", "natura", "mare", "arte", "cinema", "teatro", "food", "vino", "night",
+                 "kids", "sport", "foto", "libri", "artigianato", "storia", "viaggi"}
+
+
+class ProfileIn(BaseModel):
+    nickname: Optional[str] = Field(default=None, min_length=2, max_length=24)
+    avatar: Optional[str] = Field(default=None, max_length=40)
+    bio: Optional[str] = Field(default=None, max_length=160)
+    interests: Optional[List[str]] = None
+    show_real_name: Optional[bool] = None
+
+
+@api.patch("/auth/me/profile")
+async def update_profile(body: ProfileIn, user: dict = Depends(get_current_user)):
+    upd = {"profile_done": True}
+    if body.nickname is not None:
+        nick = " ".join(body.nickname.split())
+        if len(nick) < 2 or "@" in nick or "http" in nick.lower():
+            raise HTTPException(400, "Soprannome non valido")
+        upd["nickname"] = nick
+    if body.avatar is not None:
+        if not re.fullmatch(r"[a-z0-9-]{1,40}", body.avatar):
+            raise HTTPException(400, "Avatar non valido")
+        upd["avatar"] = body.avatar
+    if body.bio is not None:
+        bio = " ".join(body.bio.split())
+        if re.search(r"https?://|www\.|@\w+\.", bio, re.I):
+            raise HTTPException(400, "Niente link o email nella descrizione")
+        upd["bio"] = bio
+    if body.interests is not None:
+        upd["interests"] = [k for k in dict.fromkeys(body.interests) if k in INTEREST_KEYS][:8]
+    if body.show_real_name is not None:
+        upd["show_real_name"] = body.show_real_name
+    await db.users.update_one({"id": user["id"]}, {"$set": upd})
+    return {"ok": True}
+
+
+@api.get("/users/{user_id}/public")
+async def public_profile(user_id: str, viewer: dict = Depends(get_current_user)):
+    """The community card of a person: what they chose to show, never their email."""
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "name": 1, "nickname": 1, "avatar": 1, "bio": 1,
+                                                    "interests": 1, "show_real_name": 1, "created_at": 1})
+    if not u:
+        raise HTTPException(404, "Utente non trovato")
+    who = await display_of(user_id)
+    tables = await db.mesa.count_documents({"attendees.id": user_id})
+    return {"id": user_id, "name": who["name"], "avatar": who["avatar"], "bio": u.get("bio") or "",
+            "interests": u.get("interests") or [], "since": (u.get("created_at") or "")[:7], "tables": tables}
 
 
 class NicknameIn(BaseModel):
@@ -2324,6 +2381,14 @@ async def nickname_of(user_id: str) -> str:
     return nick
 
 
+async def display_of(user_id: str) -> dict:
+    """Name and avatar shown to others: the nickname, or the real name if the person chose so."""
+    await nickname_of(user_id)
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "name": 1, "nickname": 1, "avatar": 1, "show_real_name": 1}) or {}
+    name = (u.get("name") if u.get("show_real_name") else None) or u.get("nickname") or "Lumi"
+    return {"name": name, "avatar": u.get("avatar")}
+
+
 async def _nick_mesa(doc: dict) -> dict:
     """Swap real names in a table for nicknames."""
     if not doc:
@@ -2331,11 +2396,15 @@ async def _nick_mesa(doc: dict) -> dict:
     cache = {}
     async def nk(uid):
         if uid not in cache:
-            cache[uid] = await nickname_of(uid)
+            cache[uid] = await display_of(uid)
         return cache[uid]
-    doc["attendees"] = [{"id": a["id"], "name": await nk(a["id"])} for a in doc.get("attendees", [])]
+    out = []
+    for a in doc.get("attendees", []):
+        who = await nk(a["id"])
+        out.append({"id": a["id"], "name": who["name"], "avatar": who["avatar"]})
+    doc["attendees"] = out
     if doc.get("host_id"):
-        doc["host_name"] = await nk(doc["host_id"])
+        doc["host_name"] = (await nk(doc["host_id"]))["name"]
     return doc
 
 
@@ -2491,7 +2560,7 @@ async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     d["attendees"] = attendees
     # notify existing attendees (everyone already at the table) that someone joined
     others = [a["id"] for a in attendees if a["id"] != user["id"]]
-    await _notify(others, "mesa_join", "Nuovo partecipante", f'{await nickname_of(user["id"])} si è unito a "{d.get("restaurant_name","")}"', mesa_id)
+    await _notify(others, "mesa_join", "Nuovo partecipante", f'{(await display_of(user["id"]))["name"]} si è unito a "{d.get("restaurant_name","")}"', mesa_id)
     asyncio.create_task(_mesa_confirm(user, d))
     return _mesa_out(await _nick_mesa(d))
 
@@ -2690,9 +2759,9 @@ async def mesa_messages(mesa_id: str, user: dict = Depends(get_current_user)):
                     {"user_id": host, "to_id": {"$exists": False}}]
     msgs = await db.mesa_messages.find(q, {"_id": 0}).sort("created_at", 1).to_list(500)
     for m in msgs:  # older messages were saved with real names
-        m["user_name"] = await nickname_of(m["user_id"])
+        m["user_name"] = (await display_of(m["user_id"]))["name"]
         if m.get("to_id") and m["to_id"] != host:
-            m["to_name"] = await nickname_of(m["to_id"])
+            m["to_name"] = (await display_of(m["to_id"]))["name"]
     return msgs
 
 
@@ -2707,7 +2776,7 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
         "id": str(uuid.uuid4()),
         "mesa_id": mesa_id,
         "user_id": user["id"],
-        "user_name": await nickname_of(user["id"]),
+        "user_name": (await display_of(user["id"]))["name"],
         "text": body.text.strip(),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -2715,7 +2784,7 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
     if user["id"] == host:
         to = body.to_id if body.to_id and any(a["id"] == body.to_id for a in mesa.get("attendees", [])) else None
         doc["to_id"] = to
-        doc["to_name"] = await nickname_of(to) if to else None
+        doc["to_name"] = (await display_of(to))["name"] if to else None
         others = [to] if to else [a["id"] for a in mesa.get("attendees", []) if a["id"] != user["id"]]
     else:
         # guests write only to the organiser

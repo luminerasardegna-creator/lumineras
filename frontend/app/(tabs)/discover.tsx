@@ -222,6 +222,19 @@ export default function DiscoverScreen() {
     })();
   }, [loc.lat, loc.lon, lang, apiFetch, user]);
 
+  // after the first sign-in, invite once to create the community profile
+  useEffect(() => {
+    if (!user) return;
+    let key = "";
+    try { key = `lumi_profile_asked_${user.id}`; if (typeof localStorage !== "undefined" && localStorage.getItem(key)) return; } catch { /* no storage */ }
+    apiFetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (d && !d.profile_done) {
+        try { if (key && typeof localStorage !== "undefined") localStorage.setItem(key, "1"); } catch { /* ignore */ }
+        router.push({ pathname: "/profilo-modifica", params: { first: "1" } });
+      }
+    }).catch(() => {});
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const recoHeader = recos.length > 0 ? (
     <View style={styles.recoWrap} testID="ai-recos">
       <View style={styles.recoHead}>
