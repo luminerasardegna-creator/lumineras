@@ -490,6 +490,55 @@ MANUAL_EVENTS = [
         "location_name": "Sorso", "address_complete": "Sorso",
         "lat": 40.7990, "lon": 8.5770, "moods": [TRAD], "is_free": False, "price": 60, "link": None,
     },
+    *[{
+        "id": f"manual-marchin-ostricas-{key}",
+        "title": "The Marchin' Ostricas – banda di strada",
+        "description": f"Parata musicale itinerante per le vie di Sassari con Theatre en vol e Royal Circus Ostrica: {when}. Natale a Sassari.",
+        "start": start, "end": None, "location_name": place, "address_complete": f"{place}, Sassari",
+        "lat": lat, "lon": lon, "moods": [TRAD, NIGHT], "is_free": True, "price": None, "link": None,
+    } for key, when, start, place, lat, lon in [
+        ("18dic", "partenza alle 18 da piazza d'Italia", "2026-12-18T18:00:00+01:00", "Piazza d'Italia", 40.7253, 8.5605),
+        ("23dic", "partenza alle 10.30 dall'Emiciclo Garibaldi", "2026-12-23T10:30:00+01:00", "Emiciclo Garibaldi", 40.7262, 8.5588),
+    ]],
+    {
+        "id": "manual-energie-patrimonio-cagliari-2026",
+        "title": "Conferenza: Energie rinnovabili e tutela del patrimonio culturale",
+        "description": "Con Barbara De Nicolo (ingegnere, Centro Studi Identità e Memoria) e Antonio Sannio (ingegnere, esperto in valutazione "
+                       "di impatto sul patrimonio). Nell'ambito della mostra archeologica esperienziale \"Janas – Vivere, credere, morire nella Sardegna preistorica\".",
+        "start": "2026-12-19T18:00:00+01:00", "end": None,
+        "location_name": "Fiera di Cagliari – Padiglione L", "address_complete": "Viale Armando Diaz 221, Cagliari",
+        "lat": 39.2085, "lon": 9.1250, "moods": [TRAD], "is_free": None, "price": None, "link": None,
+    },
+    {
+        "id": "manual-muro-del-canto-sarroch-2026",
+        "title": "Il Muro del Canto in concerto",
+        "description": "Concerto in piazza a Sarroch con MIS – Made in Island Sound.",
+        "start": "2026-12-26T19:00:00+01:00", "end": None,
+        "location_name": "Piazza Repubblica", "address_complete": "Piazza Repubblica, Sarroch",
+        "lat": 39.0670, "lon": 9.0100, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+    },
+    *[{
+        "id": f"manual-cagliari-{key}",
+        "title": title, "description": (desc + " " if desc else "") + "Natale a Cagliari, i consigli del Lazzaretto di Cagliari.",
+        "start": start, "end": end, "location_name": place, "address_complete": f"{place}, Cagliari",
+        "lat": lat, "lon": lon, "moods": moods, "is_free": None, "price": None, "link": "https://www.lazzarettodicagliari.it",
+    } for key, title, desc, start, end, place, lat, lon, moods in [
+        ("notte-gospel", "La Notte del Gospel", "", "2026-12-16T21:00:00+01:00", None, "Teatro Massimo", 39.2207, 9.1086, [TRAD]),
+        ("candlelight", "Candlelight: i classici del Natale", "", "2026-12-18T19:30:00+01:00", None, "Teatro Doglio", 39.2200, 9.1115, [TRAD]),
+        ("burattini", "Burattini e The Greatest Showman", "", "2026-12-19T00:00:00+01:00", None, "Centro storico", 39.2170, 9.1130, [TRAD]),
+        ("arpa", "Concerto d'arpa", "", "2026-12-19T18:15:00+01:00", None, "Santa Lucia in Castello", 39.2195, 9.1160, [TRAD]),
+        ("gazze", "Max Gazzè", "Dal 21 al 23 dicembre alle 21.", "2026-12-21T21:00:00+01:00", "2026-12-23T23:30:00+01:00", "Teatro Massimo", 39.2207, 9.1086, [NIGHT]),
+        ("slitta-rocky", "Slitta di Babbo Natale e Rocky Horror Picture Show", "", "2026-12-22T00:00:00+01:00", None, "Centro storico", 39.2170, 9.1130, [TRAD, NIGHT]),
+        ("slitta", "Slitta e animazione natalizia", "", "2026-12-23T00:00:00+01:00", None, "Centro storico", 39.2170, 9.1130, [TRAD]),
+        ("schiaccianoci", "Lo Schiaccianoci – balletto", "Dal 22 al 24 dicembre.", "2026-12-22T00:00:00+01:00", "2026-12-24T23:00:00+01:00", "Teatro Lirico", 39.2235, 9.1240, [TRAD]),
+        ("amy", "Amy Winehouse Tribute", "", "2026-12-26T00:00:00+01:00", None, "Jazzino", 39.2170, 9.1130, [NIGHT]),
+        ("mercatini", "Mercatini e Villaggio di Natale", "Piazza Yenne, Corso Vittorio Emanuele II e Piazza del Carmine, dal 1 dicembre al 6 gennaio.",
+         "2026-12-01T10:00:00+01:00", "2027-01-06T21:00:00+01:00", "Piazza Yenne", 39.2167, 9.1102, [TRAD, FOOD]),
+        ("fiera", "Fiera di Natale", "Quartiere fieristico, dalle 10 alle 20 (19 e 20 dicembre).", "2026-12-19T10:00:00+01:00", "2026-12-20T20:00:00+01:00",
+         "Quartiere fieristico", 39.2085, 9.1250, [TRAD, FOOD]),
+        ("gavino-piana", "Ala Nord – mostra personale di Gavino Piana", "Temporary Storing, via 29 Novembre 3/5, dal 4 dicembre al 4 gennaio.",
+         "2026-12-04T00:00:00+01:00", "2027-01-04T20:00:00+01:00", "Temporary Storing", 39.2215, 9.1170, [TRAD]),
+    ]],
 ]
 
 
@@ -536,6 +585,10 @@ SOURCE_LINKS = {
     "manual-jingle-jam-sala-2026": IG + "sala.sassari/",
     "manual-fiera-libro-nuoro-2026": IG + "unisolaeisuoilibri/",
     "manual-faidu-marshmallow-bag-2027": IG + "faidu_handmade/",
+    "manual-marchin-ostricas-18dic": IG + "theatrenvol_official/",
+    "manual-marchin-ostricas-23dic": IG + "theatrenvol_official/",
+    "manual-energie-patrimonio-cagliari-2026": IG + "domusdejanas_unesco/",
+    "manual-muro-del-canto-sarroch-2026": IG + "mis_madeislandsound/",
 }
 for _k in ("r1", "r2", "r3", "finale"):
     SOURCE_LINKS[f"manual-poetry-slam-caats-{_k}"] = IG + "caats_ets/"
@@ -549,7 +602,7 @@ from pathlib import Path
 _POSTERS = Path(__file__).parent / "static" / "posters"
 _PUBLIC = (os.environ.get("RENDER_EXTERNAL_URL") or "https://lumi-backend-w4ic.onrender.com").rstrip("/")
 # events that share one poster (a whole programme on one image)
-_POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia")
+_POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
