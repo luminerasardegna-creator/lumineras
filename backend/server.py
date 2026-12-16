@@ -1963,6 +1963,50 @@ async def share_event_card(event_id: str, request: Request):
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
+def _story_when(d: dict) -> str:
+    """Date line of the story: one day with its time, or "Dal ... al ..." for longer events."""
+    try:
+        rome = ZoneInfo("Europe/Rome")
+        a = datetime.fromisoformat(str(d["start_datetime"]).replace("Z", "+00:00")).astimezone(rome)
+        b = datetime.fromisoformat(str(d["end_datetime"]).replace("Z", "+00:00")).astimezone(rome) if d.get("end_datetime") else a
+        # an evening that ends after midnight is still one day
+        if b.date() > a.date() and (b - a) > timedelta(hours=18):
+            return f"Dal {a.day} {_IT_MONTHS[a.month - 1]} al {b.day} {_IT_MONTHS[b.month - 1]}"
+    except Exception:
+        pass
+    return _it_datetime(d.get("start_datetime", ""))
+
+
+def _story_place(d: dict) -> str:
+    """Place name plus the town, when the name does not already say it."""
+    name = (d.get("location_name") or "Sardegna").strip()
+    town = (d.get("city") or (d.get("address_complete") or "").split(",")[-1]).strip()
+    ok = re.fullmatch(r"[A-Za-zÀ-ú' ]{3,25}", town) and town.lower() not in ("italia", "italy", "sardegna", "sardinia")
+    return f"{name}, {town}" if ok and town.lower() not in name.lower() else name
+
+
+@api.get("/share/event/{event_id}/story.jpg")
+async def share_event_story(event_id: str, request: Request):
+    """Vertical image for Instagram stories, with free space for the link sticker."""
+    from story_card import render_story
+    d = await db.events.find_one({"id": event_id, "status": "approved"}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Event not found")
+    base = _share_base(request)
+    photo, img_url = None, _abs_img(base, d.get("image_url"))
+    if img_url and (img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url)):
+        try:
+            import httpx
+            async with httpx.AsyncClient(timeout=8, follow_redirects=True) as cx:
+                r = await cx.get(img_url)
+                if r.status_code == 200 and 2000 < len(r.content) < 15_000_000:
+                    photo = r.content
+        except Exception:
+            pass
+    jpg = await run_in_threadpool(render_story, d.get("title_it") or "Evento", _story_when(d), _story_place(d), photo)
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=600"})
+
+
 @api.get("/share/itinerary/{itinerary_id}", response_class=HTMLResponse)
 async def share_itinerary_page(itinerary_id: str, request: Request):
     d = await db.itineraries.find_one({"id": itinerary_id}, {"_id": 0})
