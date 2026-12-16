@@ -36,7 +36,7 @@ export default function ItineraryScreen() {
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
-  const [result, setResult] = useState<{ summary: string; itinerary: any[]; days?: number } | null>(null);
+  const [result, setResult] = useState<{ summary: string; itinerary: any[]; days?: number; st_itineraries?: { title: string; url: string }[] } | null>(null);
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
 
   useEffect(() => {
@@ -218,6 +218,18 @@ export default function ItineraryScreen() {
               <Text style={styles.moreText}>{t(lang, "itin_st_text")}</Text>
             </View>
           </View>
+          {result?.st_itineraries && result.st_itineraries.length > 0 && (
+            <View style={{ gap: spacing.sm }} testID="itin-st-near">
+              <Text style={styles.stNearTitle}>{t(lang, "itin_st_near")}{city ? ` · ${city}` : ""}</Text>
+              {result.st_itineraries.map((it) => (
+                <Pressable key={it.url} onPress={() => Linking.openURL(it.url)} style={styles.stItem} testID="itin-st-item">
+                  <Ionicons name="trail-sign-outline" size={18} color={TITLE} />
+                  <Text style={styles.stItemText} numberOfLines={2}>{it.title}</Text>
+                  <Ionicons name="open-outline" size={16} color={colors.muted} />
+                </Pressable>
+              ))}
+            </View>
+          )}
           <Pressable onPress={() => Linking.openURL(ST_ITINERARIES)} style={styles.moreBtn} testID="itin-sardegnaturismo-open">
             <Ionicons name="open-outline" size={16} color="#fff" />
             <Text style={styles.moreBtnText}>{t(lang, "itin_st_open")}</Text>
@@ -280,6 +292,9 @@ const styles = StyleSheet.create({
   dayCell: { width: 58, alignItems: "center", paddingVertical: 8, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   dayCellWd: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "capitalize" },
   dayCellNum: { fontFamily: font(700), fontSize: 18, color: colors.onSurface, marginVertical: 1 },
+  stNearTitle: { fontFamily: font(600), fontSize: 13, color: colors.onSurfaceTertiary },
+  stItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12 },
+  stItemText: { flex: 1, fontFamily: font(600), fontSize: 14, color: colors.onSurface },
   moreBox: { marginTop: spacing.xl, borderTopWidth: 1.5, borderTopColor: TITLE, paddingTop: spacing.lg, gap: spacing.md },
   moreLabel: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
   moreRow: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
