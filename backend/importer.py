@@ -57,6 +57,12 @@ IMPORT_SOURCES = [
         "link_re": r'href="(https?://(?:www\.)?museonivola\.it/mostra-evento/[a-z0-9\-]+)/?"', "region_hint": "Orani, Nuoro",
     },
     {
+        # Il Tacco di Bacco, agenda di tutta la Sardegna (home: in evidenza e prossimi giorni)
+        "name": "Il Tacco di Bacco Sardegna", "mode": "links", "url": "https://iltaccodibacco.it/sardegna/",
+        "base": "https://iltaccodibacco.it",
+        "link_re": r'href="(https?://iltaccodibacco\.it/sardegna/eventi/(?:[0-9]{4}-[0-9]{2}-[0-9]{2}/[a-z0-9\-]+|[0-9]+\.html))/?"', "region_hint": "Sardegna",
+    },
+    {
         # Arte.it, calendario mostre della provincia di Nuoro (MAN, musei, gallerie)
         "name": "Arte.it Nuoro", "mode": "links", "url": "https://www.arte.it/calendario-arte/nuoro",
         "base": "https://www.arte.it",
@@ -85,6 +91,9 @@ IMPORT_SOURCES = [
     # "Nuoro App" (web.nuoroapp.it) tolta il 16/12/2026: è un'app JavaScript, il server legge una pagina vuota.
     # Nuoro ora arriva da Museo MAN Nuoro e Arte.it Nuoro.
     {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
+    # CeDAC: circuito teatrale regionale (stagioni in ~20 comuni). Le date in pagina non hanno l'anno:
+    # si leggono solo i prossimi spettacoli in home, una volta al giorno.
+    {"name": "CeDAC Sardegna (teatro)", "mode": "ai_listing", "url": "https://www.cedacsardegna.it/", "region_hint": "Sardegna", "every_hours": 24},
     # Musei del Nuorese senza elenco con link fissi: lettura AI ogni 3 giorni (solo se la pagina cambia)
     {"name": "Spazio Ilisso Nuoro", "mode": "ai_listing", "url": "https://spazioilisso.it/", "region_hint": "Nuoro", "every_hours": 72},
     {"name": "Stazione dell'Arte Ulassai", "mode": "ai_listing", "url": "https://www.stazionedellarte.it/", "region_hint": "Ulassai, Nuoro", "every_hours": 72},
