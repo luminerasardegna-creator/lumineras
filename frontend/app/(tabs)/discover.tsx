@@ -298,7 +298,6 @@ export default function DiscoverScreen() {
       <View style={styles.header}>
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.92, height: LOGO_W * 0.92 }]} contentFit="contain" testID="header-logo" />
         <View style={styles.headerTaglineWrap}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View>
-        <View style={{ flex: 1 }} />
         <Pressable onPress={() => setLangOpen(true)} style={styles.langBtn} testID="header-lang-btn">
           <Text style={styles.langBtnFlag}>{(LANGS.find((l) => l.code === lang) || LANGS[0]).flag}</Text>
           <Text style={styles.langBtnCode}>{lang.toUpperCase()}</Text>
@@ -677,7 +676,7 @@ const styles = StyleSheet.create({
   townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  headerTaglineWrap: { marginLeft: spacing.sm, flexShrink: 1 },
+  headerTaglineWrap: { marginLeft: spacing.sm, flex: 1, minWidth: 0, marginRight: spacing.xs },
   headerTagline: { fontFamily: titleFont(700), fontSize: 12.5, lineHeight: 14, color: TITLE },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
