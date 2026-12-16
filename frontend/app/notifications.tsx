@@ -7,7 +7,7 @@ import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
-const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_chat: "chatbubble-ellipses-outline" };
+const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_chat: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline" };
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -45,14 +45,17 @@ export default function NotificationsScreen() {
           ListEmptyComponent={<View style={styles.center}><Ionicons name="notifications-off-outline" size={52} color={colors.muted} /><Text style={styles.empty}>{t(lang, "no_notifications")}</Text></View>}
           renderItem={({ item }) => (
             <Pressable
-              onPress={() => item.mesa_id && router.push({ pathname: "/mesa/[id]", params: { id: item.mesa_id } })}
+              onPress={() => {
+                if (item.type === "event_pending") router.push("/admin");
+                else if (item.mesa_id) router.push({ pathname: "/mesa/[id]", params: { id: item.mesa_id } });
+              }}
               style={[styles.row, !item.read && styles.rowUnread]}
               testID={`notif-${item.id}`}
             >
               <View style={styles.nIcon}><Ionicons name={(ICON[item.type] || "notifications-outline") as any} size={18} color={colors.brandPrimary} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.nTitle} numberOfLines={1}>{item.title}</Text>
-                <Text style={styles.nBody} numberOfLines={2}>{item.body}</Text>
+                <Text style={styles.nBody} numberOfLines={3}>{item.body}</Text>
                 <Text style={styles.nTime}>{new Date(item.created_at).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</Text>
               </View>
               {!item.read && <View style={styles.dot} />}

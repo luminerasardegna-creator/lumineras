@@ -708,6 +708,17 @@ def _aware(d: Optional[datetime]) -> Optional[datetime]:
     return d.replace(tzinfo=ZoneInfo("Europe/Rome")) if d and d.tzinfo is None else d
 
 
+async def _notify_admins_new_event(event: dict, sender: str):
+    """Tell every admin that a member's event is waiting in Moderazione."""
+    try:
+        admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1}).to_list(50)
+        day = datetime.fromisoformat(event["start_datetime"]).astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y")
+        await _notify([a["id"] for a in admins], "event_pending", "Nuovo evento da approvare",
+                      f'{event["title_it"]} · {event["location_name"]}, {day} · inviato da {sender}')
+    except Exception as e:
+        log.warning(f"moderation notification error: {e}")
+
+
 @api.post("/events", response_model=EventOut)
 async def create_event(body: EventIn, background: BackgroundTasks, user: dict = Depends(get_current_user)):
     if len(body.mood_ids) > 2:
@@ -751,6 +762,8 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
     }
     await db.events.insert_one(dict(doc))
     background.add_task(translate_event_bg, eid, body.title_it, body.description_it)
+    if doc["status"] == "pending":
+        background.add_task(_notify_admins_new_event, doc, user.get("name") or user.get("email") or "")
     return doc
 
 
