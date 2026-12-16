@@ -31,6 +31,7 @@ from core import (
 )
 from translate import translate_text, translate_event_bg, translate_event_all
 from scraping import (
+    is_placeholder_image,
     _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
     _ai_extract_events, _build_pending_event, _find_duplicate, _parsed_to_draft, is_public_url,
 )
@@ -601,6 +602,8 @@ async def list_events(
 
     results = []
     for d in docs:
+        if is_placeholder_image(d.get("image_url")):
+            d["image_url"] = None  # generic stock photo or loading animation: the app draws its own cover
         if lat is not None and lon is not None and not city and not search_q:
             dist = haversine_km(lat, lon, d["latitude"], d["longitude"])
             if dist > radius_km:
@@ -649,6 +652,9 @@ async def holiday_events():
     before = await db.events.find({**base, "start_datetime": {"$gte": start, "$lt": f"{year}-12-31"}}, {"_id": 0}).sort("start_datetime", 1).to_list(150)
     nye = _dedupe_new_year([e for e in nye if e.get("latitude") is not None and e.get("longitude") is not None])
     keys = ("id", "title_it", "title_en", "title_de", "title_fr", "title_es", "location_name", "city", "start_datetime", "image_url")
+    for e in nye + before:
+        if is_placeholder_image(e.get("image_url")):
+            e["image_url"] = None
     return {"capodanno": [{k: e.get(k) for k in keys} for e in nye], "feste": [{k: e.get(k) for k in keys} for e in before]}
 
 
@@ -717,6 +723,8 @@ async def get_event(event_id: str, lat: Optional[float] = None, lon: Optional[fl
     d = await db.events.find_one({"id": event_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Event not found")
+    if is_placeholder_image(d.get("image_url")):
+        d["image_url"] = None
     if lat is not None and lon is not None:
         d["distance_km"] = round(haversine_km(lat, lon, d["latitude"], d["longitude"]), 2)
     return d
