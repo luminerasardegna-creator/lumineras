@@ -11,6 +11,9 @@ import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
 import JustifiedLines from "@/src/components/JustifiedLines";
+const LOGO_T = require("../../assets/images/lumi-logo-transparent.png");
+const TERRA = "#E7C3AE";      // header band (terracotta, light)
+const TERRA_INK = "#2E5E4C";  // dark green text on it
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -95,7 +98,7 @@ export default function DiscoverScreen() {
   const GRID_COLS = 2;
   const GRID_GAP = spacing.sm;
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
-  const LOGO_W = Math.round(Dimensions.get("window").width / 5);
+  const LOGO_W = Math.min(96, Math.round(Dimensions.get("window").width / 4.6));
 
   useEffect(() => {
     (async () => {
@@ -219,6 +222,160 @@ export default function DiscoverScreen() {
     setCity(name); setSearch(""); setActiveFilter(null); scrollToEvents();
   };
 
+  const DOVE_CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Pula", "Porto Torres"];
+  const toggleMood = (id: string) => setSelectedMoods((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  const filtersActive = selectedMoods.length > 0 || !!city || whenKey !== "when_now" || !!selectedDate;
+  const resetFilters = () => { setSelectedMoods([]); setCity(null); setWhenKey("when_now"); setSelectedDate(null); setActiveFilter(null); };
+
+  const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
+  const fmtISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const todayISO = fmtISO(new Date());
+  const calCells: (Date | null)[] = (() => {
+    const y = calMonth.getFullYear(), m = calMonth.getMonth();
+    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    const nDays = new Date(y, m + 1, 0).getDate();
+    return [...Array(lead).fill(null), ...Array.from({ length: nDays }, (_, i) => new Date(y, m, i + 1))];
+  })();
+  const weekDayLabels = Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i).toLocaleDateString(LOCALE, { weekday: "narrow" }));
+  const canPrevMonth = calMonth > new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+  const filtersSection = (
+    <View style={styles.filtersWrap}>
+        <View style={styles.filterBar}>
+          <Pressable
+            onPress={() => setActiveFilter(activeFilter === "cosa" ? null : "cosa")}
+            style={[styles.filterBtn, (activeFilter === "cosa" || selectedMoods.length > 0) && styles.filterBtnActive]}
+            testID="filter-cosa"
+          >
+            <Text style={[styles.filterLabel, (activeFilter === "cosa" || selectedMoods.length > 0) && styles.filterLabelActive]}>{t(lang, "filter_what")}</Text>
+            <View style={styles.filterEnd}>
+              {selectedMoods.length > 0 && <View style={styles.filterCount}><Text style={styles.filterCountText}>{selectedMoods.length}</Text></View>}
+              <Ionicons name={activeFilter === "cosa" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
+            </View>
+          </Pressable>
+          <Pressable
+            onPress={() => setActiveFilter(activeFilter === "dove" ? null : "dove")}
+            style={[styles.filterBtn, (activeFilter === "dove" || !!city) && styles.filterBtnActive]}
+            testID="filter-dove"
+          >
+            <Text style={[styles.filterLabel, (activeFilter === "dove" || !!city) && styles.filterLabelActive]} numberOfLines={1}>{city || t(lang, "filter_where")}</Text>
+            <Ionicons name={activeFilter === "dove" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
+          </Pressable>
+          <Pressable
+            onPress={() => setActiveFilter(activeFilter === "quando" ? null : "quando")}
+            style={[styles.filterBtn, activeFilter === "quando" && styles.filterBtnActive]}
+            testID="filter-quando"
+          >
+            <Text style={[styles.filterLabel, (activeFilter === "quando" || !!selectedDate) && styles.filterLabelActive]} numberOfLines={1}>
+              {selectedDate
+                ? new Date(selectedDate + "T12:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short" })
+                : whenKey !== "when_now" ? t(lang, whenKey) : t(lang, "filter_when")}
+            </Text>
+            <Ionicons name={activeFilter === "quando" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
+          </Pressable>
+          <Pressable onPress={() => setViewMode((v) => (v === "grid" ? "list" : "grid"))} style={styles.viewToggleBtn} testID="view-toggle">
+            <Ionicons name={viewMode === "grid" ? "list" : "grid"} size={16} color={colors.onSurface} />
+          </Pressable>
+        </View>
+
+        {filtersActive && (
+          <Pressable onPress={resetFilters} style={styles.resetRow} testID="filter-reset">
+            <Ionicons name="close-circle" size={16} color={BRAND_GREEN} />
+            <Text style={styles.resetText}>{t(lang, "reset_filters")}</Text>
+          </Pressable>
+        )}
+
+        {activeFilter && (
+          <>
+            <View style={styles.dropdownInline} testID={`dropdown-${activeFilter}`}>
+              {activeFilter === "cosa" && (
+                <>
+                  <Pressable onPress={() => { setSelectedMoods([]); }} style={styles.dropItem} testID="opt-cosa-all">
+                    <Ionicons name="apps-outline" size={16} color={colors.onSurfaceTertiary} />
+                    <Text style={styles.dropText}>{t(lang, "all_moods")}</Text>
+                    {selectedMoods.length === 0 && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                  </Pressable>
+                  {moods.map((m) => {
+                    const on = selectedMoods.includes(m.id);
+                    return (
+                      <Pressable key={m.id} onPress={() => toggleMood(m.id)} style={styles.dropItem} testID={`opt-cosa-${m.id}`}>
+                        <View style={[styles.dropDot, { backgroundColor: moodColor(m.id) }]} />
+                        <Text style={styles.dropText}>{localizedMood(lang as Lang, m)}</Text>
+                        {on && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                      </Pressable>
+                    );
+                  })}
+                </>
+              )}
+              {activeFilter === "dove" && [null, ...DOVE_CITIES].map((c) => (
+                <Pressable key={c ?? "all"} onPress={() => { setCity(c); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-dove-${c ?? "all"}`}>
+                  <Ionicons name="location-outline" size={16} color={colors.onSurfaceTertiary} />
+                  <Text style={styles.dropText}>{c ?? t(lang, "city_all")}</Text>
+                  {city === c && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                </Pressable>
+              ))}
+              {activeFilter === "quando" && (
+                <>
+                  {WHEN_OPTIONS.map((k) => (
+                    <Pressable key={k} onPress={() => { setWhenKey(k); setSelectedDate(null); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-quando-${k}`}>
+                      <Ionicons name="time-outline" size={16} color={colors.onSurfaceTertiary} />
+                      <Text style={styles.dropText}>{t(lang, k)}</Text>
+                      {!selectedDate && whenKey === k && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
+                    </Pressable>
+                  ))}
+                  <View style={styles.calWrap} testID="quando-calendar">
+                    <View style={styles.calNavRow}>
+                      <Pressable
+                        disabled={!canPrevMonth}
+                        onPress={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))}
+                        hitSlop={8}
+                        testID="cal-prev"
+                      >
+                        <Ionicons name="chevron-back" size={18} color={canPrevMonth ? colors.onSurface : colors.muted} />
+                      </Pressable>
+                      <Text style={styles.calMonthText}>{calMonth.toLocaleDateString(LOCALE, { month: "long", year: "numeric" })}</Text>
+                      <Pressable
+                        onPress={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1))}
+                        hitSlop={8}
+                        testID="cal-next"
+                      >
+                        <Ionicons name="chevron-forward" size={18} color={colors.onSurface} />
+                      </Pressable>
+                    </View>
+                    <View style={styles.calGrid}>
+                      {weekDayLabels.map((w, i) => (
+                        <View key={`h${i}`} style={styles.calCell}><Text style={styles.calWeekDay}>{w}</Text></View>
+                      ))}
+                      {calCells.map((d, i) => {
+                        if (!d) return <View key={`e${i}`} style={styles.calCell} />;
+                        const iso = fmtISO(d);
+                        const past = iso < todayISO;
+                        const sel = selectedDate === iso;
+                        return (
+                          <Pressable
+                            key={iso}
+                            disabled={past}
+                            onPress={() => { setSelectedDate(sel ? null : iso); setActiveFilter(null); }}
+                            style={[styles.calCell, sel && styles.calCellSelected]}
+                            testID={`cal-day-${iso}`}
+                          >
+                            <Text style={[styles.calCellText, past && { color: colors.muted }, sel && { color: "#fff" }, iso === todayISO && !sel && { color: BRAND_GREEN, fontFamily: font(600) }]}>
+                              {d.getDate()}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </>
+              )}
+            </View>
+          </>
+        )}
+    </View>
+  );
+
   const heroSection = (
     <View style={styles.hero} testID="discover-hero" onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
       <View style={styles.heroRow}>
@@ -253,19 +410,7 @@ export default function DiscoverScreen() {
         )}
       </View>
 
-      {topTowns.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.townRow} testID="hero-towns">
-          {topTowns.map(([name, n]) => {
-            const on = city === name;
-            return (
-              <Pressable key={name} onPress={() => onTownPress(name)} style={[styles.townChip, on && styles.townChipOn]} testID={`town-chip-${name}`}>
-                <Ionicons name="location" size={12} color={on ? "#FFFFFF" : BRAND_GREEN} />
-                <Text style={[styles.townChipText, on && { color: "#FFFFFF" }]}>{name} · {n}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      )}
+      {filtersSection}
     </View>
   );
 
@@ -275,29 +420,10 @@ export default function DiscoverScreen() {
 
   const listHeader = <>{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
 
-  const DOVE_CITIES = ["Cagliari", "Sassari", "Nuoro", "Oristano", "Pula", "Porto Torres"];
-  const toggleMood = (id: string) => setSelectedMoods((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
-  const filtersActive = selectedMoods.length > 0 || !!city || whenKey !== "when_now" || !!selectedDate;
-  const resetFilters = () => { setSelectedMoods([]); setCity(null); setWhenKey("when_now"); setSelectedDate(null); setActiveFilter(null); };
-
-  const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
-  const fmtISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const todayISO = fmtISO(new Date());
-  const calCells: (Date | null)[] = (() => {
-    const y = calMonth.getFullYear(), m = calMonth.getMonth();
-    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
-    const nDays = new Date(y, m + 1, 0).getDate();
-    return [...Array(lead).fill(null), ...Array.from({ length: nDays }, (_, i) => new Date(y, m, i + 1))];
-  })();
-  const weekDayLabels = Array.from({ length: 7 }, (_, i) =>
-    new Date(2024, 0, 1 + i).toLocaleDateString(LOCALE, { weekday: "narrow" }));
-  const canPrevMonth = calMonth > new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
-        <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.92, height: LOGO_W * 0.92 }]} contentFit="contain" testID="header-logo" />
-        <View style={styles.headerTaglineWrap}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View>
+        <View style={styles.topBar}>
         <Pressable onPress={() => setLangOpen(true)} style={styles.langBtn} testID="header-lang-btn">
           <Text style={styles.langBtnFlag}>{(LANGS.find((l) => l.code === lang) || LANGS[0]).flag}</Text>
           <Text style={styles.langBtnCode}>{lang.toUpperCase()}</Text>
@@ -317,6 +443,11 @@ export default function DiscoverScreen() {
           <Ionicons name="ellipsis-vertical" size={20} color={colors.onSurface} />
           {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
         </Pressable>
+        </View>
+        <View style={styles.brandRow} testID="header-brand">
+          <Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" />
+          <View style={styles.headerTaglineWrap}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View>
+        </View>
       </View>
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
@@ -372,139 +503,6 @@ export default function DiscoverScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-
-      <View style={styles.filterBar} onLayout={(e) => setBarBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
-        <Pressable
-          onPress={() => setActiveFilter(activeFilter === "cosa" ? null : "cosa")}
-          style={[styles.filterBtn, (activeFilter === "cosa" || selectedMoods.length > 0) && styles.filterBtnActive]}
-          testID="filter-cosa"
-        >
-          <Text style={[styles.filterLabel, (activeFilter === "cosa" || selectedMoods.length > 0) && styles.filterLabelActive]}>{t(lang, "filter_what")}</Text>
-          <View style={styles.filterEnd}>
-            {selectedMoods.length > 0 && <View style={styles.filterCount}><Text style={styles.filterCountText}>{selectedMoods.length}</Text></View>}
-            <Ionicons name={activeFilter === "cosa" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
-          </View>
-        </Pressable>
-        <Pressable
-          onPress={() => setActiveFilter(activeFilter === "dove" ? null : "dove")}
-          style={[styles.filterBtn, (activeFilter === "dove" || !!city) && styles.filterBtnActive]}
-          testID="filter-dove"
-        >
-          <Text style={[styles.filterLabel, (activeFilter === "dove" || !!city) && styles.filterLabelActive]} numberOfLines={1}>{city || t(lang, "filter_where")}</Text>
-          <Ionicons name={activeFilter === "dove" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
-        </Pressable>
-        <Pressable
-          onPress={() => setActiveFilter(activeFilter === "quando" ? null : "quando")}
-          style={[styles.filterBtn, activeFilter === "quando" && styles.filterBtnActive]}
-          testID="filter-quando"
-        >
-          <Text style={[styles.filterLabel, (activeFilter === "quando" || !!selectedDate) && styles.filterLabelActive]} numberOfLines={1}>
-            {selectedDate
-              ? new Date(selectedDate + "T12:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short" })
-              : whenKey !== "when_now" ? t(lang, whenKey) : t(lang, "filter_when")}
-          </Text>
-          <Ionicons name={activeFilter === "quando" ? "chevron-up" : "chevron-down"} size={14} color={colors.onSurfaceTertiary} />
-        </Pressable>
-        <Pressable onPress={() => setViewMode((v) => (v === "grid" ? "list" : "grid"))} style={styles.viewToggleBtn} testID="view-toggle">
-          <Ionicons name={viewMode === "grid" ? "list" : "grid"} size={16} color={colors.onSurface} />
-        </Pressable>
-      </View>
-
-      {filtersActive && (
-        <Pressable onPress={resetFilters} style={styles.resetRow} testID="filter-reset">
-          <Ionicons name="close-circle" size={16} color={BRAND_GREEN} />
-          <Text style={styles.resetText}>{t(lang, "reset_filters")}</Text>
-        </Pressable>
-      )}
-
-      {activeFilter && (
-        <>
-          <Pressable style={[styles.dropdownOverlay, { top: barBottom }]} onPress={() => setActiveFilter(null)} testID="dropdown-overlay" />
-          <View style={[styles.dropdown, { top: barBottom + 2 }]} testID={`dropdown-${activeFilter}`}>
-            {activeFilter === "cosa" && (
-              <>
-                <Pressable onPress={() => { setSelectedMoods([]); }} style={styles.dropItem} testID="opt-cosa-all">
-                  <Ionicons name="apps-outline" size={16} color={colors.onSurfaceTertiary} />
-                  <Text style={styles.dropText}>{t(lang, "all_moods")}</Text>
-                  {selectedMoods.length === 0 && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
-                </Pressable>
-                {moods.map((m) => {
-                  const on = selectedMoods.includes(m.id);
-                  return (
-                    <Pressable key={m.id} onPress={() => toggleMood(m.id)} style={styles.dropItem} testID={`opt-cosa-${m.id}`}>
-                      <View style={[styles.dropDot, { backgroundColor: moodColor(m.id) }]} />
-                      <Text style={styles.dropText}>{localizedMood(lang as Lang, m)}</Text>
-                      {on && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
-                    </Pressable>
-                  );
-                })}
-              </>
-            )}
-            {activeFilter === "dove" && [null, ...DOVE_CITIES].map((c) => (
-              <Pressable key={c ?? "all"} onPress={() => { setCity(c); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-dove-${c ?? "all"}`}>
-                <Ionicons name="location-outline" size={16} color={colors.onSurfaceTertiary} />
-                <Text style={styles.dropText}>{c ?? t(lang, "city_all")}</Text>
-                {city === c && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
-              </Pressable>
-            ))}
-            {activeFilter === "quando" && (
-              <>
-                {WHEN_OPTIONS.map((k) => (
-                  <Pressable key={k} onPress={() => { setWhenKey(k); setSelectedDate(null); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-quando-${k}`}>
-                    <Ionicons name="time-outline" size={16} color={colors.onSurfaceTertiary} />
-                    <Text style={styles.dropText}>{t(lang, k)}</Text>
-                    {!selectedDate && whenKey === k && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
-                  </Pressable>
-                ))}
-                <View style={styles.calWrap} testID="quando-calendar">
-                  <View style={styles.calNavRow}>
-                    <Pressable
-                      disabled={!canPrevMonth}
-                      onPress={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))}
-                      hitSlop={8}
-                      testID="cal-prev"
-                    >
-                      <Ionicons name="chevron-back" size={18} color={canPrevMonth ? colors.onSurface : colors.muted} />
-                    </Pressable>
-                    <Text style={styles.calMonthText}>{calMonth.toLocaleDateString(LOCALE, { month: "long", year: "numeric" })}</Text>
-                    <Pressable
-                      onPress={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1))}
-                      hitSlop={8}
-                      testID="cal-next"
-                    >
-                      <Ionicons name="chevron-forward" size={18} color={colors.onSurface} />
-                    </Pressable>
-                  </View>
-                  <View style={styles.calGrid}>
-                    {weekDayLabels.map((w, i) => (
-                      <View key={`h${i}`} style={styles.calCell}><Text style={styles.calWeekDay}>{w}</Text></View>
-                    ))}
-                    {calCells.map((d, i) => {
-                      if (!d) return <View key={`e${i}`} style={styles.calCell} />;
-                      const iso = fmtISO(d);
-                      const past = iso < todayISO;
-                      const sel = selectedDate === iso;
-                      return (
-                        <Pressable
-                          key={iso}
-                          disabled={past}
-                          onPress={() => { setSelectedDate(sel ? null : iso); setActiveFilter(null); }}
-                          style={[styles.calCell, sel && styles.calCellSelected]}
-                          testID={`cal-day-${iso}`}
-                        >
-                          <Text style={[styles.calCellText, past && { color: colors.muted }, sel && { color: "#fff" }, iso === todayISO && !sel && { color: BRAND_GREEN, fontFamily: font(600) }]}>
-                            {d.getDate()}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              </>
-            )}
-          </View>
-        </>
-      )}
 
       <View style={styles.listWrap}>
       {loading ? (
@@ -658,15 +656,12 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: NIGHT_CARD },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xs,
-    backgroundColor: NIGHT_CARD,
-  },
-  hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
+  header: { backgroundColor: TERRA, paddingHorizontal: spacing.lg, paddingTop: 2, paddingBottom: spacing.sm },
+  topBar: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 6 },
+  brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: -6, paddingHorizontal: spacing.sm },
+  filtersWrap: { marginHorizontal: -spacing.lg },
+  dropdownInline: { marginHorizontal: spacing.lg, marginTop: spacing.xs, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.xs },
+  hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
   heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroArt: { width: 84, height: 70 },
   heroTitle: { fontFamily: heroFont(), fontSize: 19, lineHeight: 23, color: TITLE },
@@ -676,8 +671,8 @@ const styles = StyleSheet.create({
   townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  headerTaglineWrap: { marginLeft: spacing.sm, flex: 1, minWidth: 0, marginRight: spacing.xs },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 12.5, lineHeight: 14, color: TITLE },
+  headerTaglineWrap: { flexShrink: 1, minWidth: 0, maxWidth: 240 },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
