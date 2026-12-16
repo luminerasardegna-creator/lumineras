@@ -245,6 +245,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => { refreshNotifications(); }, [refreshNotifications]);
 
+  // Web app left open in the background: look for new notifications when the person comes back to it
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    const onVisible = () => { if (document.visibilityState === "visible") refreshNotifications(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [refreshNotifications]);
+
   const isFavorite = (type: "event" | "mesa", id: string) =>
     type === "event" ? favEventIds.includes(id) : favMesaIds.includes(id);
 
