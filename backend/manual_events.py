@@ -619,7 +619,23 @@ def _link(e: dict):
     return e.get("link") or SOURCE_LINKS.get(e["id"])
 
 
+async def fix_relative_images(db) -> int:
+    """Some sites give images as "/images/..." (relative): the app can't show them.
+    Make them absolute using the event's source page address."""
+    from urllib.parse import urljoin
+    n = 0
+    async for ev in db.events.find({"image_url": {"$regex": "^/"}}, {"_id": 0, "id": 1, "image_url": 1, "source_url": 1, "ticket_link": 1}):
+        base = ev.get("source_url") or ev.get("ticket_link") or ""
+        if base.startswith("http"):
+            await db.events.update_one({"id": ev["id"]}, {"$set": {"image_url": urljoin(base, ev["image_url"])}})
+            n += 1
+    if n:
+        log.info(f"fix_relative_images: {n}")
+    return n
+
+
 async def seed_manual_events(db, find_duplicate=None) -> int:
+    await fix_relative_images(db)
     added = 0
     now = datetime.now(timezone.utc)
     # the app's event model needs a true/false "free" flag: unknown -> false
@@ -634,7 +650,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     for d in await db.manual_skipped.find({}, {"_id": 0}).to_list(500):
         e = by_id.get(d.get("id"))
         if e and d.get("duplicate_of") and _poster(e):
-            await db.events.update_one({"id": d["duplicate_of"], "$or": [{"image_url": None}, {"image_url": ""}, {"image_url": {"$exists": False}}]},
+            await db.events.update_one({"id": d["duplicate_of"], "image_url": {"$not": {"$regex": "^https?://"}}},
                                        {"$set": {"image_url": _poster(e)}})
     skipped = {d["id"] for d in await db.manual_skipped.find({}, {"_id": 0, "id": 1}).to_list(500)}
     for e in MANUAL_EVENTS:
@@ -705,7 +721,7 @@ async def _drop_manual_duplicates(db):
                 if len(mine & theirs) >= 2 and len(mine & theirs) / min(len(mine), len(theirs)) >= 0.5:
                     # the site's copy wins, but gets our poster/link when it has none
                     give = {}
-                    if not o.get("image_url") and _poster(e):
+                    if not str(o.get("image_url") or "").startswith("http") and _poster(e):
                         give["image_url"] = _poster(e)
                     if not o.get("ticket_link") and _link(e):
                         give["ticket_link"] = _link(e)
