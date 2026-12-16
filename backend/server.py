@@ -1547,6 +1547,21 @@ def _share_html(title: str, desc: str, image: Optional[str], target_url: str, pa
 </body></html>"""
 
 
+# where "Apri in LUMI" leads: the app (Vercel), not this API server
+APP_URL = (os.environ.get("FRONTEND_URL") or "https://lumineras-frontend.vercel.app").rstrip("/")
+
+
+def _gone_page() -> HTMLResponse:
+    """Old link to something that no longer exists: open the app home instead of an error."""
+    return HTMLResponse(f"""<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/><title>LUMI</title>
+<meta http-equiv="refresh" content="2;url={APP_URL}/"/></head>
+<body style="font-family:sans-serif;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;height:100vh;margin:0;background:#E3EBE5">
+<p style="font-size:16px;text-align:center;padding:0 24px;color:#24332C">Questo evento non è più disponibile.<br/>Ti porto agli eventi di LUMI…</p>
+<a href="{APP_URL}/" style="background:#629983;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold">Apri LUMI</a>
+</body></html>""")
+
+
 def _abs_img(base: str, img: Optional[str]) -> Optional[str]:
     if not img:
         return None
@@ -1557,7 +1572,7 @@ def _abs_img(base: str, img: Optional[str]) -> Optional[str]:
 async def share_event_page(event_id: str, request: Request):
     d = await db.events.find_one({"id": event_id}, {"_id": 0})
     if not d:
-        raise HTTPException(404, "Event not found")
+        return _gone_page()
     base = _share_base(request)
     dt = ""
     try:
@@ -1568,7 +1583,7 @@ async def share_event_page(event_id: str, request: Request):
     desc = f"📅 {dt} · 📍 {d.get('location_name', '')}"
     return HTMLResponse(_share_html(
         d.get("title_it") or "Evento", desc, _abs_img(base, d.get("image_url")),
-        f"{base}/event/{event_id}", f"{base}/api/share/event/{event_id}",
+        f"{APP_URL}/event/{event_id}", f"{base}/api/share/event/{event_id}",
     ))
 
 
@@ -1576,7 +1591,7 @@ async def share_event_page(event_id: str, request: Request):
 async def share_mesa_page(mesa_id: str, request: Request):
     d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
     if not d:
-        raise HTTPException(404, "Sa Mesa not found")
+        return _gone_page()
     base = _share_base(request)
     dt = ""
     try:
@@ -1586,7 +1601,7 @@ async def share_mesa_page(mesa_id: str, request: Request):
     desc = f"🍽️ Sa Mesa · 📅 {dt} · 📍 {d.get('restaurant_address') or d.get('restaurant_name', '')}"
     return HTMLResponse(_share_html(
         d.get("restaurant_name") or "Sa Mesa", desc, f"{base}/api/share/mesa/{mesa_id}/card.png",
-        f"{base}/mesa/{mesa_id}", f"{base}/api/share/mesa/{mesa_id}",
+        f"{APP_URL}/mesa/{mesa_id}", f"{base}/api/share/mesa/{mesa_id}",
     ))
 
 
@@ -1788,7 +1803,7 @@ async def share_itinerary_page(itinerary_id: str, request: Request):
     return HTMLResponse(_share_html(
         title, (d.get("summary") or "")[:180] or f"{len(d.get('steps') or [])} tappe create con LUMI AI",
         f"{base}/api/share/itinerary/{itinerary_id}/card.png",
-        f"{base}/", f"{base}/api/share/itinerary/{itinerary_id}",
+        f"{APP_URL}/", f"{base}/api/share/itinerary/{itinerary_id}",
     ))
 
 
