@@ -562,9 +562,9 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     await db.events.update_many({"source": "manual", "is_free": None}, {"$set": {"is_free": False}})
     await db.events.update_many({"source": "manual", "price": {"$type": "string"}}, {"$set": {"price": None}})
     # v2 rules (only published site events, at least 2 shared words): forget the old skip list once
-    if not await db.app_flags.find_one({"key": "manual_skipped_v2"}):
+    if not await db.app_flags.find_one({"key": "manual_skipped_v3"}):
         await db.manual_skipped.delete_many({})
-        await db.app_flags.insert_one({"key": "manual_skipped_v2"})
+        await db.app_flags.insert_one({"key": "manual_skipped_v3"})
     skipped = {d["id"] for d in await db.manual_skipped.find({}, {"_id": 0, "id": 1}).to_list(500)}
     for e in MANUAL_EVENTS:
         try:
@@ -624,7 +624,9 @@ async def _drop_manual_duplicates(db):
             day, last = e["start"][:10], (e["end"] or e["start"])[:10]
             others = await db.events.find(
                 # same day, any place: imported events are sometimes geocoded to the wrong town
-                {"source": {"$ne": "manual"}, "status": "approved", "start_datetime": {"$gte": day, "$lte": last + "\uffff"}},
+                {"source": {"$ne": "manual"}, "status": "approved", "start_datetime": {"$gte": day, "$lte": last + "\uffff"},
+                 # ticket sites (BoxOffice, Orientare) are hidden in the main list: they don't replace a poster event
+                 "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}}},
                 {"_id": 0, "id": 1, "title_it": 1}).to_list(200)
             mine = _words(e["title"])
             for o in others:
