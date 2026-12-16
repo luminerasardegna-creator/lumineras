@@ -8,10 +8,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont, TERRA_DEEP } from "@/src/theme";
 import JustifiedLines from "@/src/components/JustifiedLines";
 const LOGO_T = require("../../assets/images/lumi-logo-transparent.png");
-const TERRA = "#7A2812";      // header band (terracotta, light)
+const TERRA = TERRA_DEEP;      // header band (deep terracotta)
 const TERRA_INK = "#6AA98A"; // same green as "LUMI" inside the logo  // dark green text on it
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
@@ -482,7 +482,7 @@ export default function DiscoverScreen() {
         </Pressable>
         </View>
         <View style={styles.brandRow} testID="header-brand">
-          <Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" />
+          <View style={Platform.OS === "web" ? ({ filter: "drop-shadow(1px 1px 1.5px rgba(0,0,0,0.75))" } as any) : { shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 2, shadowOffset: { width: 1, height: 1 } }}><Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" /></View>
           <Animated.View style={[styles.headerTaglineWrap, { width: tagAnim.interpolate({ inputRange: [0, 1], outputRange: [0, TAG_W] }), opacity: tagAnim }]}><View style={{ width: TAG_W }}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View></Animated.View>
         </View>
       </View>
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
   headerTaglineWrap: { minWidth: 0, overflow: "hidden" },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK, textShadowColor: "rgba(0,0,0,0.75)", textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 2 },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
@@ -721,7 +721,7 @@ const styles = StyleSheet.create({
   calCellText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface },
   calWeekDay: { fontFamily: font(600), fontSize: 11, color: colors.onSurfaceTertiary },
   sectionsWrap: { paddingHorizontal: spacing.lg },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: TITLE, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, color: TITLE, marginBottom: spacing.md, borderTopWidth: 1.5, borderTopColor: TERRA_DEEP, paddingTop: spacing.md },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: spacing.sm,
     alignSelf: "stretch",
@@ -833,7 +833,7 @@ const styles = StyleSheet.create({
   whenText: { fontFamily: oswald(500), fontSize: 10.5, letterSpacing: 0.2, color: colors.onSurfaceTertiary },
   whenTextActive: { color: colors.onSurfaceInverse },
   listWrap: { flex: 1, position: "relative" },
-  recoWrap: { marginBottom: spacing.md },
+  recoWrap: { marginBottom: spacing.md, borderTopWidth: 1.5, borderTopColor: TERRA_DEEP, paddingTop: spacing.md },
   recoHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
   recoTitle: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
   recoRow: { gap: spacing.md, paddingBottom: 2 },
