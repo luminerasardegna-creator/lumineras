@@ -10,6 +10,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
+import JustifiedLines from "@/src/components/JustifiedLines";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -223,7 +224,7 @@ export default function DiscoverScreen() {
       <View style={styles.heroRow}>
         <Image source={HERO_ART} style={styles.heroArt} contentFit="contain" />
         <View style={{ flex: 1 }}>
-          <Text style={styles.heroTitle} testID="hero-title">{t(lang, "hero_events_title")}</Text>
+          <JustifiedLines text={t(lang, "hero_events_title")} style={styles.heroTitle} testID="hero-title" />
           {weekCount != null && weekCount > 0 && (
             <View style={styles.heroCountPill} testID="hero-week-count">
               <Ionicons name="sparkles" size={12} color={PALETTE.onAccentSoft} />
@@ -296,7 +297,7 @@ export default function DiscoverScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <View style={styles.header}>
         <Image source={LOGO} style={[styles.logo, { width: LOGO_W * 0.92, height: LOGO_W * 0.92 }]} contentFit="contain" testID="header-logo" />
-        <Text style={styles.headerTagline} numberOfLines={2} testID="header-tagline">{t(lang, "header_tagline")}</Text>
+        <View style={styles.headerTaglineWrap}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View>
         <View style={{ flex: 1 }} />
         <Pressable onPress={() => setLangOpen(true)} style={styles.langBtn} testID="header-lang-btn">
           <Text style={styles.langBtnFlag}>{(LANGS.find((l) => l.code === lang) || LANGS[0]).flag}</Text>
@@ -669,14 +670,15 @@ const styles = StyleSheet.create({
   hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
   heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroArt: { width: 84, height: 70 },
-  heroTitle: { fontFamily: heroFont(), fontSize: 24, lineHeight: 29, color: TITLE },
+  heroTitle: { fontFamily: heroFont(), fontSize: 19, lineHeight: 23, color: TITLE },
   heroCountPill: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", backgroundColor: PALETTE.accentSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, marginTop: 6 },
   heroCountText: { fontFamily: font(500), fontSize: 12, color: PALETTE.onAccentSoft },
   townRow: { gap: spacing.sm, paddingRight: spacing.lg },
   townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 22, lineHeight: 26, color: TITLE, marginLeft: spacing.sm, flexShrink: 1 },
+  headerTaglineWrap: { marginLeft: spacing.sm, flexShrink: 1 },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 12.5, lineHeight: 14, color: TITLE },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
