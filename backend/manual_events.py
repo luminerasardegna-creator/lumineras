@@ -649,6 +649,13 @@ MANUAL_EVENTS = [
         "lat": 40.649, "lon": 8.663, "moods": [FOOD, TRAD], "is_free": False, "price": None, "link": 'https://www.instagram.com/dae_chentina_in_chentina/',
     },
     {
+        "id": "manual-a-sa-fiolinesa-florinas-2026", "title": "A sa Fiolinesa – mostra di abiti tradizionali",
+        "description": "2ª mostra di abiti tradizionali a cura di Daniela Mercurio e Sartoria Fois, con i costumi di Castelsardo, Dorgali, Nule e Benetutti. Apertura alle 17.30, in occasione di Dae Chentina in Chentina. Servizio bus da Sassari e Usini: 391 739 9653.",
+        "start": "2026-12-19T17:30:00+01:00", "end": None,
+        "location_name": "Piazza Umberto", "address_complete": "Piazza Umberto, Florinas",
+        "lat": 40.6495, "lon": 8.6625, "moods": [TRAD], "is_free": True, "price": None, "link": "https://www.instagram.com/sartoriafois/",
+    },
+    {
         "id": "manual-ugo-la-pietra-man-2026",
         "title": "Ugo La Pietra. Domus, Domo – mostra al MAN",
         "description": "Personale di Ugo La Pietra curata da Gabi Scardi: circa 80 opere dal 1960 a oggi tra acrilici, ceramiche, arazzi, installazioni, disegni e film d'artista. Orari 10-19, lunedì chiuso.",
