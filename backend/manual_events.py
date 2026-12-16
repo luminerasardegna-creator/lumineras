@@ -629,6 +629,13 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     if not await db.app_flags.find_one({"key": "manual_skipped_v3"}):
         await db.manual_skipped.delete_many({})
         await db.app_flags.insert_one({"key": "manual_skipped_v3"})
+    # site events that replaced a poster event: give them the poster if they still have no image
+    by_id = {e["id"]: e for e in MANUAL_EVENTS}
+    for d in await db.manual_skipped.find({}, {"_id": 0}).to_list(500):
+        e = by_id.get(d.get("id"))
+        if e and d.get("duplicate_of") and _poster(e):
+            await db.events.update_one({"id": d["duplicate_of"], "$or": [{"image_url": None}, {"image_url": ""}, {"image_url": {"$exists": False}}]},
+                                       {"$set": {"image_url": _poster(e)}})
     skipped = {d["id"] for d in await db.manual_skipped.find({}, {"_id": 0, "id": 1}).to_list(500)}
     for e in MANUAL_EVENTS:
         try:
@@ -691,11 +698,19 @@ async def _drop_manual_duplicates(db):
                 {"source": {"$ne": "manual"}, "status": "approved", "start_datetime": {"$gte": day, "$lte": last + "\uffff"},
                  # ticket sites (BoxOffice, Orientare) are hidden in the main list: they don't replace a poster event
                  "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}}},
-                {"_id": 0, "id": 1, "title_it": 1}).to_list(200)
+                {"_id": 0, "id": 1, "title_it": 1, "image_url": 1, "ticket_link": 1}).to_list(200)
             mine = _words(e["title"])
             for o in others:
                 theirs = _words(o.get("title_it"))
                 if len(mine & theirs) >= 2 and len(mine & theirs) / min(len(mine), len(theirs)) >= 0.5:
+                    # the site's copy wins, but gets our poster/link when it has none
+                    give = {}
+                    if not o.get("image_url") and _poster(e):
+                        give["image_url"] = _poster(e)
+                    if not o.get("ticket_link") and _link(e):
+                        give["ticket_link"] = _link(e)
+                    if give:
+                        await db.events.update_one({"id": o["id"]}, {"$set": give})
                     r = await db.events.delete_one({"id": e["id"], "source": "manual"})
                     await db.manual_skipped.update_one({"id": e["id"]}, {"$set": {"id": e["id"], "duplicate_of": o["id"]}}, upsert=True)
                     removed += r.deleted_count
