@@ -295,7 +295,7 @@ MANUAL_EVENTS = [
     } for key, title, desc, start, end, place, moods in [
         ("mercatini", "Mercatini di Natale", "Tutti i giorni dalle 10 alle 13 e dalle 16 alle 20.",
          "2026-12-08T10:00:00+01:00", "2027-01-06T20:00:00+01:00", "Via Manno", [TRAD, FOOD]),
-        ("gala-sport", "Gran Galà dello Sport", "", "2026-12-18T00:00:00+01:00", None, "Teatro Centrale", [TRAD]),
+        ("gala-sport", "Gran Galà dello Sport", "", "2026-12-18T16:00:00+01:00", None, "Teatro Centrale", [TRAD]),
         ("artisti-locali-1", "Concerto con artisti locali – prima serata",
          "Festeggiamenti per l'88° anniversario della città con un calice di spumante offerto ai presenti.",
          "2026-12-18T19:00:00+01:00", None, "Piazza Roma", [NIGHT]),
@@ -316,7 +316,7 @@ MANUAL_EVENTS = [
          "2026-12-22T20:30:00+01:00", None, "Piazza Roma", [NIGHT]),
         ("skaosss", "Concerto Skaosss", "", "2026-12-23T20:30:00+01:00", None, "Piazza Roma", [NIGHT]),
         ("christmas-day", "Christmas Day", "A cura di Angel Eventi.", "2026-12-25T17:00:00+01:00", None, "Piazza Roma", [TRAD]),
-        ("gospel", "Concerto Gospel", "", "2026-12-25T19:30:00+01:00", None, "Teatro Centrale", [TRAD]),
+        ("gospel", "Concerto Gospel", "Maryland Gospel Voices.", "2026-12-25T19:30:00+01:00", None, "Teatro Centrale", [TRAD]),
         ("cartoon-tunz", "Cartoon Tunz", "A cura di Athena Eventi.", "2026-12-26T18:00:00+01:00", None, "Piazza Roma", [NIGHT]),
         ("elena-ciccu", "Spettacolo itinerante con Elena Ciccu", "Trampolieri, giocolieri, mangiafuoco e musica itinerante.",
          "2026-12-27T17:00:00+01:00", None, "Via Manno", [TRAD]),
@@ -328,6 +328,22 @@ MANUAL_EVENTS = [
         ("zirighiltaggia", "Concerto dei Zirighiltaggia", "", "2027-01-02T18:00:00+01:00", None, "Via Manno", [NIGHT, TRAD]),
         ("colpevoli", "Concerto de I Colpevoli – Live Music", "", "2027-01-03T18:00:00+01:00", None, "Via Manno", [NIGHT]),
         ("befana", "Festa della Befana", "In mattinata.", "2027-01-06T00:00:00+01:00", None, "Piazza Roma", [TRAD]),
+        # from the programme of 16/12/2026; the site has only the second night of Hercules and the first day of the little train
+        ("hercules-20", "Hercules – Il musical", "Imperial Dance & Fitness. Replica il 21 dicembre alle 20.30.", "2026-12-20T20:30:00+01:00", None, "Teatro Centrale", [TRAD]),
+        ("trenino-barbusi", "Trenino di Natale a Barbusi", "Trenino per bambini.", "2026-12-20T00:00:00+01:00", None, "Barbusi", [TRAD]),
+        ("trenino-cortoghiana", "Trenino di Natale a Cortoghiana", "Trenino per bambini.", "2026-12-21T00:00:00+01:00", None, "Cortoghiana", [TRAD]),
+        ("trenino-bacu-abis", "Trenino di Natale a Bacu Abis", "Trenino per bambini.", "2026-12-22T00:00:00+01:00", None, "Bacu Abis", [TRAD]),
+        ("trenino-serbariu", "Trenino di Natale a Serbariu", "Trenino per bambini.", "2026-12-23T00:00:00+01:00", None, "Serbariu", [TRAD]),
+        ("magdaclan-circo", "MagdaClan – Circo contemporaneo", "Dal 26 al 29 dicembre: Gran Galà MagdaQueen (4 repliche), Shades of Resistance (1 replica) e concerto dal vivo.",
+         "2026-12-26T00:00:00+01:00", "2026-12-29T23:59:00+01:00", "Grande Miniera di Serbariu", [TRAD]),
+        ("riccardo-fogli", "Concerto di Riccardo Fogli", "", "2026-12-29T18:30:00+01:00", None, "Piazza Roma", [NIGHT]),
+        ("aspettando-capodanno", "Aspettando Capodanno – Night Skinny e Brusco", "Dalle 21, con DJ set di Buster Emme e Dany P, Simonpietro e Piraz.",
+         "2026-12-30T21:00:00+01:00", None, "Piazza Roma", [NIGHT]),
+        ("magdaqueen-special", "Gran Galà MagdaQueen Special – edizione di Capodanno", "Circo contemporaneo con MagdaClan.",
+         "2026-12-31T00:00:00+01:00", None, "Grande Miniera di Serbariu", [NEWYEAR, TRAD]),
+        ("magdaclan-elogio", "MagdaClan – Elogio alla Noia", "Circo contemporaneo, 6 repliche dal 4 al 10 gennaio, escluso il 7.",
+         "2027-01-04T00:00:00+01:00", "2027-01-10T23:59:00+01:00", "Grande Miniera di Serbariu", [TRAD]),
+        ("schiaccianoci", "Storia di uno schiaccianoci – Batuca Dance", "", "2027-01-05T20:30:00+01:00", None, "Teatro Centrale", [TRAD]),
     ]],
     {
         "id": "manual-blitz-aperitivo-natale-2026",
@@ -1218,6 +1234,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
         await db.app_flags.insert_one({"key": "manual_skipped_v3"})
     await _recheck_skipped(db)
     await _remove_broken(db)
+    await _fix_times(db)
     # site events that replaced a poster event: give them the poster if they still have no image
     by_id = {e["id"]: e for e in MANUAL_EVENTS}
     for d in await db.manual_skipped.find({}, {"_id": 0}).to_list(500):
@@ -1324,6 +1341,15 @@ def _is_broken(d: dict) -> bool:
         and d.get("status", "pending") in ("pending", "approved", "rejected")
         and all(text(d.get(k)) for k in ("ticket_link", "image_url", "source_name", "source_url", "created_by", "time_preset")
                 + tuple(f"{f}_{g}" for f in ("title", "description") for g in ("en", "de", "fr", "es"))))
+
+
+# Times given only later: the published copy changes only if it still has the old one (Chiara's own edits stay)
+_TIME_FIXES = {"manual-carbonia-gala-sport": ("2026-12-18T00:00:00+01:00", "2026-12-18T16:00:00+01:00")}
+
+
+async def _fix_times(db):
+    for eid, (old, new) in _TIME_FIXES.items():
+        await db.events.update_one({"id": eid, "start_datetime": old}, {"$set": {"start_datetime": new}})
 
 
 async def _remove_broken(db):
