@@ -309,6 +309,8 @@ export default function EventDetail() {
         message={`✨ ${localizedTitle(lang as Lang, event)}\n📅 ${dateLabel} · ${timeLabel}\n📍 ${event.location_name}\n${API}/api/share/event/${event.id}`}
         title={`${localizedTitle(lang as Lang, event)} · LUMI`}
         testPrefix="event-sharecard"
+        storyUrl={`${API}/api/share/event/${event.id}/story.jpg`}
+        storyLink={Platform.OS === "web" && typeof window !== "undefined" ? `${window.location.origin}/event/${event.id}` : undefined}
       />
     </View>
   );
