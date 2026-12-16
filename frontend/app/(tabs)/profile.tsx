@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicator, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -18,6 +18,23 @@ export default function ProfileScreen() {
   const [confPwd, setConfPwd] = useState("");
   const [pwdSaving, setPwdSaving] = useState(false);
   const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [nick, setNick] = useState("");
+  const [nickDraft, setNickDraft] = useState("");
+  const [nickEdit, setNickEdit] = useState(false);
+  const [nickMsg, setNickMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    apiFetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.nickname) setNick(d.nickname); }).catch(() => {});
+  }, [user, apiFetch]);
+
+  const saveNick = async () => {
+    setNickMsg(null);
+    const r = await apiFetch("/api/auth/me/nickname", { method: "PATCH", body: JSON.stringify({ nickname: nickDraft.trim() }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) { setNick(d.nickname); setNickEdit(false); }
+    else setNickMsg(typeof d.detail === "string" ? d.detail : "Errore, riprova");
+  };
 
   const changePassword = async () => {
     setPwdMsg(null);
@@ -159,6 +176,25 @@ export default function ProfileScreen() {
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
             </Pressable>
           </>
+        )}
+
+        {user && !!nick && (
+          <View style={[styles.pwdBox, { marginTop: spacing.lg }]} testID="nickname-box">
+            <Text style={styles.pwdMsg}>{t(lang, "nickname_label")}</Text>
+            {nickEdit ? (
+              <>
+                <TextInput value={nickDraft} onChangeText={setNickDraft} maxLength={24} autoCorrect={false} style={styles.pwdInput} testID="nickname-input" />
+                {nickMsg && <Text style={[styles.pwdMsg, { color: colors.error }]}>{nickMsg}</Text>}
+                <Pressable onPress={saveNick} disabled={nickDraft.trim().length < 2} style={[styles.pwdSaveBtn, nickDraft.trim().length < 2 && { opacity: 0.5 }]} testID="nickname-save">
+                  <Text style={styles.pwdSaveText}>{t(lang, "nickname_save")}</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Pressable onPress={() => { setNickDraft(nick); setNickEdit(true); }} style={{ alignItems: "center" }} testID="nickname-edit">
+                <Text style={[styles.rowBtnText, { textAlign: "center" }]}>{nick} ✎</Text>
+              </Pressable>
+            )}
+          </View>
         )}
 
         {user && (
