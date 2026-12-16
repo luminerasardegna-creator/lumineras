@@ -2051,8 +2051,42 @@ async def share_itinerary_page(itinerary_id: str, request: Request):
     return HTMLResponse(_share_html(
         title, (d.get("summary") or "")[:180] or f"{len(d.get('steps') or [])} tappe create con LUMI AI",
         f"{base}/api/share/itinerary/{itinerary_id}/card.png",
-        f"{APP_URL}/", f"{base}/api/share/itinerary/{itinerary_id}",
+        f"{APP_URL}/itinerario/{itinerary_id}", f"{base}/api/share/itinerary/{itinerary_id}",
     ))
+
+
+_IT_MONTHS_SHORT = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+
+
+@api.get("/share/itinerary/{itinerary_id}/story.jpg")
+async def share_itinerary_story(itinerary_id: str):
+    """Vertical image for Instagram stories: the itinerary as a timeline, like in the app."""
+    from story_card import render_itinerary_story
+    d = await db.itineraries.find_one({"id": itinerary_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Itinerary not found")
+    days = d.get("days", 1) or 1
+    steps = d.get("steps") or []
+    sub = f"{days} {'giorno' if days == 1 else 'giorni'} · {len(steps)} tappe"
+    try:
+        sd = datetime.fromisoformat(d["start_date"]) if d.get("start_date") else None
+        if sd:
+            sub += f" · dal {sd.day} {_IT_MONTHS_SHORT[sd.month - 1]}"
+    except Exception:
+        pass
+    simple = [{"day": s.get("day", 1), "time": s.get("time", ""), "title": s.get("title", ""),
+               "kind": "event" if s.get("event") else "place" if s.get("place") else ""} for s in steps]
+    jpg = await run_in_threadpool(render_itinerary_story, d.get("city") or "Sardegna", sub, simple, days)
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=600"})
+
+
+@api.get("/itineraries/{itinerary_id}/public")
+async def public_itinerary(itinerary_id: str):
+    """A shared itinerary, readable by anyone with the link (without who made it)."""
+    d = await db.itineraries.find_one({"id": itinerary_id}, {"_id": 0, "user_id": 0})
+    if not d:
+        raise HTTPException(404, "Itinerario non trovato")
+    return d
 
 
 @api.get("/share/itinerary/{itinerary_id}/card.png")

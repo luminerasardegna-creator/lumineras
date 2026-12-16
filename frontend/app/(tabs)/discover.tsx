@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
   brandRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: -6, paddingHorizontal: spacing.sm },
   filtersWrap: { marginHorizontal: -spacing.lg },
   dropdownInline: { marginHorizontal: spacing.lg, marginTop: spacing.xs, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.xs },
-  hero: { backgroundColor: NIGHT, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
+  hero: { backgroundColor: NIGHT, borderWidth: 1, borderColor: TERRA_DEEP, borderRadius: radius.lg, marginHorizontal: spacing.sm, marginTop: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.md, marginBottom: spacing.sm, gap: spacing.md },
   heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   heroArt: { width: 84, height: 70 },
   heroTitle: { fontFamily: heroFont(), fontSize: 19, lineHeight: 23, color: TITLE },

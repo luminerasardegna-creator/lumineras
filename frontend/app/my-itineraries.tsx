@@ -146,6 +146,8 @@ export default function MyItinerariesScreen() {
           message={`🗺️ ${t(lang, "my_itineraries")} · ${shareItin.city || "Sardegna"} (${shareItin.days}g) · LUMI\n${API}/api/share/itinerary/${shareItin.id}`}
           title="Itinerario · LUMI"
           testPrefix="itin-sharecard"
+          storyUrl={`${API}/api/share/itinerary/${shareItin.id}/story.jpg`}
+          storyLink={typeof window !== "undefined" && window.location ? `${window.location.origin}/itinerario/${shareItin.id}` : undefined}
         />
       )}
     </SafeAreaView>
