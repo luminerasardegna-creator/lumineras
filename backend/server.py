@@ -2565,6 +2565,10 @@ async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     return _mesa_out(await _nick_mesa(d))
 
 
+# guests can leave on their own until this many hours before the meal
+MESA_LEAVE_HOURS = 8
+
+
 @api.post("/mesa/{mesa_id}/leave", response_model=MesaOut)
 async def leave_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     d = await db.mesa.find_one({"id": mesa_id})
@@ -2572,9 +2576,17 @@ async def leave_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
         raise HTTPException(404, "Tavolo non trovato")
     if d["host_id"] == user["id"]:
         raise HTTPException(400, "L'host non puo lasciare il tavolo")
-    attendees = [a for a in d.get("attendees", []) if a["id"] != user["id"]]
-    await db.mesa.update_one({"id": mesa_id}, {"$set": {"attendees": attendees}})
-    d["attendees"] = attendees
+    if not await _is_attendee(d, user["id"]):
+        raise HTTPException(400, "Non sei iscritto a questo tavolo")
+    start = _aware(datetime.fromisoformat(d["datetime"]))
+    if datetime.now(timezone.utc) > start - timedelta(hours=MESA_LEAVE_HOURS):
+        raise HTTPException(400, f"Mancano meno di {MESA_LEAVE_HOURS} ore: per cancellarti scrivi all'organizzatore")
+    await db.mesa.update_one({"id": mesa_id}, {"$pull": {"attendees": {"id": user["id"]}}})
+    d["attendees"] = [a for a in d.get("attendees", []) if a["id"] != user["id"]]
+    # the organiser booked for everyone: tell them, so they can update the restaurant
+    left = len(d["attendees"])
+    await _notify([d["host_id"]], "mesa_leave", "Un partecipante si è cancellato",
+                  f'{(await display_of(user["id"]))["name"]} ha lasciato "{d.get("restaurant_name", "")}". Ora siete in {left}: avvisa il ristorante.', mesa_id)
     return _mesa_out(await _nick_mesa(d))
 
 
@@ -2695,6 +2707,7 @@ async def sustainability(lang: str = "it"):
 class MesaMessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     to_id: Optional[str] = None  # organiser only: reply to one guest
+    channel: Literal["group", "private"] = "private"  # group = the whole table, private = with the organiser
 
 
 class FavoriteIn(BaseModel):
@@ -2744,15 +2757,16 @@ async def _is_attendee(mesa: dict, user_id: str) -> bool:
 
 
 @api.get("/mesa/{mesa_id}/messages")
-async def mesa_messages(mesa_id: str, user: dict = Depends(get_current_user)):
+async def mesa_messages(mesa_id: str, channel: Literal["group", "private"] = "private", user: dict = Depends(get_current_user)):
     mesa = await db.mesa.find_one({"id": mesa_id})
     if not mesa:
         raise HTTPException(404, "Tavolo non trovato")
     if not await _is_attendee(mesa, user["id"]):
         raise HTTPException(403, "Solo i partecipanti possono vedere la chat")
-    q = {"mesa_id": mesa_id}
+    # messages written before the group chat existed have no channel: they stay private
+    q = {"mesa_id": mesa_id, "channel": "group" if channel == "group" else {"$ne": "group"}}
     host = mesa["host_id"]
-    if user["id"] != host:
+    if channel == "private" and user["id"] != host:
         # a guest sees only their own messages and what the organiser wrote to everyone or to them
         q["$or"] = [{"user_id": user["id"]},
                     {"user_id": host, "to_id": {"$in": [None, user["id"]]}},
@@ -2778,10 +2792,13 @@ async def post_mesa_message(mesa_id: str, body: MesaMessageIn, user: dict = Depe
         "user_id": user["id"],
         "user_name": (await display_of(user["id"]))["name"],
         "text": body.text.strip(),
+        "channel": body.channel,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     host = mesa["host_id"]
-    if user["id"] == host:
+    if body.channel == "group":
+        others = [a["id"] for a in mesa.get("attendees", []) if a["id"] != user["id"]]
+    elif user["id"] == host:
         to = body.to_id if body.to_id and any(a["id"] == body.to_id for a in mesa.get("attendees", [])) else None
         doc["to_id"] = to
         doc["to_name"] = (await display_of(to))["name"] if to else None
