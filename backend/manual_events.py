@@ -480,6 +480,16 @@ MANUAL_EVENTS = [
         "location_name": "Ex Artiglieria", "address_complete": "Nuoro",
         "lat": 40.3213, "lon": 9.3300, "moods": [TRAD], "is_free": None, "price": None, "link": None,
     },
+    {
+        "id": "manual-faidu-marshmallow-bag-2027",
+        "title": "Workshop Marshmallow Bag con Faidu Handmade",
+        "description": "Due ore di laboratorio guidato per creare una borsa soffice e d'effetto con le tue mani, scatti fotografici e una dolce merenda. "
+                       "Quota 60 € (minimo 8 persone), si può regalare con un buono. Info e posti: WhatsApp Rossella 389 151 2127. "
+                       "A Sorso, in una location accogliente.",
+        "start": "2027-01-15T17:00:00+01:00", "end": "2027-01-15T19:00:00+01:00",
+        "location_name": "Sorso", "address_complete": "Sorso",
+        "lat": 40.7990, "lon": 8.5770, "moods": [TRAD], "is_free": False, "price": 60, "link": None,
+    },
 ]
 
 
@@ -525,6 +535,7 @@ SOURCE_LINKS = {
     "manual-natale-nei-fenici-2026": IG + "nataleneifenici/",
     "manual-jingle-jam-sala-2026": IG + "sala.sassari/",
     "manual-fiera-libro-nuoro-2026": IG + "unisolaeisuoilibri/",
+    "manual-faidu-marshmallow-bag-2027": IG + "faidu_handmade/",
 }
 for _k in ("r1", "r2", "r3", "finale"):
     SOURCE_LINKS[f"manual-poetry-slam-caats-{_k}"] = IG + "caats_ets/"
