@@ -672,6 +672,10 @@ async def fix_placeholder_images(db) -> int:
 async def seed_manual_events(db, find_duplicate=None) -> int:
     await fix_relative_images(db)
     await fix_placeholder_images(db)
+    # Mancaspazio's pages give exhibition dates without the year: old shows came in as future ones
+    r = await db.events.delete_many({"source_name": "Mancaspazio Nuoro"})
+    if r.deleted_count:
+        log.info(f"removed Mancaspazio imports: {r.deleted_count}")
     added = 0
     now = datetime.now(timezone.utc)
     # the app's event model needs a true/false "free" flag: unknown -> false
