@@ -426,7 +426,7 @@ MANUAL_EVENTS = [
         "description": "Sardignitaly – suoni oltre confini presenta Ebri Knight, in apertura Musalibre.",
         "start": "2026-12-19T22:00:00+01:00", "end": None,
         "location_name": "Jester Club", "address_complete": "Via Roma 257, Cagliari",
-        "lat": 39.2160, "lon": 9.1170, "moods": [NIGHT], "is_free": None, "price": None, "link": None,
+        "lat": 39.2160, "lon": 9.1170, "moods": [NIGHT], "is_free": None, "price": None, "link": "https://www.instagram.com/jester_club/",
     },
     {
         "id": "manual-daytime-jetlag-castelsardo-2026",
@@ -1217,6 +1217,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
         await db.manual_skipped.delete_many({})
         await db.app_flags.insert_one({"key": "manual_skipped_v3"})
     await _recheck_skipped(db)
+    await _remove_broken(db)
     # site events that replaced a poster event: give them the poster if they still have no image
     by_id = {e["id"]: e for e in MANUAL_EVENTS}
     for d in await db.manual_skipped.find({}, {"_id": 0}).to_list(500):
@@ -1294,6 +1295,46 @@ def _same_title(mine: set, theirs: set) -> bool:
     if len(both) < 2 or len(both) / min(len(mine), len(theirs)) < 0.5:
         return False
     return bool(both - _GENERIC) or mine == theirs
+
+
+def _is_broken(d: dict) -> bool:
+    """True when a stored event can't be shown (the app answers with an error): a required field is missing or wrong."""
+    def when(v):
+        if isinstance(v, datetime):
+            return True
+        try:
+            return bool(datetime.fromisoformat(str(v).replace("Z", "+00:00")))
+        except ValueError:
+            return False
+
+    def num(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    def text(v):
+        return v is None or isinstance(v, str)
+    return not (
+        isinstance(d.get("title_it"), str) and isinstance(d.get("location_name"), str)
+        and isinstance(d.get("description_it", ""), str) and isinstance(d.get("address_complete", ""), str)
+        and when(d.get("start_datetime")) and when(d.get("created_at"))
+        and (d.get("end_datetime") is None or when(d["end_datetime"]))
+        and num(d.get("latitude")) and num(d.get("longitude"))
+        and (d.get("price") is None or num(d["price"]))
+        and isinstance(d.get("is_free", True), bool)
+        and isinstance(d.get("mood_ids", []), list) and all(isinstance(m, str) for m in d.get("mood_ids", []))
+        and d.get("status", "pending") in ("pending", "approved", "rejected")
+        and all(text(d.get(k)) for k in ("ticket_link", "image_url", "source_name", "source_url", "created_by", "time_preset")
+                + tuple(f"{f}_{g}" for f in ("title", "description") for g in ("en", "de", "fr", "es"))))
+
+
+async def _remove_broken(db):
+    """Delete the stored copies of poster events that can't be shown: the seeding then adds them again, complete.
+    Events that Chiara rejected are complete, so they are left as they are."""
+    ids = [e["id"] for e in MANUAL_EVENTS]
+    for d in await db.events.find({"id": {"$in": ids}}, {"_id": 0}).to_list(1000):
+        if _is_broken(d):
+            log.warning(f"broken poster event rebuilt: {d['id']} fields={sorted(d)} status={d.get('status')!r}")
+            await db.events.delete_one({"id": d["id"]})
+            await db.manual_skipped.delete_one({"id": d["id"]})
 
 
 async def _recheck_skipped(db):
