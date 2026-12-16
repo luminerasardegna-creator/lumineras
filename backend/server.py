@@ -38,7 +38,7 @@ from importer import (
     run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
-from mailer import MAIL_ENABLED, send_reset_email
+from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -2236,6 +2236,14 @@ async def my_mesas(user: dict = Depends(get_current_user)):
     return {"hosting": hosting, "attending": attending}
 
 
+async def _mesa_confirm(user: dict, mesa: dict):
+    try:
+        await send_mesa_email(user.get("email", ""), user.get("language", "it"), user.get("name", ""),
+                              mesa, f"{APP_URL}/mesa/{mesa['id']}")
+    except Exception as e:
+        log.warning(f"mesa confirmation email error: {e}")
+
+
 @api.post("/mesa", response_model=MesaOut)
 async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
     mid = str(uuid.uuid4())
@@ -2262,6 +2270,7 @@ async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
     # fetch a real venue photo in the background so mesa creation stays fast
     if not body.restaurant_image:
         asyncio.create_task(_fill_mesa_photo(mid, body.restaurant_lat, body.restaurant_lon, body.restaurant_name))
+    asyncio.create_task(_mesa_confirm(user, doc))
     return _mesa_out(doc)
 
 
@@ -2333,6 +2342,7 @@ async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     # notify existing attendees (everyone already at the table) that someone joined
     others = [a["id"] for a in attendees if a["id"] != user["id"]]
     await _notify(others, "mesa_join", "Nuovo partecipante", f'{user["name"]} si è unito a "{d.get("restaurant_name","")}"', mesa_id)
+    asyncio.create_task(_mesa_confirm(user, d))
     return _mesa_out(d)
 
 

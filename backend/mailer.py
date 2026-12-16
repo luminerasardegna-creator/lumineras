@@ -51,3 +51,66 @@ async def send_reset_email(to: str, lang: str, link: str) -> None:
         )
     if resp.status_code >= 300:
         raise RuntimeError(f"Brevo HTTP {resp.status_code}: {resp.text[:200]}")
+
+
+_MESA = {
+    "it": ("Sei al tavolo: {name}", "Ciao {user}, il tuo posto a Sa Mesa è confermato.", "Apri il tavolo",
+           "Ristorante", "Quando", "Indirizzo", "Se non puoi più venire, apri il tavolo nell'app e tocca «Abbandona»."),
+    "en": ("You're at the table: {name}", "Hi {user}, your seat at Sa Mesa is confirmed.", "Open the table",
+           "Restaurant", "When", "Address", "If you can no longer come, open the table in the app and tap “Leave”."),
+}
+_MONTHS_IT = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
+              "settembre", "ottobre", "novembre", "dicembre"]
+
+
+def _when_text(iso: str, lang: str) -> str:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    try:
+        d = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
+    except Exception:
+        return iso
+    if lang == "it":
+        return f"{d.day} {_MONTHS_IT[d.month - 1]} {d.year}, ore {d:%H:%M}"
+    return d.strftime("%d %B %Y, %H:%M")
+
+
+def mesa_email(lang: str, user_name: str, mesa: dict, link: str) -> tuple:
+    lang = lang if lang in _MESA else ("it" if lang not in ("en", "de", "fr", "es") else "en")
+    subj, intro, button, l_rest, l_when, l_addr, note = _MESA[lang]
+    name = mesa.get("restaurant_name", "")
+    when = _when_text(mesa.get("datetime", ""), lang)
+    addr = mesa.get("restaurant_address") or ""
+    subject = subj.format(name=name)
+    intro = intro.format(user=user_name or "")
+    rows = [(l_rest, name), (l_when, when)] + ([(l_addr, addr)] if addr else [])
+    text = intro + "\n\n" + "\n".join(f"{k}: {v}" for k, v in rows) + f"\n\n{link}\n\n{note}\n\nLUMI"
+    table = "".join(f'<tr><td style="padding:4px 12px 4px 0;color:#4A4A46">{html.escape(k)}</td>'
+                    f'<td style="padding:4px 0"><b>{html.escape(v)}</b></td></tr>' for k, v in rows)
+    body = (
+        '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#2E4D40">'
+        f'<h2 style="color:#7A2812">LUMI · Sa Mesa</h2><p>{html.escape(intro)}</p><table>{table}</table>'
+        f'<p style="margin:28px 0"><a href="{html.escape(link, quote=True)}" style="background:#629983;color:#fff;padding:14px 24px;'
+        f'border-radius:999px;text-decoration:none;font-weight:bold">{html.escape(button)}</a></p>'
+        f'<p style="font-size:13px;color:#4A4A46">{html.escape(note)}</p></div>'
+    )
+    return subject, text, body
+
+
+async def _send(to: str, subject: str, text: str, body: str) -> None:
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"api-key": BREVO_API_KEY, "Content-Type": "application/json"},
+            json={"sender": {"name": "LUMI", "email": MAIL_FROM}, "to": [{"email": to}],
+                  "subject": subject, "textContent": text, "htmlContent": body},
+        )
+    if resp.status_code >= 300:
+        raise RuntimeError(f"Brevo HTTP {resp.status_code}: {resp.text[:200]}")
+
+
+async def send_mesa_email(to: str, lang: str, user_name: str, mesa: dict, link: str) -> None:
+    """Seat confirmation for Sa Mesa. Does nothing until Brevo is configured."""
+    if not (MAIL_ENABLED and to):
+        return
+    await _send(to, *mesa_email(lang, user_name, mesa, link))
