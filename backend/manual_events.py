@@ -985,7 +985,7 @@ async def fix_placeholder_images(db) -> int:
     from scraping import is_placeholder_image
     carb = _poster({"id": "manual-carbonia-x"})
     n = 0
-    async for ev in db.events.find({"image_url": {"$regex": "(?i)(loading|spinner|placeholder|blank\\.gif|lazy|ajax-loader)"}}, {"_id": 0, "id": 1, "image_url": 1, "source": 1, "title_it": 1}):
+    async for ev in db.events.find({"image_url": {"$regex": "(?i)(loading|spinner|placeholder|blank\\.gif|lazy|ajax-loader|generica)"}}, {"_id": 0, "id": 1, "image_url": 1, "source": 1, "title_it": 1}):
         if not is_placeholder_image(ev.get("image_url")):
             continue
         new = carb if carb and "carbonia" in ((ev.get("source") or "") + " " + (ev.get("title_it") or "")).lower() else None

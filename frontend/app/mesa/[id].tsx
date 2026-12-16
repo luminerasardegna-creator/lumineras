@@ -35,7 +35,8 @@ export default function MesaDetail() {
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [messages, setMessages] = useState<{ id: string; user_id: string; user_name: string; text: string; created_at: string }[]>([]);
+  const [messages, setMessages] = useState<{ id: string; user_id: string; user_name: string; text: string; created_at: string; to_id?: string | null; to_name?: string | null }[]>([]);
+  const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -72,7 +73,7 @@ export default function MesaDetail() {
   useEffect(() => {
     if (!isAttending) return;
     loadMessages();
-    const iv = setInterval(loadMessages, 5000);
+    const iv = setInterval(loadMessages, 30000);
     return () => clearInterval(iv);
   }, [isAttending, loadMessages]);
 
@@ -81,9 +82,10 @@ export default function MesaDetail() {
     setSending(true);
     setErr(null);
     try {
-      const r = await apiFetch(`/api/mesa/${id}/messages`, { method: "POST", body: JSON.stringify({ text: draft.trim() }) });
+      const r = await apiFetch(`/api/mesa/${id}/messages`, { method: "POST", body: JSON.stringify({ text: draft.trim(), to_id: replyTo?.id || null }) });
       if (r.ok) {
         setDraft("");
+        setReplyTo(null);
         await loadMessages();
         setTimeout(() => chatRef.current?.scrollToEnd({ animated: true }), 100);
       } else {
@@ -101,6 +103,15 @@ export default function MesaDetail() {
 
   const act = async (action: "join" | "leave") => {
     if (!user) { router.push("/auth"); return; }
+    if (action === "leave") {
+      const ok = Platform.OS === "web"
+        ? (typeof window !== "undefined" ? window.confirm(t(lang, "mesa_leave_confirm")) : true)
+        : await new Promise<boolean>((res) => Alert.alert(t(lang, "mesa_leave_confirm"), "", [
+            { text: "No", style: "cancel", onPress: () => res(false) },
+            { text: t(lang, "mesa_leave"), style: "destructive", onPress: () => res(true) },
+          ]));
+      if (!ok) return;
+    }
     setActing(true); setErr(null);
     const r = await apiFetch(`/api/mesa/${id}/${action}`, { method: "POST" });
     if (r.ok) setMesa(await r.json());
@@ -319,11 +330,14 @@ export default function MesaDetail() {
         )}
 
         <Text style={styles.sectionTitle}>{t(lang, "mesa_attendees")} · {mesa.attendees.length}</Text>
+        {!user && mesa.attendees.length > 0 && (
+          <Pressable onPress={() => router.push("/auth")}><Text style={styles.chatHint}>{t(lang, "names_login")}</Text></Pressable>
+        )}
         <View style={styles.attendees}>
           {mesa.attendees.map((a) => (
             <View key={a.id} style={styles.attendee} testID={`attendee-${a.id}`}>
-              <View style={styles.avatar}><Text style={styles.avatarText}>{a.name.charAt(0).toUpperCase()}</Text></View>
-              <Text style={styles.attendeeName} numberOfLines={1}>{a.name}{a.id === mesa.host_id ? " ⭐" : ""}</Text>
+              <View style={styles.avatar}><Text style={styles.avatarText}>{a.name ? a.name.charAt(0).toUpperCase() : "?"}</Text></View>
+              {!!a.name && <Text style={styles.attendeeName} numberOfLines={1}>{a.name}{a.id === mesa.host_id ? " ⭐" : ""}</Text>}
             </View>
           ))}
         </View>
@@ -332,23 +346,48 @@ export default function MesaDetail() {
 
         {isAttending && (
           <View style={styles.chatSection} testID="mesa-chat">
-            <Text style={styles.sectionTitle}>{t(lang, "chat_title")}</Text>
+            <Text style={styles.sectionTitle}>{t(lang, isHost ? "chat_host_title" : "chat_title")}</Text>
+            <Text style={styles.chatHint}>{t(lang, isHost ? "chat_host_hint" : "chat_guest_hint")}</Text>
             <View style={styles.chatBox}>
               {messages.length === 0 ? (
                 <Text style={styles.chatEmpty}>—</Text>
               ) : (
                 messages.map((m) => {
                   const mine = m.user_id === user?.id;
+                  const canReply = isHost && !mine;
                   return (
-                    <View key={m.id} style={[styles.bubbleRow, mine && { justifyContent: "flex-end" }]} testID={`chat-msg-${m.id}`}>
+                    <Pressable key={m.id} disabled={!canReply} onPress={() => setReplyTo({ id: m.user_id, name: m.user_name })} style={[styles.bubbleRow, mine && { justifyContent: "flex-end" }]} testID={`chat-msg-${m.id}`}>
                       <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleOther]}>
-                        {!mine && <Text style={styles.bubbleName}>{m.user_name}</Text>}
+                        {!mine && <Text style={styles.bubbleName}>{m.user_name}{m.user_id === mesa.host_id ? " ⭐" : ""}</Text>}
+                        {mine && isHost && <Text style={[styles.bubbleName, { color: colors.onBrandPrimary }]}>→ {m.to_name || t(lang, "chat_to_all")}</Text>}
                         <Text style={[styles.bubbleText, mine && { color: colors.onBrandPrimary }]}>{m.text}</Text>
                       </View>
-                    </View>
+                    </Pressable>
                   );
                 })
               )}
+            </View>
+            {replyTo && (
+              <Pressable onPress={() => setReplyTo(null)} style={styles.replyTag} testID="chat-reply-tag">
+                <Text style={styles.replyTagText}>{t(lang, "chat_reply_to")} {replyTo.name}</Text>
+                <Ionicons name="close" size={14} color={colors.onSurfaceTertiary} />
+              </Pressable>
+            )}
+            <View style={styles.chatInputInline}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                style={styles.chatInput}
+                placeholder={isHost && !replyTo ? t(lang, "chat_host_placeholder") : t(lang, "chat_placeholder")}
+                placeholderTextColor={colors.muted}
+                testID="chat-input"
+                onSubmitEditing={sendMessage}
+                returnKeyType="send"
+                maxLength={500}
+              />
+              <Pressable onPress={sendMessage} disabled={sending || !draft.trim()} style={[styles.sendBtn, (sending || !draft.trim()) && { opacity: 0.5 }]} testID="chat-send">
+                <Ionicons name="send" size={18} color={colors.onBrandPrimary} />
+              </Pressable>
             </View>
           </View>
         )}
@@ -356,25 +395,6 @@ export default function MesaDetail() {
 
       <SafeAreaView edges={["bottom"]} style={styles.footer}>
         {err && <Text style={styles.chatError} testID="chat-error">{err}</Text>}
-        {isAttending && (
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
-            <View style={styles.chatInputBar}>
-              <TextInput
-                value={draft}
-                onChangeText={setDraft}
-                style={styles.chatInput}
-                placeholder={t(lang, "chat_placeholder")}
-                placeholderTextColor={colors.muted}
-                testID="chat-input"
-                onSubmitEditing={sendMessage}
-                returnKeyType="send"
-              />
-              <Pressable onPress={sendMessage} disabled={sending || !draft.trim()} style={[styles.sendBtn, (sending || !draft.trim()) && { opacity: 0.5 }]} testID="chat-send">
-                <Ionicons name="send" size={18} color={colors.onBrandPrimary} />
-              </Pressable>
-            </View>
-          </KeyboardAvoidingView>
-        )}
 
         {isHost ? (
           <View style={styles.hostTag}><Ionicons name="star" size={16} color={colors.warning} /><Text style={styles.hostTagText}>Sei l&apos;organizzatore di questo tavolo</Text></View>
@@ -441,6 +461,10 @@ const styles = StyleSheet.create({
   attendeeName: { fontFamily: font(500), fontSize: 13, color: colors.onSurface, maxWidth: 120 },
   errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.md },
   chatSection: { marginTop: spacing.xl },
+  chatHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
+  chatInputInline: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
+  replyTag: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: spacing.sm, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceSecondary },
+  replyTagText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
   chatBox: { gap: spacing.sm },
   chatEmpty: { fontFamily: font(400), fontSize: 13, color: colors.muted, textAlign: "center", paddingVertical: spacing.md },
   bubbleRow: { flexDirection: "row" },
