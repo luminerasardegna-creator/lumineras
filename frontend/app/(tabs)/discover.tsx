@@ -11,8 +11,8 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, moodColor, LOGO, BRAND_GREEN, NIGHT, NIGHT_CARD, SAND, GOLD, PALETTE, HERO_ART, TITLE, heroFont } from "@/src/theme";
 import JustifiedLines from "@/src/components/JustifiedLines";
 const LOGO_T = require("../../assets/images/lumi-logo-transparent.png");
-const TERRA = "#D29A7C";      // header band (terracotta, light)
-const TERRA_INK = "#1D4537";  // dark green text on it
+const TERRA = "#8C4430";      // header band (terracotta, light)
+const TERRA_INK = "#D9EFE3";  // dark green text on it
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
@@ -99,10 +99,16 @@ export default function DiscoverScreen() {
   const cellW = (Dimensions.get("window").width - spacing.lg * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS;
   const LOGO_W = Math.min(96, Math.round(Dimensions.get("window").width / 4.6));
   const TAG_W = Math.min(250, Dimensions.get("window").width - LOGO_W - 72);
-  // Opening: the logo shows alone in the centre, then slides left while the tagline appears.
-  const tagAnim = useRef(new Animated.Value(0)).current;
+  // Opening: logo + tagline, the tagline folds away and the logo glides to the centre, then everything comes back and stays.
+  const tagAnim = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    Animated.timing(tagAnim, { toValue: 1, duration: 700, delay: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    const ease = Easing.inOut(Easing.cubic);
+    Animated.sequence([
+      Animated.delay(900),
+      Animated.timing(tagAnim, { toValue: 0, duration: 750, easing: ease, useNativeDriver: false }),
+      Animated.delay(700),
+      Animated.timing(tagAnim, { toValue: 1, duration: 750, easing: ease, useNativeDriver: false }),
+    ]).start();
   }, [tagAnim]);
 
   useEffect(() => {

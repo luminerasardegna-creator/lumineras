@@ -495,7 +495,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
             return _skip(url, "no date found (not an event)")
         title = (p.get("title_it") or "").strip()
         desc = (p.get("description_it") or "").strip()
-        image = p.get("image_url") or og_image
+        image = _clean_image_url(p.get("image_url")) or _clean_image_url(og_image)
         loc_name = p.get("location_name") or p.get("location_query") or ""
         sd = p.get("start_datetime")
         if sd:
