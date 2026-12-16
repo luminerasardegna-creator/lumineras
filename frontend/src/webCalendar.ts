@@ -5,7 +5,7 @@
 type CalEvent = { title: string; start: Date; end: Date; location?: string; details?: string; reminderMinutes?: number[] };
 
 const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-const esc = (s: string) => (s || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+const esc = (s: string) => (s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 
 export function addToCalendarWeb(ev: CalEvent) {
   const w: any = typeof window !== "undefined" ? window : null;
