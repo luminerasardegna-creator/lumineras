@@ -26,6 +26,9 @@ const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "es", label: "Español", flag: "🇪🇸" },
 ];
 
+const NEW_YEAR = "mood-newyear";
+const GOLD_LIGHT = "#F2D08A";
+
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
 const WHEN_OPTIONS = ["when_now", "when_today", "when_tonight", "when_tomorrow", "when_week"] as const;
 const WHEN_MAP: Record<string, string> = {
@@ -62,6 +65,19 @@ export default function DiscoverScreen() {
   const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
   const [city, setCity] = useState<string | null>(null);
   const [recos, setRecos] = useState<any[]>([]);
+  // holiday season (until 1 January): New Year section on the home, and it opens the "what" filter
+  const now0 = new Date();
+  const festive = now0.getMonth() === 11 || (now0.getMonth() === 0 && now0.getDate() === 1);
+  const [nye, setNye] = useState<any[]>([]);
+  useEffect(() => {
+    if (!festive) return;
+    (async () => {
+      try {
+        const r = await apiFetch("/api/events/holidays");
+        if (r.ok) setNye((await r.json()).capodanno || []);
+      } catch { /* the section stays hidden */ }
+    })();
+  }, [festive, apiFetch]);
   const [search, setSearch] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [poiResults, setPoiResults] = useState<any[]>([]);
@@ -157,6 +173,8 @@ export default function DiscoverScreen() {
       radius_km: "80", when,
     });
     if (selectedMoods.length) params.set("mood_id", selectedMoods.join(","));
+    // New Year's Eve is on one date all over the island: no distance or "this week" limits
+    if (selectedMoods.includes(NEW_YEAR)) { params.set("radius_km", "500"); if (whenKey === "when_now") params.set("when", "all"); }
     if (city) params.set("city", city);
     if (debouncedQ) { params.set("q", debouncedQ); params.set("radius_km", "500"); }
     if (selectedDate) { params.set("date", selectedDate); params.set("radius_km", "500"); }
@@ -218,6 +236,41 @@ export default function DiscoverScreen() {
       </ScrollView>
     </View>
   ) : null;
+
+  const festiveHeader = festive && nye.length > 0 ? (
+    <View style={styles.recoWrap} testID="home-feste">
+      <View style={styles.festeCard}>
+        <View style={styles.recoHead}>
+          <Ionicons name="sparkles" size={20} color={GOLD_LIGHT} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.festeTitle}>{t(lang, "feste_title")}</Text>
+            <Text style={styles.festeSub}>{t(lang, "feste_sub")}</Text>
+          </View>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recoRow}>
+          {nye.slice(0, 12).map((ev) => (
+            <Pressable key={ev.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: ev.id } })} style={styles.recoCard} testID={`feste-${ev.id}`}>
+              <Image source={{ uri: ev.image_url }} style={styles.recoImg} contentFit="cover" />
+              <Text style={styles.recoCardTitle} numberOfLines={3}>{localizedTitle(lang as Lang, ev)}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <View style={styles.festeBtns}>
+          <Pressable onPress={() => router.push({ pathname: "/feste", params: { tab: "capodanno" } })} style={styles.festeBtn} testID="feste-all">
+            <Text style={styles.festeBtnText}>{t(lang, "feste_newyear")} ({nye.length})</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push({ pathname: "/feste", params: { tab: "feste" } })} style={styles.festeBtn} testID="feste-from20">
+            <Text style={styles.festeBtnText}>{t(lang, "feste_from20")}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  ) : null;
+
+  // in the holiday season New Year comes first and the category with the fewest events makes room for it
+  const shownMoods = festive
+    ? [...moods.filter((m) => m.id === NEW_YEAR), ...moods.filter((m) => m.id !== NEW_YEAR && m.id !== "mood-wild")]
+    : moods.filter((m) => m.id !== NEW_YEAR);
 
   const placesHeader = debouncedQ && poiResults.length > 0 ? (
     <View style={styles.recoWrap} testID="search-places">
@@ -327,7 +380,7 @@ export default function DiscoverScreen() {
                     <Text style={styles.dropText}>{t(lang, "all_moods")}</Text>
                     {selectedMoods.length === 0 && <Ionicons name="checkmark" size={18} color={BRAND_GREEN} />}
                   </Pressable>
-                  {moods.map((m) => {
+                  {shownMoods.map((m) => {
                     const on = selectedMoods.includes(m.id);
                     return (
                       <Pressable key={m.id} onPress={() => { toggleMood(m.id); setActiveFilter(null); }} style={styles.dropItem} testID={`opt-cosa-${m.id}`}>
@@ -449,7 +502,7 @@ export default function DiscoverScreen() {
     <Text style={styles.sectionTitle} testID="featured-title">{t(lang, "featured_events")}</Text>
   );
 
-  const listHeader = <>{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
+  const listHeader = <>{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : festiveHeader}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
@@ -834,6 +887,12 @@ const styles = StyleSheet.create({
   whenTextActive: { color: colors.onSurfaceInverse },
   listWrap: { flex: 1, position: "relative" },
   recoWrap: { marginBottom: spacing.md, borderTopWidth: 1.5, borderTopColor: TERRA_DEEP, paddingTop: spacing.md },
+  festeCard: { backgroundColor: TERRA_DEEP, borderRadius: radius.lg, padding: spacing.md },
+  festeTitle: { fontFamily: titleFont(700), fontSize: 19, color: GOLD_LIGHT },
+  festeSub: { fontFamily: font(400), fontSize: 12.5, color: "#fff" },
+  festeBtns: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
+  festeBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: GOLD_LIGHT },
+  festeBtnText: { fontFamily: font(600), fontSize: 13, color: TERRA_DEEP, textAlign: "center" },
   recoHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm },
   recoTitle: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
   recoRow: { gap: spacing.md, paddingBottom: 2 },

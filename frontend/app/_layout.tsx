@@ -34,6 +34,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="event/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
             <Stack.Screen name="auth" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+            <Stack.Screen name="feste" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="reset-password" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="admin" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="edit-event/[id]" options={{ animation: "slide_from_right" }} />
