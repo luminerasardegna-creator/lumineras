@@ -573,9 +573,9 @@ MANUAL_EVENTS = [
     },
     {
         "id": 'manual-mostra-janas-cagliari-2026', "title": 'JANAS – Vivere, credere, morire nella Sardegna preistorica',
-        "description": 'Mostra sulle Domus de Janas e i diciotto monumenti del sito seriale UNESCO. Ingresso gratuito, dal 12 dicembre al 31 gennaio.',
+        "description": 'Mostra archeologica esperienziale (CeSim, a cura di Giuseppa Tanda e Luca Doro) sulla Sardegna tra Neolitico ed Età del Bronzo, con una sezione sui diciotto monumenti del sito seriale UNESCO delle Domus de Janas. Ingresso gratuito: lunedì-giovedì 9-13, venerdì-domenica 9-13 e 16-20.',
         "start": '2026-12-12T10:00:00+01:00', "end": '2027-01-31T19:00:00+01:00',
-        "location_name": 'Fiera Internazionale della Sardegna', "address_complete": 'Fiera Campionaria, Cagliari',
+        "location_name": "Fiera di Cagliari – Padiglione dell'Agricoltura", "address_complete": 'Viale Armando Diaz 221, Cagliari',
         "lat": 39.2085, "lon": 9.128, "moods": [TRAD], "is_free": True, "price": None, "link": 'https://www.instagram.com/domusdejanas_unesco/',
     },
     {
@@ -654,6 +654,41 @@ MANUAL_EVENTS = [
         "start": "2026-12-19T17:30:00+01:00", "end": None,
         "location_name": "Piazza Umberto", "address_complete": "Piazza Umberto, Florinas",
         "lat": 40.6495, "lon": 8.6625, "moods": [TRAD], "is_free": True, "price": None, "link": "https://www.instagram.com/sartoriafois/",
+    },
+    {
+        "id": 'manual-cinnamon-rolls-sorso-2027', "title": 'Workshop Cinnamon Rolls con Manu',
+        "description": 'Una mattinata slow per impastare, arrotolare e sfornare le girelle alla cannella con Manuela Piras, e gustarle ancora calde. Circa 2 ore, 40 € a persona, minimo 8 partecipanti. Prenotazioni: 340 380 0364 o in direct.',
+        "start": '2027-01-16T11:00:00+01:00', "end": '2027-01-16T13:00:00+01:00',
+        "location_name": 'Su Giardinu', "address_complete": 'Sorso',
+        "lat": 40.799, "lon": 8.577, "moods": [FOOD], "is_free": False, "price": 40, "link": 'https://www.instagram.com/sugiardinu.experience/',
+    },
+    {
+        "id": 'manual-dance-craze-nuoro-2026', "title": 'Dance Craze – Sardinian Ska Revival',
+        "description": 'Ska natalizio a Nuoro con i Dance Craze, tributo 2 Tone. Stay rude!',
+        "start": '2026-12-18T21:30:00+01:00', "end": None,
+        "location_name": 'The Building', "address_complete": 'Via Gialeto 2, Nuoro',
+        "lat": 40.318, "lon": 9.329, "moods": [NIGHT], "is_free": False, "price": None, "link": 'https://www.instagram.com/dancecraze2tone/',
+    },
+    {
+        "id": 'manual-wired-paolo-mura-nuoro-2026', "title": 'WIRED – a me gli occhi! Personale di Paolo Mura',
+        "description": "Sculture in filo di ferro, con incursioni di lana, ceramica, cartapesta e cemento: prima personale a Nuoro di Paolo Mura, a cura dell'Associazione Culturale Madriche. Vernissage venerdì 18 dicembre alle 17.30; aperta dal lunedì al sabato 17.30-20.30 (esclusi i festivi).",
+        "start": '2026-12-18T17:30:00+01:00', "end": '2027-01-05T20:30:00+01:00',
+        "location_name": 'Associazione Culturale Madriche', "address_complete": 'Piazza San Giovanni 20, Nuoro',
+        "lat": 40.3215, "lon": 9.3305, "moods": [TRAD], "is_free": True, "price": None, "link": 'https://www.instagram.com/associazionemadriche/',
+    },
+    {
+        "id": 'manual-bazart-natale-sassari-2026', "title": 'Bazart di Natale',
+        "description": 'Market natalizio di artigianə e artistə indipendenti: handmade e idee regalo, ospitato anche nello studio di Viviana Zanazzi. Dalle 10 alle 20, ingresso gratuito.',
+        "start": '2026-12-19T10:00:00+01:00', "end": '2026-12-20T20:00:00+01:00',
+        "location_name": 'Latob Club Cre-attivo', "address_complete": 'Via al Carmine 5A/7, Sassari',
+        "lat": 40.7275, "lon": 8.559, "moods": [TRAD], "is_free": True, "price": None, "link": 'https://www.instagram.com/radici_vintage/',
+    },
+    {
+        "id": 'manual-fascino-troppo-ilisso-2026', "title": 'Il fascino del troppo – laboratorio di sartoria con Desacrè',
+        "description": 'Laboratorio per adulti ispirato alla mostra «Edina Altara. Una fantasia moderna»: una borsa kiss-lock con stoffe, merletti e passamanerie di recupero. Due lezioni da 3 ore (21 e 22 dicembre, 15.30-18.30), 40 € materiali inclusi, max 15 persone. Prenotazione obbligatoria: 0784 31551, spazioilisso@spazioilisso.it.',
+        "start": '2026-12-21T15:30:00+01:00', "end": '2026-12-22T18:30:00+01:00',
+        "location_name": 'Spazio Ilisso', "address_complete": 'Via Brofferio 23, Nuoro',
+        "lat": 40.321, "lon": 9.33, "moods": [TRAD], "is_free": False, "price": 40, "link": 'https://www.instagram.com/spazioilisso/',
     },
     {
         "id": "manual-ugo-la-pietra-man-2026",
@@ -881,13 +916,20 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
         try:
             if e["id"] in skipped:
                 continue
-            old = await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1, "ticket_link": 1, "image_url": 1})
+            old = await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1, "ticket_link": 1, "image_url": 1, "description_it": 1, "location_name": 1, "address_complete": 1})
             if old:
                 upd = {}
                 if not old.get("ticket_link") and _link(e):
                     upd.update({"ticket_link": _link(e), "source_url": _link(e)})
                 if _poster(e) and old.get("image_url") != _poster(e):
                     upd["image_url"] = _poster(e)
+                # corrections made here later (text, place) reach the published copy too
+                if old.get("description_it") != e["description"]:
+                    upd.update({"description_it": e["description"], "description_en": None, "description_de": None,
+                                "description_fr": None, "description_es": None})
+                for k_new, k_old in (("location_name", "location_name"), ("address_complete", "address_complete")):
+                    if old.get(k_old) != e[k_new]:
+                        upd[k_old] = e[k_new]
                 if upd:
                     await db.events.update_one({"id": e["id"]}, {"$set": upd})
                 continue
