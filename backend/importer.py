@@ -71,6 +71,13 @@ IMPORT_SOURCES = [
         "base": "https://www.arte.it",
         "link_re": r'href="((?:https://www\.arte\.it)?/calendario-arte/nuoro/[a-z0-9\-]+-[0-9]+)"', "region_hint": "Nuoro",
     },
+    {
+        # Sardegna Cultura (portale della Regione): pagine /articolo/... con data, ora e luogo; fuori bandi, fiere e incontri fuori dall'isola
+        "name": "Sardegna Cultura", "mode": "links", "url": "https://www.sardegnacultura.it/eventi-e-news",
+        "base": "https://www.sardegnacultura.it",
+        "link_re": r'href="((?:https://www\.sardegnacultura\.it)?/articolo/(?![^"]*(?:avviso|bando|pnrr|tulis|fiera-|paestum|andalas|digitale|legge-|riconoscimento))[a-z0-9\-]+)"',
+        "region_hint": "Cagliari", "every_hours": 48, "skip_past": True, "add_mood": "mood-culture",
+    },
     # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
     {"name": "Porto San Paolo Turismo", "mode": "ai_listing", "url": "https://www.portosanpaoloturismo360.it/news/", "region_hint": "Porto San Paolo, Olbia"},
     {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
@@ -553,6 +560,8 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
     # source may force a specific category (e.g. cinema listing pages)
     if src.get("force_mood"):
         moods_ids = [src["force_mood"]]
+    if src.get("add_mood") and src["add_mood"] not in moods_ids:
+        moods_ids = [src["add_mood"], *moods_ids][:3]
     # normalize any timezone-naive parsed datetimes to Europe/Rome (avoids naive/aware compare errors)
     if start_dt is not None and start_dt.tzinfo is None:
         start_dt = start_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
@@ -561,6 +570,9 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
     # skip only if we KNOW the event already ended
     if end_dt is not None and end_dt < now - timedelta(hours=6):
         return _skip(url, "event already ended")
+    # sites that keep the pages of past events: no end date and already started = it is over
+    if src.get("skip_past") and start_dt is not None and end_dt is None and start_dt < now - timedelta(hours=6):
+        return _skip(url, "event already past")
     # ongoing / long-running events (exhibitions, festivals) may have a past start date:
     # clamp to now so they still surface in the discovery feed
     if start_dt is None:
@@ -1149,6 +1161,7 @@ async def _import_scheduler():
             await run_site_import(due_only=True)
             await tag_new_year_events()
             await tag_kids_events()
+            await tag_culture_events()
         except Exception as e:
             log.warning(f"import scheduler error: {e}")
         await asyncio.sleep(SCHEDULER_TICK_HOURS * 3600)
@@ -1171,6 +1184,33 @@ async def tag_kids_events() -> int:
         return res.modified_count
     except Exception as e:
         log.warning(f"tag_kids_events: {e}")
+        return 0
+
+
+# "Cultura & Storia": exhibitions, museums, books, archaeology, talks, guided tours, historical re-enactments
+CULTURE_TITLE_RX = (r"\bmostr[ae]\b(?! mercato)|\bmuse[oi]\b|\blibr[oi]\b|letterari|letteratura|\bpoe(sia|sie|ti|ta|try)\b|archeolog|nuragh|nuragic|"
+                    r"domus de janas|conferenza|convegno|\bpresentazione\b|bibliotec|visit[ae] guidat|rievocazione|mediev|medioevo|"
+                    r"deledda|gramsci|lingua sarda|patrimonio|storia del(la|l'|lo)? ")
+CULTURE_TEXT_RX = (r"presentazione del (libro|volume|romanzo|nuovo libro)|presenta il (suo )?(libro|romanzo)|mostra (fotografica|d'arte|personale|collettiva)|"
+                   r"visit[ae] guidat[ae]|rievocazione storica|sito archeologico|parco archeologico")
+
+
+async def tag_culture_events() -> int:
+    """Add the "Cultura & Storia" category (mood-culture), keeping the others. Cinema screenings stay out."""
+    try:
+        title = {"$regex": CULTURE_TITLE_RX, "$options": "i"}
+        q = {"mood_ids": {"$nin": ["mood-culture", "mood-cinema"]}, "$or": [
+            {"title_it": title},
+            {"description_it": {"$regex": CULTURE_TEXT_RX, "$options": "i"}},
+            {"location_name": {"$regex": r"\bmuse[oi]\b|bibliotec|pinacoteca", "$options": "i"}},
+            {"source_name": "Sardegna Cultura"},
+        ]}
+        res = await db.events.update_many(q, {"$addToSet": {"mood_ids": "mood-culture"}})
+        if res.modified_count:
+            log.info(f"tag_culture_events: {res.modified_count} events tagged Cultura")
+        return res.modified_count
+    except Exception as e:
+        log.warning(f"tag_culture_events: {e}")
         return 0
 
 

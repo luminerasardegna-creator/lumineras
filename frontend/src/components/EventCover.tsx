@@ -14,6 +14,7 @@ const MOOD_ICON: Record<string, string> = {
   "mood-wild": "leaf",
   "mood-cinema": "film",
   "mood-kids": "happy",
+  "mood-culture": "library",
   "mood-tradition": "color-palette",
 };
 

@@ -5,7 +5,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -29,7 +29,8 @@ export default function ItineraryScreen() {
   const [city, setCity] = useState<string | null>(null);
   const [where, setWhere] = useState("");
   const [whereFocus, setWhereFocus] = useState(false);
-  const [likes, setLikes] = useState("");
+  const { gusti } = useLocalSearchParams<{ gusti?: string }>(); // set by the theme pages
+  const [likes, setLikes] = useState(typeof gusti === "string" ? gusti.slice(0, 200) : "");
   const [calOpen, setCalOpen] = useState(false);
   const [days, setDays] = useState(1);
   const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";

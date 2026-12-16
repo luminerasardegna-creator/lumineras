@@ -1,0 +1,184 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import { t } from "@/src/i18n";
+import { THEMES, ThemeId, Percorso } from "@/src/percorsi";
+
+const PLACES_SHORT = 6;
+
+// Itineraries by theme (wild, literary, history...): also a link to share, /itinerari?tema=letterari
+export default function ItinerariScreen() {
+  const router = useRouter();
+  const { lang, apiFetch } = useAuth();
+  const { tema } = useLocalSearchParams<{ tema?: string }>();
+  const first = THEMES.some((x) => x.id === tema) ? (tema as ThemeId) : null;
+  const [theme, setTheme] = useState<ThemeId | null>(first);
+  const [data, setData] = useState<Percorso[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [allPlaces, setAllPlaces] = useState(false);
+  const scroll = useRef<ScrollView>(null);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const r = await apiFetch("/api/percorsi");
+      if (r.ok) setData(await r.json());
+      else setFailed(true);
+    } catch { setFailed(true); }
+  }, [apiFetch]);
+  useEffect(() => { load(); }, [load]);
+
+  const pick = (id: ThemeId | null) => { setTheme(id); setAllPlaces(false); scroll.current?.scrollTo({ y: 0, animated: false }); };
+  const back = () => {
+    if (theme && !first) pick(null);
+    else if (router.canGoBack()) router.back();
+    else router.replace("/discover");
+  };
+  const create = () => router.push({ pathname: "/itinerary", params: theme ? { gusti: t(lang, `perc_${theme}_like`) } : {} });
+
+  const meta = THEMES.find((x) => x.id === theme);
+  const cur = data?.find((x) => x.id === theme);
+  const places = cur ? (allPlaces ? cur.places : cur.places.slice(0, PLACES_SHORT)) : [];
+
+  const createBox = (
+    <Pressable onPress={create} style={styles.create} testID="itinerari-create">
+      <Ionicons name="sparkles-outline" size={20} color="#fff" />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.createTitle}>{t(lang, "perc_create")}</Text>
+        <Text style={styles.createText}>{t(lang, "perc_create_sub")}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color="#fff" />
+    </Pressable>
+  );
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="itinerari-screen">
+      <View style={styles.header}>
+        <Pressable onPress={back} style={styles.iconBtn} testID="itinerari-back">
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+        <Text style={styles.title}>{t(lang, "perc_title")}</Text>
+      </View>
+
+      <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
+        {!meta ? (
+          <>
+            <Text style={styles.intro}>{t(lang, "perc_intro")}</Text>
+            <View style={styles.grid}>
+              {THEMES.map((x) => (
+                <Pressable key={x.id} onPress={() => pick(x.id)} style={[styles.tile, { backgroundColor: x.color }]} testID={`tema-${x.id}`}>
+                  <Ionicons name={x.icon as any} size={28} color="#fff" />
+                  <View>
+                    <Text style={styles.tileTitle}>{t(lang, `perc_${x.id}`)}</Text>
+                    <Text style={styles.tileText}>{t(lang, `perc_${x.id}_sub`)}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+            {createBox}
+          </>
+        ) : (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              {THEMES.map((x) => (
+                <Pressable key={x.id} onPress={() => pick(x.id)} style={[styles.chip, x.id === theme && { backgroundColor: x.color, borderColor: x.color }]} testID={`tema-chip-${x.id}`}>
+                  <Text style={[styles.chipText, x.id === theme && { color: "#fff" }]}>{t(lang, `perc_${x.id}`)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <View style={[styles.hero, { backgroundColor: meta.color }]}>
+              <Ionicons name={meta.icon as any} size={32} color="#fff" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroTitle}>{t(lang, `perc_${meta.id}`)}</Text>
+                <Text style={styles.tileText}>{t(lang, `perc_${meta.id}_sub`)}</Text>
+              </View>
+            </View>
+            {createBox}
+
+            {!data && !failed ? <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.brandPrimary} /> : null}
+            {failed ? <Pressable onPress={load}><Text style={styles.empty}>{t(lang, "pwd_error")}</Text></Pressable> : null}
+
+            {cur ? (
+              <>
+                <Text style={styles.section}>{t(lang, "perc_routes")}</Text>
+                {cur.routes.map((r) => (
+                  <Pressable key={r.url} onPress={() => Linking.openURL(r.url)} style={styles.row} testID="percorso-route">
+                    <Ionicons name="trail-sign-outline" size={20} color={meta.color} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>{r.title}</Text>
+                      <Text style={styles.rowSource}>Sardegna Turismo</Text>
+                    </View>
+                    <Ionicons name="open-outline" size={16} color={colors.muted} />
+                  </Pressable>
+                ))}
+
+                {places.length > 0 && <Text style={styles.section}>{t(lang, "perc_places")}</Text>}
+                {places.map((p) => (
+                  <Pressable key={p.id} onPress={() => Linking.openURL(p.source_url)} style={styles.row} testID="percorso-place">
+                    <Ionicons name="location-outline" size={20} color={meta.color} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>{p.name}</Text>
+                      <Text style={styles.rowText}>{p.description}</Text>
+                      <Text style={styles.rowSource}>{p.city} · {p.source_name}</Text>
+                    </View>
+                    <Ionicons name="open-outline" size={16} color={colors.muted} />
+                  </Pressable>
+                ))}
+                {cur.places.length > PLACES_SHORT && !allPlaces && (
+                  <Pressable onPress={() => setAllPlaces(true)} style={styles.more} testID="percorso-more">
+                    <Text style={styles.moreText}>{t(lang, "perc_all_places")} ({cur.places.length})</Text>
+                  </Pressable>
+                )}
+
+                {cur.links.length > 0 && <Text style={styles.section}>{t(lang, "itin_more")}</Text>}
+                {cur.links.map((l) => (
+                  <Pressable key={l.url} onPress={() => Linking.openURL(l.url)} style={styles.row} testID="percorso-link">
+                    <Ionicons name="library-outline" size={20} color={meta.color} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>{l.title}</Text>
+                      <Text style={styles.rowSource}>{l.source}</Text>
+                    </View>
+                    <Ionicons name="open-outline" size={16} color={colors.muted} />
+                  </Pressable>
+                ))}
+              </>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
+  scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
+  intro: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceTertiary, marginBottom: spacing.lg },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md },
+  tile: { width: "48.3%", minHeight: 150, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between", gap: spacing.md },
+  tileTitle: { fontFamily: titleFont(700), fontSize: 18, color: "#fff" },
+  tileText: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: "#fff", marginTop: 2 },
+  create: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: BRAND_GREEN, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.lg },
+  createTitle: { fontFamily: font(600), fontSize: 15.5, color: "#fff" },
+  createText: { fontFamily: font(400), fontSize: 13, color: "#fff", marginTop: 1 },
+  chips: { gap: spacing.sm, paddingBottom: spacing.md },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  chipText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurfaceTertiary },
+  hero: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.lg },
+  heroTitle: { fontFamily: titleFont(700), fontSize: 22, color: "#fff" },
+  section: { fontFamily: titleFont(700), fontSize: 17, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
+  rowTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: colors.onSurface },
+  rowText: { fontFamily: font(400), fontSize: 13.5, lineHeight: 19, color: colors.onSurfaceTertiary, marginTop: 2 },
+  rowSource: { fontFamily: font(400), fontSize: 12.5, color: colors.onSurfaceTertiary, marginTop: 3 },
+  more: { alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1.5, borderColor: TITLE, marginTop: spacing.xs },
+  moreText: { fontFamily: font(600), fontSize: 13.5, color: TITLE },
+  empty: { textAlign: "center", marginTop: spacing.xl, fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
+});
