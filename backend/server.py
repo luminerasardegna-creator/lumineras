@@ -3949,6 +3949,19 @@ async def retag_cinema_events():
         log.warning(f"retag_cinema_events error: {e}")
 
 
+async def _remove_test_tables():
+    """Sa Mesa tables left over from the automatic tests on Emergent ("TEST IT3 ...")."""
+    try:
+        ids = [d["id"] async for d in db.mesa.find({"restaurant_name": {"$regex": r"^TEST\b"}}, {"_id": 0, "id": 1})]
+        if ids:
+            await db.mesa.delete_many({"id": {"$in": ids}})
+            await db.mesa_messages.delete_many({"mesa_id": {"$in": ids}})
+            await db.mesa_ratings.delete_many({"mesa_id": {"$in": ids}})
+            log.info(f"removed test tables: {len(ids)}")
+    except Exception as e:
+        log.warning(f"remove test tables: {e}")
+
+
 @app.on_event("startup")
 async def on_startup():
     await seed_db()
@@ -3960,6 +3973,7 @@ async def on_startup():
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())
     asyncio.create_task(tag_kids_events())
+    asyncio.create_task(_remove_test_tables())
     from manual_events import seed_manual_events
     from scraping import _find_duplicate as _dup
     asyncio.create_task(seed_manual_events(db, _dup))
