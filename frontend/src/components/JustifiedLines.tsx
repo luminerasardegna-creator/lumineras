@@ -58,7 +58,7 @@ export default function JustifiedLines({ text, style, testID }: { text: string; 
         const spacing = ready ? Math.max(0, (target - w) / Math.max(1, line.length)) : 0;
         return (
           <Text key={i} numberOfLines={1}
-            style={[style, { fontSize: baseSize * scale, lineHeight: baseLH * scale, letterSpacing: spacing, opacity: ready ? 1 : 0 }]}>
+            style={[style, { fontSize: baseSize * scale, lineHeight: baseLH * scale, letterSpacing: spacing }]}>
             {line}
           </Text>
         );

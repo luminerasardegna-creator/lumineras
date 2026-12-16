@@ -380,7 +380,7 @@ export default function DiscoverScreen() {
     <View style={styles.hero} testID="discover-hero" onLayout={(e) => setHeroH(e.nativeEvent.layout.height)}>
       <View style={styles.heroRow}>
         <Image source={HERO_ART} style={styles.heroArt} contentFit="contain" />
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <JustifiedLines text={t(lang, "hero_events_title")} style={styles.heroTitle} testID="hero-title" />
           {weekCount != null && weekCount > 0 && (
             <View style={styles.heroCountPill} testID="hero-week-count">
@@ -446,7 +446,7 @@ export default function DiscoverScreen() {
         </View>
         <View style={styles.brandRow} testID="header-brand">
           <Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" />
-          <View style={styles.headerTaglineWrap}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View>
+          <View style={[styles.headerTaglineWrap, { width: Math.min(250, Dimensions.get("window").width - LOGO_W - 72) }]}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View>
         </View>
       </View>
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
   townChip: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: NIGHT_CARD, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
-  headerTaglineWrap: { flexShrink: 1, minWidth: 0, maxWidth: 240 },
+  headerTaglineWrap: { minWidth: 0 },
   headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
