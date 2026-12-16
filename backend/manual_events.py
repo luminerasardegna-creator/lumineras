@@ -950,11 +950,6 @@ MANUAL_EVENTS += [
 # Salude & Trigu: calendar file (.ics) downloaded by Chiara on 16/12/2026, the server cannot read it (CAPTCHA).
 # Left out: what Alghero Turismo and Turismo Sassari already bring, and a TV broadcast.
 MANUAL_EVENTS += [
-    {"id": "manual-st-demuro-tempio-2026", "title": 'Francesco Demuro in concerto – Festival Bernardo de Muro',
-     "description": 'Appuntamento del Festival Bernardo de Muro 2026.',
-     "start": '2026-12-16T21:00:00+01:00', "end": None, "location_name": 'Teatro del Carmine', "address_complete": 'Teatro del Carmine, Tempio Pausania',
-     "lat": 40.901, "lon": 9.104, "moods": [TRAD], "is_free": None, "price": None,
-     "link": "https://saludetrigu.it/evento/festival-bernardo-de-muro-16-dicembre-2/", "image": None},
     {"id": "manual-st-birralguer-winter-2026", "title": 'Birralguer Winter Edition – festival della birra artigianale',
      "description": 'Tre serate dalle 17:00 a mezzanotte, dal 18 al 20 dicembre, con musica e stand dei birrifici artigianali.',
      "start": '2026-12-18T17:00:00+01:00', "end": '2026-12-20T23:59:00+01:00', "location_name": 'Ex Mercato Ortofrutticolo', "address_complete": 'Ex Mercato Ortofrutticolo, Alghero',
