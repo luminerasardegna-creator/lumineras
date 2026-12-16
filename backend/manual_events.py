@@ -532,6 +532,25 @@ for _k in ("villaggio", "lughe-istella", "gospel", "dolci-nonni", "vie-presepe",
     SOURCE_LINKS[f"manual-natale-busachi-{_k}"] = IG + "associazioneculturale_collegiu/"
 
 
+import os
+from pathlib import Path
+
+_POSTERS = Path(__file__).parent / "static" / "posters"
+_PUBLIC = (os.environ.get("RENDER_EXTERNAL_URL") or "https://lumi-backend-w4ic.onrender.com").rstrip("/")
+# events that share one poster (a whole programme on one image)
+_POSTER_GROUPS = ("manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia")
+
+
+def _poster(e: dict):
+    eid = e["id"]
+    if eid == "manual-fuori-onda-capodanno-2026":
+        eid = "manual-fuori-onda-circo-teatro-2026"
+    for g in _POSTER_GROUPS:
+        if eid.startswith(g + "-"):
+            eid = g
+    return f"{_PUBLIC}/api/posters/{eid}.jpg" if (_POSTERS / f"{eid}.jpg").exists() else None
+
+
 def _link(e: dict):
     return e.get("link") or SOURCE_LINKS.get(e["id"])
 
@@ -551,10 +570,15 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
         try:
             if e["id"] in skipped:
                 continue
-            old = await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1, "ticket_link": 1})
+            old = await db.events.find_one({"id": e["id"]}, {"_id": 0, "id": 1, "ticket_link": 1, "image_url": 1})
             if old:
+                upd = {}
                 if not old.get("ticket_link") and _link(e):
-                    await db.events.update_one({"id": e["id"]}, {"$set": {"ticket_link": _link(e), "source_url": _link(e)}})
+                    upd.update({"ticket_link": _link(e), "source_url": _link(e)})
+                if _poster(e) and old.get("image_url") != _poster(e):
+                    upd["image_url"] = _poster(e)
+                if upd:
+                    await db.events.update_one({"id": e["id"]}, {"$set": upd})
                 continue
             end = datetime.fromisoformat(e["end"] or e["start"])
             if end < now:
@@ -571,7 +595,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
                 "is_free": bool(e.get("is_free")),
                 # the app stores price as a number; text prices ("offerta libera", "10 € con tessera") stay in the description
                 "price": e["price"] if isinstance(e.get("price"), (int, float)) else None,
-                "ticket_link": _link(e), "image_url": None,
+                "ticket_link": _link(e), "image_url": _poster(e),
                 "mood_ids": e["moods"], "time_preset": None,
                 "status": "approved", "source": "manual", "source_name": "Inserito dalla redazione LUMI",
                 "source_url": _link(e), "created_by": None, "created_at": now.isoformat(),

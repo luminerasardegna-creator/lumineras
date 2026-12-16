@@ -21,6 +21,7 @@ import jwt
 
 
 from core import (
+    ROOT_DIR,
     client, db, log,
     EMERGENT_LLM_KEY, AI_ENABLED, ADMIN_EMAILS, GOOGLE_API_KEY, GOOGLE_CX,
     hash_password, verify_password, create_token,
@@ -3335,6 +3336,12 @@ async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
 # --------------------- App wiring ---------------------
 
 app.include_router(api)
+
+# Posters of the events Chiara typed in by hand (cut from her screenshots): /api/posters/<event-id>.jpg
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+_POSTERS_DIR = ROOT_DIR / "static" / "posters"
+if _POSTERS_DIR.exists():
+    app.mount("/api/posters", StaticFiles(directory=str(_POSTERS_DIR)), name="posters")
 
 app.add_middleware(
     CORSMiddleware,
