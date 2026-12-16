@@ -34,26 +34,63 @@ def _extract_json(txt: str):
         return None
 
 
-async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None, limit=40):
-    q = {"status": "approved", "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}}}
+_CITY_COORDS = {
+    "cagliari": (39.2238, 9.1217), "sassari": (40.7259, 8.5557), "nuoro": (40.3209, 9.3297),
+    "oristano": (39.9037, 8.5917), "olbia": (40.9234, 9.4964), "alghero": (40.5589, 8.3190),
+}
+
+
+async def _upcoming_events_near(lat, lon, radius_km=80, city=None, mood_id=None, limit=40, start_date=None, days=None):
+    """Events happening in a time window (default: the next 10 days).
+    start_date ("YYYY-MM-DD", Rome day) + days choose the window; events already running
+    (started before, still on) count too. With a city: events whose place names it, or within 25 km of it."""
+    from zoneinfo import ZoneInfo
+    rome = ZoneInfo("Europe/Rome")
     now = datetime.now(timezone.utc)
-    q["start_datetime"] = {"$gte": now.isoformat(), "$lte": (now + timedelta(days=10)).isoformat()}
+    w_start, w_end = now, now + timedelta(days=10)
+    if start_date:
+        try:
+            d0 = datetime.fromisoformat(start_date[:10]).replace(tzinfo=rome)
+            w_start = max(now, d0)
+            w_end = d0 + timedelta(days=max(1, days or 1))
+        except Exception:
+            pass
+    q = {"status": "approved", "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
+         "start_datetime": {"$lte": w_end.isoformat()},
+         "$and": [{"$or": [
+             {"start_datetime": {"$gte": w_start.isoformat()}},
+             {"end_datetime": {"$gte": w_start.isoformat()}},
+         ]}]}
     if mood_id:
         q["mood_ids"] = mood_id
+    city_c = _CITY_COORDS.get((city or "").strip().lower())
     if city:
         rx = {"$regex": city, "$options": "i"}
-        q["$or"] = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}]
-    docs = await db.events.find(q, {"_id": 0}).sort("start_datetime", 1).to_list(300)
+        ors = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}, {"title_it": rx}]
+        if city_c:
+            la, lo = city_c
+            ors.append({"latitude": {"$gte": la - 0.23, "$lte": la + 0.23}, "longitude": {"$gte": lo - 0.3, "$lte": lo + 0.3}})
+        q["$and"].append({"$or": ors})
+    docs = await db.events.find(q, {"_id": 0}).sort("start_datetime", 1).to_list(400)
     out = []
     for d in docs:
+        # long events (exhibitions...) that end well after the window are fine; drop those that ended already
         if lat is not None and lon is not None and not city:
-            dist = haversine_km(lat, lon, d["latitude"], d["longitude"])
+            try:
+                dist = haversine_km(lat, lon, d["latitude"], d["longitude"])
+            except Exception:
+                continue
             if dist > radius_km:
                 continue
             d["distance_km"] = round(dist, 1)
+        elif city_c and d.get("latitude") is not None:
+            try:
+                d["distance_km"] = round(haversine_km(city_c[0], city_c[1], d["latitude"], d["longitude"]), 1)
+            except Exception:
+                pass
         out.append(d)
-    if lat is not None and lon is not None:
-        out.sort(key=lambda x: x.get("distance_km") or 0)
+    if any(x.get("distance_km") is not None for x in out):
+        out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 999)
     return out[:limit]
 
 
@@ -62,6 +99,8 @@ def _events_brief(events, lang="it"):
     for e in events:
         title = e.get(f"title_{lang}") or e.get("title_it")
         dt = (e.get("start_datetime") or "")[:16].replace("T", " ")
+        if e.get("end_datetime") and (e.get("end_datetime") or "")[:10] != (e.get("start_datetime") or "")[:10]:
+            dt += f' → {(e.get("end_datetime") or "")[:10]} (più giorni)'
         price = "gratis" if e.get("is_free") else (f'{e.get("price")}€' if e.get("price") else "")
         lines.append(f'- id={e["id"]} | "{title}" | {e.get("location_name","")} | {dt} | {price}')
     return "\n".join(lines)
