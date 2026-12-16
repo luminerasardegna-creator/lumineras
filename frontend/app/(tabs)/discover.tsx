@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
   townChipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
   townChipText: { fontFamily: font(500), fontSize: 12.5, color: SAND },
   headerTaglineWrap: { minWidth: 0, overflow: "hidden" },
-  headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK, ...(Platform.OS === "web" ? ({ WebkitTextStroke: "0.7px rgba(255,255,255,0.85)", paintOrder: "stroke fill", } as any) : { textShadowColor: "#fff", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 1 }) },
+  headerTagline: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 19, color: TERRA_INK, ...(Platform.OS === "web" ? ({ WebkitTextStroke: "0.3px rgba(255,255,255,0.4)", paintOrder: "stroke fill", } as any) : { textShadowColor: "#fff", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 1 }) },
   calWrap: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: spacing.xs, paddingTop: spacing.sm, paddingHorizontal: spacing.xs },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.sm, marginBottom: spacing.xs },
   calMonthText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
