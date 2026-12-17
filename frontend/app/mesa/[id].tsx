@@ -136,6 +136,24 @@ export default function MesaDetail() {
     setActing(false);
   };
 
+  const removeGuest = async (g: { id: string; name: string }) => {
+    const question = t(lang, "mesa_remove_confirm").replace("{name}", g.name);
+    const ok = Platform.OS === "web"
+      ? (typeof window !== "undefined" ? window.confirm(question) : false)
+      : await new Promise<boolean>((res) => Alert.alert(t(lang, "mesa_remove"), question, [
+          { text: "No", style: "cancel", onPress: () => res(false) },
+          { text: t(lang, "mesa_remove"), style: "destructive", onPress: () => res(true) },
+        ]));
+    if (!ok) return;
+    setActing(true); setErr(null);
+    try {
+      const r = await apiFetch(`/api/mesa/${id}/remove/${g.id}`, { method: "POST" });
+      if (r.ok) { setMesa(await r.json()); if (replyTo?.id === g.id) setReplyTo(null); }
+      else { const e = await r.json().catch(() => ({})); setErr(e.detail || "Errore"); }
+    } catch { setErr("Errore di rete"); }
+    finally { setActing(false); }
+  };
+
   const rate = async (stars: number) => {
     if (!user) { router.push("/auth"); return; }
     const r = await apiFetch(`/api/mesa/${id}/rate`, { method: "POST", body: JSON.stringify({ stars }) });
@@ -361,10 +379,18 @@ export default function MesaDetail() {
         )}
         <View style={styles.attendees}>
           {mesa.attendees.map((a) => (
-            <Pressable key={a.id} disabled={!user || a.id.startsWith("anon-")} onPress={() => router.push({ pathname: "/utente/[id]", params: { id: a.id } })} style={styles.attendee} testID={`attendee-${a.id}`}>
-              <Avatar avatar={a.avatar} name={a.name} size={36} />
-              {!!a.name && <Text style={styles.attendeeName} numberOfLines={1}>{a.name}{a.id === mesa.host_id ? " ⭐" : ""}</Text>}
-            </Pressable>
+            <View key={a.id} style={styles.attendee}>
+              <Pressable disabled={!user || a.id.startsWith("anon-")} onPress={() => router.push({ pathname: "/utente/[id]", params: { id: a.id } })} style={styles.attendeeInfo} testID={`attendee-${a.id}`}>
+                <Avatar avatar={a.avatar} name={a.name} size={36} />
+                {!!a.name && <Text style={styles.attendeeName} numberOfLines={1}>{a.name}{a.id === mesa.host_id ? " ⭐" : ""}</Text>}
+              </Pressable>
+              {canManage && a.id !== mesa.host_id && (
+                <Pressable onPress={() => removeGuest(a)} disabled={acting} hitSlop={6} style={styles.removeBtn} accessibilityRole="button" accessibilityLabel={`${t(lang, "mesa_remove")}: ${a.name}`} testID={`remove-${a.id}`}>
+                  <Ionicons name="person-remove-outline" size={16} color={colors.error} />
+                  <Text style={styles.removeText}>{t(lang, "mesa_remove")}</Text>
+                </Pressable>
+              )}
+            </View>
           ))}
         </View>
 
@@ -507,6 +533,9 @@ const styles = StyleSheet.create({
   attendee: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border },
   avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.brandTertiary, alignItems: "center", justifyContent: "center" },
   avatarText: { fontFamily: font(500), fontSize: 12, color: colors.onBrandTertiary },
+  attendeeInfo: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  removeBtn: { flexDirection: "row", alignItems: "center", gap: 5, minHeight: 36, paddingLeft: spacing.sm, borderLeftWidth: 1, borderLeftColor: colors.border },
+  removeText: { fontFamily: font(500), fontSize: 12.5, color: colors.error },
   attendeeName: { fontFamily: font(500), fontSize: 13, color: colors.onSurface, maxWidth: 120 },
   errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.md },
   chatSection: { marginTop: spacing.xl },
