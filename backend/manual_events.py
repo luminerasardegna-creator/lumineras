@@ -1,12 +1,14 @@
 """Events added by hand by Chiara (from posters she found on Instagram).
 
 Each event has a fixed id, so it is inserted once and never duplicated; it is also skipped
-if the automatic import already has the same event (same title and day nearby).
+if the automatic
+import already has the same event (same title and day nearby).
 To add more: append a dict to MANUAL_EVENTS and deploy.
 Times are Italian local time (+01:00 in winter). Time "00:00" = time not given (the app shows only the day).
 """
 from datetime import datetime, timezone
 import logging
+import re
 
 log = logging.getLogger("lumi.manual")
 
@@ -1070,8 +1072,8 @@ MANUAL_EVENTS += [
      "lat": 40.7259, "lon": 8.5557, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://saludetrigu.it/evento/festival-internazionale-contrasti-21-dicembre/", "image": None},
     {"id": "manual-st-gospel-arzachena-2026", "title": 'Gospel Arthur ad Arzachena – Festival Bernardo de Muro',
-     "description": "Concerto gospel del Festival Bernardo de Muro 2026. Orario e luogo da verificare nella pagina dell'evento.",
-     "start": '2026-12-22T00:00:00+01:00', "end": None, "location_name": 'Arzachena', "address_complete": 'Arzachena',
+     "description": "Concerto gospel gratuito di Arthur Gremillion & Friends in piazza, per il Festival Bernardo de Muro 2026 e Le Strade del Vermentino.",
+     "start": '2026-12-22T19:00:00+01:00', "end": None, "location_name": 'Piazza Risorgimento', "address_complete": 'Piazza Risorgimento, Arzachena',
      "lat": 41.078, "lon": 9.39, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://saludetrigu.it/evento/festival-bernardo-de-muro-22-dicembre/", "image": None},
     {"id": "manual-st-natale-in-swing-2026", "title": 'Natale in Swing – Orchestra Jazz della Sardegna',
@@ -1557,12 +1559,12 @@ MANUAL_EVENTS += [
      "start": '2026-12-20T17:00:00+01:00', "end": None, "location_name": "Piazza 150° Unità d'Italia", "address_complete": "Piazza 150° Unità d'Italia, Mandas",
      "lat": 39.655, "lon": 9.13, "moods": [TRAD, NIGHT], "is_free": None, "price": None,
      "link": "https://www.instagram.com/fantasiasdeballos/"},
-    {"id": "manual-saboris-antigus-mandas-2026", "title": 'Saboris Antigus a Mandas',
+    {"id": "manual-saboris-antigus-mandas-2026", "image": "https://www.eventiinsardegna.it/wp-content/uploads/2026/09/saboris-antigus-2026.jpg", "title": 'Saboris Antigus a Mandas',
      "description": "Ultima tappa della rassegna: prodotti tipici, artigianato, ricette della tradizione e antichi mestieri nel cuore del paese. Alle 17:00 i Fantasias de Ballos in piazza 150° Unità d'Italia.",
      "start": '2026-12-20T00:00:00+01:00', "end": None, "location_name": 'Centro storico', "address_complete": 'Mandas',
      "lat": 39.655, "lon": 9.13, "moods": [FOOD, TRAD], "is_free": None, "price": None,
      "link": "https://www.eventiinsardegna.it/saboris-antigus-2026-calendario-date-paesi/"},
-    {"id": "manual-sagra-salsiccia-villanova-tulo-2026", "title": 'Sagra della salsiccia a Villanova Tulo',
+    {"id": "manual-sagra-salsiccia-villanova-tulo-2026", "image": "https://www.viaggiando-italia.it/wp-content/uploads/2026/12/Sagra-della-Salsiccia-2026-in-Villanova-Tulo-111924.jpg", "title": 'Sagra della salsiccia a Villanova Tulo',
      "description": 'Degustazioni gratuite di salsiccia e fregula, preparazioni alla brace, laboratori gastronomici e show cooking, a cura della Pro Loco. Ingresso gratuito. Orari non indicati: verifica con gli organizzatori.',
      "start": '2026-12-20T00:00:00+01:00', "end": None, "location_name": 'Piazza Benvenuto Lobina', "address_complete": 'Piazza Benvenuto Lobina, Villanova Tulo',
      "lat": 39.781, "lon": 9.214, "moods": [FOOD, TRAD], "is_free": True, "price": None,
@@ -1577,7 +1579,7 @@ MANUAL_EVENTS += [
      "start": '2026-12-19T00:00:00+01:00', "end": '2026-12-21T23:59:00+01:00', "location_name": 'Borutta', "address_complete": 'Borutta',
      "lat": 40.523, "lon": 8.744, "moods": [TRAD, CULTURE], "is_free": None, "price": None,
      "link": "https://esperienzeinsardegna.it/sos-furraghes/"},
-    {"id": "manual-strada-vermentino-tempio-2026", "title": 'La Strada del Vermentino a Tempio Pausania',
+    {"id": "manual-strada-vermentino-tempio-2026", "image": "https://www.sardiniaturismo.eu/wp-content/uploads/2026/12/strada_vermentino_DOCG_gallura.png", "title": 'La Strada del Vermentino a Tempio Pausania',
      "description": 'Percorso enogastronomico della mattina con vini, liquori, olio, miele, formaggi e artigianato della Gallura.',
      "start": '2026-12-20T00:00:00+01:00', "end": None, "location_name": 'Piazza Don Minzoni', "address_complete": 'Piazza Don Minzoni, Tempio Pausania',
      "lat": 40.901, "lon": 9.104, "moods": [FOOD], "is_free": None, "price": None,
@@ -1609,7 +1611,56 @@ MANUAL_EVENTS += [
      "link": "https://www.instagram.com/casasaddi/"},
 ]
 
-_POSTER_GROUPS = ("manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+# Posters sent by Chiara on 17/12/2026 (lunchtime)
+MANUAL_EVENTS += [
+    {"id": "manual-presepi-rionali-coghinas-2026", "title": 'Presepi rionali a Santa Maria Coghinas',
+     "description": 'Passeggiata tra le vie del paese per scoprire i presepi preparati dai rioni, dalle 20:00. Fa parte del Natale Coghinese.',
+     "start": "2026-12-18T20:00:00+01:00", "end": None, "location_name": 'Centro storico', "address_complete": 'Santa Maria Coghinas',
+     "lat": 40.904, "lon": 8.864, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/visit_anglona/"},
+    {"id": "manual-natale-chiaramonti-laboratorio-2026", "title": 'Laboratorio di Natale a Chiaramonti',
+     "description": 'Secondo appuntamento con il laboratorio di Natale. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco. Orario e luogo non indicati: verifica con la Pro Loco.',
+     "start": "2026-12-19T00:00:00+01:00", "end": None, "location_name": 'Chiaramonti', "address_complete": 'Chiaramonti',
+     "lat": 40.75, "lon": 8.821, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/visit_anglona/"},
+    {"id": "manual-natale-chiaramonti-vilsait-2026", "title": 'Concerto del Gruppo strumentale Vilsait a Chiaramonti',
+     "description": 'Concerto di Natale del Gruppo strumentale Vilsait. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco. Orario e luogo non indicati: verifica con la Pro Loco.',
+     "start": "2026-12-20T00:00:00+01:00", "end": None, "location_name": 'Chiaramonti', "address_complete": 'Chiaramonti',
+     "lat": 40.75, "lon": 8.821, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/visit_anglona/"},
+    {"id": "manual-natale-chiaramonti-meritevoli-2026", "title": 'Premiazione dei meritevoli a Chiaramonti',
+     "description": 'Premi a chi si è distinto nello studio e nello sport. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco. Orario e luogo non indicati: verifica con la Pro Loco.',
+     "start": "2026-12-22T00:00:00+01:00", "end": None, "location_name": 'Chiaramonti', "address_complete": 'Chiaramonti',
+     "lat": 40.75, "lon": 8.821, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/visit_anglona/"},
+    {"id": "manual-natale-chiaramonti-tombolata-2026", "title": 'Super tombolata a Chiaramonti',
+     "description": 'Tombolata di Natale aperta al paese. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco. Orario e luogo non indicati: verifica con la Pro Loco.',
+     "start": "2026-12-27T00:00:00+01:00", "end": None, "location_name": 'Chiaramonti', "address_complete": 'Chiaramonti',
+     "lat": 40.75, "lon": 8.821, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/visit_anglona/"},
+    {"id": "manual-natale-chiaramonti-poeti-2026", "title": 'Incontro con i poeti a Chiaramonti',
+     "description": 'Incontro dedicato alla poesia. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco. Orario e luogo non indicati: verifica con la Pro Loco.',
+     "start": "2026-12-29T00:00:00+01:00", "end": None, "location_name": 'Chiaramonti', "address_complete": 'Chiaramonti',
+     "lat": 40.75, "lon": 8.821, "moods": [CULTURE, TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/visit_anglona/"},
+    {"id": "manual-natale-chiaramonti-caccia-tesoro-2027", "title": 'Caccia al tesoro a Chiaramonti',
+     "description": 'Caccia al tesoro delle feste. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco. Orario e luogo non indicati: verifica con la Pro Loco.',
+     "start": "2027-01-04T00:00:00+01:00", "end": None, "location_name": 'Chiaramonti', "address_complete": 'Chiaramonti',
+     "lat": 40.75, "lon": 8.821, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/visit_anglona/"},
+    {"id": "manual-natale-chiaramonti-befana-2027", "title": 'Arriva la Befana a Chiaramonti',
+     "description": 'La Befana chiude il programma natalizio. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco. Orario e luogo non indicati: verifica con la Pro Loco.',
+     "start": "2027-01-06T00:00:00+01:00", "end": None, "location_name": 'Chiaramonti', "address_complete": 'Chiaramonti',
+     "lat": 40.75, "lon": 8.821, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/visit_anglona/"},
+    {"id": "manual-capodanno-santantioco-2027", "title": "Capodanno a Sant'Antioco: Alfa",
+     "description": "Concerto di Alfa in piazza e dj set per la notte di San Silvestro. Ingresso libero.",
+     "start": "2026-12-31T22:00:00+01:00", "end": None, "location_name": "Piazza Ferralasco", "address_complete": "Piazza Ferralasco, Sant'Antioco",
+     "lat": 39.066, "lon": 8.456, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": None,
+     "link": "https://www.sardegnaturismo.it/sites/default/files/2026-12/capodanno27_.pdf"},
+]
+
+_POSTER_GROUPS = ("manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
@@ -1621,7 +1672,32 @@ def _poster(e: dict):
     for g in _POSTER_GROUPS:
         if eid.startswith(g + "-"):
             eid = g
-    return f"{_PUBLIC}/api/posters/{eid}.jpg" if (_POSTERS / f"{eid}.jpg").exists() else None
+    if not (_POSTERS / f"{eid}.jpg").exists():
+        eid = _shared_cover(e)
+    return f"{_PUBLIC}/api/posters/{eid}.jpg" if eid else None
+
+
+# Christmas events without a poster of their own
+_XMAS = r"natal|presep|gospel|carols|befana|christmas|babbo"
+
+
+def _shared_cover(e: dict):
+    if "capodanno27_" in (e.get("link") or ""):
+        return "sardegna-capodanno-2027"  # the Region's New Year poster lists these concerts
+    if "2026-12-01" <= e["start"][:10] <= "2027-01-06" and re.search(_XMAS, e["title"], re.I):
+        return "lumi-natale"
+    return None
+
+
+async def _fix_christmas_covers(db):
+    """Imported Christmas events without a picture get the Christmas cover; one of the two copies of Olbia's New Year goes."""
+    await db.events.update_many(
+        {"image_url": {"$in": [None, ""]}, "start_datetime": {"$gte": "2026-12-01", "$lt": "2027-01-07"},
+         "$or": [{"title_it": {"$regex": _XMAS, "$options": "i"}}, {"source_name": {"$regex": "natale", "$options": "i"}}]},
+        {"$set": {"image_url": f"{_PUBLIC}/api/posters/lumi-natale.jpg"}})
+    twin = {"id": "f8f61941-e5e2-4176-85f4-ae80d780cb0e", "status": "approved"}
+    if await db.events.find_one(twin, {"_id": 0, "id": 1}):
+        await db.events.update_one({"id": "971711e9-3d70-413b-82ad-d2c4ea4961dd"}, {"$set": {"status": "rejected"}})
 
 
 def _link(e: dict):
@@ -1679,6 +1755,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     await _recheck_skipped(db)
     await _remove_broken(db)
     await _fix_times(db)
+    await _fix_christmas_covers(db)
     # site events that replaced a poster event: give them the poster if they still have no image
     by_id = {e["id"]: e for e in MANUAL_EVENTS}
     for d in await db.manual_skipped.find({}, {"_id": 0}).to_list(500):
@@ -1789,6 +1866,7 @@ def _is_broken(d: dict) -> bool:
 
 # Times given only later: the published copy changes only if it still has the old one (Chiara's own edits stay)
 _TIME_FIXES = {"manual-carbonia-gala-sport": ("2026-12-18T00:00:00+01:00", "2026-12-18T16:00:00+01:00"),
+               "manual-st-gospel-arzachena-2026": ("2026-12-22T00:00:00+01:00", "2026-12-22T19:00:00+01:00"),
                "manual-fiera-libro-nuoro-2026": ("2026-12-17T00:00:00+01:00", "2026-12-17T10:30:00+01:00"),
                # Winner – The Big Jump (Alghero Turismo): the poster says 17:00
                "54c63492-0ba8-49da-9de7-19ed59ea58ce": ("2026-12-18T16:30:00+01:00", "2026-12-18T17:00:00+01:00"),
