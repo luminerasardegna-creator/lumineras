@@ -1180,6 +1180,8 @@ EXCLUDED_EVENTS = [
     # CagliariToday / SassariToday: private newspapers, no posters; their events are replaced by official sources
     ("cagliaritoday", r"."),
     ("sassaritoday", r"."),
+    # ticket listings that repeat New Year's Eve concerts already in the app from official sources
+    ("spettacoli sardegna", r"^\s*(zucchero|bresh|alfa)\s*$"),
 ]
 
 
