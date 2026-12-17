@@ -92,9 +92,6 @@ IMPORT_SOURCES = [
     # + pagina eventi del Comune (aggiornata di rado -> ogni 3 giorni)
     {"name": "Capodanno Arzachena", "mode": "ai_listing", "url": "https://www.comune.arzachena.ss.it/novita/comunicato-stampa/i-pinguini-tattici-nucleari-grandi-protagonisti-del-concerto-di-capodanno-2027-ad-arzachena", "region_hint": "Arzachena", "every_hours": 24},
     {"name": "Comune di Arzachena", "mode": "ai_listing", "url": "https://www.comune.arzachena.ss.it/vivere-il-comune/eventi", "region_hint": "Arzachena", "every_hours": 72},
-    # CagliariToday: articolo con tutti i concerti di Capodanno 2027 in Sardegna (testata privata;
-    # da Claude non si apre: se anche il server e' bloccato risultera' "unreachable")
-    {"name": "CagliariToday Capodanno 2027", "mode": "ai_listing", "url": "https://www.cagliaritoday.it/eventi/concerti/capodanno-2027-sardegna-tutti-concerti-31-dicembre-2026.html", "every_hours": 24},
     # Salude & Trigu - calendario dal vivo del sito (export iCal "Iscriviti al calendario").
     # (il vecchio file .ics ospitato su Emergent è stato tolto il 16/12/2026)
     {"name": "Salude & Trigu (live)", "mode": "ical", "ics_url": "https://saludetrigu.it/tutti-gli-eventi/?ical=1", "region_hint": "Sardegna"},
@@ -1180,7 +1177,9 @@ KIDS_RX = (r"bambin|\bbimb[ie]\b|\bkids?\b|per famiglie|in famiglia|tutta la fam
 
 # Events removed by hand that the importers must not bring back: (source name contains, title regex).
 EXCLUDED_EVENTS = [
-    ("cagliaritoday", r"tommaso paradiso"),  # same New Year's Eve as "Natale e Capodanno in piazza a Castelsardo" (Sardegna Turismo)
+    # CagliariToday / SassariToday: private newspapers, no posters; their events are replaced by official sources
+    ("cagliaritoday", r"."),
+    ("sassaritoday", r"."),
 ]
 
 
