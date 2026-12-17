@@ -288,9 +288,9 @@ export default function EventDetail() {
             <Text style={styles.stickyTime}>{dateLabel} · {timeLabel}</Text>
           </View>
           <Pressable
-            onPress={() => event.ticket_link && Linking.openURL(event.ticket_link)}
-            style={[styles.ctaBtn, !event.ticket_link && !event.is_free && { opacity: 0.5 }]}
-            disabled={!event.ticket_link && !event.is_free}
+            onPress={() => { const u = event.ticket_link || event.source_url; if (u) Linking.openURL(u); }}
+            style={[styles.ctaBtn, !(event.ticket_link || event.source_url) && { opacity: 0.5 }]}
+            disabled={!(event.ticket_link || event.source_url)}
             testID="event-cta-btn"
           >
             <Text style={styles.ctaText}>{t(lang, "get_tickets")}</Text>
