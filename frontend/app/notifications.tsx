@@ -7,7 +7,7 @@ import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
-const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline" };
+const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline" };
 
 export default function NotificationsScreen() {
   const router = useRouter();

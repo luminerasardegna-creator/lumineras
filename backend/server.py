@@ -2410,6 +2410,7 @@ async def _nick_mesa(doc: dict) -> dict:
 
 def _mesa_out(doc: dict, viewer: Optional[dict] = None, public: bool = False) -> dict:
     doc.pop("_id", None)
+    doc.pop("removed_ids", None)
     if public and not viewer:
         # names of the people at a table are shown only to registered users
         doc["attendees"] = [{"id": f"anon-{i}", "name": ""} for i, _ in enumerate(doc.get("attendees", []))]
@@ -2553,6 +2554,8 @@ async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     attendees = d.get("attendees", [])
     if any(a["id"] == user["id"] for a in attendees):
         raise HTTPException(400, "Sei gia iscritto")
+    if user["id"] in d.get("removed_ids", []):
+        raise HTTPException(403, "L'organizzatore ti ha tolto da questo tavolo: scegline un altro")
     if len(attendees) >= d["seats_total"]:
         raise HTTPException(400, "Tavolo al completo")
     attendees.append({"id": user["id"], "name": user["name"]})
@@ -2587,6 +2590,25 @@ async def leave_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     left = len(d["attendees"])
     await _notify([d["host_id"]], "mesa_leave", "Un partecipante si è cancellato",
                   f'{(await display_of(user["id"]))["name"]} ha lasciato "{d.get("restaurant_name", "")}". Ora siete in {left}: avvisa il ristorante.', mesa_id)
+    return _mesa_out(await _nick_mesa(d))
+
+
+@api.post("/mesa/{mesa_id}/remove/{guest_id}", response_model=MesaOut)
+async def remove_from_mesa(mesa_id: str, guest_id: str, user: dict = Depends(get_current_user)):
+    """The organiser frees a guest's seat, at any time. The guest cannot join the same table again."""
+    d = await db.mesa.find_one({"id": mesa_id})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    if d["host_id"] != user["id"] and user.get("role") != "admin":
+        raise HTTPException(403, "Solo l'organizzatore può togliere qualcuno dal tavolo")
+    if guest_id == d["host_id"]:
+        raise HTTPException(400, "L'organizzatore non può essere tolto dal tavolo")
+    if not await _is_attendee(d, guest_id):
+        raise HTTPException(404, "Questa persona non è al tavolo")
+    await db.mesa.update_one({"id": mesa_id}, {"$pull": {"attendees": {"id": guest_id}}, "$addToSet": {"removed_ids": guest_id}})
+    d["attendees"] = [a for a in d.get("attendees", []) if a["id"] != guest_id]
+    await _notify([guest_id], "mesa_removed", "Non sei più al tavolo",
+                  f'L\'organizzatore ha liberato il tuo posto a "{d.get("restaurant_name", "")}".', mesa_id)
     return _mesa_out(await _nick_mesa(d))
 
 
