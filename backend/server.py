@@ -37,7 +37,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, tag_kids_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, tag_kids_events, remove_excluded_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
@@ -4123,6 +4123,7 @@ async def on_startup():
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())
     asyncio.create_task(tag_kids_events())
+    asyncio.create_task(remove_excluded_events())
     asyncio.create_task(tag_culture_events())
     asyncio.create_task(_remove_test_tables())
     from manual_events import seed_manual_events

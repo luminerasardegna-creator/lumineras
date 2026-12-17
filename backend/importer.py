@@ -591,6 +591,8 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         else:
             lat, lon = 40.5580, 8.3180  # Sardinia fallback
 
+    if is_excluded(title, src["name"]):
+        return _skip(url, "removed by hand")
     dup = await _find_duplicate(title, start_dt.isoformat(), lat, lon)
     if dup:
         return _skip(url, "duplicate of an event already in the app")
@@ -711,6 +713,8 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
             "source_name": src["name"], "source_url": url or src.get("ics_url"),
             "created_by": admin_id, "created_at": now.isoformat(),
         }
+        if is_excluded(title, src["name"]):
+            continue
         await db.events.insert_one(dict(doc))
         asyncio.create_task(translate_event_bg(eid, title, desc))
         created += 1
@@ -1161,6 +1165,7 @@ async def _import_scheduler():
             await run_site_import(due_only=True)
             await tag_new_year_events()
             await tag_kids_events()
+            await remove_excluded_events()
             await tag_culture_events()
         except Exception as e:
             log.warning(f"import scheduler error: {e}")
@@ -1171,6 +1176,25 @@ async def _import_scheduler():
 KIDS_RX = (r"bambin|\bbimb[ie]\b|\bkids?\b|per famiglie|in famiglia|tutta la famiglia|famiglie con|"
            r"per i (pi[uù] )?piccoli|burattin|marionett|\bfiab[ae]\b|letture animate|ludoteca|infanzia|"
            r"teatro ragazzi|per ragazzi|babbo natale|befana|giocoleria|truccabimbi|gonfiabil")
+
+
+# Events removed by hand that the importers must not bring back: (source name contains, title regex).
+EXCLUDED_EVENTS = [
+    ("cagliaritoday", r"tommaso paradiso"),  # same New Year's Eve as "Natale e Capodanno in piazza a Castelsardo" (Sardegna Turismo)
+]
+
+
+def is_excluded(title: str, source_name: str) -> bool:
+    t, s = (title or "").lower(), (source_name or "").lower()
+    return any(src in s and re.search(rx, t) for src, rx in EXCLUDED_EVENTS)
+
+
+async def remove_excluded_events() -> int:
+    n = 0
+    for src, rx in EXCLUDED_EVENTS:
+        r = await db.events.delete_many({"source_name": {"$regex": src, "$options": "i"}, "title_it": {"$regex": rx, "$options": "i"}})
+        n += r.deleted_count
+    return n
 
 
 async def tag_kids_events() -> int:
