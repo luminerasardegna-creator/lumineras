@@ -1453,6 +1453,11 @@ MANUAL_EVENTS += [
 
 # Posters sent by Chiara on 17/12/2026
 MANUAL_EVENTS += [
+    {"id": "manual-first-last-dance-abetone-2026", "title": "First Last Dance live all'Abetone Music Bar",
+     "description": "Serata rock con i First Last Dance, gruppo che promette di far ridere, piangere e ballare.",
+     "start": "2026-12-23T21:00:00+01:00", "end": None,
+     **ABETONE, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/abetonemusicbar/"},
     {"id": "manual-buona-novella-aism-sassari-2026", "title": 'La Buona Novella di De André – concerto per i 40 anni di AISM Sassari',
      "description": "Concerto di beneficenza con Carlo Doneddu, l'Ensemble e il Coro Laborintus, arrangiamenti di Gabriele Verdinelli, direzione di Daniele Manca. Durante la serata si apre il tesseramento AISM 2027. Biglietti 10 € più prevendita su Boxoffice Sardegna e alle Messaggerie Sarde.",
      "start": '2026-12-19T20:30:00+01:00', "end": None, "location_name": 'Teatro Civico', "address_complete": 'Corso Vittorio Emanuele II, Sassari',
