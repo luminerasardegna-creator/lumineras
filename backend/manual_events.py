@@ -1823,7 +1823,9 @@ def _words(t: str) -> set:
 # Words found in many titles: alone they don't make two events the same
 _GENERIC = {"babbo", "natale", "natalizio", "natalizia", "natalizi", "christmas", "nadale", "concerto", "concerti", "festa", "feste",
             "festival", "mercatino", "mercatini", "villaggio", "presepe", "presepio", "vivente", "casa", "casetta", "bambini",
-            "dicembre", "gennaio", "2026", "2027", "edizione", "live", "musica", "spettacolo", "laboratorio", "mostra"}
+            "dicembre", "gennaio", "2026", "2027", "edizione", "live", "musica", "spettacolo", "laboratorio", "mostra",
+            # two-word place names counted as two shared words
+            "tempio", "pausania", "santa", "maria", "presepi", "rionali"}
 
 
 def _same_title(mine: set, theirs: set) -> bool:
