@@ -550,43 +550,46 @@ export default function DiscoverScreen() {
     <Text style={styles.sectionTitle} testID="featured-title">{t(lang, "featured_events")}</Text>
   );
 
-  const listHeader = <>{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : <>{festiveHeader}{percorsiHeader}</>}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
+  const headerEl = (
+        <View style={styles.header}>
+          <View style={styles.topBar}>
+          {installEvt && (
+            <Pressable onPress={doInstall} style={styles.installBtn} testID="header-install-btn">
+              <Ionicons name="download-outline" size={15} color="#fff" />
+              <Text style={styles.installText}>{t(lang, "install_app")}</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => setLangOpen(true)} style={styles.langBtn} testID="header-lang-btn">
+            <Text style={styles.langBtnFlag}>{(LANGS.find((l) => l.code === lang) || LANGS[0]).flag}</Text>
+            <Text style={styles.langBtnCode}>{lang.toUpperCase()}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")}
+            style={styles.menuBtn}
+            testID="header-instagram-btn"
+          >
+            <Ionicons name="logo-instagram" size={20} color={colors.onSurface} />
+          </Pressable>
+          <Pressable
+            onPress={() => { refreshNotifications(); setMenuOpen(true); }}
+            style={styles.menuBtn}
+            testID="header-menu-btn"
+          >
+            <Ionicons name="ellipsis-vertical" size={20} color={colors.onSurface} />
+            {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
+          </Pressable>
+          </View>
+          <View style={styles.brandRow} testID="header-brand">
+            <View><Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" /></View>
+            <Animated.View style={[styles.headerTaglineWrap, { width: tagAnim.interpolate({ inputRange: [0, 1], outputRange: [0, TAG_W] }), opacity: tagAnim }]}><View style={{ width: TAG_W }}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View></Animated.View>
+          </View>
+        </View>
+  );
+
+  const listHeader = <>{headerEl}{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : <>{festiveHeader}{percorsiHeader}</>}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
-      <View style={styles.header}>
-        <View style={styles.topBar}>
-        {installEvt && (
-          <Pressable onPress={doInstall} style={styles.installBtn} testID="header-install-btn">
-            <Ionicons name="download-outline" size={15} color="#fff" />
-            <Text style={styles.installText}>{t(lang, "install_app")}</Text>
-          </Pressable>
-        )}
-        <Pressable onPress={() => setLangOpen(true)} style={styles.langBtn} testID="header-lang-btn">
-          <Text style={styles.langBtnFlag}>{(LANGS.find((l) => l.code === lang) || LANGS[0]).flag}</Text>
-          <Text style={styles.langBtnCode}>{lang.toUpperCase()}</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")}
-          style={styles.menuBtn}
-          testID="header-instagram-btn"
-        >
-          <Ionicons name="logo-instagram" size={20} color={colors.onSurface} />
-        </Pressable>
-        <Pressable
-          onPress={() => { refreshNotifications(); setMenuOpen(true); }}
-          style={styles.menuBtn}
-          testID="header-menu-btn"
-        >
-          <Ionicons name="ellipsis-vertical" size={20} color={colors.onSurface} />
-          {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
-        </Pressable>
-        </View>
-        <View style={styles.brandRow} testID="header-brand">
-          <View><Image source={LOGO_T} style={{ width: LOGO_W, height: LOGO_W * 1.07 }} contentFit="contain" testID="header-logo" /></View>
-          <Animated.View style={[styles.headerTaglineWrap, { width: tagAnim.interpolate({ inputRange: [0, 1], outputRange: [0, TAG_W] }), opacity: tagAnim }]}><View style={{ width: TAG_W }}><JustifiedLines text={t(lang, "header_tagline")} style={styles.headerTagline} testID="header-tagline" /></View></Animated.View>
-        </View>
-      </View>
       <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)} testID="header-menu-backdrop">
           <Pressable style={styles.menuCard} onPress={(e) => e.stopPropagation?.()} testID="header-menu">
@@ -660,7 +663,7 @@ export default function DiscoverScreen() {
 
       <View style={styles.listWrap}>
       {loading ? (
-        <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
+        <View style={{ flex: 1 }}>{headerEl}<View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View></View>
       ) : viewMode === "grid" ? (
         <FlatList
           ref={gridRef}
