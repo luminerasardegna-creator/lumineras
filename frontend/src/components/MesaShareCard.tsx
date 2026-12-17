@@ -164,6 +164,8 @@ export default function MesaShareCard({ mesa, visible, onClose, lang }: {
       message={`🍽️ ${mesa.restaurant_name} · Sa Mesa LUMI\n${link}`}
       title="Sa Mesa · LUMI"
       testPrefix="mesa-sharecard"
+      storyUrl={`${API}/api/share/mesa/${mesa.id}/story.jpg`}
+      storyLink={typeof window !== "undefined" && window.location ? `${window.location.origin}/mesa/${mesa.id}` : undefined}
     />
   );
 }

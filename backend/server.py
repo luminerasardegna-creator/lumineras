@@ -1866,6 +1866,40 @@ async def share_mesa_page(mesa_id: str, request: Request):
     ))
 
 
+@api.get("/share/mesa/{mesa_id}/story.jpg")
+async def share_mesa_story(mesa_id: str, request: Request):
+    """Vertical image of a Sa Mesa table for Instagram stories, with free space for the link sticker."""
+    from story_card import render_story
+    d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    when = ""
+    try:
+        dt = datetime.fromisoformat(d["datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
+        when = f"{_IT_DAYS[dt.weekday()]} {dt.day} {_IT_MONTHS[dt.month - 1]} · ore {dt:%H:%M}"
+    except Exception:
+        pass
+    free = max(0, (d.get("seats_total") or 0) - len(d.get("attendees") or []))
+    if free:
+        when += f" · {free} {'posto libero' if free == 1 else 'posti liberi'}"
+    place = d.get("restaurant_address") or ""
+    photo = None
+    base = _share_base(request)
+    img_url = _abs_img(base, d.get("restaurant_image"))
+    if img_url and (img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url)):
+        try:
+            import httpx
+            async with httpx.AsyncClient(timeout=8, follow_redirects=True) as cx:
+                r = await cx.get(img_url)
+                if r.status_code == 200 and 2000 < len(r.content) < 15_000_000:
+                    photo = r.content
+        except Exception:
+            pass
+    title = f"Sa Mesa · {d.get('restaurant_name') or 'LUMI'}"
+    jpg = await run_in_threadpool(render_story, title, when, place, photo)
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=600"})
+
+
 _IT_DAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
 _IT_MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
 _FONT_DIR = Path(__file__).parent.parent / "frontend" / "assets" / "fonts"
