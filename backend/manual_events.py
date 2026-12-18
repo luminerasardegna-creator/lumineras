@@ -653,15 +653,15 @@ MANUAL_EVENTS = [
     },
     {
         "id": 'manual-dae-chentina-florinas-2026', "title": 'Dae Chentina in Chentina – XX edizione',
-        "description": 'Vino, tradizione e convivialità in ogni calice: festa in piazza del Popolo dalle 19 con i produttori locali, dj set Flowers e lo stand del comitato di San Francesco 2027 (castagne, patatine a spirale, bevande calde). Alle 17.30 in piazza Umberto apre «A sa Fiolinesa», mostra di abiti tradizionali. Servizio bus da Sassari e Usini: 391 739 9653.',
-        "start": '2026-12-19T19:00:00+01:00', "end": None,
+        "description": 'Rinviata per maltempo dal 19 al 27 dicembre, dalle 18:00: possibili variazioni di orario, verifica con gli organizzatori. Vino, tradizione e convivialità in ogni calice: festa in piazza del Popolo con i produttori locali, dj set Flowers e lo stand del comitato di San Francesco 2027 (castagne, patatine a spirale, bevande calde). In piazza Umberto apre «A sa Fiolinesa», mostra di abiti tradizionali. Servizio bus da Sassari e Usini: 391 739 9653.',
+        "start": '2026-12-27T18:00:00+01:00', "end": None,
         "location_name": 'Piazza del Popolo', "address_complete": 'Florinas',
         "lat": 40.649, "lon": 8.663, "moods": [FOOD, TRAD], "is_free": False, "price": None, "link": 'https://www.instagram.com/dae_chentina_in_chentina/',
     },
     {
         "id": "manual-a-sa-fiolinesa-florinas-2026", "title": "A sa Fiolinesa – mostra di abiti tradizionali",
-        "description": "2ª mostra di abiti tradizionali a cura di Daniela Mercurio e Sartoria Fois, con i costumi di Castelsardo, Dorgali, Nule e Benetutti. Apertura alle 17.30, in occasione di Dae Chentina in Chentina. Servizio bus da Sassari e Usini: 391 739 9653.",
-        "start": "2026-12-19T17:30:00+01:00", "end": None,
+        "description": "Rinviata per maltempo dal 19 al 27 dicembre, dalle 18:00: possibili variazioni di orario, verifica con gli organizzatori. 2ª mostra di abiti tradizionali a cura di Daniela Mercurio e Sartoria Fois, con i costumi di Castelsardo, Dorgali, Nule e Benetutti. In occasione di Dae Chentina in Chentina. Servizio bus da Sassari e Usini: 391 739 9653.",
+        "start": "2026-12-27T18:00:00+01:00", "end": None,
         "location_name": "Piazza Umberto", "address_complete": "Piazza Umberto, Florinas",
         "lat": 40.6495, "lon": 8.6625, "moods": [TRAD], "is_free": True, "price": None, "link": "https://www.instagram.com/sartoriafois/",
     },
@@ -1635,8 +1635,8 @@ MANUAL_EVENTS += [
      "lat": 40.75, "lon": 8.821, "moods": [CULTURE, TRAD], "is_free": None, "price": None,
      "link": "https://www.instagram.com/visit_anglona/"},
     {"id": "manual-natale-chiaramonti-caccia-tesoro-2027", "title": 'Caccia al tesoro a Chiaramonti',
-     "description": 'Caccia al tesoro delle feste. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco. Orario e luogo non indicati: verifica con la Pro Loco.',
-     "start": "2027-01-04T00:00:00+01:00", "end": None, "location_name": 'Chiaramonti', "address_complete": 'Chiaramonti',
+     "description": 'La grande fabbrica delle parole: caccia al tesoro per bambini dai 6 agli 11 anni, alle 15:00, con arrivo alla comunità alloggio Le Rondini. Iscrizione obbligatoria: Caterina, 340 6201788. Fa parte di Natale a Chiaramonti, con Comune e Pro Loco.',
+     "start": "2027-01-04T15:00:00+01:00", "end": None, "location_name": 'Biblioteca comunale', "address_complete": 'Biblioteca comunale, Chiaramonti',
      "lat": 40.75, "lon": 8.821, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://www.instagram.com/visit_anglona/"},
     {"id": "manual-natale-chiaramonti-befana-2027", "title": 'Arriva la Befana a Chiaramonti',
@@ -2130,6 +2130,30 @@ MANUAL_EVENTS += [
      "link": 'https://www.instagram.com/comune.osilo/'},
 ]
 
+# Posters sent on 18/12/2026, seventh batch
+MANUAL_EVENTS += [
+    {"id": 'manual-nomadi-nurri-2026', "title": 'Nomadi in concerto a Nurri',
+     "description": 'I Nomadi dal vivo in piazza alle 21:00. Ingresso gratuito.',
+     "start": '2026-12-19T21:00:00+01:00', "end": None, "location_name": 'Piazza Santa Rosa', "address_complete": 'Piazza Santa Rosa, Nurri',
+     "lat": 39.71, "lon": 9.233, "moods": [NIGHT], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/vadilongaandrea/'},
+    {"id": 'manual-marcello-fois-barisardo-2026', "title": "Marcello Fois all'Abbarì Festival",
+     "description": "Incontro con lo scrittore nuorese, Premio Campiello 2026 con L'immensa distrazione, alle 17:00. Ingresso libero fino a esaurimento posti.",
+     "start": '2026-12-27T17:00:00+01:00', "end": None, "location_name": 'CST, strada comunale Sa Marina, Torre di Barì', "address_complete": 'CST, strada comunale Sa Marina, Torre di Barì, Bari Sardo',
+     "lat": 39.838, "lon": 9.68, "moods": [CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/abbarifestival/'},
+    {"id": 'manual-po-pasca-de-nadale-oniferi-2026', "title": 'Po Pasca de Nadale a Oniferi',
+     "description": 'Dalle 18:00 spettacolo presentato da Giuliano Marongiu con Sardinia Rock Band, Incantos, Tenore San Gavino e Sa Vargia di Oniferi, i gruppi folk di Bono, Oristano e Torpè, Cecilia Concas, Lucia Budroni, Paolo Canu e Andrea Zara.',
+     "start": '2026-12-19T18:00:00+01:00', "end": None, "location_name": 'Oniferi', "address_complete": 'Oniferi',
+     "lat": 40.27, "lon": 9.17, "moods": [TRAD, NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.sardegnalive.net/in-sardegna/nuoro/oniferi-accende-il-natale-il-19-dicembre-arriva-po-pasca-de-nadale-owusrmdy'},
+    {"id": 'manual-shopping-sotto-le-stelle-dorgali-2026', "title": 'Shopping sotto le stelle – notte bianca e mercatini a Dorgali',
+     "description": 'Dalle 17:00 alle 22:00 Casa di Babbo Natale, Rudolph Family, giochi, giostrina, stand e la magia del Mago Pirri. Premiazione del contest Vetrine di Natale 2026.',
+     "start": '2026-12-19T17:00:00+01:00', "end": '2026-12-19T22:00:00+01:00', "location_name": 'Corso Umberto e via Lamarmora', "address_complete": 'Corso Umberto e via Lamarmora, Dorgali',
+     "lat": 40.292, "lon": 9.588, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/dorgaligonone.official/'},
+]
+
 _POSTER_GROUPS = ("manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
@@ -2280,6 +2304,9 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
             log.warning(f"manual event {e.get('id')}: {ex}")
     if added:
         log.info(f"seed_manual_events: added {added}")
+    # Dorgali: our card has the programme of the 19th, the Sardegna Turismo one (8-19 December) would be a double
+    if await db.events.find_one({"id": "manual-shopping-sotto-le-stelle-dorgali-2026"}, {"_id": 0, "id": 1}):
+        await db.events.update_one({"id": "6c539626-19df-4801-8a62-677761ee490a"}, {"$set": {"status": "rejected"}})
     await _drop_manual_duplicates(db)
     return added
 
@@ -2337,7 +2364,11 @@ def _is_broken(d: dict) -> bool:
 
 
 # Times given only later: the published copy changes only if it still has the old one (Chiara's own edits stay)
-_TIME_FIXES = {"manual-st-ceremony-of-carols-2026": ("2026-12-21T00:00:00+01:00", "2026-12-21T20:00:00+01:00"),
+_TIME_FIXES = {"manual-natale-chiaramonti-caccia-tesoro-2027": ("2027-01-04T00:00:00+01:00", "2027-01-04T15:00:00+01:00"),
+               # Florinas: put off to the 27th because of the weather (Sardegna Live, 17/12/2026)
+               "manual-dae-chentina-florinas-2026": ("2026-12-19T19:00:00+01:00", "2026-12-27T18:00:00+01:00"),
+               "manual-a-sa-fiolinesa-florinas-2026": ("2026-12-19T17:30:00+01:00", "2026-12-27T18:00:00+01:00"),
+               "manual-st-ceremony-of-carols-2026": ("2026-12-21T00:00:00+01:00", "2026-12-21T20:00:00+01:00"),
                "manual-tiromancino-stintino-2026": ("2026-12-28T22:00:00+01:00", "2026-12-28T21:00:00+01:00"),
                "manual-saboris-antigus-mandas-2026": ("2026-12-20T00:00:00+01:00", "2026-12-20T09:00:00+01:00"),
                "manual-st-natale-in-swing-2026": ("2026-12-23T00:00:00+01:00", "2026-12-23T20:30:00+01:00"),
