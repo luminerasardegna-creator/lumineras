@@ -2164,7 +2164,7 @@ MANUAL_EVENTS += [
 
 MANUAL_EVENTS += [
     {"id": "manual-syncopated-city-sala-sassari-2026", "title": "Syncopated City in concerto a S'ALA – Selva Sound",
-     "description": "Jazz, neo-soul, elettronica, grunge e bossanova, con elementi della musica tradizionale sarda. Concerto alle 21:00, porte aperte dalle 20:30 per biglietti e aperitivo. Ingresso 7 €.",
+     "description": "Il progetto di Irene Iris Salis, Stefano Casti e Maurizio Vizilio: brani originali tra jazz, neo-soul, elettronica, grunge e bossanova, con elementi della musica tradizionale sarda. Concerto alle 21:00, porte aperte dalle 20:30 per biglietti e aperitivo. Ingresso 7 €, prenotazione consigliata: info@iconicaselvatica.it. Rassegna Selva Sound di Iconica Selvatica, direzione artistica di Carlo Doneddu e Anna Destefanis.",
      "start": "2026-12-19T21:00:00+01:00", "end": None, "location_name": "S'ALA – spazio per artisti", "address_complete": "Via Asproni 17, Sassari",
      "lat": 40.727, "lon": 8.56, "moods": [NIGHT], "is_free": False, "price": 7, "link": None},
 ]
@@ -2418,6 +2418,11 @@ MANUAL_EVENTS += [
      "description": 'Tombolata di Natale alle 15:00. Fa parte del Natale Bariese 2026.',
      "start": '2026-12-23T15:00:00+01:00', "end": None, "location_name": 'Centro Civico', "address_complete": 'Centro Civico, Bari Sardo',
      "lat": 39.8417, "lon": 9.6464, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/visitbarisardo/'},
+    {"id": 'manual-natale-bariese-biblioteca-18-2026', "title": 'Aspettiamo il Natale in biblioteca a Bari Sardo',
+     "description": 'Appuntamento per bambini dai 4 anni, dalle 17:00 alle 18:00. Su prenotazione: 320 798 2432. Fa parte del Natale Bariese 2026.',
+     "start": '2026-12-18T17:00:00+01:00', "end": '2026-12-18T18:00:00+01:00', "location_name": 'Biblioteca comunale Berto Cara', "address_complete": 'Biblioteca comunale Berto Cara, Bari Sardo',
+     "lat": 39.8417, "lon": 9.6464, "moods": [CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/visitbarisardo/'},
     {"id": 'manual-natale-bariese-biblioteca-2026', "title": 'Aspettiamo il Natale in biblioteca a Bari Sardo',
      "description": 'Appuntamento per bambini dai 4 anni, dalle 10:00 alle 11:00. Su prenotazione: 320 798 2432. Fa parte del Natale Bariese 2026.',
