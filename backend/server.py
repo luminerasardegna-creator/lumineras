@@ -1963,7 +1963,7 @@ async def share_today_story(zone: str, request: Request):
     now = datetime.now(ZoneInfo("Europe/Rome"))
     sub = f"{_IT_WEEKDAYS[now.weekday()]} {now.day} {_IT_MONTHS[now.month - 1]}"
     jpg = await run_in_threadpool(render_today_grid, z["label"], sub, items, max(0, len(evs) - len(shown)))
-    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=900"})
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
 @api.get("/share/mesa/{mesa_id}/story.jpg")
