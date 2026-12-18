@@ -1067,8 +1067,8 @@ MANUAL_EVENTS += [
      "lat": 40.921, "lon": 9.191, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://saludetrigu.it/evento/festival-bernardo-de-muro-21-dicembre/", "image": None},
     {"id": "manual-st-ceremony-of-carols-2026", "title": 'A Ceremony of Carols – Lolek Vocal Ensemble e arpa',
-     "description": "Le voci bianche del Lolek Vocal Ensemble, dirette da Barbara Agnello, con l'arpa di Beatrice Melis: musiche di Benjamin Britten e Folk Songs. Appuntamento del Festival Internazionale Contrasti.",
-     "start": '2026-12-21T00:00:00+01:00', "end": None, "location_name": 'Chiesa del Rosario', "address_complete": 'Chiesa del Rosario, Sassari',
+     "description": "Le voci bianche del Lolek Vocal Ensemble, dirette da Barbara Agnello, con l'arpa di Beatrice Melis: musiche di Benjamin Britten e Folk Songs. Appuntamento del Festival Internazionale Contrasti, alle 20:00.",
+     "start": '2026-12-21T20:00:00+01:00', "end": None, "location_name": 'Chiesa del Rosario', "address_complete": 'Chiesa del Rosario, Sassari',
      "lat": 40.7259, "lon": 8.5557, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://saludetrigu.it/evento/festival-internazionale-contrasti-21-dicembre/", "image": None},
     {"id": "manual-st-gospel-arzachena-2026", "title": 'Gospel Arthur ad Arzachena – Festival Bernardo de Muro',
@@ -1861,8 +1861,8 @@ MANUAL_EVENTS += [
      "lat": 40.272, "lon": 9.404, "moods": [TRAD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/galaverasoliena/'},
     {"id": 'manual-natale-oliena-attesa-2026', "title": "L'Attesa – spettacolo di Natale a Oliena",
-     "description": 'Spettacolo alle 18:00 a cura della Pro Loco. Fa parte di Natale a Oliena 2026.',
-     "start": '2026-12-29T18:00:00+01:00', "end": None, "location_name": 'Giardino Calamida', "address_complete": 'Giardino Calamida, Oliena',
+     "description": 'Dalle 18:00 recita con bambini e adulti del paese, diretta da Bruno Venturi, sui momenti prima della nascita di Gesù. Anche laboratori di artigianato locale e degustazioni di prodotti tipici. A cura della Pro Loco. Fa parte di Natale a Oliena 2026.',
+     "start": '2026-12-29T18:00:00+01:00', "end": None, "location_name": 'Giardini Calamida', "address_complete": 'Giardini Calamida, Oliena',
      "lat": 40.272, "lon": 9.404, "moods": [TRAD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/galaverasoliena/'},
     {"id": 'manual-natale-oliena-nuovi-nati-2027', "title": 'Festa dei Nuovi Nati a Oliena',
@@ -1890,6 +1890,35 @@ MANUAL_EVENTS += [
      "start": '2026-12-23T20:30:00+01:00', "end": None, "location_name": 'Su Tzirculu, via Molise 58', "address_complete": 'Su Tzirculu, via Molise 58, Cagliari',
      "lat": 39.23, "lon": 9.118, "moods": [NIGHT], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/sutzirculu/'},
+]
+
+# Posters sent on 18/12/2026, fourth batch
+MANUAL_EVENTS += [
+    {"id": 'manual-notte-bianca-luogosanto-2026', "title": 'Notte Bianca a Luogosanto',
+     "description": 'Dalle 19:00 mercatino di Natale, Città di Babbo Natale, esposizioni artigianali, street food con piatti e dolci tipici e musica dal vivo con R.A. Project. A cura di Comune e Pro Loco.',
+     "start": '2026-12-19T19:00:00+01:00', "end": None, "location_name": 'Piazza Basilica', "address_complete": 'Piazza Basilica, Luogosanto',
+     "lat": 41.049, "lon": 9.205, "moods": [TRAD, FOOD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/prolocoluogosanto/'},
+    {"id": 'manual-coro-ozieri-stella-maris-2026', "title": 'Coro Città di Ozieri a Stella Maris, Porto Cervo',
+     "description": "Concerto di Natale alle 19:00, dopo la Messa delle 18:00 e la Novena delle 18:30. Organizza l'associazione Mare Nostrum con il patrocinio del Comune di Arzachena. Ingresso libero.",
+     "start": '2026-12-18T19:00:00+01:00', "end": None, "location_name": 'Chiesa di Stella Maris', "address_complete": 'Chiesa di Stella Maris, Porto Cervo, Arzachena',
+     "lat": 41.136, "lon": 9.534, "moods": [TRAD], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/portocervofficial/'},
+    {"id": 'manual-le-balentes-santantioco-2026', "title": "Le Balentes in concerto a Sant'Antioco",
+     "description": "Tre voci tra tradizione sarda e contaminazioni musicali, alle 19:00. Fa parte del Natale a Sant'Antioco. Ingresso libero.",
+     "start": '2026-12-18T19:00:00+01:00', "end": None, "location_name": 'Aula Consiliare', "address_complete": "Aula Consiliare, Sant'Antioco",
+     "lat": 39.066, "lon": 8.455, "moods": [TRAD, NIGHT], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/natalesantantioco/'},
+    {"id": 'manual-villaggio-babbo-putifigari-2026', "title": 'Il Villaggio di Babbo Natale a Putifigari',
+     "description": 'Dalle 16:30 alle 19:30 musica e animazione con gli elfi, piccoli doni e merenda per i bambini, lo spettacolo clown Lulù e le sue valigie magiche e uno spettacolo di fuoco e LED. La locandina indica piazza Boyl, il testo del Comune la palestra comunale: verifica prima di andare.',
+     "start": '2026-12-18T16:30:00+01:00', "end": '2026-12-18T19:30:00+01:00', "location_name": 'Piazza Boyl', "address_complete": 'Piazza Boyl, Putifigari',
+     "lat": 40.561, "lon": 8.461, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/comune_di_putifigari_/'},
+    {"id": 'manual-mannai-quartet-marrubiu-2026', "title": 'Riccardo Mannai Quartet a Marrubiu',
+     "description": "Successi italiani dagli anni '60 a oggi dalle 18:30, con seadas calde e ciambelle del Comitato Sant'Anna. Fa parte di Marrubiu, la Magia del Natale.",
+     "start": '2026-12-22T18:30:00+01:00', "end": None, "location_name": 'Via Tirso, davanti alla pista di ghiaccio', "address_complete": 'Via Tirso, davanti alla pista di ghiaccio, Marrubiu',
+     "lat": 39.751, "lon": 8.637, "moods": [NIGHT, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/marrubiulamagiadelnatale/'},
 ]
 
 _POSTER_GROUPS = ("manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
@@ -2099,7 +2128,8 @@ def _is_broken(d: dict) -> bool:
 
 
 # Times given only later: the published copy changes only if it still has the old one (Chiara's own edits stay)
-_TIME_FIXES = {"manual-tiromancino-stintino-2026": ("2026-12-28T22:00:00+01:00", "2026-12-28T21:00:00+01:00"),
+_TIME_FIXES = {"manual-st-ceremony-of-carols-2026": ("2026-12-21T00:00:00+01:00", "2026-12-21T20:00:00+01:00"),
+               "manual-tiromancino-stintino-2026": ("2026-12-28T22:00:00+01:00", "2026-12-28T21:00:00+01:00"),
                "manual-saboris-antigus-mandas-2026": ("2026-12-20T00:00:00+01:00", "2026-12-20T09:00:00+01:00"),
                "manual-st-natale-in-swing-2026": ("2026-12-23T00:00:00+01:00", "2026-12-23T20:30:00+01:00"),
                "manual-carbonia-gala-sport": ("2026-12-18T00:00:00+01:00", "2026-12-18T16:00:00+01:00"),
