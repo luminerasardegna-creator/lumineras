@@ -69,8 +69,8 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
       <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
         {!meta ? (
           <>
-            <View style={styles.themesBox} testID="itinerari-temi">
             <Text style={styles.intro}>{t(lang, "perc_intro")}</Text>
+            <View style={styles.themesBox} testID="itinerari-temi">
             <View style={styles.grid}>
               {THEMES.map((x) => (
                 <Pressable key={x.id} onPress={() => pick(x.id)} style={[styles.tile, { backgroundColor: x.color }]} testID={`tema-${x.id}`}>
@@ -167,13 +167,13 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
 }
 
 const styles = StyleSheet.create({
-  themesBox: { borderWidth: 1, borderColor: TERRA_DEEP, borderRadius: radius.lg, padding: 12, paddingTop: 10 },
+  themesBox: { borderWidth: 1, borderColor: TERRA_DEEP, borderRadius: radius.lg, padding: 12 },
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
-  intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
+  intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: -6, marginBottom: spacing.md },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
   tile: { width: "48.6%", minHeight: 124, borderRadius: radius.lg, padding: 14, justifyContent: "space-between", gap: 8 },
   tileTitle: { fontFamily: titleFont(700), fontSize: 17, color: "#fff" },
