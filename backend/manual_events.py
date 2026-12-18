@@ -2454,10 +2454,68 @@ MANUAL_EVENTS += [
      "start": "2027-01-09T21:00:00+01:00", "end": None, "location_name": "Campidarte", "address_complete": "Agriturismo Campidarte, SS 128 km 3, Ussana",
      "lat": 39.3850, "lon": 9.0750, "moods": [NIGHT, CULTURE], "is_free": True, "price": None,
      "link": "https://www.instagram.com/campidarte/"},
+    {"id": 'manual-club-del-disco-sassari-gennaio-2027', "title": 'Club del Disco – ascolto condiviso da Clip',
+     "description": 'Un disco ascoltato insieme, senza fare altro: contenuti e curatori restano una sorpresa. Incontro del ciclo 2026/27 ideato da Luigi Frassetto, in collaborazione con Clip. Inizio alle 18:30. Gli appuntamenti: 13 gennaio, 17 febbraio, 17 marzo e 14 aprile.',
+     "start": '2027-01-13T18:30:00+01:00', "end": None, "location_name": 'Clip', "address_complete": 'Piazza Pescheria 4/a, Sassari',
+     "lat": 40.7265, "lon": 8.56, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/clubdeldisco.sassari/'},
+    {"id": 'manual-club-del-disco-sassari-febbraio-2027', "title": 'Club del Disco – ascolto condiviso da Clip',
+     "description": 'Un disco ascoltato insieme, senza fare altro: contenuti e curatori restano una sorpresa. Incontro del ciclo 2026/27 ideato da Luigi Frassetto, in collaborazione con Clip. Inizio alle 18:30. Gli appuntamenti: 13 gennaio, 17 febbraio, 17 marzo e 14 aprile.',
+     "start": '2027-02-17T18:30:00+01:00', "end": None, "location_name": 'Clip', "address_complete": 'Piazza Pescheria 4/a, Sassari',
+     "lat": 40.7265, "lon": 8.56, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/clubdeldisco.sassari/'},
+    {"id": 'manual-club-del-disco-sassari-marzo-2027', "title": 'Club del Disco – ascolto condiviso da Clip',
+     "description": 'Un disco ascoltato insieme, senza fare altro: contenuti e curatori restano una sorpresa. Incontro del ciclo 2026/27 ideato da Luigi Frassetto, in collaborazione con Clip. Inizio alle 18:30. Gli appuntamenti: 13 gennaio, 17 febbraio, 17 marzo e 14 aprile.',
+     "start": '2027-03-17T18:30:00+01:00', "end": None, "location_name": 'Clip', "address_complete": 'Piazza Pescheria 4/a, Sassari',
+     "lat": 40.7265, "lon": 8.56, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/clubdeldisco.sassari/'},
+    {"id": 'manual-club-del-disco-sassari-aprile-2027', "title": 'Club del Disco – ascolto condiviso da Clip',
+     "description": 'Un disco ascoltato insieme, senza fare altro: contenuti e curatori restano una sorpresa. Incontro del ciclo 2026/27 ideato da Luigi Frassetto, in collaborazione con Clip. Inizio alle 18:30. Gli appuntamenti: 13 gennaio, 17 febbraio, 17 marzo e 14 aprile.',
+     "start": '2027-04-14T18:30:00+02:00', "end": None, "location_name": 'Clip', "address_complete": 'Piazza Pescheria 4/a, Sassari',
+     "lat": 40.7265, "lon": 8.56, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/clubdeldisco.sassari/'},
+    {"id": 'manual-bonayres-berchidda-2026', "title": 'Bonayres a Berchidda – Notte de Chelu',
+     "description": "La tredicesima edizione di Notte de Chelu continua all'auditorium con Bonayres, 1927 · Naschid'est: una serata di solidarietà, tradizione e musica. Informazioni su nottedechelu.it.",
+     "start": '2026-12-19T18:30:00+01:00', "end": None, "location_name": 'Auditorium comunale', "address_complete": 'Auditorium comunale, Berchidda',
+     "lat": 40.785, "lon": 9.166, "moods": [TRAD, CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/nottedechelu/'},
+    {"id": 'manual-carrasciali-bassacutena-07-2027', "title": 'Carrasciali Bassacutinesu – carnevale di Bassacutena',
+     "description": 'Il carnevale di Bassacutena nel 2027 è domenica 7, martedì 9 e sabato 13 febbraio. Iscrizioni aperte al gruppo Li Sbandati, a tema Up: Giuseppe 331 707 3150, Agostino 346 968 9321. Orari da confermare.',
+     "start": '2027-02-07T00:00:00+01:00', "end": None, "location_name": 'Bassacutena', "address_complete": 'Bassacutena, Tempio Pausania',
+     "lat": 41.106, "lon": 9.258, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/lisba_ndati/'},
+    {"id": 'manual-carrasciali-bassacutena-09-2027', "title": 'Carrasciali Bassacutinesu – carnevale di Bassacutena',
+     "description": 'Il carnevale di Bassacutena nel 2027 è domenica 7, martedì 9 e sabato 13 febbraio. Iscrizioni aperte al gruppo Li Sbandati, a tema Up: Giuseppe 331 707 3150, Agostino 346 968 9321. Orari da confermare.',
+     "start": '2027-02-09T00:00:00+01:00', "end": None, "location_name": 'Bassacutena', "address_complete": 'Bassacutena, Tempio Pausania',
+     "lat": 41.106, "lon": 9.258, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/lisba_ndati/'},
+    {"id": 'manual-carrasciali-bassacutena-13-2027', "title": 'Carrasciali Bassacutinesu – carnevale di Bassacutena',
+     "description": 'Il carnevale di Bassacutena nel 2027 è domenica 7, martedì 9 e sabato 13 febbraio. Iscrizioni aperte al gruppo Li Sbandati, a tema Up: Giuseppe 331 707 3150, Agostino 346 968 9321. Orari da confermare.',
+     "start": '2027-02-13T00:00:00+01:00', "end": None, "location_name": 'Bassacutena', "address_complete": 'Bassacutena, Tempio Pausania',
+     "lat": 41.106, "lon": 9.258, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/lisba_ndati/'},
+    {"id": 'manual-high-school-musical-sassari-2027', "title": 'High School Musical Jr. al Teatro Comunale di Sassari',
+     "description": 'Il musical Disney portato in scena dalla Popular Dance & Musical School, con la regia di Beniamino Pistidda e le coreografie di Daniela Simula. Biglietti online. Info: 350 956 4154, info@popularschool.it.',
+     "start": '2027-01-05T21:00:00+01:00', "end": None, "location_name": 'Teatro Comunale di Sassari', "address_complete": 'Sassari',
+     "lat": 40.7225, "lon": 8.56, "moods": [CULTURE], "is_free": False, "price": None,
+     "link": 'https://www.instagram.com/popular.asd/'},
+    {"id": 'manual-ultimo-maxischermo-fonni-2026', "title": 'Ultimo, La favola per sempre – sul maxischermo a Fonni',
+     "description": 'Il concerto evento di Ultimo si guarda insieme sul maxischermo del Centro Giovanile Interparrocchiale, in diretta su Rai 1. Dalle 21:30.',
+     "start": '2026-12-27T21:30:00+01:00', "end": None, "location_name": 'Centro Giovanile Interparrocchiale', "address_complete": 'Centro Giovanile Interparrocchiale, Fonni',
+     "lat": 40.12, "lon": 9.253, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/centro_giovanile_fonni/'},
+    {"id": 'manual-prentziande-sa-pompia-siniscola-2026', "title": 'Prentziande Sa Pompia – open day a Siniscola',
+     "description": "Alla scoperta della filiera della pompia, l'agrume di Siniscola, con l'Istituto Professionale per l'Agricoltura Michelangelo Pira: visite guidate ai campi e laboratori di trasformazione. Orario da confermare.",
+     "start": '2026-12-19T00:00:00+01:00', "end": None, "location_name": "Istituto per l'Agricoltura Michelangelo Pira", "address_complete": 'Località San Narciso, Siniscola',
+     "lat": 40.585, "lon": 9.705, "moods": [FOOD, TRAD, CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/istitutoagrariosiniscola/'},
 ]
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
+    "manual-xmas-party-kids-sorgono-2026": {
+        "title": "Xmas Party a Sorgono, con la Kids Edition",
+        "description": "Festa del 26 dicembre all'ExBò, dalle 18:00. Per i bambini baby dance, truccabimbi, angolo fotografico, crêpes, zucchero filato e popcorn, con l'arrivo di Babbo Natale e della Befana. A cura del Comitato San Mauro 2027."},
     "manual-el-bosque-shedan-2026": {
         "start": "2026-12-30T18:00:00+01:00", "end": None, "lat": 40.7238, "lon": 8.5625,
         "location_name": "Largo Brigata Sassari", "address_complete": "Largo Brigata Sassari, Sassari",
@@ -2473,7 +2531,7 @@ _OLD_STARTS = {e["id"]: e["start"] for e in MANUAL_EVENTS if e["id"] in _CHANGES
 for _e in MANUAL_EVENTS:
     _e.update(_CHANGES.get(_e["id"], {}))
 
-_POSTER_GROUPS = ("manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+_POSTER_GROUPS = ("manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
@@ -2732,7 +2790,7 @@ async def _fix_times(db):
     await db.events.update_one({"id": "2f431cfe-b5f1-49c6-a3a3-f5ab51e86f6f", "latitude": {"$lt": 40.7}},
                                {"$set": {"latitude": 40.914, "longitude": 8.713}})
     for eid, new in _CHANGES.items():
-        names = {"start": "start_datetime", "end": "end_datetime", "lat": "latitude", "lon": "longitude", "is_free": "is_free"}
+        names = {"title": "title_it", "start": "start_datetime", "end": "end_datetime", "lat": "latitude", "lon": "longitude", "is_free": "is_free"}
         await db.events.update_one({"id": eid, "start_datetime": _OLD_STARTS[eid]},
                                    {"$set": {names[k]: v for k, v in new.items() if k in names}})
     for eid, (old, new) in _TIME_FIXES.items():
