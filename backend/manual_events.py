@@ -2515,17 +2515,17 @@ MANUAL_EVENTS += [
      "lat": 39.879, "lon": 9.541, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://www.instagram.com/asslavoriincorso/"},
     {"id": 'manual-riffo-bike-show-golfo-aranci-2026', "title": 'Riffo Bike Show – adrenalina sulla bike',
-     "description": 'Spettacolo di acrobazie in bici in piazza Cossiga, alle 15:30. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci. Ingresso gratuito.',
+     "description": 'Spettacolo di acrobazie in bici in piazza Cossiga, alle 15:30. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci (su Instagram @associazione_ccn_golfoaranci). Ingresso gratuito.',
      "start": "2026-12-20T15:30:00+01:00", "end": None, "location_name": "Piazza Cossiga", "address_complete": "Piazza Cossiga, Golfo Aranci",
      "lat": 40.9976, "lon": 9.6238, "moods": [WILD], "is_free": True, "price": None,
      "link": "https://www.ccngolfoaranci.it"},
     {"id": 'manual-comic-weekend-golfo-aranci-farina-2026', "title": 'Comic Week-End: Alberto Farina',
-     "description": 'Il comico di Colorado sul palco di piazza Cossiga, alle 18:00. Il 27 dicembre tocca al Duo Idea di Zelig. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci. Ingresso gratuito. Aggiornamenti su ccngolfoaranci.it.',
+     "description": 'Il comico di Colorado sul palco di piazza Cossiga, alle 18:00. Il 27 dicembre tocca al Duo Idea di Zelig. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci (su Instagram @associazione_ccn_golfoaranci). Ingresso gratuito. Aggiornamenti su ccngolfoaranci.it.',
      "start": "2026-12-26T18:00:00+01:00", "end": None, "location_name": "Piazza Cossiga", "address_complete": "Piazza Cossiga, Golfo Aranci",
      "lat": 40.9976, "lon": 9.6238, "moods": [NIGHT], "is_free": True, "price": None,
      "link": "https://www.ccngolfoaranci.it"},
     {"id": 'manual-comic-weekend-golfo-aranci-duo-idea-2026', "title": 'Comic Week-End: Il Duo Idea',
-     "description": 'Il duo di Zelig sul palco di piazza Cossiga, alle 18:00, per la seconda serata del Comic Week-End. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci. Ingresso gratuito. Aggiornamenti su ccngolfoaranci.it.',
+     "description": 'Il duo di Zelig sul palco di piazza Cossiga, alle 18:00, per la seconda serata del Comic Week-End. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci (su Instagram @associazione_ccn_golfoaranci). Ingresso gratuito. Aggiornamenti su ccngolfoaranci.it.',
      "start": "2026-12-27T18:00:00+01:00", "end": None, "location_name": "Piazza Cossiga", "address_complete": "Piazza Cossiga, Golfo Aranci",
      "lat": 40.9976, "lon": 9.6238, "moods": [NIGHT], "is_free": True, "price": None,
      "link": "https://www.ccngolfoaranci.it"},
@@ -2533,6 +2533,9 @@ MANUAL_EVENTS += [
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
+    "manual-riffo-bike-show-golfo-aranci-2026": {"link": "https://www.instagram.com/associazione_ccn_golfoaranci/"},
+    "manual-comic-weekend-golfo-aranci-farina-2026": {"link": "https://www.instagram.com/associazione_ccn_golfoaranci/"},
+    "manual-comic-weekend-golfo-aranci-duo-idea-2026": {"link": "https://www.instagram.com/associazione_ccn_golfoaranci/"},
     "manual-high-school-musical-sassari-2027": {"link": "https://oooh.events/evento/high-school-musical-jr-biglietti/"},
     "manual-xmas-party-kids-sorgono-2026": {
         "title": "Xmas Party a Sorgono, con la Kids Edition",
