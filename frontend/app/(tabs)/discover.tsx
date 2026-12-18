@@ -586,7 +586,7 @@ export default function DiscoverScreen() {
         </View>
   );
 
-  const listHeader = <>{headerEl}{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : <>{festiveHeader}{percorsiHeader}</>}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
+  const listHeader = <>{headerEl}{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : <>{festiveHeader}</>}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">

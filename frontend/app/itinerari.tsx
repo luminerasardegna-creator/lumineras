@@ -11,7 +11,7 @@ import { THEMES, ThemeId, Percorso } from "@/src/percorsi";
 const PLACES_SHORT = 6;
 
 // Itineraries by theme (wild, literary, history...): also a link to share, /itinerari?tema=letterari
-export default function ItinerariScreen() {
+export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) {
   const router = useRouter();
   const { lang, apiFetch } = useAuth();
   const { tema } = useLocalSearchParams<{ tema?: string }>();
@@ -58,9 +58,11 @@ export default function ItinerariScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="itinerari-screen">
       <View style={styles.header}>
-        <Pressable onPress={back} style={styles.iconBtn} testID="itinerari-back">
-          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
-        </Pressable>
+        {(!asTab || !!meta) && (
+          <Pressable onPress={back} style={styles.iconBtn} testID="itinerari-back">
+            <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+          </Pressable>
+        )}
         <Text style={styles.title}>{t(lang, "perc_title")}</Text>
       </View>
 
@@ -80,6 +82,13 @@ export default function ItinerariScreen() {
               ))}
             </View>
             {createBox}
+            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#2F5F80" }]} testID="itinerari-cultura">
+              <Ionicons name="library-outline" size={20} color="#fff" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.createTitle}>{t(lang, "cult_title")}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#fff" />
+            </Pressable>
           </>
         ) : (
           <>
