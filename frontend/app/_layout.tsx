@@ -45,6 +45,7 @@ export default function RootLayout() {
             <Stack.Screen name="mesa/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
             <Stack.Screen name="profilo-modifica" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="utente/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
+            <Stack.Screen name="oggi/[zona]" options={{ presentation: "card", animation: "slide_from_right" }} />
             <Stack.Screen name="itinerario/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
             <Stack.Screen name="favorites" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="my-tables" options={{ animation: "slide_from_right" }} />

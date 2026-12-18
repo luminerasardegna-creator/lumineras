@@ -201,3 +201,81 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
     out = io.BytesIO()
     img.save(out, "JPEG", quality=90)
     return out.getvalue()
+
+
+def render_today_story(title: str, subtitle: str, events: list, more: int = 0) -> bytes:
+    """Story (1080x1920) listing today's events of an area: small poster, time, title, town.
+    events: dicts with time, title, town, photo (bytes or None)."""
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
+    img = Image.new("RGB", (W, H), BG)
+    dr = ImageDraw.Draw(img)
+    dr.polygon([(0, 1650), (190, 1540), (340, 1620), (560, 1500), (790, 1640), (920, 1580), (1080, 1660), (1080, H), (0, H)], fill="#A9CDBB")
+    dr.ellipse([-500, 1640, 800, 2500], fill="#7DAF96")
+    dr.ellipse([300, 1690, 1700, 2600], fill=GREEN)
+    dr.rectangle([0, 0, W, 300], fill=TERRA)
+    logo = Image.open(ASSETS / "logo.png").convert("RGBA")
+    logo.thumbnail((116, 124))
+    f_brand = font("Poppins-Bold.ttf", 32)
+    brand = ["MAPPA DIGITALE", "DEGLI EVENTI IN SARDEGNA"]
+    bx = (W - logo.width - 26 - dr.textlength(brand[1], font=f_brand)) / 2
+    img.paste(logo, (int(bx), 160), logo)
+    for i, ln in enumerate(brand):
+        dr.text((bx + logo.width + 26, 178 + i * 44), ln, font=f_brand, fill="#8CC7AA")
+
+    y = 330
+    f_kick = font("Poppins-Bold.ttf", 34)
+    kick = "OGGI IN AGENDA"
+    dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=GREEN)
+    y += 52
+    f_title = font("Gelasio-SemiBoldItalic.ttf", 74)
+    for ln in _balanced(dr, title, f_title, W - 2 * MARGIN, 2):
+        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=TERRA)
+        y += 86
+    f_sub = font("Poppins-Regular.ttf", 34)
+    dr.text(((W - dr.textlength(subtitle, font=f_sub)) / 2, y + 4), subtitle, font=f_sub, fill=DARK)
+    y += 70
+
+    card_top, card_bottom = y, 1480
+    dr.rounded_rectangle([MARGIN - 30, card_top, W - MARGIN + 30, card_bottom], radius=40, fill="#F4F8F5")
+    f_time, f_ev, f_town = font("Poppins-Bold.ttf", 28), font("Poppins-Bold.ttf", 33), font("Poppins-Regular.ttf", 27)
+    thumb = 132
+    x_img, x_txt = MARGIN - 6, MARGIN - 6 + thumb + 28
+    text_w = W - MARGIN + 10 - x_txt
+    ry = card_top + 30
+    row_h = thumb + 26
+    palette = ["#7A2812", "#3F7A62", "#5B4B8A", "#3A6B8C", "#8A5A1F"]
+    shown = 0
+    for i, ev in enumerate(events):
+        if ry + thumb > card_bottom - (60 if more or len(events) - i > 1 else 20):
+            break
+        box = Image.new("RGB", (thumb, thumb), palette[i % len(palette)])
+        if ev.get("photo"):
+            try:
+                ph = Image.open(io.BytesIO(ev["photo"])).convert("RGB")
+                box = ImageOps.fit(ph, (thumb, thumb), method=Image.LANCZOS, centering=(0.5, 0.3))
+            except Exception:
+                pass
+        mask = Image.new("L", (thumb, thumb), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, thumb, thumb], radius=20, fill=255)
+        img.paste(box, (x_img, ry), mask)
+        ty = ry + 2
+        dr.text((x_txt, ty), (ev.get("time") or "").upper(), font=f_time, fill=GREEN)
+        ty += 38
+        for ln in _wrap(dr, ev.get("title") or "", f_ev, text_w, 2):
+            dr.text((x_txt, ty), ln, font=f_ev, fill=DARK)
+            ty += 40
+        if ev.get("town"):
+            dr.text((x_txt, ty + 2), _wrap(dr, ev["town"], f_town, text_w, 1)[0], font=f_town, fill="#5B6B63")
+        ry += row_h
+        shown += 1
+        if i < len(events) - 1 and ry + thumb <= card_bottom - 60:
+            dr.line([(x_txt, ry - 14), (W - MARGIN, ry - 14)], fill="#D5E2DA", width=2)
+    rest = more + (len(events) - shown)
+    if rest > 0:
+        txt = f"+ altri {rest} eventi nell'app" if rest > 1 else "+ un altro evento nell'app"
+        f_more = font("Poppins-Bold.ttf", 30)
+        dr.text(((W - dr.textlength(txt, font=f_more)) / 2, card_bottom - 52), txt, font=f_more, fill=TERRA)
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=88)
+    return out.getvalue()
