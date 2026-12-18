@@ -1900,7 +1900,7 @@ async def share_mesa_story(mesa_id: str, request: Request):
             pass
     title = f"Sa Mesa · {d.get('restaurant_name') or 'LUMI'}"
     jpg = await run_in_threadpool(render_story, title, when, place, photo)
-    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=600"})
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
 _IT_DAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
@@ -2131,7 +2131,7 @@ async def share_event_story(event_id: str, request: Request):
         except Exception:
             pass
     jpg = await run_in_threadpool(render_story, d.get("title_it") or "Evento", _story_when(d), _story_place(d), photo)
-    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=600"})
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
 @api.get("/share/itinerary/{itinerary_id}", response_class=HTMLResponse)
@@ -2171,7 +2171,7 @@ async def share_itinerary_story(itinerary_id: str):
     simple = [{"day": s.get("day", 1), "time": s.get("time", ""), "title": s.get("title", ""),
                "kind": "event" if s.get("event") else "place" if s.get("place") else ""} for s in steps]
     jpg = await run_in_threadpool(render_itinerary_story, d.get("city") or "Sardegna", sub, simple, days)
-    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=600"})
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
 @api.get("/itineraries/{itinerary_id}/public")
