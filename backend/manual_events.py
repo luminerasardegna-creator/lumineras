@@ -2324,7 +2324,7 @@ MANUAL_EVENTS += [
      "start": '2026-12-18T16:00:00+01:00', "end": '2027-01-06T20:00:00+01:00', "location_name": 'Piazza Fiume', "address_complete": 'Piazza Fiume, Sassari',
      "lat": 40.7245, "lon": 8.5605, "moods": [CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/identitainvetrinasassari/'},
-    {"id": 'manual-luci-natale-sassari-orestino-2026', "title": 'Orestino, il trenino di Natale di Sassari',
+    {"id": 'manual-luci-natale-sassari-orestino-2026', "title": 'Orestino, il trenino delle feste, e il Duomo di notte',
      "description": 'Il trenino gira tutti i giorni, tranne quando piove. Ogni giovedì, salvo pioggia, visita notturna del Duomo: partenza e rientro in piazza Fiume, dalle 20:00 alle 21:30. Gli altri orari sono sulla pagina Identità in Vetrina. Fa parte di Sotto le Luci di Natale, a Sassari.',
      "start": '2026-12-18T16:00:00+01:00', "end": '2027-01-06T20:00:00+01:00', "location_name": 'Piazza Fiume', "address_complete": 'Piazza Fiume, Sassari',
      "lat": 40.7245, "lon": 8.5605, "moods": [TRAD], "is_free": None, "price": None,
