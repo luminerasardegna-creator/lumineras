@@ -63,18 +63,20 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
             <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
           </Pressable>
         )}
-        <Text style={styles.title}>{t(lang, "perc_title")}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{t(lang, "perc_title")}</Text>
+          {!meta ? <Text style={styles.subtitle}>{t(lang, "perc_intro")}</Text> : null}
+        </View>
       </View>
 
       <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
         {!meta ? (
           <>
-            <Text style={styles.intro}>{t(lang, "perc_intro")}</Text>
             <View style={styles.themesBox} testID="itinerari-temi">
             <View style={styles.grid}>
               {THEMES.map((x) => (
                 <Pressable key={x.id} onPress={() => pick(x.id)} style={[styles.tile, { backgroundColor: x.color }]} testID={`tema-${x.id}`}>
-                  <Ionicons name={x.icon as any} size={25} color="#fff" />
+                  <Ionicons name={x.icon as any} size={18} color="#fff" style={styles.tileIcon} />
                   <View>
                     <Text style={styles.tileTitle}>{t(lang, `perc_${x.id}`)}</Text>
                     <Text style={styles.tileText}>{t(lang, `perc_${x.id}_sub`)}</Text>
@@ -82,7 +84,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
                 </Pressable>
               ))}
             </View>
-            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#2F5F80", marginTop: 12 }]} testID="itinerari-cultura">
+            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#2F5F80", marginTop: 10, paddingVertical: 11 }]} testID="itinerari-cultura">
               <Ionicons name="library-outline" size={18} color="#fff" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.createTitle}>{t(lang, "cult_title")}</Text>
@@ -167,17 +169,19 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
 }
 
 const styles = StyleSheet.create({
-  themesBox: { borderWidth: 1, borderColor: TERRA_DEEP, borderRadius: radius.lg, padding: 12 },
+  themesBox: { borderWidth: 1, borderColor: TERRA_DEEP, borderRadius: radius.lg, padding: 10, marginTop: 4 },
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
+  title: { fontFamily: titleFont(700), fontSize: 20, color: TITLE },
+  subtitle: { fontFamily: font(500), fontSize: 16.5, lineHeight: 22, color: colors.onSurfaceTertiary, marginTop: 2 },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
   intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: -6, marginBottom: spacing.md },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
-  tile: { width: "48.6%", minHeight: 124, borderRadius: radius.lg, padding: 14, justifyContent: "space-between", gap: 8 },
-  tileTitle: { fontFamily: titleFont(700), fontSize: 17, color: "#fff" },
-  tileText: { fontFamily: font(400), fontSize: 12.5, lineHeight: 17, color: "#fff", marginTop: 1 },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
+  tile: { width: "48.6%", borderRadius: radius.lg, paddingVertical: 11, paddingHorizontal: 12, justifyContent: "flex-end" },
+  tileIcon: { position: "absolute", top: 10, right: 10, opacity: 0.9 },
+  tileTitle: { fontFamily: titleFont(700), fontSize: 15.5, lineHeight: 21, color: "#fff", paddingRight: 20 },
+  tileText: { fontFamily: font(400), fontSize: 12, lineHeight: 16, color: "#fff", marginTop: 2 },
   create: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: BRAND_GREEN, borderRadius: radius.lg, paddingVertical: 13, paddingHorizontal: 14, marginTop: 12 },
   createTitle: { fontFamily: font(600), fontSize: 15, color: "#fff" },
   createText: { fontFamily: font(400), fontSize: 12, color: "#fff", marginTop: 1 },
