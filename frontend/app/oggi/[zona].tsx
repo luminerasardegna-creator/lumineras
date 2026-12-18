@@ -1,0 +1,84 @@
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Ionicons from "@react-native-vector-icons/ionicons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { useAuth } from "@/src/auth";
+import EventCover from "@/src/components/EventCover";
+
+const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+const MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+
+/** "Oggi a ...": today's events of one area, opened from the Instagram story link. */
+export default function TodayZone() {
+  const { zona } = useLocalSearchParams<{ zona: string }>();
+  const router = useRouter();
+  const { apiFetch } = useAuth();
+  const [data, setData] = useState<{ label: string; events: any[] } | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await apiFetch(`/api/today/${zona}`);
+        if (r.ok) setData(await r.json());
+      } catch { /* shown as empty */ }
+      setLoading(false);
+    })();
+  }, [zona, apiFetch]);
+
+  const now = new Date();
+  const dateLabel = `${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="today-zone">
+      <View style={styles.header}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn}>
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+        <Text style={styles.kicker}>OGGI IN AGENDA</Text>
+      </View>
+      {loading ? <ActivityIndicator style={{ marginTop: 60 }} color={BRAND_GREEN} /> : (
+        <ScrollView contentContainerStyle={styles.scroll}>
+          <Text style={styles.title}>Oggi a {data?.label || "…"}</Text>
+          <Text style={styles.date}>{dateLabel} · {data?.events.length || 0} eventi</Text>
+          {(data?.events || []).map((e) => (
+            <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`today-ev-${e.id}`}>
+              <EventCover uri={e.image_url} seed={e.id} moodId={e.mood_ids?.[0]} style={styles.thumb} small />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.time}>{e._time}</Text>
+                <Text style={styles.evTitle} numberOfLines={2}>{e.title_it || e.title}</Text>
+                <Text style={styles.town} numberOfLines={1}>{e.location_name}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          ))}
+          {!loading && (data?.events.length || 0) === 0 && (
+            <Text style={styles.date}>Oggi non ci sono eventi in questa zona. Guarda i prossimi giorni nella home.</Text>
+          )}
+          <Pressable onPress={() => router.replace("/discover")} style={styles.cta}>
+            <Text style={styles.ctaText}>Scopri tutti gli eventi su LUMI</Text>
+          </Pressable>
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  kicker: { fontFamily: font(700), fontSize: 13, letterSpacing: 1, color: BRAND_GREEN },
+  scroll: { paddingHorizontal: spacing.lg, paddingBottom: 60 },
+  title: { fontFamily: titleFont(700), fontSize: 28, color: TITLE },
+  date: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, marginTop: 4, marginBottom: spacing.lg },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  thumb: { width: 72, height: 72, borderRadius: radius.md },
+  time: { fontFamily: font(700), fontSize: 12, color: BRAND_GREEN, textTransform: "uppercase" },
+  evTitle: { fontFamily: font(600), fontSize: 15, color: colors.onSurface, marginTop: 2 },
+  town: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
+  cta: { marginTop: spacing.xl, alignItems: "center", paddingVertical: 14, borderRadius: radius.pill, backgroundColor: BRAND_GREEN },
+  ctaText: { fontFamily: font(600), fontSize: 15, color: "#fff" },
+});

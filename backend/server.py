@@ -1869,6 +1869,77 @@ async def share_mesa_page(mesa_id: str, request: Request):
     ))
 
 
+# --------------------- "Oggi a ..." per zona (storie Instagram) ---------------------
+TODAY_ZONES = {
+    "sassari": {"label": "Sassari e provincia", "lat": 40.7259, "lon": 8.5557, "km": 45},
+    "nuoro": {"label": "Nuoro e provincia", "lat": 40.3209, "lon": 9.3297, "km": 55},
+    "olbia": {"label": "Olbia e Gallura", "lat": 40.9236, "lon": 9.4964, "km": 45},
+    "cagliari": {"label": "Cagliari e provincia", "lat": 39.2238, "lon": 9.1217, "km": 45},
+}
+_IT_WEEKDAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
+
+
+async def _today_in_zone(zone: str) -> list:
+    z = TODAY_ZONES.get(zone)
+    if not z:
+        raise HTTPException(404, "Zona non trovata")
+    evs = await list_events(lat=z["lat"], lon=z["lon"], radius_km=z["km"], mood_id=None, when="today",
+                            status_filter="approved", category=None, city=None, search_q=None, date=None, user=None)
+    tz = ZoneInfo("Europe/Rome")
+    today = datetime.now(tz).date()
+    def key(e):
+        try:
+            st = datetime.fromisoformat(str(e.get("start_datetime")).replace("Z", "+00:00")).astimezone(tz)
+        except Exception:
+            return (2, "")
+        return (0, st.strftime("%H:%M")) if st.date() == today else (1, "")
+    out = []
+    for e in sorted(evs, key=key):
+        e = dict(e)
+        k = key(e)
+        e["_time"] = k[1] if k[0] == 0 else "In corso"
+        out.append(e)
+    return out
+
+
+@api.get("/today/{zone}")
+async def today_zone(zone: str):
+    """Today's events of an area, for the app page /oggi/<zona>."""
+    evs = await _today_in_zone(zone)
+    z = TODAY_ZONES[zone]
+    return {"zone": zone, "label": z["label"], "events": evs}
+
+
+@api.get("/share/oggi/{zone}/story.jpg")
+async def share_today_story(zone: str, request: Request):
+    """Instagram story with today's events of an area (small posters, time, title, town)."""
+    from story_card import render_today_story
+    evs = await _today_in_zone(zone)
+    z = TODAY_ZONES[zone]
+    base = _share_base(request)
+    shown = evs[:6]
+    items = []
+    import httpx
+    async with httpx.AsyncClient(timeout=6, follow_redirects=True) as cx:
+        for e in shown:
+            photo = None
+            img_url = _abs_img(base, e.get("image_url"))
+            if img_url and not is_placeholder_image(img_url):
+                try:
+                    if img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url):
+                        r = await cx.get(img_url)
+                        if r.status_code == 200 and 1000 < len(r.content) < 15_000_000:
+                            photo = r.content
+                except Exception:
+                    pass
+            town = e.get("city") or e.get("location_name") or ""
+            items.append({"time": e["_time"], "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
+    now = datetime.now(ZoneInfo("Europe/Rome"))
+    sub = f"{_IT_WEEKDAYS[now.weekday()]} {now.day} {_IT_MONTHS[now.month - 1]}"
+    jpg = await run_in_threadpool(render_today_story, f"Oggi a {z['label']}", sub, items, max(0, len(evs) - len(shown)))
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=900"})
+
+
 @api.get("/share/mesa/{mesa_id}/story.jpg")
 async def share_mesa_story(mesa_id: str, request: Request):
     """Vertical image of a Sa Mesa table for Instagram stories, with free space for the link sticker."""
