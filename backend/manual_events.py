@@ -2514,6 +2514,21 @@ MANUAL_EVENTS += [
      "start": "2027-02-13T00:00:00+01:00", "end": None, "location_name": "Lanusei", "address_complete": "Lanusei",
      "lat": 39.879, "lon": 9.541, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://www.instagram.com/asslavoriincorso/"},
+    {"id": 'manual-riffo-bike-show-golfo-aranci-2026', "title": 'Riffo Bike Show – adrenalina sulla bike',
+     "description": 'Spettacolo di acrobazie in bici in piazza Cossiga, alle 15:30. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci. Ingresso gratuito.',
+     "start": "2026-12-20T15:30:00+01:00", "end": None, "location_name": "Piazza Cossiga", "address_complete": "Piazza Cossiga, Golfo Aranci",
+     "lat": 40.9976, "lon": 9.6238, "moods": [WILD], "is_free": True, "price": None,
+     "link": "https://www.ccngolfoaranci.it"},
+    {"id": 'manual-comic-weekend-golfo-aranci-farina-2026', "title": 'Comic Week-End: Alberto Farina',
+     "description": 'Il comico di Colorado sul palco di piazza Cossiga, alle 18:00. Il 27 dicembre tocca al Duo Idea di Zelig. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci. Ingresso gratuito. Aggiornamenti su ccngolfoaranci.it.',
+     "start": "2026-12-26T18:00:00+01:00", "end": None, "location_name": "Piazza Cossiga", "address_complete": "Piazza Cossiga, Golfo Aranci",
+     "lat": 40.9976, "lon": 9.6238, "moods": [NIGHT], "is_free": True, "price": None,
+     "link": "https://www.ccngolfoaranci.it"},
+    {"id": 'manual-comic-weekend-golfo-aranci-duo-idea-2026', "title": 'Comic Week-End: Il Duo Idea',
+     "description": 'Il duo di Zelig sul palco di piazza Cossiga, alle 18:00, per la seconda serata del Comic Week-End. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci. Ingresso gratuito. Aggiornamenti su ccngolfoaranci.it.',
+     "start": "2026-12-27T18:00:00+01:00", "end": None, "location_name": "Piazza Cossiga", "address_complete": "Piazza Cossiga, Golfo Aranci",
+     "lat": 40.9976, "lon": 9.6238, "moods": [NIGHT], "is_free": True, "price": None,
+     "link": "https://www.ccngolfoaranci.it"},
 ]
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
@@ -2537,7 +2552,7 @@ _OLD_STARTS = {e["id"]: e["start"] for e in MANUAL_EVENTS if e["id"] in _CHANGES
 for _e in MANUAL_EVENTS:
     _e.update(_CHANGES.get(_e["id"], {}))
 
-_POSTER_GROUPS = ("manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+_POSTER_GROUPS = ("manual-comic-weekend-golfo-aranci", "manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
