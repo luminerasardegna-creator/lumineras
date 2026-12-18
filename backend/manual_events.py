@@ -1556,7 +1556,7 @@ MANUAL_EVENTS += [
      "lat": 39.655, "lon": 9.13, "moods": [FOOD, TRAD], "is_free": None, "price": None,
      "link": "https://www.eventiinsardegna.it/saboris-antigus-2026-calendario-date-paesi/"},
     {"id": "manual-sagra-salsiccia-villanova-tulo-2026", "title": 'Sagra della salsiccia a Villanova Tulo',
-     "description": 'Degustazioni gratuite di salsiccia e fregula, preparazioni alla brace, laboratori gastronomici e show cooking, a cura della Pro Loco. Alle 16:30 musica con i Poesias. Ingresso gratuito. Orario di apertura degli stand non indicato: verifica con la Pro Loco.',
+     "description": 'Terza edizione, dedicata alla salsiccia biddanoesa: degustazioni gratuite di salsiccia e di fregula con salsiccia, salsiccia alla brace, show cooking con Chef Cozzina e laboratori gastronomici. Espositori di agroalimentare e artigianato, animazione per bambini con Babbo Natale e area camper. Alle 16:30 musica con i Poesias. Ingresso gratuito. Orario di apertura da confermare con la Pro Loco: 329 071 0932.',
      "start": '2026-12-20T00:00:00+01:00', "end": None, "location_name": 'Piazza Benvenuto Lobina', "address_complete": 'Piazza Benvenuto Lobina, Villanova Tulo',
      "lat": 39.781, "lon": 9.214, "moods": [FOOD, TRAD], "is_free": True, "price": None,
      "link": "https://www.viaggiando-italia.it/sagra-della-salsiccia-a-villanova-tulo-il-20-dicembre-tra-sapori-sardi-e-tradizioni-di-natale/"},
@@ -2495,7 +2495,7 @@ MANUAL_EVENTS += [
      "lat": 41.106, "lon": 9.258, "moods": [TRAD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/lisba_ndati/'},
     {"id": 'manual-high-school-musical-sassari-2027', "title": 'High School Musical Jr. al Teatro Comunale di Sassari',
-     "description": 'Il musical Disney portato in scena dalla Popular Dance & Musical School, con la regia di Beniamino Pistidda e le coreografie di Daniela Simula. Biglietti online. Info: 350 956 4154, info@popularschool.it.',
+     "description": 'Il musical Disney portato in scena dalla Popular Dance & Musical School, con la regia di Beniamino Pistidda e le coreografie di Daniela Simula. Biglietti online: intero 13 €, ridotto 11 €, palchetto 16 €. Info: 350 956 4154, info@popularschool.it.',
      "start": '2027-01-05T21:00:00+01:00', "end": None, "location_name": 'Teatro Comunale di Sassari', "address_complete": 'Sassari',
      "lat": 40.7225, "lon": 8.56, "moods": [CULTURE], "is_free": False, "price": None,
      "link": 'https://www.instagram.com/popular.asd/'},
@@ -2509,10 +2509,16 @@ MANUAL_EVENTS += [
      "start": '2026-12-19T00:00:00+01:00', "end": None, "location_name": "Istituto per l'Agricoltura Michelangelo Pira", "address_complete": 'Località San Narciso, Siniscola',
      "lat": 40.585, "lon": 9.705, "moods": [FOOD, TRAD, CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/istitutoagrariosiniscola/'},
+    {"id": "manual-carnevale-lanusei-2027", "title": "Carnevale Lanuseino 2027",
+     "description": "Il carnevale di Lanusei è sabato 13 febbraio 2027, a cura dell'Associazione Lavori in Corso. Programma e orari saranno annunciati dagli organizzatori.",
+     "start": "2027-02-13T00:00:00+01:00", "end": None, "location_name": "Lanusei", "address_complete": "Lanusei",
+     "lat": 39.879, "lon": 9.541, "moods": [TRAD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/asslavoriincorso/"},
 ]
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
+    "manual-high-school-musical-sassari-2027": {"link": "https://oooh.events/evento/high-school-musical-jr-biglietti/"},
     "manual-xmas-party-kids-sorgono-2026": {
         "title": "Xmas Party a Sorgono, con la Kids Edition",
         "description": "Festa del 26 dicembre all'ExBò, dalle 18:00. Per i bambini baby dance, truccabimbi, angolo fotografico, crêpes, zucchero filato e popcorn, con l'arrivo di Babbo Natale e della Befana. A cura del Comitato San Mauro 2027."},
@@ -2790,7 +2796,7 @@ async def _fix_times(db):
     await db.events.update_one({"id": "2f431cfe-b5f1-49c6-a3a3-f5ab51e86f6f", "latitude": {"$lt": 40.7}},
                                {"$set": {"latitude": 40.914, "longitude": 8.713}})
     for eid, new in _CHANGES.items():
-        names = {"title": "title_it", "start": "start_datetime", "end": "end_datetime", "lat": "latitude", "lon": "longitude", "is_free": "is_free"}
+        names = {"link": "ticket_link", "title": "title_it", "start": "start_datetime", "end": "end_datetime", "lat": "latitude", "lon": "longitude", "is_free": "is_free"}
         await db.events.update_one({"id": eid, "start_datetime": _OLD_STARTS[eid]},
                                    {"$set": {names[k]: v for k, v in new.items() if k in names}})
     for eid, (old, new) in _TIME_FIXES.items():
