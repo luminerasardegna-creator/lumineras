@@ -2154,6 +2154,14 @@ MANUAL_EVENTS += [
      "link": 'https://www.instagram.com/dorgaligonone.official/'},
 ]
 
+MANUAL_EVENTS += [
+    {"id": "manual-sardegna-scena-aperta-cagliari-2026", "title": "Sardegna scena aperta – Raccontare l'Isola oggi",
+     "description": "Incontro con Rossella Faa e il maestro Stefano Caprioli sul rapporto tra parola, musica, cinema e teatro contemporaneo. Dalle 18:00 alle 19:00.",
+     "start": "2026-12-19T18:00:00+01:00", "end": "2026-12-19T19:00:00+01:00", "location_name": "Associazione Fulvio Fo", "address_complete": "Via Falzarego 35, Cagliari",
+     "lat": 39.229, "lon": 9.13, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/associazionefulviofo/"},
+]
+
 _POSTER_GROUPS = ("manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
