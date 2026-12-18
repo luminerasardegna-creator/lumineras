@@ -2093,11 +2093,11 @@ MANUAL_EVENTS += [
      "start": '2026-11-19T10:00:00+01:00', "end": '2027-01-24T19:00:00+01:00', "location_name": 'Aurea Natur, via Spano 11', "address_complete": 'Aurea Natur, via Spano 11, Sassari',
      "lat": 40.727, "lon": 8.561, "moods": [CULTURE], "is_free": None, "price": None,
      "link": 'https://www.aureanatur.com'},
-    {"id": 'manual-natale-osilo-libro-2026', "title": 'Le parole tra noi – presentazione del libro a Osilo',
-     "description": 'Con le associazioni +O e Iconica Selvatica. Fa parte di Eventi Natale 26 a Osilo. Orario non indicato sulla locandina: verifica con il Comune.',
-     "start": '2026-12-18T00:00:00+01:00', "end": None, "location_name": 'Spazi+O', "address_complete": 'Spazi+O, Osilo',
-     "lat": 40.746, "lon": 8.646, "moods": [CULTURE], "is_free": None, "price": None,
-     "link": 'https://www.instagram.com/comune.osilo/'},
+    {"id": "manual-natale-osilo-libro-2026", "title": "Le parole tra noi: Albergo Savoia di Simone Azzu a Osilo",
+     "description": "Alle 18:30 Simone Azzu presenta il suo romanzo d'esordio, Albergo Savoia, in conversazione con Paolo D'Ascanio. Azzu è drammaturgo, regista e performer sassarese. Con le associazioni +O e Iconica Selvatica. Ingresso libero.",
+     "start": "2026-12-18T18:30:00+01:00", "end": None, "location_name": "Spazi+O", "address_complete": "Piazza San Valentino 20, Osilo",
+     "lat": 40.746, "lon": 8.646, "moods": [CULTURE], "is_free": True, "price": None,
+     "link": "https://www.instagram.com/comune.osilo/"},
     {"id": 'manual-natale-osilo-concerto-2026', "title": 'Concerto di Natale a Osilo',
      "description": 'A cura della parrocchia. Fa parte di Eventi Natale 26 a Osilo. Orario non indicato sulla locandina: verifica con il Comune.',
      "start": '2026-12-19T00:00:00+01:00', "end": None, "location_name": 'Chiesa Immacolata Concezione', "address_complete": 'Chiesa Immacolata Concezione, Osilo',
@@ -2160,6 +2160,13 @@ MANUAL_EVENTS += [
      "start": "2026-12-19T18:00:00+01:00", "end": "2026-12-19T19:00:00+01:00", "location_name": "Associazione Fulvio Fo", "address_complete": "Via Falzarego 35, Cagliari",
      "lat": 39.229, "lon": 9.13, "moods": [CULTURE], "is_free": None, "price": None,
      "link": "https://www.instagram.com/associazionefulviofo/"},
+]
+
+MANUAL_EVENTS += [
+    {"id": "manual-syncopated-city-sala-sassari-2026", "title": "Syncopated City in concerto a S'ALA – Selva Sound",
+     "description": "Jazz, neo-soul, elettronica, grunge e bossanova, con elementi della musica tradizionale sarda. Concerto alle 21:00, porte aperte dalle 20:30 per biglietti e aperitivo. Ingresso 7 €.",
+     "start": "2026-12-19T21:00:00+01:00", "end": None, "location_name": "S'ALA – spazio per artisti", "address_complete": "Via Asproni 17, Sassari",
+     "lat": 40.727, "lon": 8.56, "moods": [NIGHT], "is_free": False, "price": 7, "link": None},
 ]
 
 _POSTER_GROUPS = ("manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
@@ -2375,7 +2382,8 @@ def _is_broken(d: dict) -> bool:
 
 
 # Times given only later: the published copy changes only if it still has the old one (Chiara's own edits stay)
-_TIME_FIXES = {"manual-natale-chiaramonti-caccia-tesoro-2027": ("2027-01-04T00:00:00+01:00", "2027-01-04T15:00:00+01:00"),
+_TIME_FIXES = {"manual-natale-osilo-libro-2026": ("2026-12-18T00:00:00+01:00", "2026-12-18T18:30:00+01:00"),
+               "manual-natale-chiaramonti-caccia-tesoro-2027": ("2027-01-04T00:00:00+01:00", "2027-01-04T15:00:00+01:00"),
                # Florinas: put off to the 27th because of the weather (Sardegna Live, 17/12/2026)
                "manual-dae-chentina-florinas-2026": ("2026-12-19T19:00:00+01:00", "2026-12-27T18:00:00+01:00"),
                "manual-a-sa-fiolinesa-florinas-2026": ("2026-12-19T17:30:00+01:00", "2026-12-27T18:00:00+01:00"),
@@ -2412,6 +2420,10 @@ async def _fix_times(db):
                                {"$set": {"latitude": 40.914, "longitude": 8.713}})
     for eid, (old, new) in _TIME_FIXES.items():
         await db.events.update_one({"id": eid, "start_datetime": old}, {"$set": {"start_datetime": new}})
+    # Osilo, 18 December: the book and the free entry became known after the card was online
+    await db.events.update_one({"id": "manual-natale-osilo-libro-2026", "title_it": {"$regex": "^Le parole tra noi –"}},
+                               {"$set": {"title_it": "Le parole tra noi: Albergo Savoia di Simone Azzu a Osilo", "is_free": True,
+                                         "title_en": None, "title_de": None, "title_fr": None, "title_es": None}})
 
 
 async def _remove_broken(db):
