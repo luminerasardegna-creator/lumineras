@@ -46,6 +46,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="percorsi"
+        options={{
+          title: t(lang, "perc_title"),
+          tabBarIcon: ({ color }) => <Ionicons name="trail-sign-outline" size={26} color={color} />,
+          tabBarButtonTestID: "tab-itinerari",
+        }}
+      />
+      <Tabs.Screen
         name="mesa"
         options={{
           title: t(lang, "tab_mesa"),
