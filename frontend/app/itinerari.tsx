@@ -73,7 +73,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
             <View style={styles.grid}>
               {THEMES.map((x) => (
                 <Pressable key={x.id} onPress={() => pick(x.id)} style={[styles.tile, { backgroundColor: x.color }]} testID={`tema-${x.id}`}>
-                  <Ionicons name={x.icon as any} size={22} color="#fff" />
+                  <Ionicons name={x.icon as any} size={25} color="#fff" />
                   <View>
                     <Text style={styles.tileTitle}>{t(lang, `perc_${x.id}`)}</Text>
                     <Text style={styles.tileText}>{t(lang, `perc_${x.id}_sub`)}</Text>
@@ -170,12 +170,12 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
   intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
-  tile: { width: "48.6%", minHeight: 112, borderRadius: radius.lg, padding: 12, justifyContent: "space-between", gap: 6 },
-  tileTitle: { fontFamily: titleFont(700), fontSize: 16, color: "#fff" },
-  tileText: { fontFamily: font(400), fontSize: 12, lineHeight: 16, color: "#fff", marginTop: 1 },
-  create: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: BRAND_GREEN, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 12, marginTop: 10 },
-  createTitle: { fontFamily: font(600), fontSize: 14.5, color: "#fff" },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
+  tile: { width: "48.6%", minHeight: 132, borderRadius: radius.lg, padding: 14, justifyContent: "space-between", gap: 8 },
+  tileTitle: { fontFamily: titleFont(700), fontSize: 17, color: "#fff" },
+  tileText: { fontFamily: font(400), fontSize: 12.5, lineHeight: 17, color: "#fff", marginTop: 1 },
+  create: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: BRAND_GREEN, borderRadius: radius.lg, paddingVertical: 13, paddingHorizontal: 14, marginTop: 12 },
+  createTitle: { fontFamily: font(600), fontSize: 15, color: "#fff" },
   createText: { fontFamily: font(400), fontSize: 12, color: "#fff", marginTop: 1 },
   chips: { gap: spacing.sm, paddingBottom: spacing.md },
   chip: { paddingHorizontal: spacing.md, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
