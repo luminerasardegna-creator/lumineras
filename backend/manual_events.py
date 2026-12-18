@@ -485,8 +485,8 @@ MANUAL_EVENTS = [
     {
         "id": "manual-fiera-libro-nuoro-2026",
         "title": "Un'isola e i suoi libri – Fiera regionale del libro",
-        "description": "Editori da tutta la Sardegna con l'Associazione Editori Sardi, nei nuovi spazi dell'Ex Artiglieria di Nuoro: 31 realtà editoriali e 32 appuntamenti tra incontri, laboratori e spettacoli. Inaugurazione giovedì 17 alle 10:30.",
-        "start": "2026-12-17T10:30:00+01:00", "end": "2026-12-19T22:00:00+01:00",
+        "description": "Editori da tutta la Sardegna con l'Associazione Editori Sardi, nei nuovi spazi dell'Ex Artiglieria di Nuoro: 31 realtà editoriali e 32 appuntamenti tra incontri, laboratori e spettacoli. Tutti i giorni dalle 9:30 alle 20:30.",
+        "start": "2026-12-17T10:30:00+01:00", "end": "2026-12-19T20:30:00+01:00",
         "location_name": "Ex Artiglieria", "address_complete": "Viale Sardegna, Nuoro",
         "lat": 40.3213, "lon": 9.3300, "moods": [TRAD], "is_free": None, "price": None, "link": None,
     },
@@ -702,7 +702,7 @@ MANUAL_EVENTS = [
     },
     {
         "id": 'manual-barbagia-winter-comici-nuoro-2026', "title": 'Barbagia Winter Event – A Nuoro si ride',
-        "description": "Serata di comicità sarda al Barbagia Winter Event: sul palco Cristiano Del Rio, Giuseppe Masia, Pino e gli Anticorpi e Benito Urgu. Presentano Giuliano Marongiu, Tangianu Bande e Longu. Ingresso libero. Orario da confermare.",
+        "description": "Serata di comicità sarda al Barbagia Winter Event: sul palco Cristiano Del Rio, Giuseppe Masia, Pino e gli Anticorpi e Benito Urgu. Presentano Giuliano Marongiu, Tangianu Bande e Longu. Ingresso libero. Area aperta dalle 15:00 all'1:30; orario dello spettacolo da confermare.",
         "start": '2026-12-27T21:00:00+01:00', "end": '2026-12-27T23:59:00+01:00',
         "location_name": 'Loc. Sa Terra Mala (Campi Neri)', "address_complete": 'Via Kandinskij / Viale Sardegna 1, Nuoro',
         "lat": 40.3275, "lon": 9.3215, "moods": [NIGHT], "is_free": True, "price": None, "link": 'https://www.instagram.com/barbagiawinterevent/',
@@ -712,7 +712,7 @@ MANUAL_EVENTS = [
         "title": "Barbagia Winter Event – Ballos & Cantos",
         "description": "Una serata di gruppi folk da tutta la Sardegna, tra costumi, canti e balli: Orosei, Torpè, Nuoro con S'Arbore e Valledoria. "
                        "Con Ballade Ballade Bois, Fantasias de Ballos e Giampaolo Piredda alla fisarmonica. Presenta Giuliano Marongiu. "
-                       "Luna park, gonfiabili, street food e bar dalle 15:00, musica e balli dalle 16:00. Ingresso libero.",
+                       "Luna park, gonfiabili, street food e bar dalle 15:00, musica e balli dalle 16:00, fino all'1:30. Ingresso libero.",
         "start": "2026-12-28T16:00:00+01:00", "end": None,
         "location_name": "Loc. Sa Terra Mala (Campi Neri)", "address_complete": "Via Kandinskij / Viale Sardegna 1, Nuoro",
         "lat": 40.3275, "lon": 9.3215, "moods": [TRAD, NIGHT], "is_free": True, "price": None,
@@ -739,8 +739,8 @@ MANUAL_EVENTS = [
     },
     {
         "id": 'manual-capodanno-nuoro-2027', "title": 'Capodanno a Nuoro: Zero Assoluto',
-        "description": "Gli Zero Assoluto salutano il 2027 in piazza Italia, poi dj set Nostalgia '90. Ingresso libero.",
-        "start": '2026-12-31T22:00:00+01:00', "end": None,
+        "description": "Gli Zero Assoluto salutano il 2027 in piazza Italia, con il conto alla rovescia e il format Nostalgia '90. Dalle 22:30 alle 2:05. Ingresso libero.",
+        "start": '2026-12-31T22:30:00+01:00', "end": "2027-01-01T02:05:00+01:00",
         "location_name": 'Piazza Italia', "address_complete": 'Piazza Italia, Nuoro',
         "lat": 40.3209, "lon": 9.3297, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": None,
         "link": 'https://www.sardegnaturismo.it/sites/default/files/2026-12/capodanno27_.pdf',
@@ -2208,7 +2208,71 @@ MANUAL_EVENTS += [
      "link": 'https://www.shmag.it/eventi/08_12_2026/lumi-gallura-videomapping-aggius-tempio-2026/'},
 ]
 
-_POSTER_GROUPS = ("manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+# Festande su Nadale, Nuoro (festandesunadale_nuoro, 18/12/2026)
+MANUAL_EVENTS += [
+    {"id": 'manual-festande-nuoro-tempos-2026', "title": 'Tempos de Nadale – canti della tradizione a Nuoro',
+     "description": "I canti della tradizione raccontano il Natale e custodiscono la memoria del territorio. A cura dell'Associazione Gli Amici del Folklore. Fa parte di Festande su Nadale, il Natale di Nuoro.",
+     "start": '2026-12-18T20:30:00+01:00', "end": None, "location_name": 'Antico Santuario delle Grazie', "address_complete": 'Antico Santuario delle Grazie, Nuoro',
+     "lat": 40.3235, "lon": 9.329, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-mercatino-torri-2026', "title": 'Mercatino dei Creativi Nuoresi alle Torri',
+     "description": "Idee regalo originali tra i banchi dei creativi nuoresi, tutti i giorni dalle 9:30 alle 20:30 fino al 23 dicembre. A cura dell'Associazione Creativi Nuoresi «Laura La Croce». Fa parte di Festande su Nadale, il Natale di Nuoro.",
+     "start": '2026-12-16T09:30:00+01:00', "end": '2026-12-23T20:30:00+01:00', "location_name": 'Centro commerciale Le Torri', "address_complete": 'Via Don Bosco, Nuoro',
+     "lat": 40.317, "lon": 9.319, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-rock-mountain-2026', "title": 'Rock the Mountain X – band locali dal vivo a Nuoro',
+     "description": "Il festival riunisce in piazza Italia le band locali per una serata di musica dal vivo. A cura dell'APS Sardinia Rock Agency. Fa parte di Festande su Nadale, il Natale di Nuoro.",
+     "start": '2026-12-19T19:00:00+01:00', "end": None, "location_name": 'Piazza Italia', "address_complete": 'Piazza Italia, Nuoro',
+     "lat": 40.3209, "lon": 9.3297, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-cantos-de-coros-2026', "title": 'In...Cantos de Coros – concerto di Natale a Nuoro',
+     "description": "Le voci dei cori celebrano il Natale con i canti popolari del territorio. A cura dell'Associazione Bendas. Fa parte di Festande su Nadale, il Natale di Nuoro.",
+     "start": '2026-12-20T19:30:00+01:00', "end": None, "location_name": 'Chiesa delle Grazie', "address_complete": 'Chiesa delle Grazie, Nuoro',
+     "lat": 40.3235, "lon": 9.329, "moods": [TRAD, CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-ritmi-urbani-2026', "title": 'Nuoro Next Gen: Ritmi Urbani in Corso Garibaldi',
+     "description": 'Quattro postazioni musicali suonano insieme lungo corso Garibaldi, tra generi e sonorità diverse, dalle 16:00 alle 19:00. A cura del Comune di Nuoro. Fa parte di Festande su Nadale, il Natale di Nuoro.',
+     "start": '2026-12-24T16:00:00+01:00', "end": '2026-12-24T19:00:00+01:00', "location_name": 'Corso Garibaldi', "address_complete": 'Corso Garibaldi, Nuoro',
+     "lat": 40.3222, "lon": 9.3325, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-barbagia-winter-26-2026', "title": 'Barbagia Winter Event – prima giornata',
+     "description": "Si apre la tre giorni di festa ai Campi Neri, dal 26 al 28 dicembre: ogni giorno dalle 15:00 all'1:30. A cura dell'Associazione Vivi Nuoro. Fa parte di Festande su Nadale, il Natale di Nuoro.",
+     "start": '2026-12-26T15:00:00+01:00', "end": '2026-12-27T01:30:00+01:00', "location_name": 'Loc. Sa Terra Mala (Campi Neri)', "address_complete": 'Via Kandinskij / Viale Sardegna 1, Nuoro',
+     "lat": 40.3275, "lon": 9.3215, "moods": [NIGHT, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/barbagiawinterevent/'},
+    {"id": 'manual-festande-nuoro-premio-deledda-2026', "title": 'Premio letterario nazionale Grazia Deledda – 18ª edizione',
+     "description": 'Nel centenario del Nobel a Grazia Deledda, la cerimonia premia figure di spicco del panorama letterario. A cura della Fondazione Premio letterario Grazia Deledda. Fa parte di Festande su Nadale, il Natale di Nuoro.',
+     "start": '2026-12-27T17:00:00+01:00', "end": None, "location_name": 'Auditorium Giovanni Lilliu, ISRE', "address_complete": 'Auditorium Giovanni Lilliu, Nuoro',
+     "lat": 40.319, "lon": 9.335, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-zola-sport-2026', "title": 'Gianfranco Zola a Nuoro – Sport sicuro e consapevole',
+     "description": 'Giornata conclusiva del progetto: Gianfranco Zola partecipa alla premiazione degli sportivi meritevoli. La cerimonia è aperta a tutti. A cura del Comune di Nuoro. Fa parte di Festande su Nadale, il Natale di Nuoro.',
+     "start": '2026-12-27T17:00:00+01:00', "end": None, "location_name": 'ExMè', "address_complete": 'Piazza Goffredo Mameli, Nuoro',
+     "lat": 40.3205, "lon": 9.3325, "moods": [CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-aspettando-2027', "title": 'Aspettando il 2027 – organetti, tenore e cantadores a Nuoro',
+     "description": "Organetti, canto a tenore e cantadores a chitarra salutano l'anno con la musica della tradizione sarda, dalle 16:00 alle 18:00. A cura dell'Associazione Musica Sarda. Fa parte di Festande su Nadale, il Natale di Nuoro.",
+     "start": '2026-12-30T16:00:00+01:00', "end": '2026-12-30T18:00:00+01:00', "location_name": 'Casa protetta', "address_complete": 'Viale Trieste, Nuoro',
+     "lat": 40.3225, "lon": 9.322, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-moses-concas-2026', "title": 'Moses Concas a Nuoro – Dalle voci della terra ai suoni del futuro',
+     "description": 'Per il Festival Nuoro Next Gen, Moses Concas incontra le launeddas, il canto a tenore e i cori locali, tra tradizione e nuovi suoni. A cura del Comune di Nuoro. Fa parte di Festande su Nadale, il Natale di Nuoro.',
+     "start": '2026-12-30T19:00:00+01:00', "end": None, "location_name": 'Piazza Sebastiano Satta', "address_complete": 'Piazza Sebastiano Satta, Nuoro',
+     "lat": 40.3213, "lon": 9.3306, "moods": [NIGHT, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+    {"id": 'manual-festande-nuoro-edina-altara-2026', "title": 'Edina Altara. Una fantasia moderna – mostra a Nuoro',
+     "description": "L'universo creativo di Edina Altara (Sassari 1898 – Lanusei 1983), in una mostra curata da Giuliana Altea e aperta fino al 2 maggio 2027. Durante le feste, fino al 5 gennaio, orario 10:00-19:00. Info: 0784 31551.",
+     "start": '2026-11-07T10:00:00+01:00', "end": '2027-05-02T19:00:00+02:00', "location_name": 'Spazio Ilisso', "address_complete": 'Via Brofferio 23, Nuoro',
+     "lat": 40.321, "lon": 9.33, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.sardegnaturismo.it/it/node/1956029'},
+    {"id": 'manual-festande-nuoro-laboratori-altara-2026', "title": 'Un Natale di fantasia – laboratori ispirati a Edina Altara',
+     "description": "Laboratori di Natale per sperimentare e dare forma alla fantasia con l'arte di Edina Altara, fino al 5 gennaio. Giorni e orari vanno chiesti allo Spazio Ilisso: 0784 31551, spazioilisso@spazioilisso.it. Fa parte di Festande su Nadale, il Natale di Nuoro.",
+     "start": '2026-12-14T00:00:00+01:00', "end": '2027-01-05T19:00:00+01:00', "location_name": 'Spazio Ilisso', "address_complete": 'Via Brofferio 23, Nuoro',
+     "lat": 40.321, "lon": 9.33, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/festandesunadale_nuoro/'},
+]
+
+_POSTER_GROUPS = ("manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
@@ -2424,7 +2488,8 @@ def _is_broken(d: dict) -> bool:
 
 
 # Times given only later: the published copy changes only if it still has the old one (Chiara's own edits stay)
-_TIME_FIXES = {"manual-natale-osilo-libro-2026": ("2026-12-18T00:00:00+01:00", "2026-12-18T18:30:00+01:00"),
+_TIME_FIXES = {"manual-capodanno-nuoro-2027": ("2026-12-31T22:00:00+01:00", "2026-12-31T22:30:00+01:00"),
+               "manual-natale-osilo-libro-2026": ("2026-12-18T00:00:00+01:00", "2026-12-18T18:30:00+01:00"),
                "manual-natale-chiaramonti-caccia-tesoro-2027": ("2027-01-04T00:00:00+01:00", "2027-01-04T15:00:00+01:00"),
                # Florinas: put off to the 27th because of the weather (Sardegna Live, 17/12/2026)
                "manual-dae-chentina-florinas-2026": ("2026-12-19T19:00:00+01:00", "2026-12-27T18:00:00+01:00"),
@@ -2455,6 +2520,11 @@ _END_FIXES = {
 async def _fix_times(db):
     for eid, (wrong, right) in _END_FIXES.items():
         await db.events.update_one({"id": eid, "end_datetime": {"$regex": f"^{wrong}"}}, {"$set": {"end_datetime": right}})
+    # Nuoro: ends given by the Festande su Nadale programme
+    await db.events.update_one({"id": "manual-fiera-libro-nuoro-2026", "end_datetime": "2026-12-19T22:00:00+01:00"},
+                               {"$set": {"end_datetime": "2026-12-19T20:30:00+01:00"}})
+    await db.events.update_one({"id": "manual-capodanno-nuoro-2027", "end_datetime": None},
+                               {"$set": {"end_datetime": "2027-01-01T02:05:00+01:00"}})
     # the Anglona PhotoContest award had been typed twice
     await db.events.delete_one({"id": "manual-anglona-photocontest-premiazione-2026", "source": "manual"})
     # "Natale e Capodanno in piazza a Castelsardo" (Sardegna Turismo) had been placed in Alghero on the map
