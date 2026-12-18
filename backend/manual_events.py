@@ -2451,8 +2451,8 @@ MANUAL_EVENTS += [
      "link": 'https://www.instagram.com/visitbarisardo/'},
     {"id": "manual-lercio-teatro-ussana-2027", "title": "Lercio a Teatro – comedy show a Campidarte",
      "description": "La redazione di Lercio porta sul palco le sue notizie assurde e i suoi titoli improbabili. Porte aperte dalle 19:00 con lo street food, anche con proposte veg, spettacolo alle 21:00. Ingresso gratuito, prenotazione obbligatoria dal link nel profilo Instagram di Campidarte.",
-     "start": "2027-01-09T21:00:00+01:00", "end": None, "location_name": "Agriturismo Campidarte", "address_complete": "Agriturismo Campidarte, Ussana",
-     "lat": 39.392, "lon": 9.078, "moods": [NIGHT, CULTURE], "is_free": True, "price": None,
+     "start": "2027-01-09T21:00:00+01:00", "end": None, "location_name": "Campidarte", "address_complete": "Agriturismo Campidarte, SS 128 km 3, Ussana",
+     "lat": 39.3850, "lon": 9.0750, "moods": [NIGHT, CULTURE], "is_free": True, "price": None,
      "link": "https://www.instagram.com/campidarte/"},
 ]
 
