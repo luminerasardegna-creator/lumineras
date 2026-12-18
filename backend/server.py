@@ -623,6 +623,9 @@ async def list_events(
                 {"end_datetime": {"$gte": ws}},
                 {"$and": [{"$or": [{"end_datetime": None}, {"end_datetime": {"$exists": False}}]},
                           {"start_datetime": {"$gte": ws}}]},
+                # time not given (00:00) and no end: shown for the whole of its day
+                {"$and": [{"$or": [{"end_datetime": None}, {"end_datetime": {"$exists": False}}]},
+                          {"start_datetime": {"$regex": f"^{win_start.astimezone(tz):%Y-%m-%d}T00:00"}}]},
             ]},
         ]}
 
