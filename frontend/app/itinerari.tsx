@@ -46,7 +46,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
 
   const createBox = (
     <Pressable onPress={create} style={styles.create} testID="itinerari-create">
-      <Ionicons name="sparkles-outline" size={20} color="#fff" />
+      <Ionicons name="sparkles-outline" size={18} color="#fff" />
       <View style={{ flex: 1 }}>
         <Text style={styles.createTitle}>{t(lang, "perc_create")}</Text>
         <Text style={styles.createText}>{t(lang, "perc_create_sub")}</Text>
@@ -73,7 +73,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
             <View style={styles.grid}>
               {THEMES.map((x) => (
                 <Pressable key={x.id} onPress={() => pick(x.id)} style={[styles.tile, { backgroundColor: x.color }]} testID={`tema-${x.id}`}>
-                  <Ionicons name={x.icon as any} size={28} color="#fff" />
+                  <Ionicons name={x.icon as any} size={22} color="#fff" />
                   <View>
                     <Text style={styles.tileTitle}>{t(lang, `perc_${x.id}`)}</Text>
                     <Text style={styles.tileText}>{t(lang, `perc_${x.id}_sub`)}</Text>
@@ -83,7 +83,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
             </View>
             {createBox}
             <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#2F5F80" }]} testID="itinerari-cultura">
-              <Ionicons name="library-outline" size={20} color="#fff" />
+              <Ionicons name="library-outline" size={18} color="#fff" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.createTitle}>{t(lang, "cult_title")}</Text>
               </View>
@@ -169,14 +169,14 @@ const styles = StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
-  intro: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceTertiary, marginBottom: spacing.lg },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md },
-  tile: { width: "48.3%", minHeight: 150, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between", gap: spacing.md },
-  tileTitle: { fontFamily: titleFont(700), fontSize: 18, color: "#fff" },
-  tileText: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: "#fff", marginTop: 2 },
-  create: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: BRAND_GREEN, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.lg },
-  createTitle: { fontFamily: font(600), fontSize: 15.5, color: "#fff" },
-  createText: { fontFamily: font(400), fontSize: 13, color: "#fff", marginTop: 1 },
+  intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
+  tile: { width: "48.6%", minHeight: 112, borderRadius: radius.lg, padding: 12, justifyContent: "space-between", gap: 6 },
+  tileTitle: { fontFamily: titleFont(700), fontSize: 16, color: "#fff" },
+  tileText: { fontFamily: font(400), fontSize: 12, lineHeight: 16, color: "#fff", marginTop: 1 },
+  create: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: BRAND_GREEN, borderRadius: radius.lg, paddingVertical: 10, paddingHorizontal: 12, marginTop: 10 },
+  createTitle: { fontFamily: font(600), fontSize: 14.5, color: "#fff" },
+  createText: { fontFamily: font(400), fontSize: 12, color: "#fff", marginTop: 1 },
   chips: { gap: spacing.sm, paddingBottom: spacing.md },
   chip: { paddingHorizontal: spacing.md, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   chipText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurfaceTertiary },
