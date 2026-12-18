@@ -55,7 +55,8 @@ export function ShareCardModal({ visible, onClose, lang, cardUrl, link, message,
   const loadStory = async (alive: () => boolean = () => true) => {
     setStoryState("loading");
     try {
-      const r = await fetch(storyUrl!);
+      // "reload": never an older copy kept by the phone (the poster may have just changed)
+      const r = await fetch(storyUrl!, { cache: "reload" });
       if (!r.ok) throw new Error(String(r.status));
       const blob = await r.blob();
       if (!alive()) return;
