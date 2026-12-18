@@ -1392,7 +1392,7 @@ MANUAL_EVENTS += [
      "lat": 39.241, "lon": 9.184, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://christmasiscoming.eu"},
     {"id": "manual-lughe-istella-tour-loculi-2026", "title": "Lughe 'e Istella – concerto a lume di candela a Loculi",
-     "description": 'Musica della tradizione sarda con Roberto Tangianu, Peppino Bande, Carlo Crisponi e Gianbattista Longu. Ingresso libero. Apre la rassegna Lùmenes di Paideia, con una testimonianza della comunità e una breve guida all\'ascolto.',
+     "description": 'Musica della tradizione sarda con Roberto Tangianu, Peppino Bande, Carlo Crisponi e Gianbattista Longu, con il coro femminile Intrempas di Orosei diretto da Mina Nanni. Ingresso libero. Apre la rassegna Lùmenes di Paideia, con una testimonianza della comunità e una breve guida all\'ascolto.',
      "start": '2026-12-20T18:00:00+01:00', "end": None, "location_name": 'Chiesa di Nostra Signora della Difesa', "address_complete": 'Chiesa di Nostra Signora della Difesa, Loculi',
      "lat": 40.407, "lon": 9.612, "moods": [TRAD], "is_free": True, "price": None,
      "link": "https://www.instagram.com/bandetangianu/"},
@@ -1660,6 +1660,65 @@ MANUAL_EVENTS += [
      "link": "https://www.sardegnaturismo.it/sites/default/files/2026-12/capodanno27_.pdf"},
 ]
 
+# Siurgus Donigala, Guasila, Teulada, Alghero: posters sent on 18/12/2026
+MANUAL_EVENTS += [
+    {"id": 'manual-esperienza-nuragica-siurgus-2026', "title": "Vivi l'esperienza nuragica – mostra interattiva a Siurgus Donigala",
+     "description": 'Aperta solo il 20, 22, 24, 26, 27 e 29 dicembre e il 2 gennaio, dalle 16:00 alle 18:00. Mostra archeologica con riproduzioni di reperti, ricostruzioni, contenuti multimediali, modelli 3D e giochi interattivi sulla civiltà nuragica. Ingresso gratuito. A cura del Comune con ANTES.',
+     "start": '2026-12-20T16:00:00+01:00', "end": '2027-01-02T18:00:00+01:00', "location_name": 'Sala polivalente, via Giovanni XXIII', "address_complete": 'Sala polivalente, via Giovanni XXIII, Siurgus Donigala',
+     "lat": 39.6, "lon": 9.188, "moods": [CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/_antes_/'},
+    {"id": 'manual-campidano-rewind-guasila-2026', "title": 'Campidano Rewind a Guasila – i ricordi del paese',
+     "description": 'Primo incontro per costruire insieme, a partire dai ricordi, un archivio della comunità aperto e vivo. Dalle 16:30 alle 19:00. Progetto della Società Umanitaria – Cineteca Sarda con il Comune di Guasila.',
+     "start": '2026-12-21T16:30:00+01:00', "end": '2026-12-21T19:00:00+01:00', "location_name": 'Sala SIC, ex Monte Granatico, piazza Municipio 1', "address_complete": 'Sala SIC, ex Monte Granatico, piazza Municipio 1, Guasila',
+     "lat": 39.559, "lon": 9.046, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/campidanorewind/'},
+    {"id": 'manual-teulada-villaggio-2026', "title": 'Il magico villaggio di Babbo Natale a Teulada',
+     "description": 'Dalle 16:30 alle 20:00 elfi, mascotte, giochi e animazione per i bambini, con zucchero filato e popcorn offerti ai più piccoli. Dalle 17:00 si imbuca la letterina nella casetta di Babbo Natale. Fa parte di Teulada, il Borgo Incantato.',
+     "start": '2026-12-23T16:30:00+01:00', "end": '2026-12-23T20:00:00+01:00', "location_name": 'Piazza Fontana', "address_complete": 'Piazza Fontana, Teulada',
+     "lat": 38.968, "lon": 8.773, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/visitteulada/'},
+    {"id": 'manual-teulada-radio-2026', "title": 'Dietro le quinte della radio – Teulada',
+     "description": 'Presentazione del progetto realizzato dai ragazzi dello Spazio Giovani con Radio RCT 103.5. Dalle 19:30 alle 21:30. Fa parte di Teulada, il Borgo Incantato.',
+     "start": '2026-12-23T19:30:00+01:00', "end": '2026-12-23T21:30:00+01:00', "location_name": 'Piazza Fontana', "address_complete": 'Piazza Fontana, Teulada',
+     "lat": 38.968, "lon": 8.773, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/visitteulada/'},
+    {"id": 'manual-teulada-circo-2026', "title": 'Circo a Tre Ruote a Teulada',
+     "description": 'Spettacoli circensi per bambini con Fogli Volanti, dalle 16:30. Panini, friggitoria, patatine e bibite. Fa parte di Teulada, il Borgo Incantato.',
+     "start": '2026-12-26T16:30:00+01:00', "end": None, "location_name": 'Piazza Fontana', "address_complete": 'Piazza Fontana, Teulada',
+     "lat": 38.968, "lon": 8.773, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/visitteulada/'},
+    {"id": 'manual-teulada-armonias-ballu-2026', "title": 'Armonias de Ballu a Teulada',
+     "description": 'Musica e balli della tradizione sarda in piazza, dalle 18:30. Fa parte di Teulada, il Borgo Incantato.',
+     "start": '2026-12-26T18:30:00+01:00', "end": None, "location_name": 'Piazza Fontana', "address_complete": 'Piazza Fontana, Teulada',
+     "lat": 38.968, "lon": 8.773, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/visitteulada/'},
+    {"id": 'manual-teulada-capanna-2026', "title": 'La capanna della Natività – concorso per bambini a Teulada',
+     "description": "I bambini realizzano la loro capanna con l'aiuto della famiglia: consegna delle opere, giuria e premi ai primi tre. Iscrizione individuale obbligatoria presso Simona Tabacchi. Orario non indicato sulla locandina. Fa parte di Teulada, il Borgo Incantato.",
+     "start": '2026-12-27T00:00:00+01:00', "end": None, "location_name": 'Piazza Fontana', "address_complete": 'Piazza Fontana, Teulada',
+     "lat": 38.968, "lon": 8.773, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/visitteulada/'},
+    {"id": 'manual-teulada-is-sinnos-2026', "title": 'Is Sinnos in concerto a Teulada',
+     "description": 'Musica dal vivo in piazza alle 18:00, con panini, friggitoria e bibite. Fa parte di Teulada, il Borgo Incantato.',
+     "start": '2026-12-27T18:00:00+01:00', "end": None, "location_name": 'Piazza Fontana', "address_complete": 'Piazza Fontana, Teulada',
+     "lat": 38.968, "lon": 8.773, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/visitteulada/'},
+    {"id": 'manual-musica-balconi-santagostino-alghero-2026', "title": "Musica dai balconi – Alghero, Sant'Agostino",
+     "description": "Musica dal vivo dai balconi del quartiere, dalle 18:00 alle 20:00. Da un'idea di Raimondo Dore.",
+     "start": '2026-12-18T18:00:00+01:00', "end": '2026-12-18T20:00:00+01:00', "location_name": "Quartiere di Sant'Agostino", "address_complete": "Quartiere di Sant'Agostino, Alghero",
+     "lat": 40.556, "lon": 8.322, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://algheroturismo.eu/event/musica-dai-balconi-christmas-edition/', "image": 'https://algheroturismo.eu/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-26-at-09.02.13-765x1024.jpeg'},
+    {"id": 'manual-musica-balconi-centro-alghero-19-2026', "title": 'Musica dai balconi – centro storico di Alghero',
+     "description": "Performance musicale itinerante tra Piazza Porta Terra, via Gilbert Ferret e Largo San Francesco, dalle 18:00 alle 20:00. Da un'idea di Raimondo Dore.",
+     "start": '2026-12-19T18:00:00+01:00', "end": '2026-12-19T20:00:00+01:00', "location_name": 'Piazza Porta Terra', "address_complete": 'Piazza Porta Terra, Alghero',
+     "lat": 40.559, "lon": 8.315, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://algheroturismo.eu/event/musica-dai-balconi-christmas-edition/', "image": 'https://algheroturismo.eu/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-26-at-09.02.13-765x1024.jpeg'},
+    {"id": 'manual-musica-balconi-centro-alghero-20-2026', "title": 'Musica dai balconi – centro storico di Alghero',
+     "description": "Performance musicale itinerante tra Piazza Porta Terra, via Gilbert Ferret e Largo San Francesco, dalle 18:00 alle 20:00. Da un'idea di Raimondo Dore.",
+     "start": '2026-12-20T18:00:00+01:00', "end": '2026-12-20T20:00:00+01:00', "location_name": 'Piazza Porta Terra', "address_complete": 'Piazza Porta Terra, Alghero',
+     "lat": 40.559, "lon": 8.315, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://algheroturismo.eu/event/musica-dai-balconi-christmas-edition/', "image": 'https://algheroturismo.eu/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-26-at-09.02.13-765x1024.jpeg'},
+]
+
 _POSTER_GROUPS = ("manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
@@ -1670,7 +1729,7 @@ def _poster(e: dict):
     if eid == "manual-fuori-onda-capodanno-2026":
         eid = "manual-fuori-onda-circo-teatro-2026"
     for g in _POSTER_GROUPS:
-        if eid.startswith(g + "-"):
+        if eid.startswith(g + "-") and not (_POSTERS / f"{eid}.jpg").exists():
             eid = g
     if not (_POSTERS / f"{eid}.jpg").exists():
         eid = _shared_cover(e)
@@ -1825,7 +1884,7 @@ _GENERIC = {"babbo", "natale", "natalizio", "natalizia", "natalizi", "christmas"
             "festival", "mercatino", "mercatini", "villaggio", "presepe", "presepio", "vivente", "casa", "casetta", "bambini",
             "dicembre", "gennaio", "2026", "2027", "edizione", "live", "musica", "spettacolo", "laboratorio", "mostra",
             # two-word place names counted as two shared words
-            "tempio", "pausania", "santa", "maria", "presepi", "rionali"}
+            "tempio", "pausania", "santa", "maria", "presepi", "rionali", "magico", "magica"}
 
 
 def _same_title(mine: set, theirs: set) -> bool:
@@ -1877,7 +1936,18 @@ _TIME_FIXES = {"manual-carbonia-gala-sport": ("2026-12-18T00:00:00+01:00", "2026
                "manual-lughe-istella-tour-ollolai-2026": ("2027-01-06T00:00:00+01:00", "2027-01-06T19:00:00+01:00")}
 
 
+# Imported events with a wrong end: id -> (wrong end starts with, right end)
+_END_FIXES = {
+    # Birralguer Winter Edition (Alghero Turismo): 18-20 December, the site's field says 19 January
+    "43b76d30-d968-47f0-b9cb-0624e7fb7d5b": ("2027-01-1", "2026-12-20T23:59:00+01:00"),
+    # La Meraviglia di Babbo Natale, Castelsardo: open on the 20th until 19:30
+    "1a3ad638-7c79-4d6b-b33e-6472178fcee2": ("2026-12-(19T23|20T00):00", "2026-12-20T19:30:00+01:00"),
+}
+
+
 async def _fix_times(db):
+    for eid, (wrong, right) in _END_FIXES.items():
+        await db.events.update_one({"id": eid, "end_datetime": {"$regex": f"^{wrong}"}}, {"$set": {"end_datetime": right}})
     for eid, (old, new) in _TIME_FIXES.items():
         await db.events.update_one({"id": eid, "start_datetime": old}, {"$set": {"start_datetime": new}})
 
