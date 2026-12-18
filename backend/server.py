@@ -1939,7 +1939,7 @@ async def today_zone(zone: str):
 @api.get("/share/oggi/{zone}/story.jpg")
 async def share_today_story(zone: str, request: Request):
     """Instagram story with today's events of an area (small posters, time, title, town)."""
-    from story_card import render_today_story
+    from story_card import render_today_grid
     evs = await _today_in_zone(zone)
     z = TODAY_ZONES[zone]
     base = _share_base(request)
@@ -1962,7 +1962,7 @@ async def share_today_story(zone: str, request: Request):
             items.append({"time": e["_time"], "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
     now = datetime.now(ZoneInfo("Europe/Rome"))
     sub = f"{_IT_WEEKDAYS[now.weekday()]} {now.day} {_IT_MONTHS[now.month - 1]}"
-    jpg = await run_in_threadpool(render_today_story, f"Oggi a {z['label']}", sub, items, max(0, len(evs) - len(shown)))
+    jpg = await run_in_threadpool(render_today_grid, z["label"], sub, items, max(0, len(evs) - len(shown)))
     return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=900"})
 
 
