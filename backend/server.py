@@ -1879,6 +1879,17 @@ TODAY_ZONES = {
 _IT_WEEKDAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
 
 
+# Towns that clearly belong to another area: events whose place names one of them are left out
+# (some sources put wrong coordinates on their events).
+_ZONE_OTHER_TOWNS = {
+    "sassari": ["nuoro", "olbia", "quartu", "carbonia", "cagliari", "meana sardo", "sanluri", "oristano", "tempio",
+                "iglesias", "tortol", "la maddalena", "arzachena", "porto cervo", "golfo aranci", "orani", "teti", "oliena"],
+    "nuoro": ["sassari", "alghero", "olbia", "cagliari", "quartu", "carbonia", "porto torres", "castelsardo", "oristano"],
+    "olbia": ["sassari", "alghero", "nuoro", "cagliari", "quartu", "carbonia", "porto torres", "oristano", "ozieri "],
+    "cagliari": ["sassari", "alghero", "nuoro", "olbia", "porto cervo", "porto torres", "oristano", "tempio", "castelsardo"],
+}
+
+
 async def _today_in_zone(zone: str) -> list:
     z = TODAY_ZONES.get(zone)
     if not z:
@@ -1887,18 +1898,33 @@ async def _today_in_zone(zone: str) -> list:
                             status_filter="approved", category=None, city=None, search_q=None, date=None, user=None)
     tz = ZoneInfo("Europe/Rome")
     today = datetime.now(tz).date()
-    def key(e):
+    others = _ZONE_OTHER_TOWNS.get(zone, [])
+    out = []
+    for e in evs:
+        e = dict(e)
+        place = " ".join(str(e.get(k) or "") for k in ("title_it", "location_name", "address_complete", "city")).lower()
+        if any(t in place for t in others):
+            continue
+        if re.search(r"info ?point|orari del periodo", place):
+            continue  # notices, not events
+        cinema = "cinema" in str(e.get("source_name") or "").lower() or "cityplex" in str(e.get("source_name") or "").lower()
         try:
             st = datetime.fromisoformat(str(e.get("start_datetime")).replace("Z", "+00:00")).astimezone(tz)
         except Exception:
-            return (2, "")
-        return (0, st.strftime("%H:%M")) if st.date() == today else (1, "")
-    out = []
-    for e in sorted(evs, key=key):
-        e = dict(e)
-        k = key(e)
-        e["_time"] = k[1] if k[0] == 0 else "In corso"
+            st = None
+        if st and st.date() == today and st.strftime("%H:%M") != "00:00":
+            e["_time"], rank = st.strftime("%H:%M"), (1, st.strftime("%H:%M"))
+        elif st and st.date() == today:
+            e["_time"], rank = "Tutto il giorno", (2, "")
+        else:
+            e["_time"], rank = "In corso", (3, "")
+        if cinema:
+            rank = (4, rank[1])
+        e["_rank"] = rank
         out.append(e)
+    out.sort(key=lambda e: e["_rank"])
+    for e in out:
+        e.pop("_rank", None)
     return out
 
 
@@ -1917,7 +1943,7 @@ async def share_today_story(zone: str, request: Request):
     evs = await _today_in_zone(zone)
     z = TODAY_ZONES[zone]
     base = _share_base(request)
-    shown = evs[:6]
+    shown = [e for e in evs if "cinema" not in str(e.get("source_name") or "").lower()][:6]
     items = []
     import httpx
     async with httpx.AsyncClient(timeout=6, follow_redirects=True) as cx:
