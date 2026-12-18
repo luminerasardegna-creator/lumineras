@@ -2169,7 +2169,46 @@ MANUAL_EVENTS += [
      "lat": 40.727, "lon": 8.56, "moods": [NIGHT], "is_free": False, "price": 7, "link": None},
 ]
 
-_POSTER_GROUPS = ("manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+# Posters sent on 18/12/2026, after lunch
+MANUAL_EVENTS += [
+    {"id": 'manual-sulla-faccia-della-terra-sassari-2026', "title": 'Sulla faccia della terra – reading musicale da Giulio Angioni',
+     "description": "Daniele Monachella legge il romanzo di Giulio Angioni, con Antonio Mastio all'organetto e Dino Madau alle pietre sonore di Sciola. Alle 17:00, prenotazione necessaria: 345 0849690.",
+     "start": '2026-12-20T17:00:00+01:00', "end": None, "location_name": 'Tramandando Lab, presso Officine 41', "address_complete": 'Via Brigata Sassari 48, Sassari',
+     "lat": 40.727, "lon": 8.56, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/tramandando_lab/'},
+    {"id": 'manual-parole-inverno-capoterra-18-2026', "title": "Parole d'inverno a Capoterra – i giornalisti",
+     "description": 'Dalle 17:30 incontri con Ciro Auriemma e Sabrina Zedda; in collegamento Federica Baioni, Gaetano Cataldo e Maggie S. Lorelli. Presenta Gianmarco Murru, musica di Anna Flame ed Ettore Sax. Piccolo buffet. Ingresso libero.',
+     "start": '2026-12-18T17:30:00+01:00', "end": None, "location_name": 'Casa Melis', "address_complete": 'Casa Melis, Capoterra',
+     "lat": 39.175, "lon": 8.972, "moods": [CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/luoghi_letterari/'},
+    {"id": 'manual-parole-inverno-capoterra-19-2026', "title": "Parole d'inverno a Capoterra – gli scrittori",
+     "description": 'Dalle 17:30 incontri con Diego Galdino, Michela Tanfoglio e Christian Frascella; in collegamento Simona Baldelli e Paolo Restuccia. Presenta Giulio Pisano, musica degli Hbadda. Piccolo buffet. Ingresso libero.',
+     "start": '2026-12-19T17:30:00+01:00', "end": None, "location_name": 'Casa Melis', "address_complete": 'Casa Melis, Capoterra',
+     "lat": 39.175, "lon": 8.972, "moods": [CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/luoghi_letterari/'},
+    {"id": 'manual-gypsy-jazz-sciola-san-sperate-2026', "title": 'Manuscerìa Gypsy Jazz Band alla Casa Museo Sciola',
+     "description": 'Concerto alle 11:30 per la presentazione del calendario 2027 della Fondazione Pinuccio Sciola. Con Roberto Massa e Andrea Flirst alle chitarre, Roberto Boi al contrabbasso e Giuseppe Utzeri alla tromba. Ingresso gratuito.',
+     "start": '2026-12-27T11:30:00+01:00', "end": None, "location_name": 'Casa Museo Sciola', "address_complete": 'Via Enrico Marongiu 21, San Sperate',
+     "lat": 39.357, "lon": 9.007, "moods": [NIGHT, CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/manusceriajazz/'},
+    {"id": 'manual-ribisound-sassari-2026', "title": 'Ribisound – suoni e parole della nuova generazione',
+     "description": 'Nuova data: domenica 27 dicembre invece del 20. Alle 10:30 passeggiata storico popolare, alle 11:00 mercatino, alle 13:00 pranzo sociale, dalle 17:00 concerto con Becciu, Claudio Murgia, Bianca Frau, Manuella, Giaff, Valucre e Sneccio. Per passeggiata e pranzo serve la prenotazione. Ingresso gratuito.',
+     "start": '2026-12-27T10:30:00+01:00', "end": None, "location_name": 'Quadrato Frasso', "address_complete": 'Quadrato Frasso, Sassari',
+     "lat": 40.727, "lon": 8.56, "moods": [NIGHT, CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/resistesassari/'},
+    {"id": 'manual-lumi-gallura-tempio-2026', "title": 'LUMI Gallura – luci sulla chiesa di Santa Croce a Tempio',
+     "description": 'Videomapping 3D di Luca Agnani sulla facciata della chiesa. Spettacolo inaugurale sabato 19 alle 19:30, poi ogni sera dalle 19:00 fino al 24 dicembre.',
+     "start": '2026-12-19T19:30:00+01:00', "end": '2026-12-24T21:00:00+01:00', "location_name": 'Chiesa di Santa Croce', "address_complete": 'Chiesa di Santa Croce, Tempio Pausania',
+     "lat": 40.901, "lon": 9.103, "moods": [CULTURE, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.shmag.it/eventi/08_12_2026/lumi-gallura-videomapping-aggius-tempio-2026/'},
+    {"id": 'manual-lumi-gallura-aggius-2026', "title": 'LUMI Gallura – luci sulla chiesa del Rosario ad Aggius',
+     "description": 'Videomapping 3D di Luca Agnani sulla facciata della chiesa, dalle 19:00 alle 21:00 ogni sera dal 18 al 24 dicembre.',
+     "start": '2026-12-18T19:00:00+01:00', "end": '2026-12-24T21:00:00+01:00', "location_name": 'Chiesa del Rosario', "address_complete": 'Chiesa del Rosario, Aggius',
+     "lat": 40.93, "lon": 9.065, "moods": [CULTURE, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.shmag.it/eventi/08_12_2026/lumi-gallura-videomapping-aggius-tempio-2026/'},
+]
+
+_POSTER_GROUPS = ("manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
@@ -2324,6 +2363,9 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     # Dorgali: our card has the programme of the 19th, the Sardegna Turismo one (8-19 December) would be a double
     if await db.events.find_one({"id": "manual-shopping-sotto-le-stelle-dorgali-2026"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "6c539626-19df-4801-8a62-677761ee490a"}, {"$set": {"status": "rejected"}})
+    # Ribisound: moved from the 20th to the 27th, the Turismo Sassari card still has the old date
+    if await db.events.find_one({"id": "manual-ribisound-sassari-2026"}, {"_id": 0, "id": 1}):
+        await db.events.update_one({"id": "e146cd61-e304-422d-a344-4c4d167a8128"}, {"$set": {"status": "rejected"}})
     await _drop_manual_duplicates(db)
     return added
 
