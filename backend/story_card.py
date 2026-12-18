@@ -279,3 +279,100 @@ def render_today_story(title: str, subtitle: str, events: list, more: int = 0) -
     out = io.BytesIO()
     img.save(out, "JPEG", quality=88)
     return out.getvalue()
+
+
+def render_today_grid(zone_label: str, date_label: str, events: list, more: int = 0) -> bytes:
+    """Story (1080x1920): today's events of an area as a board of six posters,
+    each with its time and title. events: dicts with time, title, town, photo (bytes or None)."""
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
+    CREAM, YELLOW = "#F6EBDD", "#F2B33D"
+    img = Image.new("RGB", (W, H), CREAM)
+    dr = ImageDraw.Draw(img)
+    # brand pill
+    logo = Image.open(ASSETS / "logo.png").convert("RGBA")
+    logo.thumbnail((64, 68))
+    f_pill = font("Poppins-Bold.ttf", 26)
+    pill_txt = "LUMI · EVENTI IN SARDEGNA"
+    pw = 24 + logo.width + 14 + int(dr.textlength(pill_txt, font=f_pill)) + 30
+    px = (W - pw) // 2
+    dr.rounded_rectangle([px, 128, px + pw, 128 + 84], radius=42, fill=TERRA)
+    img.paste(logo, (px + 22, 128 + 8), logo)
+    dr.text((px + 24 + logo.width + 14, 128 + 25), pill_txt, font=f_pill, fill="#F6EBDD")
+    # title
+    f_kick = font("Poppins-Bold.ttf", 40)
+    f_title = font("Gelasio-SemiBoldItalic.ttf", 92)
+    f_date = font("Poppins-Regular.ttf", 34)
+    y = 252
+    kick = "Oggi a"
+    dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=GREEN)
+    y += 50
+    lines = _balanced(dr, zone_label, f_title, W - 120, 2)
+    for ln in lines:
+        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=TERRA)
+        y += 100
+    dr.text(((W - dr.textlength(date_label, font=f_date)) / 2, y + 2), date_label, font=f_date, fill=DARK)
+    y += 66
+    # grid of posters
+    gap, side = 26, 60
+    cols, rows = 2, 3
+    tw = (W - 2 * side - gap) // cols
+    avail = 1560 - y
+    th = min(360, (avail - gap * (rows - 1)) // rows)
+    palette = ["#7A2812", "#3F7A62", "#5B4B8A", "#3A6B8C", "#8A5A1F", "#8A3B5B"]
+    f_time = font("Poppins-Bold.ttf", 26)
+    f_ev = font("Poppins-Bold.ttf", 30)
+    f_town = font("Poppins-Regular.ttf", 23)
+    shown = 0
+    for i, ev in enumerate(events[: cols * rows]):
+        cx = side + (i % cols) * (tw + gap)
+        cy = y + (i // cols) * (th + gap)
+        tile = Image.new("RGB", (tw, th), palette[i % len(palette)])
+        has_photo = False
+        if ev.get("photo"):
+            try:
+                ph = Image.open(io.BytesIO(ev["photo"])).convert("RGB")
+                tile = ImageOps.fit(ph, (tw, th), method=Image.LANCZOS, centering=(0.5, 0.2))
+                has_photo = True
+            except Exception:
+                pass
+        # darken the lower part so the caption reads on any poster
+        shade = Image.new("L", (tw, th), 0)
+        sd = ImageDraw.Draw(shade)
+        top = int(th * 0.42)
+        for yy in range(top, th):
+            sd.line([(0, yy), (tw, yy)], fill=int(235 * min(1, 1.3 * (yy - top) / (th - top))))
+        tile = Image.composite(Image.new("RGB", (tw, th), "#101615"), tile, shade)
+        td = ImageDraw.Draw(tile)
+        if not has_photo:
+            sx, sy, r1, r2 = tw / 2, th * 0.3, 46, 12
+            td.polygon([(sx, sy - r1), (sx + r2, sy - r2), (sx + r1, sy), (sx + r2, sy + r2), (sx, sy + r1),
+                        (sx - r2, sy + r2), (sx - r1, sy), (sx - r2, sy - r2)], fill="#F6EBDD")
+        # caption
+        lines = _wrap(td, ev.get("title") or "", f_ev, tw - 36, 2)
+        town = _wrap(td, ev.get("town") or "", f_town, tw - 36, 1)[0] if ev.get("town") else ""
+        ty = th - 22 - (30 if town else 0) - 38 * len(lines)
+        for ln in lines:
+            td.text((18, ty), ln, font=f_ev, fill="#FFFFFF")
+            ty += 38
+        if town:
+            td.text((18, ty + 4), town, font=f_town, fill="#E6EDE9")
+        # time badge
+        t = (ev.get("time") or "").upper()
+        if t:
+            bw = int(td.textlength(t, font=f_time)) + 32
+            td.rounded_rectangle([14, 14, 14 + bw, 14 + 48], radius=24, fill=YELLOW)
+            td.text((30, 22), t, font=f_time, fill="#3B2600")
+        mask = Image.new("L", (tw, th), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, tw, th], radius=28, fill=255)
+        img.paste(tile, (cx, cy), mask)
+        shown += 1
+    gy = y + ((shown + cols - 1) // cols) * (th + gap)
+    rest = more + max(0, len(events) - shown)
+    if rest > 0:
+        f_more = font("Poppins-Bold.ttf", 34)
+        txt = f"+ altri {rest} eventi oggi su LUMI" if rest > 1 else "+ un altro evento oggi su LUMI"
+        dr.text(((W - dr.textlength(txt, font=f_more)) / 2, gy + 6), txt, font=f_more, fill=TERRA)
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=88)
+    return out.getvalue()
