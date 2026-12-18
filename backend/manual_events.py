@@ -1077,10 +1077,10 @@ MANUAL_EVENTS += [
      "lat": 41.078, "lon": 9.39, "moods": [TRAD], "is_free": None, "price": None,
      "link": "https://saludetrigu.it/evento/festival-bernardo-de-muro-22-dicembre/", "image": None},
     {"id": "manual-st-natale-in-swing-2026", "title": 'Natale in Swing – Orchestra Jazz della Sardegna',
-     "description": "23 e 24 dicembre: l'orchestra diretta da Gavino Mele con la cantante Joyce Elaine Yuille e il Movin' On Up Gospel Choir di Pina Muroni. Chiude i Concerti Aperitivo di (to) be in Jazz.",
-     "start": '2026-12-23T00:00:00+01:00', "end": '2026-12-24T23:59:00+01:00', "location_name": 'Teatro Verdi', "address_complete": 'Teatro Verdi, Sassari',
+     "description": "Mercoledì 23 dicembre alle 20:30 e giovedì 24 alle 11:00: l'orchestra diretta da Gavino Mele con la cantante Joyce Elaine Yuille e il Movin' On Up Gospel Choir di Pina Muroni. Chiude i Concerti Aperitivo di (to) be in Jazz.",
+     "start": '2026-12-23T20:30:00+01:00', "end": '2026-12-24T23:59:00+01:00', "location_name": 'Teatro Verdi', "address_complete": 'Teatro Verdi, Sassari',
      "lat": 40.724, "lon": 8.566, "moods": [NIGHT], "is_free": None, "price": None,
-     "link": "https://saludetrigu.it/evento/to-be-in-jazz-2026-23-dicembre/", "image": 'https://saludetrigu.it/wp-content/uploads/Natale-in-Swing_23-e-24-dicembre-2026_1-Rachele-Falchi.jpg'},
+     "link": "https://saludetrigu.it/evento/to-be-in-jazz-2026-23-dicembre/"},
     {"id": "manual-st-fabbrica-dei-sogni-2026", "title": 'La Fabbrica dei Sogni – musical',
      "description": 'Musical con le musiche Disney, appuntamento del Festival Bernardo de Muro 2026.',
      "start": '2026-12-23T21:00:00+01:00', "end": None, "location_name": 'Teatro comunale', "address_complete": 'Teatro comunale, Tempio Pausania',
@@ -1719,7 +1719,86 @@ MANUAL_EVENTS += [
      "link": 'https://algheroturismo.eu/event/musica-dai-balconi-christmas-edition/', "image": 'https://algheroturismo.eu/wp-content/uploads/2026/11/WhatsApp-Image-2026-11-26-at-09.02.13-765x1024.jpeg'},
 ]
 
-_POSTER_GROUPS = ("manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+# Posters sent on 18/12/2026, second batch
+MANUAL_EVENTS += [
+    {"id": 'manual-agrumi-sassari-colombino-2026', "title": 'Angela Colombino – vinyl dj set da Agrumí',
+     "description": "Selezione musicale tutta in vinile per l'aperitivo, dalle 19:00. Info e prenotazioni: 351 9434520.",
+     "start": '2026-12-18T19:00:00+01:00', "end": None, "location_name": 'Agrumí Garden Bar, via Usai 31', "address_complete": 'Agrumí Garden Bar, via Usai 31, Sassari',
+     "lat": 40.727, "lon": 8.56, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/agrumi_gardenbar/'},
+    {"id": 'manual-agrumi-sassari-jazz-swing-2026', "title": 'Christmas in Jazz & Swing da Agrumí',
+     "description": "I classici di Natale degli anni '50 e '60 con Silvia Ruiu alla voce e Jacopo Calvia al pianoforte, alle 20:00. Info e prenotazioni: 351 9434520.",
+     "start": '2026-12-19T20:00:00+01:00', "end": None, "location_name": 'Agrumí Garden Bar, via Usai 31', "address_complete": 'Agrumí Garden Bar, via Usai 31, Sassari',
+     "lat": 40.727, "lon": 8.56, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/agrumi_gardenbar/'},
+    {"id": 'manual-agrumi-sassari-vinilica-2026', "title": 'Domenica Vinilica da Agrumí',
+     "description": 'Porta i tuoi vinili e mettiti ai piatti: la selezione musicale si fa tutti insieme. Dalle 17:30. Info e prenotazioni: 351 9434520.',
+     "start": '2026-12-20T17:30:00+01:00', "end": None, "location_name": 'Agrumí Garden Bar, via Usai 31', "address_complete": 'Agrumí Garden Bar, via Usai 31, Sassari',
+     "lat": 40.727, "lon": 8.56, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/agrumi_gardenbar/'},
+    {"id": 'manual-avengers-miramare-alghero-2026', "title": 'Avengers: Doomsday al Cinema Miramare',
+     "description": 'Tutti i giorni fino al 23 dicembre alle 17:30 e alle 20:30, biglietto unico 8 €. Il 23 alle 20:30 versione originale con sottotitoli in italiano. Il film resta in programma fino al 30 dicembre, ma dopo il 23 gli orari possono cambiare. Il 24 il cinema è chiuso.',
+     "start": '2026-12-18T17:30:00+01:00', "end": '2026-12-30T23:00:00+01:00', "location_name": 'Cinema Miramare', "address_complete": 'Cinema Miramare, Alghero',
+     "lat": 40.556, "lon": 8.313, "moods": [CINEMA], "is_free": None, "price": 8,
+     "link": 'https://www.liveticket.it/cinemamiramarealghero'},
+    {"id": 'manual-skin-castelsardo-2026', "title": 'Skin in dj set a Castelsardo',
+     "description": 'La voce degli Skunk Anansie in console tra techno, house ed elettronica, la sera prima di Capodanno. Orario e luogo esatto da verificare con il Comune.',
+     "start": '2026-12-30T00:00:00+01:00', "end": None, "location_name": 'Castelsardo', "address_complete": 'Castelsardo',
+     "lat": 40.914, "lon": 8.713, "moods": [NEWYEAR, NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.sardiniapost.it/culture/il-capodanno-di-castelsardo-prende-il-via-il-26-dicembre-sul-palco-roy-paci-jetlag-e-skin-il-31-dicembre-arriva-tommaso-paradiso/', "image": f"{_PUBLIC}/api/posters/manual-capodanno-castelsardo-2027.jpg"},
+    {"id": 'manual-capodanno-castelsardo-2027', "title": "Capodanno a Castelsardo: Tommaso Paradiso e Gigi D'Agostino",
+     "description": "Tommaso Paradiso in concerto, fuochi d'artificio dalle terrazze del Castello dei Doria e dj set di Gigi D'Agostino. Ingresso libero.",
+     "start": '2026-12-31T22:00:00+01:00', "end": None, "location_name": 'Piazza del Novecentenario', "address_complete": 'Piazza del Novecentenario, Castelsardo',
+     "lat": 40.914, "lon": 8.713, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": None,
+     "link": 'https://www.sardegnaturismo.it/sites/default/files/2026-12/capodanno27_.pdf'},
+    {"id": 'manual-ballutundu-orune-2026', "title": 'Ballutundu – tela collettiva a Orune',
+     "description": 'Solo il 21, 22 e 28 dicembre e il 4 gennaio. Si ricama insieme una tela collettiva con Simona Falconi. Luogo e orario non indicati: verifica sul suo profilo.',
+     "start": '2026-12-21T00:00:00+01:00', "end": '2027-01-04T23:59:00+01:00', "location_name": 'Orune', "address_complete": 'Orune',
+     "lat": 40.407, "lon": 9.371, "moods": [CULTURE, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/simona.falconi/'},
+    {"id": 'manual-make-sagra-laconi-2026', "title": 'Make Sagra Great Again – workshop di grafica a mano a Laconi',
+     "description": 'Laboratorio con rom.laico per creare una locandina da sagra tutta fatta a mano, con carta, pennarelli, collage e stencil. Dalle 15:00 alle 18:00, massimo 15 partecipanti, 10 € per i materiali.',
+     "start": '2026-12-19T15:00:00+01:00', "end": '2026-12-19T18:00:00+01:00', "location_name": 'Centro Culturale, via Don Minzoni', "address_complete": 'Centro Culturale, via Don Minzoni, Laconi',
+     "lat": 39.853, "lon": 9.052, "moods": [CULTURE], "is_free": None, "price": 10,
+     "link": 'https://www.eventbrite.it/e/make-sagra-great-again-tickets-2006622584166'},
+    {"id": 'manual-notte-mercatini-ittiri-2026', "title": 'La Notte dei Mercatini di Natale a Ittiri',
+     "description": 'Mercatini in corso Vittorio Emanuele e via Marconi dalle 19:00. Allo stand del Comitato San Giovanni formaggelle e crema di limone. Con la Pro Loco.',
+     "start": '2026-12-19T19:00:00+01:00', "end": None, "location_name": 'Corso Vittorio Emanuele e via Marconi', "address_complete": 'Corso Vittorio Emanuele e via Marconi, Ittiri',
+     "lat": 40.595, "lon": 8.57, "moods": [TRAD, FOOD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/_comitato_san_giovanni_ittiri_/'},
+    {"id": 'manual-memorie-in-luce-macomer-2026', "title": 'Memorie in luce – le feste religiose di Macomer in foto',
+     "description": "Mostra fotografica dell'associazione Sas Coas, fino al 5 gennaio. Inaugurazione il 28 dicembre alle 16:30. Feriali 15:30-18:30, sabato e domenica 10:00-13:00 e 15:00-19:00. Chiusa il 31 dicembre e il 1° gennaio. Ingresso libero.",
+     "start": '2026-12-28T16:30:00+01:00', "end": '2027-01-05T18:30:00+01:00', "location_name": 'Ex Alas, via Cavour', "address_complete": 'Ex Alas, via Cavour, Macomer',
+     "lat": 40.264, "lon": 8.776, "moods": [CULTURE, TRAD], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/associazionesascoas/'},
+    {"id": 'manual-nobel26-massi-mele-nuoro-2026', "title": "Massi Mele – music selection al Nobel '26",
+     "description": 'Serata con la selezione musicale di Massi Mele al caffè letterario, dalle 21:30.',
+     "start": '2026-12-19T21:30:00+01:00', "end": None, "location_name": "Nobel '26 – caffè letterario", "address_complete": "Nobel '26 – caffè letterario, Nuoro",
+     "lat": 40.321, "lon": 9.331, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/nobel_26_nuoro/'},
+    {"id": 'manual-holiday-popup-alghero-2026', "title": 'Holiday Pop-Up – The Vintage Collective ad Alghero',
+     "description": 'Temporary shop con vintage, artigianato e upcycling, dal 18 dicembre al 5 gennaio. Con Frida, Sinu-i, Soul Kitchen e Whenthepastwaspresent. Orari di apertura non indicati sulla locandina.',
+     "start": '2026-12-18T00:00:00+01:00', "end": '2027-01-05T23:59:00+01:00', "location_name": 'Vicolo del Teatro 6', "address_complete": 'Vicolo del Teatro 6, Alghero',
+     "lat": 40.559, "lon": 8.313, "moods": [TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/thevintage.collective/'},
+    {"id": 'manual-romanico-bosa-2026', "title": 'Le Giornate del Romanico a Bosa – Cartografie del suono',
+     "description": 'Coro di Bosa, Cuncordu di Cheremule e Cuncordu di Bulzi con Enzo Favata, alle 18:00. Con la Fondazione Sardegna Isola del Romanico.',
+     "start": '2026-12-29T18:00:00+01:00', "end": None, "location_name": 'Chiesa di San Pietro extra muros', "address_complete": 'Chiesa di San Pietro extra muros, Bosa',
+     "lat": 40.286, "lon": 8.514, "moods": [CULTURE, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/corodibosa/'},
+    {"id": 'manual-bosa-urban-fest-2026', "title": 'Bosa Urban Fest: MadMan e Low-Red',
+     "description": 'Concerto dalle 22:00, con pre e after show di DJ 4AM, Venom, Killa Cruz e Zona Dancers. Ingresso libero.',
+     "start": '2026-12-30T22:00:00+01:00', "end": None, "location_name": 'Via delle Conce', "address_complete": 'Via delle Conce, Bosa',
+     "lat": 40.295, "lon": 8.499, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/zona__ca/'},
+    {"id": 'manual-ovestclub-xmas-oristano-2026', "title": 'Ovestclub Xmas a Oristano',
+     "description": 'Notte di Natale in club con Munir Nadir, Alessio Frino, Whoarefratelli? e Reeval. Dalle 23:00.',
+     "start": '2026-12-25T23:00:00+01:00', "end": None, "location_name": 'Lux Club, via Ghilarza', "address_complete": 'Lux Club, via Ghilarza, Oristano',
+     "lat": 39.91, "lon": 8.59, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/alessio_frino/'},
+]
+
+_POSTER_GROUPS = ("manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
@@ -1926,7 +2005,8 @@ def _is_broken(d: dict) -> bool:
 
 
 # Times given only later: the published copy changes only if it still has the old one (Chiara's own edits stay)
-_TIME_FIXES = {"manual-carbonia-gala-sport": ("2026-12-18T00:00:00+01:00", "2026-12-18T16:00:00+01:00"),
+_TIME_FIXES = {"manual-st-natale-in-swing-2026": ("2026-12-23T00:00:00+01:00", "2026-12-23T20:30:00+01:00"),
+               "manual-carbonia-gala-sport": ("2026-12-18T00:00:00+01:00", "2026-12-18T16:00:00+01:00"),
                "manual-st-gospel-arzachena-2026": ("2026-12-22T00:00:00+01:00", "2026-12-22T19:00:00+01:00"),
                "manual-fiera-libro-nuoro-2026": ("2026-12-17T00:00:00+01:00", "2026-12-17T10:30:00+01:00"),
                # Winner – The Big Jump (Alghero Turismo): the poster says 17:00
@@ -1948,6 +2028,9 @@ _END_FIXES = {
 async def _fix_times(db):
     for eid, (wrong, right) in _END_FIXES.items():
         await db.events.update_one({"id": eid, "end_datetime": {"$regex": f"^{wrong}"}}, {"$set": {"end_datetime": right}})
+    # "Natale e Capodanno in piazza a Castelsardo" (Sardegna Turismo) had been placed in Alghero on the map
+    await db.events.update_one({"id": "2f431cfe-b5f1-49c6-a3a3-f5ab51e86f6f", "latitude": {"$lt": 40.7}},
+                               {"$set": {"latitude": 40.914, "longitude": 8.713}})
     for eid, (old, new) in _TIME_FIXES.items():
         await db.events.update_one({"id": eid, "start_datetime": old}, {"$set": {"start_datetime": new}})
 
