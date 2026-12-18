@@ -82,15 +82,15 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
                 </Pressable>
               ))}
             </View>
-            </View>
-            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#2F5F80", marginTop: 22 }]} testID="itinerari-cultura">
+            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#2F5F80", marginTop: 12 }]} testID="itinerari-cultura">
               <Ionicons name="library-outline" size={18} color="#fff" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.createTitle}>{t(lang, "cult_title")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#fff" />
             </Pressable>
-            <View style={{ height: 14 }} />
+            </View>
+            <View style={{ height: 6 }} />
             {createBox}
           </>
         ) : (
