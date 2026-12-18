@@ -6,7 +6,7 @@ import already has the same event (same title and day nearby).
 To add more: append a dict to MANUAL_EVENTS and deploy.
 Times are Italian local time (+01:00 in winter). Time "00:00" = time not given (the app shows only the day).
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import logging
 import re
 
@@ -2039,8 +2039,8 @@ MANUAL_EVENTS += [
      "lat": 39.232, "lon": 9.165, "moods": [CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/cada_die_teatro/'},
     {"id": 'manual-notti-del-demone-teti-18-2026', "title": 'Le notti del demone a Teti – la civiltà nuragica di Abini',
-     "description": "Alle 11:00 visita guidata al Museo Archeologico e al sito di S'Urbale. Alle 19:00, nella Sala Mulare in largo Gramsci 2, incontro con l'archeologa Anna Depalmas. Fa parte di Le notti del demone.",
-     "start": '2026-12-18T11:00:00+01:00', "end": None, "location_name": 'Museo Archeologico Comprensoriale', "address_complete": 'Museo Archeologico Comprensoriale, Teti',
+     "description": "Alle 19:00 incontro con l'archeologa Anna Depalmas, modera Fabrizio Serra. In mattinata, alle 11:00, visita guidata al Museo Archeologico e al sito di S'Urbale. Fa parte di Le notti del demone.",
+     "start": '2026-12-18T19:00:00+01:00', "end": None, "location_name": 'Sala polifunzionale Mulare, largo Gramsci 2', "address_complete": 'Sala polifunzionale Mulare, largo Gramsci 2, Teti',
      "lat": 40.097, "lon": 9.119, "moods": [CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/comune_di_teti/'},
     {"id": 'manual-notti-del-demone-teti-19-2026', "title": 'Le notti del demone a Teti – i santuari della Sardegna protostorica',
@@ -2288,6 +2288,8 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
                     await db.events.update_one({"id": e["id"]}, {"$set": upd})
                 continue
             end = datetime.fromisoformat(e["end"] or e["start"])
+            if not e["end"] and e["start"][11:16] == "00:00":
+                end += timedelta(days=1)  # time not given: still good for the whole day
             if end < now:
                 continue
             # (the generic duplicate check also matched past or far-away events with similar titles;
@@ -2330,7 +2332,8 @@ _GENERIC = {"babbo", "natale", "natalizio", "natalizia", "natalizi", "christmas"
             "festival", "mercatino", "mercatini", "villaggio", "presepe", "presepio", "vivente", "casa", "casetta", "bambini",
             "dicembre", "gennaio", "2026", "2027", "edizione", "live", "musica", "spettacolo", "laboratorio", "mostra",
             # two-word place names counted as two shared words
-            "tempio", "pausania", "santa", "maria", "presepi", "rionali", "magico", "magica"}
+            "tempio", "pausania", "santa", "maria", "presepi", "rionali", "magico", "magica",
+            "befana", "presentazione", "libro", "lettura", "letture"}
 
 
 def _same_title(mine: set, theirs: set) -> bool:
