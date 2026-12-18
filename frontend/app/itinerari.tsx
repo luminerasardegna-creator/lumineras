@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linki
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, TERRA_DEEP } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { THEMES, ThemeId, Percorso } from "@/src/percorsi";
@@ -69,6 +69,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
       <ScrollView ref={scroll} contentContainerStyle={styles.scroll}>
         {!meta ? (
           <>
+            <View style={styles.themesBox} testID="itinerari-temi">
             <Text style={styles.intro}>{t(lang, "perc_intro")}</Text>
             <View style={styles.grid}>
               {THEMES.map((x) => (
@@ -81,13 +82,15 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
                 </Pressable>
               ))}
             </View>
-            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#2F5F80", marginTop: 24 }]} testID="itinerari-cultura">
+            </View>
+            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#2F5F80", marginTop: 22 }]} testID="itinerari-cultura">
               <Ionicons name="library-outline" size={18} color="#fff" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.createTitle}>{t(lang, "cult_title")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#fff" />
             </Pressable>
+            <View style={{ height: 14 }} />
             {createBox}
           </>
         ) : (
@@ -164,6 +167,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
 }
 
 const styles = StyleSheet.create({
+  themesBox: { borderWidth: 1, borderColor: TERRA_DEEP, borderRadius: radius.lg, padding: 12, paddingTop: 10 },
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
@@ -171,7 +175,7 @@ const styles = StyleSheet.create({
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
   intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
-  tile: { width: "48.6%", minHeight: 132, borderRadius: radius.lg, padding: 14, justifyContent: "space-between", gap: 8 },
+  tile: { width: "48.6%", minHeight: 124, borderRadius: radius.lg, padding: 14, justifyContent: "space-between", gap: 8 },
   tileTitle: { fontFamily: titleFont(700), fontSize: 17, color: "#fff" },
   tileText: { fontFamily: font(400), fontSize: 12.5, lineHeight: 17, color: "#fff", marginTop: 1 },
   create: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: BRAND_GREEN, borderRadius: radius.lg, paddingVertical: 13, paddingHorizontal: 14, marginTop: 12 },
