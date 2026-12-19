@@ -281,7 +281,8 @@ def render_today_story(title: str, subtitle: str, events: list, more: int = 0) -
     return out.getvalue()
 
 
-def render_today_grid(zone_label: str, date_label: str, events: list, more: int = 0) -> bytes:
+def render_today_grid(zone_label: str, date_label: str, events: list, more: int = 0,
+                      kicker: str = "Oggi a", more_suffix: str = "oggi su LUMI") -> bytes:
     """Story (1080x1920): today's events of an area as a board of six posters,
     each with its time and title. events: dicts with time, title, town, photo (bytes or None)."""
     from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -304,7 +305,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     f_title = font("Gelasio-SemiBoldItalic.ttf", 92)
     f_date = font("Poppins-Regular.ttf", 34)
     y = 252
-    kick = "Oggi a"
+    kick = kicker
     dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=GREEN)
     y += 50
     lines = _balanced(dr, zone_label, f_title, W - 120, 2)
@@ -371,7 +372,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     rest = more + max(0, len(events) - shown)
     if rest > 0:
         f_more = font("Poppins-Bold.ttf", 34)
-        txt = f"+ altri {rest} eventi oggi su LUMI" if rest > 1 else "+ un altro evento oggi su LUMI"
+        txt = f"+ altri {rest} eventi {more_suffix}" if rest > 1 else f"+ un altro evento {more_suffix}"
         dr.text(((W - dr.textlength(txt, font=f_more)) / 2, gy + 6), txt, font=f_more, fill=TERRA)
     out = io.BytesIO()
     img.save(out, "JPEG", quality=88)

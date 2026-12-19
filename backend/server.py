@@ -1875,6 +1875,7 @@ TODAY_ZONES = {
     "nuoro": {"label": "Nuoro e provincia", "lat": 40.3209, "lon": 9.3297, "km": 55},
     "olbia": {"label": "Olbia e Gallura", "lat": 40.9236, "lon": 9.4964, "km": 45},
     "cagliari": {"label": "Cagliari e provincia", "lat": 39.2238, "lon": 9.1217, "km": 45},
+    "oristano": {"label": "Oristano e provincia", "lat": 39.9037, "lon": 8.5917, "km": 45},
 }
 _IT_WEEKDAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
 
@@ -1887,17 +1888,21 @@ _ZONE_OTHER_TOWNS = {
     "nuoro": ["sassari", "alghero", "olbia", "cagliari", "quartu", "carbonia", "porto torres", "castelsardo", "oristano"],
     "olbia": ["sassari", "alghero", "nuoro", "cagliari", "quartu", "carbonia", "porto torres", "oristano", "ozieri "],
     "cagliari": ["sassari", "alghero", "nuoro", "olbia", "porto cervo", "porto torres", "oristano", "tempio", "castelsardo"],
+    "oristano": ["sassari", "alghero", "nuoro", "olbia", "cagliari", "quartu", "carbonia", "iglesias", "porto torres",
+                 "tempio", "castelsardo", "tortol", "orani", "oliena"],
 }
 
 
-async def _today_in_zone(zone: str) -> list:
+async def _today_in_zone(zone: str, day_offset: int = 0) -> list:
     z = TODAY_ZONES.get(zone)
     if not z:
         raise HTTPException(404, "Zona non trovata")
-    evs = await list_events(lat=z["lat"], lon=z["lon"], radius_km=z["km"], mood_id=None, when="today",
-                            status_filter="approved", category=None, city=None, search_q=None, date=None, user=None)
     tz = ZoneInfo("Europe/Rome")
-    today = datetime.now(tz).date()
+    today = datetime.now(tz).date() + timedelta(days=day_offset)
+    evs = await list_events(lat=z["lat"], lon=z["lon"], radius_km=z["km"], mood_id=None,
+                            when="today" if day_offset == 0 else None,
+                            status_filter="approved", category=None, city=None, search_q=None,
+                            date=None if day_offset == 0 else today.isoformat(), user=None)
     others = _ZONE_OTHER_TOWNS.get(zone, [])
     out = []
     for e in evs:
@@ -1929,11 +1934,70 @@ async def _today_in_zone(zone: str) -> list:
 
 
 @api.get("/today/{zone}")
-async def today_zone(zone: str):
-    """Today's events of an area, for the app page /oggi/<zona>."""
+async def today_zone(zone: str, days: int = 1):
+    """Today's (and with days=2 also tomorrow's) events of an area, for the app page /oggi/<zona>."""
     evs = await _today_in_zone(zone)
+    for e in evs:
+        e["_day"] = 0
+    if days >= 2:
+        seen = {e.get("id") for e in evs}
+        for e in await _today_in_zone(zone, 1):
+            if e.get("id") not in seen and e.get("_time") != "In corso":
+                e["_day"] = 1
+                evs.append(e)
     z = TODAY_ZONES[zone]
     return {"zone": zone, "label": z["label"], "events": evs}
+
+
+@api.get("/share/weekend/{zone}/story.jpg")
+async def share_two_days_story(zone: str, request: Request):
+    """Instagram story with today's and tomorrow's events of an area."""
+    from story_card import render_today_grid
+    z = TODAY_ZONES.get(zone)
+    if not z:
+        raise HTTPException(404, "Zona non trovata")
+    nocine = lambda lst: [e for e in lst if "cinema" not in str(e.get("source_name") or "").lower()  # noqa: E731
+                          and "cityplex" not in str(e.get("source_name") or "").lower()]
+    d0 = nocine(await _today_in_zone(zone))
+    ids0 = {e.get("id") for e in d0}
+    d1 = [e for e in nocine(await _today_in_zone(zone, 1)) if e.get("id") not in ids0 and e.get("_time") != "In corso"]
+    # three per day where possible, the rest filled from the other day
+    pick0, pick1 = d0[:3], d1[:3]
+    need = 6 - len(pick0) - len(pick1)
+    if need > 0:
+        extra0 = d0[3:3 + need]
+        pick0 += extra0
+        need -= len(extra0)
+        pick1 += d1[3:3 + max(0, need)]
+    shown = [(e, "OGGI") for e in pick0] + [(e, "DOMANI") for e in pick1]
+    base = _share_base(request)
+    items = []
+    import httpx
+    async with httpx.AsyncClient(timeout=6, follow_redirects=True) as cx:
+        for e, lab in shown:
+            photo = None
+            img_url = _abs_img(base, e.get("image_url"))
+            if img_url and not is_placeholder_image(img_url):
+                try:
+                    if img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url):
+                        r = await cx.get(img_url)
+                        if r.status_code == 200 and 1000 < len(r.content) < 15_000_000:
+                            photo = r.content
+                except Exception:
+                    pass
+            t = e["_time"]
+            t = f"{lab} {t}" if re.match(r"\d", t) else (lab if t != "In corso" else "IN CORSO")
+            town = e.get("city") or e.get("location_name") or ""
+            items.append({"time": t, "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
+    now = datetime.now(ZoneInfo("Europe/Rome"))
+    tm = now + timedelta(days=1)
+    if now.month == tm.month:
+        sub = f"{_IT_WEEKDAYS[now.weekday()]} {now.day} e {_IT_WEEKDAYS[tm.weekday()]} {tm.day} {_IT_MONTHS[tm.month - 1]}"
+    else:
+        sub = f"{_IT_WEEKDAYS[now.weekday()]} {now.day} {_IT_MONTHS[now.month - 1]} e {_IT_WEEKDAYS[tm.weekday()]} {tm.day} {_IT_MONTHS[tm.month - 1]}"
+    more = max(0, len(d0) + len(d1) - len(items))
+    jpg = await run_in_threadpool(render_today_grid, z["label"], sub, items, more, "Oggi e domani a", "su LUMI")
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
 @api.get("/share/oggi/{zone}/story.jpg")
