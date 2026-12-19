@@ -3139,7 +3139,7 @@ _GENERIC = {"babbo", "natale", "natalizio", "natalizia", "natalizi", "christmas"
             "dicembre", "gennaio", "2026", "2027", "edizione", "live", "musica", "spettacolo", "laboratorio", "mostra",
             # two-word place names counted as two shared words
             "tempio", "pausania", "santa", "maria", "presepi", "rionali", "magico", "magica",
-            "befana", "presentazione", "libro", "lettura", "letture"}
+            "arriva", "arrivano", "befana", "presentazione", "libro", "lettura", "letture"}
 
 
 def _same_title(mine: set, theirs: set) -> bool:
