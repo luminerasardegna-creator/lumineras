@@ -1950,7 +1950,7 @@ async def today_zone(zone: str, days: int = 1):
 
 
 @api.get("/share/weekend/{zone}/story.jpg")
-async def share_two_days_story(zone: str, request: Request):
+async def share_two_days_story(zone: str, request: Request, info: int = 0):
     """Instagram story with today's and tomorrow's events of an area."""
     from story_card import render_today_grid
     z = TODAY_ZONES.get(zone)
@@ -1982,6 +1982,10 @@ async def share_two_days_story(zone: str, request: Request):
     pick0.sort(key=lambda e: order[id(e)])
     pick1.sort(key=lambda e: order[id(e)])
     shown = [(e, "OGGI") for e in pick0] + [(e, "DOMANI") for e in pick1]
+    if info:
+        return {"events": [{"day": lab, "time": e.get("_time"), "title": e.get("title_it") or e.get("title"),
+                            "place": e.get("location_name"), "links": [e.get("ticket_link"), e.get("source_url")]}
+                           for e, lab in shown]}
     base = _share_base(request)
     items = []
     import httpx
