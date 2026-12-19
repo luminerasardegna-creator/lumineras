@@ -1965,12 +1965,17 @@ async def share_two_days_story(zone: str, request: Request, info: int = 0):
     def _own_img(e):
         u = str(e.get("image_url") or "")
         return bool(u) and not is_placeholder_image(u) and "lumi-natale" not in u and "capodanno-2027" not in u
-    def _best(lst):
-        good = [e for e in lst if _own_img(e) and e.get("_time") != "In corso"]
-        rest = [e for e in lst if e not in good]
+    cutoff = (datetime.now(ZoneInfo("Europe/Rome")) - timedelta(minutes=30)).strftime("%H:%M")
+    def _past(e, today):
+        t = str(e.get("_time") or "")
+        return today and bool(re.match(r"\d\d:\d\d$", t)) and t < cutoff
+    def _best(lst, today=False):
+        live = [e for e in lst if not _past(e, today)]
+        good = [e for e in live if _own_img(e) and e.get("_time") != "In corso"]
+        rest = [e for e in live if e not in good]
         return good + rest
     order = {id(e): i for i, e in enumerate(d0 + d1)}
-    d0, d1 = _best(d0), _best(d1)
+    d0, d1 = _best(d0, True), _best(d1)
     # three per day where possible, the rest filled from the other day
     pick0, pick1 = d0[:3], d1[:3]
     need = 6 - len(pick0) - len(pick1)
