@@ -1549,11 +1549,6 @@ MANUAL_EVENTS += [
      "start": '2026-12-19T00:00:00+01:00', "end": '2026-12-21T23:59:00+01:00', "location_name": 'Borutta', "address_complete": 'Borutta',
      "lat": 40.523, "lon": 8.744, "moods": [TRAD, CULTURE], "is_free": None, "price": None,
      "link": "https://esperienzeinsardegna.it/sos-furraghes/"},
-    {"id": "manual-strada-vermentino-tempio-2026", "image": "https://www.sardiniaturismo.eu/wp-content/uploads/2026/12/strada_vermentino_DOCG_gallura.png", "title": 'La Strada del Vermentino a Tempio Pausania',
-     "description": 'Percorso enogastronomico della mattina con vini, liquori, olio, miele, formaggi e artigianato della Gallura.',
-     "start": '2026-12-20T00:00:00+01:00', "end": None, "location_name": 'Piazza Don Minzoni', "address_complete": 'Piazza Don Minzoni, Tempio Pausania',
-     "lat": 40.901, "lon": 9.104, "moods": [FOOD], "is_free": None, "price": None,
-     "link": "https://www.shmag.it/eventi/14_12_2026/natale-tempio-pausania-programma-2026/"},
     {"id": "manual-cantine-aperte-contini-cabras-2026", "title": 'Cantine Aperte a Natale alla Contini 1898 di Cabras',
      "description": 'Nuove annate e vini del Sinis, musica e gastronomia, dalle 19:30 a mezzanotte. Partecipazione 20 €.',
      "start": '2026-12-18T19:30:00+01:00', "end": '2026-12-18T23:59:00+01:00', "location_name": 'Cantina Contini 1898', "address_complete": 'Via Genova 48, Cabras',
@@ -3371,8 +3366,9 @@ async def _fix_times(db):
     # "Natale e Capodanno in piazza a Castelsardo" (Sardegna Turismo) had been placed in Alghero on the map
     await db.events.update_one({"id": "2f431cfe-b5f1-49c6-a3a3-f5ab51e86f6f", "latitude": {"$lt": 40.7}},
                                {"$set": {"latitude": 40.914, "longitude": 8.713}})
-    # Campidarte's meeting was put off to February (day not given); Carbonia's New Year was online twice
-    await db.events.delete_many({"id": {"$in": ["manual-campidarte-margine-2026", "manual-capodanno-carbonia-2027"]}, "source": "manual"})
+    # Campidarte's meeting was put off to February (day not given); Carbonia's New Year was online twice;
+    # Tempio's Strada del Vermentino (20 December) was put off because of the weather, no new date yet
+    await db.events.delete_many({"id": {"$in": ["manual-campidarte-margine-2026", "manual-capodanno-carbonia-2027", "manual-strada-vermentino-tempio-2026"]}, "source": "manual"})
     # Birralguer: put off to 29 and 30 December because of the weather (Sassari News, 18/12/2026), opening times not given
     await db.events.update_one({"id": "43b76d30-d968-47f0-b9cb-0624e7fb7d5b", "start_datetime": {"$regex": "^2026-12-18"}},
                                {"$set": {"start_datetime": "2026-12-29T00:00:00+01:00", "end_datetime": "2026-12-30T23:59:00+01:00",
