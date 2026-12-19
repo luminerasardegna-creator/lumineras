@@ -1796,7 +1796,7 @@ MANUAL_EVENTS += [
      "lat": 40.722, "lon": 8.555, "moods": [NIGHT], "is_free": True, "price": None,
      "link": 'https://www.instagram.com/universitypoolbar/'},
     {"id": 'manual-natale-oliena-pattinaggio-2026', "title": 'Scivolando verso il Natale – pista di pattinaggio a Oliena',
-     "description": "Pista di pattinaggio sul ghiaccio aperta fino all'8 gennaio. Orari e costi non indicati sulla locandina. Fa parte di Natale a Oliena 2026.",
+     "description": "Pista di pattinaggio aperta dall'8 dicembre all'8 gennaio: dal lunedì al venerdì 17:00-20:00, sabato 17:00-22:00, domenica 10:00-13:00 e 17:00-22:00. Costi non indicati sulla locandina. Fa parte di Natale a Oliena 2026.",
      "start": '2026-12-18T00:00:00+01:00', "end": '2027-01-08T23:59:00+01:00', "location_name": 'Piazzetta San Giuseppe', "address_complete": 'Piazzetta San Giuseppe, Oliena',
      "lat": 40.272, "lon": 9.404, "moods": [TRAD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/galaverasoliena/'},
@@ -3192,6 +3192,7 @@ MANUAL_EVENTS += [
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
+    "manual-natale-oliena-pattinaggio-2026": {"start": "2026-12-08T17:00:00+01:00", "end": "2027-01-08T20:00:00+01:00"},
     "manual-vilma-quod-2026": {"start": "2026-12-23T19:00:00+01:00"},
     "manual-festande-nuoro-rock-mountain-2026": {"is_free": True},
     "manual-natale-pozzomaggiore-gospel-2026": {"is_free": True},
