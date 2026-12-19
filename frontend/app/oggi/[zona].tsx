@@ -12,7 +12,8 @@ const MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "l
 
 /** "Oggi a ...": today's events of one area, opened from the Instagram story link. */
 export default function TodayZone() {
-  const { zona } = useLocalSearchParams<{ zona: string }>();
+  const { zona, giorni } = useLocalSearchParams<{ zona: string; giorni?: string }>();
+  const two = giorni === "2";
   const router = useRouter();
   const { apiFetch } = useAuth();
   const [data, setData] = useState<{ label: string; events: any[] } | null>(null);
@@ -21,15 +22,18 @@ export default function TodayZone() {
   useEffect(() => {
     (async () => {
       try {
-        const r = await apiFetch(`/api/today/${zona}`);
+        const r = await apiFetch(`/api/today/${zona}${two ? "?days=2" : ""}`);
         if (r.ok) setData(await r.json());
       } catch { /* shown as empty */ }
       setLoading(false);
     })();
-  }, [zona, apiFetch]);
+  }, [zona, two, apiFetch]);
 
   const now = new Date();
-  const dateLabel = `${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+  const tm = new Date(now.getTime() + 86400000);
+  const dateLabel = two
+    ? `${DAYS[now.getDay()]} ${now.getDate()}${now.getMonth() === tm.getMonth() ? "" : " " + MONTHS[now.getMonth()]} e ${DAYS[tm.getDay()]} ${tm.getDate()} ${MONTHS[tm.getMonth()]}`
+    : `${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}`;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="today-zone">
@@ -37,14 +41,18 @@ export default function TodayZone() {
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn}>
           <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
         </Pressable>
-        <Text style={styles.kicker}>OGGI IN AGENDA</Text>
+        <Text style={styles.kicker}>{two ? "OGGI E DOMANI IN AGENDA" : "OGGI IN AGENDA"}</Text>
       </View>
       {loading ? <ActivityIndicator style={{ marginTop: 60 }} color={BRAND_GREEN} /> : (
         <ScrollView contentContainerStyle={styles.scroll}>
-          <Text style={styles.title}>Oggi a {data?.label || "…"}</Text>
+          <Text style={styles.title}>{two ? "Oggi e domani a" : "Oggi a"} {data?.label || "…"}</Text>
           <Text style={styles.date}>{dateLabel} · {data?.events.length || 0} eventi</Text>
-          {(data?.events || []).map((e) => (
-            <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`today-ev-${e.id}`}>
+          {(data?.events || []).map((e, i, arr) => (
+            <React.Fragment key={e.id}>
+            {two && (i === 0 || arr[i - 1]._day !== e._day) ? (
+              <Text style={styles.day}>{e._day ? "Domani" : "Oggi"}</Text>
+            ) : null}
+            <Pressable onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`today-ev-${e.id}`}>
               <EventCover uri={e.image_url} seed={e.id} moodId={e.mood_ids?.[0]} style={styles.thumb} small />
               <View style={{ flex: 1 }}>
                 <Text style={styles.time}>{e._time}</Text>
@@ -53,6 +61,7 @@ export default function TodayZone() {
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
             </Pressable>
+            </React.Fragment>
           ))}
           {!loading && (data?.events.length || 0) === 0 && (
             <Text style={styles.date}>Oggi non ci sono eventi in questa zona. Guarda i prossimi giorni nella home.</Text>
@@ -74,6 +83,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: spacing.lg, paddingBottom: 60 },
   title: { fontFamily: titleFont(700), fontSize: 28, color: TITLE },
   date: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, marginTop: 4, marginBottom: spacing.lg },
+  day: { fontFamily: titleFont(700), fontSize: 20, color: TITLE, marginTop: spacing.lg, marginBottom: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   thumb: { width: 72, height: 72, borderRadius: radius.md },
   time: { fontFamily: font(700), fontSize: 12, color: BRAND_GREEN, textTransform: "uppercase" },
