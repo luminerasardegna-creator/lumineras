@@ -281,15 +281,35 @@ def render_today_story(title: str, subtitle: str, events: list, more: int = 0) -
     return out.getvalue()
 
 
+TODAY_THEMES = {
+    "classico": {"bg": "#F6EBDD", "pill": TERRA, "pill_txt": "#F6EBDD", "kick": GREEN, "title": TERRA, "date": DARK,
+                 "more": TERRA, "badge": "#F2B33D", "badge_txt": "#3B2600", "dots": None, "box": TERRA, "box_fill": "#FFFFFF"},
+    "natale": {"bg": "#B3121F", "pill": "#FFFFFF", "pill_txt": "#B3121F", "kick": "#FFD45C", "title": "#FFFFFF", "date": "#FFE9C7",
+               "more": "#FFFFFF", "badge": "#FFD45C", "badge_txt": "#5A0A10", "dots": "#FFFFFF", "box": "#FFD45C", "box_fill": "#8E0D18"},
+    "fluo": {"bg": "#1B1036", "pill": "#FFE600", "pill_txt": "#1B1036", "kick": "#39FF88", "title": "#FF3EA5", "date": "#FFFFFF",
+             "more": "#39FF88", "badge": "#39FF88", "badge_txt": "#0B2A16", "dots": "#FF3EA5", "box": "#FFE600", "box_fill": "#2A1A52"},
+}
+
+
 def render_today_grid(zone_label: str, date_label: str, events: list, more: int = 0,
-                      kicker: str = "Oggi a", more_suffix: str = "oggi su LUMI") -> bytes:
+                      kicker: str = "Oggi a", more_suffix: str = "oggi su LUMI",
+                      theme: str = "classico", sticker: bool = False) -> bytes:
     """Story (1080x1920): today's events of an area as a board of six posters,
     each with its time and title. events: dicts with time, title, town, photo (bytes or None)."""
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
-    CREAM, YELLOW = "#F6EBDD", "#F2B33D"
-    img = Image.new("RGB", (W, H), CREAM)
+    T = TODAY_THEMES.get(theme, TODAY_THEMES["classico"])
+    YELLOW = T["badge"]
+    img = Image.new("RGB", (W, H), T["bg"])
     dr = ImageDraw.Draw(img)
+    if T["dots"]:
+        import random
+        rnd = random.Random(7)
+        for _ in range(140):
+            x, yy, r = rnd.randint(0, W), rnd.randint(0, H), rnd.choice([3, 4, 5, 7])
+            if 230 < yy < 470 or 1440 < yy < 1720:
+                continue
+            dr.ellipse([x - r, yy - r, x + r, yy + r], fill=T["dots"] if rnd.random() < 0.55 else T["kick"])
     # brand pill
     logo = Image.open(ASSETS / "logo.png").convert("RGBA")
     logo.thumbnail((64, 68))
@@ -297,28 +317,28 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     pill_txt = "LUMI · EVENTI IN SARDEGNA"
     pw = 24 + logo.width + 14 + int(dr.textlength(pill_txt, font=f_pill)) + 30
     px = (W - pw) // 2
-    dr.rounded_rectangle([px, 128, px + pw, 128 + 84], radius=42, fill=TERRA)
+    dr.rounded_rectangle([px, 128, px + pw, 128 + 84], radius=42, fill=T["pill"])
     img.paste(logo, (px + 22, 128 + 8), logo)
-    dr.text((px + 24 + logo.width + 14, 128 + 25), pill_txt, font=f_pill, fill="#F6EBDD")
+    dr.text((px + 24 + logo.width + 14, 128 + 25), pill_txt, font=f_pill, fill=T["pill_txt"])
     # title
     f_kick = font("Poppins-Bold.ttf", 40)
     f_title = font("Gelasio-SemiBoldItalic.ttf", 92)
     f_date = font("Poppins-Regular.ttf", 34)
     y = 252
     kick = kicker
-    dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=GREEN)
+    dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=T["kick"])
     y += 50
     lines = _balanced(dr, zone_label, f_title, W - 120, 2)
     for ln in lines:
-        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=TERRA)
+        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=T["title"])
         y += 100
-    dr.text(((W - dr.textlength(date_label, font=f_date)) / 2, y + 2), date_label, font=f_date, fill=DARK)
+    dr.text(((W - dr.textlength(date_label, font=f_date)) / 2, y + 2), date_label, font=f_date, fill=T["date"])
     y += 66
     # grid of posters
     gap, side = 26, 60
     cols, rows = 2, 3
     tw = (W - 2 * side - gap) // cols
-    avail = 1560 - y
+    avail = (1420 if sticker else 1560) - y
     th = min(360, (avail - gap * (rows - 1)) // rows)
     palette = ["#7A2812", "#3F7A62", "#5B4B8A", "#3A6B8C", "#8A5A1F", "#8A3B5B"]
     f_time = font("Poppins-Bold.ttf", 26)
@@ -363,7 +383,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
         if t:
             bw = int(td.textlength(t, font=f_time)) + 32
             td.rounded_rectangle([14, 14, 14 + bw, 14 + 48], radius=24, fill=YELLOW)
-            td.text((30, 22), t, font=f_time, fill="#3B2600")
+            td.text((30, 22), t, font=f_time, fill=T["badge_txt"])
         mask = Image.new("L", (tw, th), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, tw, th], radius=28, fill=255)
         img.paste(tile, (cx, cy), mask)
@@ -373,7 +393,30 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     if rest > 0:
         f_more = font("Poppins-Bold.ttf", 34)
         txt = f"+ altri {rest} eventi {more_suffix}" if rest > 1 else f"+ un altro evento {more_suffix}"
-        dr.text(((W - dr.textlength(txt, font=f_more)) / 2, gy + 6), txt, font=f_more, fill=TERRA)
+        dr.text(((W - dr.textlength(txt, font=f_more)) / 2, gy + 6), txt, font=f_more, fill=T["more"])
+    if sticker:
+        # a framed spot for Instagram's link sticker, above the reply bar
+        f_cta = font("Poppins-Bold.ttf", 34)
+        cta = "Tocca qui e scopri tutti gli eventi"
+        by = max(gy + 70, 1470)
+        dr.text(((W - dr.textlength(cta, font=f_cta)) / 2, by), cta, font=f_cta, fill=T["more"])
+        ax, ay = W // 2, by + 58
+        dr.polygon([(ax - 22, ay), (ax + 22, ay), (ax, ay + 24)], fill=T["box"])
+        bx0, by0, bx1, by1 = 230, ay + 38, W - 230, ay + 38 + 130
+        dr.rounded_rectangle([bx0, by0, bx1, by1], radius=40, fill=T["box_fill"])
+        # dashed border
+        step, dash = 26, 14
+        for x in range(bx0 + 40, bx1 - 40, step):
+            dr.line([(x, by0), (x + dash, by0)], fill=T["box"], width=5)
+            dr.line([(x, by1), (x + dash, by1)], fill=T["box"], width=5)
+        for yy in range(by0 + 40, by1 - 40, step):
+            dr.line([(bx0, yy), (bx0, yy + dash)], fill=T["box"], width=5)
+            dr.line([(bx1, yy), (bx1, yy + dash)], fill=T["box"], width=5)
+        for cx0, cy0, a0 in ((bx0, by0, 180), (bx1 - 80, by0, 270), (bx1 - 80, by1 - 80, 0), (bx0, by1 - 80, 90)):
+            dr.arc([cx0, cy0, cx0 + 80, cy0 + 80], a0, a0 + 90, fill=T["box"], width=5)
+        f_in = font("Poppins-Bold.ttf", 30)
+        hint = "LINK A LUMI"
+        dr.text(((W - dr.textlength(hint, font=f_in)) / 2, (by0 + by1) / 2 - 20), hint, font=f_in, fill=T["box"])
     out = io.BytesIO()
     img.save(out, "JPEG", quality=88)
     return out.getvalue()

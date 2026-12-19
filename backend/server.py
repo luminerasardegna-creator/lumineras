@@ -1950,7 +1950,7 @@ async def today_zone(zone: str, days: int = 1):
 
 
 @api.get("/share/weekend/{zone}/story.jpg")
-async def share_two_days_story(zone: str, request: Request, info: int = 0):
+async def share_two_days_story(zone: str, request: Request, info: int = 0, stile: str = "classico", adesivo: int = 1):
     """Instagram story with today's and tomorrow's events of an area."""
     from story_card import render_today_grid
     z = TODAY_ZONES.get(zone)
@@ -2017,7 +2017,7 @@ async def share_two_days_story(zone: str, request: Request, info: int = 0):
     else:
         sub = f"{_IT_WEEKDAYS[now.weekday()]} {now.day} {_IT_MONTHS[now.month - 1]} e {_IT_WEEKDAYS[tm.weekday()]} {tm.day} {_IT_MONTHS[tm.month - 1]}"
     more = max(0, len(d0) + len(d1) - len(items))
-    jpg = await run_in_threadpool(render_today_grid, z["label"], sub, items, more, "Oggi e domani a", "su LUMI")
+    jpg = await run_in_threadpool(render_today_grid, z["label"], sub, items, more, "Oggi e domani a", "su LUMI", stile, bool(adesivo))
     return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
