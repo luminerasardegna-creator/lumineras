@@ -1961,6 +1961,16 @@ async def share_two_days_story(zone: str, request: Request):
     d0 = nocine(await _today_in_zone(zone))
     ids0 = {e.get("id") for e in d0}
     d1 = [e for e in nocine(await _today_in_zone(zone, 1)) if e.get("id") not in ids0 and e.get("_time") != "In corso"]
+    # prefer events with their own poster (not a placeholder or a shared cover), then keep time order
+    def _own_img(e):
+        u = str(e.get("image_url") or "")
+        return bool(u) and not is_placeholder_image(u) and "lumi-natale" not in u and "capodanno-2027" not in u
+    def _best(lst):
+        good = [e for e in lst if _own_img(e) and e.get("_time") != "In corso"]
+        rest = [e for e in lst if e not in good]
+        return good + rest
+    order = {id(e): i for i, e in enumerate(d0 + d1)}
+    d0, d1 = _best(d0), _best(d1)
     # three per day where possible, the rest filled from the other day
     pick0, pick1 = d0[:3], d1[:3]
     need = 6 - len(pick0) - len(pick1)
@@ -1969,6 +1979,8 @@ async def share_two_days_story(zone: str, request: Request):
         pick0 += extra0
         need -= len(extra0)
         pick1 += d1[3:3 + max(0, need)]
+    pick0.sort(key=lambda e: order[id(e)])
+    pick1.sort(key=lambda e: order[id(e)])
     shown = [(e, "OGGI") for e in pick0] + [(e, "DOMANI") for e in pick1]
     base = _share_base(request)
     items = []
