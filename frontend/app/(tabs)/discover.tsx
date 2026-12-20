@@ -14,7 +14,7 @@ import { THEMES } from "@/src/percorsi";
 import JustifiedLines from "@/src/components/JustifiedLines";
 const LOGO_T = require("../../assets/images/lumi-logo-outline.png");
 const TERRA = TERRA_DEEP;      // header band (deep terracotta)
-const TERRA_INK = "#6AA98A"; // same green as "LUMI" inside the logo  // dark green text on it
+const TERRA_INK = "#238659"; // same green as "LUMI" inside the logo  // dark green text on it
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
