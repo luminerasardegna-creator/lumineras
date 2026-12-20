@@ -5,7 +5,10 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import * as SecureStore from "expo-secure-store";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, oswald, displayFont, LOGO, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, oswald, displayFont, titleFont, LOGO, BRAND_GREEN } from "@/src/theme";
+
+const GREEN = "#238659"; // same green as the logo
+const INK = "#1E4D3A";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -26,6 +29,7 @@ export default function IntroScreen() {
     <SafeAreaView edges={["top", "bottom"]} style={styles.container} testID="intro-screen">
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Image source={LOGO} style={styles.logo} contentFit="contain" />
+        <Text style={styles.sub}>{t(lang, "header_tagline")}</Text>
 
         <Text style={styles.what}>{t(lang, "mission_tagline")}</Text>
 
@@ -35,9 +39,9 @@ export default function IntroScreen() {
         <Text style={styles.missionText}>{t(lang, "mission_body")}</Text>
 
         <Pressable onPress={start} style={styles.cta} testID="intro-start">
-          <Ionicons name="sparkles" size={18} color={colors.brandPrimary} />
+          <Ionicons name="sparkles" size={18} color="#FFFFFF" />
           <Text style={styles.ctaText}>SCOPRI</Text>
-          <Ionicons name="sparkles" size={18} color={colors.brandPrimary} />
+          <Ionicons name="sparkles" size={18} color="#FFFFFF" />
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -48,17 +52,18 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#EAF3EE" },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xxl, alignItems: "center", justifyContent: "center", flexGrow: 1 },
   logo: { width: 150, height: 150 },
+  sub: { fontFamily: titleFont(700), fontSize: 15, lineHeight: 21, letterSpacing: 2.5, color: GREEN, textAlign: "center", textTransform: "uppercase", marginTop: spacing.sm, maxWidth: 300 },
   aboutTag: { fontFamily: displayFont(), fontSize: 24, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
-  what: { fontFamily: font(400), fontSize: 14, lineHeight: 22, color: "#2E4D40", textAlign: "center", marginTop: spacing.md },
-  divider: { width: 56, height: 3, borderRadius: 2, backgroundColor: "#2E4D40", marginVertical: spacing.lg },
-  missionTitle: { fontFamily: displayFont(), fontSize: 22, letterSpacing: 1, color: "#2E4D40", textAlign: "center", marginBottom: spacing.sm, textTransform: "uppercase" },
-  missionText: { fontFamily: font(400), fontSize: 13, lineHeight: 20, color: "#2E4D40", textAlign: "center" },
+  what: { fontFamily: font(400), fontSize: 14, lineHeight: 22, color: INK, textAlign: "center", marginTop: spacing.md },
+  divider: { width: 56, height: 3, borderRadius: 2, backgroundColor: GREEN, marginVertical: spacing.lg },
+  missionTitle: { fontFamily: displayFont(), fontSize: 22, letterSpacing: 1, color: GREEN, textAlign: "center", marginBottom: spacing.sm, textTransform: "uppercase" },
+  missionText: { fontFamily: font(400), fontSize: 13, lineHeight: 20, color: INK, textAlign: "center" },
   cta: {
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
-    backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill,
-    borderWidth: 2, borderColor: colors.brandPrimary,
+    backgroundColor: GREEN, borderRadius: radius.pill,
+    borderWidth: 2, borderColor: GREEN,
     paddingVertical: 14, paddingHorizontal: spacing.xxl, marginTop: spacing.xl,
-    boxShadow: "0px 4px 12px rgba(224,90,71,0.2)",
+    boxShadow: "0px 4px 14px rgba(35,134,89,0.30)",
   },
-  ctaText: { color: colors.brandPrimary, fontFamily: oswald(700), fontSize: 18, letterSpacing: 3 },
+  ctaText: { color: "#FFFFFF", fontFamily: oswald(700), fontSize: 18, letterSpacing: 3 },
 });
