@@ -3358,6 +3358,11 @@ MANUAL_EVENTS += [
      "start": '2027-01-05T00:00:00+01:00', "end": None, "location_name": 'Daisy', "address_complete": 'Via Parpaglia 4, Bosa',
      "lat": 40.2991, "lon": 8.4978, "moods": [NIGHT, TRAD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/daisyeatdrink/'},
+    {"id": 'manual-bye-bye-school-golfo-aranci-2026', "title": 'Bye Bye School – luna park gratuito a Golfo Aranci',
+     "description": "Le vacanze iniziano al luna park: giostre gratis dalle 15:30 alle 20:00. Il biglietto gratuito si ritira in cassa, i bambini devono essere accompagnati da un adulto. Fa parte di Natale del Centro 2026, a cura del CCN Golfo Aranci.",
+     "start": '2026-12-22T15:30:00+01:00', "end": '2026-12-22T20:00:00+01:00', "location_name": 'Piazza Cossiga', "address_complete": 'Piazza Cossiga, Golfo Aranci',
+     "lat": 40.9976, "lon": 9.6238, "moods": [TRAD], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/golfoarancimonamour/'},
 ]
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
