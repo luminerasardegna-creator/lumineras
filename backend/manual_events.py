@@ -2904,7 +2904,7 @@ MANUAL_EVENTS += [
      "lat": 40.095, "lon": 9.162, "moods": [NIGHT, NEWYEAR], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/levanova2008__ovodda/'},
     {"id": 'manual-mad-dog-express-sassari-2026', "title": 'Mad-Dog Express – la vigilia sul trenino a Sassari',
-     "description": "Aperitivo itinerante per il primo anno di Shame On Youth: ritrovo alle 12:00 in piazza Fiume e partenza sul trenino Orestino. Suonano dal vivo Jouet Mama al Loft 2.0, Arturo al Botteghino, Sunburn all'Opificio e La Terapia al The Room. Finale con gli auguri alle 14:00 in piazza d'Italia.",
+     "description": "Aperitivo di Natale con i Mad-Dog, la band sassarese protagonista a X Factor. Alle 12:00 brindisi in piazza Fiume e partenza sul trenino Orestino, con quattro tappe e una band dal vivo in ognuna: Jouet Mama al Loft 2.0 (piazza Fiume), Arturo al Botteghino (via Cavour), Sunburn all'Opificio (via Carlo Alberto) e La Terapia al The Room (emiciclo Garibaldi). Alle 14:00 gran finale in piazza d'Italia: i Mad-Dog sul palco con il sindaco Giuseppe Mascia alla chitarra e ospiti a sorpresa. Aperitivi nei locali del centro lungo il percorso. Per il primo anno di Shame On Youth.",
      "start": '2026-12-24T12:00:00+01:00', "end": None, "location_name": 'Piazza Fiume', "address_complete": 'Piazza Fiume, Sassari',
      "lat": 40.7245, "lon": 8.5605, "moods": [NIGHT, FOOD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/sassaresemedio/'},
