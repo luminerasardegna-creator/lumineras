@@ -221,6 +221,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await storeSet(LANG_KEY, l);
   };
 
+  // keep the page language in step with the app, so browsers don't machine-translate it
+  useEffect(() => {
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.lang = lang;
+      document.documentElement.setAttribute("translate", "no");
+    }
+  }, [lang]);
+
   const refreshFavorites = useCallback(async () => {
     if (!token) { setFavEventIds([]); setFavMesaIds([]); return; }
     try {
