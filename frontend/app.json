@@ -35,6 +35,7 @@
     },
     "web": {
       "bundler": "metro",
+      "lang": "it",
       "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
