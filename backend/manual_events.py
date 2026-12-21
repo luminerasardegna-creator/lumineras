@@ -3513,6 +3513,11 @@ MANUAL_EVENTS += [
      "start": '2026-12-28T18:00:00+01:00', "end": None, "location_name": 'Sa Domu', "address_complete": 'Via Tempio 22/A, Cagliari',
      "lat": 39.2195, "lon": 9.1045, "moods": [CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/sadomucasteddu/'},
+    {"id": 'manual-ghirlande-organica-tempio-2026', "title": 'Ghirlande di Natale – laboratorio al Museo Organica',
+     "description": "La fiorista Daniela Mamusi guida un laboratorio per creare ghirlande natalizie con elementi vegetali del Bosco di Curadureddu, alle 14:30. Partecipazione libera. Info 347 257 0908. Fa parte di fuori_traccia, festival di arte e paesaggi sonori.",
+     "start": '2026-12-22T14:30:00+01:00', "end": None, "location_name": 'Museo Organica', "address_complete": 'Bosco di Curadureddu, Tempio Pausania',
+     "lat": 40.8667, "lon": 9.1319, "moods": [CULTURE, WILD], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/organicamuseo/'},
 ]
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
