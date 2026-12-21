@@ -101,15 +101,15 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
     dr.text((tx, (hy0 + hy1) / 2 + 4), l2, font=f_b, fill=GV)
 
     # event card
-    cy0, cy1 = 428, 1470
+    cy0, cy1 = 428, 1392
     dr.rounded_rectangle([X0, cy0, X1, cy1], radius=44, fill=CARD, outline=LINE, width=3)
     pad = 44
     room = X1 - X0 - 2 * pad
     f_title = font("Gelasio-SemiBoldItalic.ttf", 72)
-    lines = _wrap(dr, title or "LUMI", f_title, room, 3)
+    lines = _balanced(dr, title or "LUMI", f_title, room, 3)
     if len(lines) == 3:
         f_title = font("Gelasio-SemiBoldItalic.ttf", 60)
-        lines = _wrap(dr, title or "LUMI", f_title, room, 3)
+        lines = _balanced(dr, title or "LUMI", f_title, room, 3)
     lh = int(f_title.size * 1.18)
     f_chip, f_place = font("Poppins-Bold.ttf", 34), font("Poppins-Regular.ttf", 36)
     when_lines = _wrap(dr, when, f_chip, room - 70, 2)
@@ -139,12 +139,13 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
         img.paste(big, ((W - big.width) // 2, int(y + (box_h - big.height) / 2)), big)
     y = cy1 - pad - text_h
     tx = X0 + pad
-    for ln in lines:
-        dr.text((tx, y), ln, font=f_title, fill=LINE)
+    for ln in lines:  # centred under the poster
+        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=LINE)
         y += lh
     y += 26
     # date chip (like the "eventi questa settimana" chip of the home)
     cw = max(dr.textlength(ln, font=f_chip) for ln in when_lines) + 70 + 34
+    tx = (W - cw) / 2
     dr.rounded_rectangle([tx, y, tx + cw, y + chip_h], radius=min(chip_h // 2, 40), fill=CHIP)
     cx, cyy = tx + 40, y + chip_h / 2
     dr.rounded_rectangle([cx - 15, cyy - 14, cx + 15, cyy + 16], radius=5, outline=CHIP_TXT, width=4)
@@ -152,22 +153,28 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
     for i, ln in enumerate(when_lines):
         dr.text((tx + 70, y + 14 + i * 46), ln, font=f_chip, fill=CHIP_TXT)
     y += chip_h + 26
-    for i, ln in enumerate(place_lines):
-        if i == 0:  # map pin
-            px, py = tx + 16, y + 26
+    for i, ln in enumerate(place_lines):  # centred, pin before the first line
+        lw = dr.textlength(ln, font=f_place)
+        lx = (W - lw + (50 if i == 0 else 0)) / 2
+        if i == 0:
+            px, py = lx - 34, y + 26
             dr.ellipse([px - 15, py - 22, px + 15, py + 8], fill=GV)
             dr.polygon([(px - 13, py - 2), (px + 13, py - 2), (px, py + 20)], fill=GV)
             dr.ellipse([px - 6, py - 13, px + 6, py - 1], fill=CARD)
-        dr.text((tx + 50, y), ln, font=f_place, fill=INK)
+        dr.text((lx, y), ln, font=f_place, fill=INK)
         y += 50
 
     # spot for the link sticker
+    # spot for the mention sticker
+    _dashed_box(dr, (310, 1414, W - 310, 1494), "#8FB8A3", r=40, width=4)
+    f_m = font("Poppins-Bold.ttf", 28)
+    _spaced(dr, ((W - _spaced_len(dr, "@ MENZIONI", f_m, 5)) / 2, 1436), "@ MENZIONI", f_m, "#8FB8A3", 5)
     f_cta = font("Poppins-Bold.ttf", 32)
     cta = "Tocca il link e unisciti al tavolo" if (title or "").startswith("Sa Mesa") else "Tocca il link e apri l'evento su LUMI"
-    dr.text(((W - dr.textlength(cta, font=f_cta)) / 2, 1500), cta, font=f_cta, fill=GV)
-    _dashed_box(dr, (250, 1556, W - 250, 1676), GV)
+    dr.text(((W - dr.textlength(cta, font=f_cta)) / 2, 1516), cta, font=f_cta, fill=GV)
+    _dashed_box(dr, (250, 1568, W - 250, 1688), GV)
     f_in = font("Poppins-Bold.ttf", 28)
-    _spaced(dr, ((W - _spaced_len(dr, "LINK A LUMI", f_in, 6)) / 2, 1598), "LINK A LUMI", f_in, "#8FB8A3", 6)
+    _spaced(dr, ((W - _spaced_len(dr, "LINK A LUMI", f_in, 6)) / 2, 1610), "LINK A LUMI", f_in, "#8FB8A3", 6)
     out = io.BytesIO()
     img.save(out, "JPEG", quality=90)
     return out.getvalue()
