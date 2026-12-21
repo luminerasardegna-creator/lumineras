@@ -3105,7 +3105,7 @@ MANUAL_EVENTS += [
      "link": 'https://www.instagram.com/sapanga.birraecucina/'},
     {"id": 'manual-cagliari-lindy-circus-madera-2027', "title": 'Lindy meets the Circus – serata swing a Cagliari',
      "description": 'Serata swing al Circo Madera, alle 22:30. A cura di Cagliari Lindy Circus, info: cagliarilindycircus@gmail.com.',
-     "start": '2027-01-02T22:30:00+01:00', "end": None, "location_name": 'Circo Madera', "address_complete": 'Circo Madera, Cagliari',
+     "start": '2027-01-02T22:30:00+01:00', "end": None, "location_name": 'Circo Madera – Teatro Tenda', "address_complete": 'Teatro Tenda, Parco di Molentargius, Quartu Sant\'Elena',
      "lat": 39.2167, "lon": 9.1167, "moods": [NIGHT, CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/cagliarilindycircus/'},
     {"id": 'manual-cagliari-lindy-circus-campiswing-10-2027', "title": 'Campiswing – ballo swing a Ussana',
