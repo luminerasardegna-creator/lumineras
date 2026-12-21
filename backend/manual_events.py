@@ -2749,7 +2749,7 @@ MANUAL_EVENTS += [
      "lat": 39.142, "lon": 9.521, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": None,
      "link": 'https://www.instagram.com/e20sardinia/'},
     {"id": 'manual-urb-talk-birra-whisky-fumetti-sassari-2027', "title": 'URB Talk: birra, whisky e fumetti con Francesco Bellinzis',
-     "description": 'Sesta serata degli URB Talk con il sociologo Francesco Bellinzis, alle 19:30: dalle sbornie del capitano Haddock ai saloon di Lucky Luke e Blueberry, l'ebbrezza nei classici del fumetto. Prenotazione consigliata. Info su WhatsApp: 342 326 3572.',
+     "description": 'Sesta serata degli URB Talk con il sociologo Francesco Bellinzis, alle 19:30: dalle sbornie del capitano Haddock ai saloon di Lucky Luke e Blueberry, l\'ebbrezza nei classici del fumetto. Prenotazione consigliata. Info su WhatsApp: 342 326 3572.',
      "start": '2027-01-02T18:00:00+01:00', "end": '2027-01-02T21:30:00+01:00', "location_name": 'URB – Urban Rude Brewery', "address_complete": 'Via Enea Guarnerio 1, Sassari',
      "lat": 40.7335, "lon": 8.545, "moods": [FOOD, CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/urb_urbanrudebrewery/'},
