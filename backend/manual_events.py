@@ -3463,6 +3463,56 @@ MANUAL_EVENTS += [
      "start": '2026-12-27T10:00:00+01:00', "end": '2026-12-27T12:00:00+01:00', "location_name": 'Sorè concept store', "address_complete": 'Via Spano 7, Sassari',
      "lat": 40.7251, "lon": 8.5612, "moods": [FOOD, TRAD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/soreconceptstore/'},
+    {"id": 'manual-budoni-christmas-welcome-chilivani-2026', "title": 'A Chilivani si cambia – teatro a Budoni',
+     "description": 'Serata teatrale con la commedia A Chilivani si cambia. Orario e luogo non indicati: verifica con gli organizzatori. Fa parte di Budoni Christmas Welcome.',
+     "start": '2026-12-23T00:00:00+01:00', "end": None, "location_name": 'Budoni', "address_complete": 'Budoni',
+     "lat": 40.708, "lon": 9.704, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/budoniwelcome/'},
+    {"id": 'manual-budoni-christmas-welcome-cori-2026', "title": 'Concerto dei cori parrocchiali a Budoni',
+     "description": 'Le esibizioni dei cori parrocchiali. Orario e luogo non indicati: verifica con gli organizzatori. Fa parte di Budoni Christmas Welcome.',
+     "start": '2026-12-28T00:00:00+01:00', "end": None, "location_name": 'Budoni', "address_complete": 'Budoni',
+     "lat": 40.708, "lon": 9.704, "moods": [CULTURE, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/budoniwelcome/'},
+    {"id": 'manual-budoni-christmas-welcome-latino-29-2026', "title": 'Musica e balli latinoamericani a Budoni',
+     "description": 'Serata di musica e balli latinoamericani. Orario e luogo non indicati: verifica con gli organizzatori. Fa parte di Budoni Christmas Welcome.',
+     "start": '2026-12-29T00:00:00+01:00', "end": None, "location_name": 'Budoni', "address_complete": 'Budoni',
+     "lat": 40.708, "lon": 9.704, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/budoniwelcome/'},
+    {"id": 'manual-budoni-christmas-welcome-pili-2027', "title": "Alessandro Pili – XX Vent'anni di legislatura, Sindaco di Scraffingiu",
+     "description": 'Serata comica in piazza Giubileo con lo spettacolo di Alessandro Pili e il suo sindaco di Scraffingiu. Orario non indicato: verifica con gli organizzatori. Fa parte di Budoni Christmas Welcome.',
+     "start": '2027-01-02T00:00:00+01:00', "end": None, "location_name": 'Piazza Giubileo', "address_complete": 'Piazza Giubileo, Budoni',
+     "lat": 40.708, "lon": 9.704, "moods": [CULTURE, NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/budoniwelcome/'},
+    {"id": 'manual-budoni-christmas-welcome-burattini-2027', "title": 'Teatro dei burattini a Budoni',
+     "description": 'Spettacolo di burattini per adulti e bambini. Orario e luogo non indicati: verifica con gli organizzatori. Fa parte di Budoni Christmas Welcome.',
+     "start": '2027-01-03T00:00:00+01:00', "end": None, "location_name": 'Budoni', "address_complete": 'Budoni',
+     "lat": 40.708, "lon": 9.704, "moods": [CULTURE, TRAD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/budoniwelcome/'},
+    {"id": 'manual-budoni-christmas-welcome-befana-2027', "title": "Villaggio della Befana e Movin' On Up Gospel Choir a Budoni",
+     "description": "Villaggio della Befana con giochi e animazione per i più piccoli; in serata il concerto del Movin' On Up Gospel Choir. Orario e luogo non indicati: verifica con gli organizzatori. Fa parte di Budoni Christmas Welcome.",
+     "start": '2027-01-06T00:00:00+01:00', "end": None, "location_name": 'Budoni', "address_complete": 'Budoni',
+     "lat": 40.708, "lon": 9.704, "moods": [TRAD, CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/budoniwelcome/'},
+    {"id": 'manual-budoni-christmas-welcome-cinema-2027', "title": "C'è ancora domani – cinema a Budoni",
+     "description": 'Proiezione del film di Paola Cortellesi alle 20:30. Fa parte di Budoni Christmas Welcome.',
+     "start": '2027-01-09T20:30:00+01:00', "end": None, "location_name": 'Teatro comunale A. Parodi', "address_complete": 'Teatro comunale A. Parodi, Budoni',
+     "lat": 40.708, "lon": 9.704, "moods": [CINEMA], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/budoniwelcome/'},
+    {"id": 'manual-budoni-christmas-welcome-latino-10-2027', "title": 'Musica e balli latinoamericani a Budoni',
+     "description": 'Serata di musica e balli latinoamericani, ultimo appuntamento del calendario. Orario e luogo non indicati: verifica con gli organizzatori. Fa parte di Budoni Christmas Welcome.',
+     "start": '2027-01-10T00:00:00+01:00', "end": None, "location_name": 'Budoni', "address_complete": 'Budoni',
+     "lat": 40.708, "lon": 9.704, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/budoniwelcome/'},
+    {"id": 'manual-notte-pupazzi-coghinas-2026', "title": 'La notte dei pupazzi in biblioteca a Santa Maria Coghinas',
+     "description": 'I bambini portano il loro pupazzo preferito in biblioteca alle 16:30 e lo lasciano a dormire lì con gli altri; nei giorni seguenti scoprono cosa ha fatto durante la notte. Con il sistema bibliotecario Sbangl.',
+     "start": '2026-12-21T16:30:00+01:00', "end": None, "location_name": 'Biblioteca comunale', "address_complete": 'Biblioteca comunale, Santa Maria Coghinas',
+     "lat": 40.903, "lon": 8.862, "moods": [TRAD, CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/bibliotecasmcoghinas/'},
+    {"id": 'manual-sa-domu-assemblea-cagliari-2026', "title": 'Natale in Sardegna: spopolamento e possibilità di restare – Sa Domu',
+     "description": 'Alle 18:00 assemblea aperta sullo spopolamento, a seguire Paris est Menzus: laboratorio artistico, giochi di società e cena solidale.',
+     "start": '2026-12-28T18:00:00+01:00', "end": None, "location_name": 'Sa Domu', "address_complete": 'Via Tempio 22/A, Cagliari',
+     "lat": 39.2195, "lon": 9.1045, "moods": [CULTURE], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/sadomucasteddu/'},
 ]
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
@@ -3511,7 +3561,7 @@ _OLD_STARTS = {e["id"]: e["start"] for e in MANUAL_EVENTS if e["id"] in _CHANGES
 for _e in MANUAL_EVENTS:
     _e.update(_CHANGES.get(_e["id"], {}))
 
-_POSTER_GROUPS = ("manual-natale-quartu-teatro-tenda", "manual-natale-fedales-bono", "manual-cinema-alkestis-cagliari", "manual-natale-daisy-bosa", "manual-gennaio-daisy-bosa", "manual-carhiba-sassari", "manual-cagliari-lindy-circus", "manual-natale-guspinese", "manual-natalisola", "manual-natale-porta-nuova-oristano", "manual-anghelos", "manual-fuori-traccia-tempio", "manual-andreoli-mente-in-scena", "manual-sa-sala-e-natale-ovodda", "manual-abetendi-paschixedda-arcidano", "manual-cinema-palau-notte-fragole", "manual-piccoli-esploratori-quartu", "manual-ricamerenda-fonni", "manual-paska-e-nadale-bolotana", "manual-trenino-arcidano", "manual-regno-incantato", "manual-natale-orune", "manual-domu-mereu-san-gavino", "manual-comic-weekend-golfo-aranci", "manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+_POSTER_GROUPS = ("manual-budoni-christmas-welcome", "manual-natale-quartu-teatro-tenda", "manual-natale-fedales-bono", "manual-cinema-alkestis-cagliari", "manual-natale-daisy-bosa", "manual-gennaio-daisy-bosa", "manual-carhiba-sassari", "manual-cagliari-lindy-circus", "manual-natale-guspinese", "manual-natalisola", "manual-natale-porta-nuova-oristano", "manual-anghelos", "manual-fuori-traccia-tempio", "manual-andreoli-mente-in-scena", "manual-sa-sala-e-natale-ovodda", "manual-abetendi-paschixedda-arcidano", "manual-cinema-palau-notte-fragole", "manual-piccoli-esploratori-quartu", "manual-ricamerenda-fonni", "manual-paska-e-nadale-bolotana", "manual-trenino-arcidano", "manual-regno-incantato", "manual-natale-orune", "manual-domu-mereu-san-gavino", "manual-comic-weekend-golfo-aranci", "manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
