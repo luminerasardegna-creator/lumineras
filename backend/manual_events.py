@@ -123,15 +123,7 @@ MANUAL_EVENTS = [
         "location_name": "Spazio TEV", "address_complete": "Via Giuseppe De Martini 5, Sassari",
         "lat": 40.7150, "lon": 8.5420, "moods": [TRAD], "is_free": True, "price": "Offerta libera", "link": "https://www.theatrenvol.org",
     },
-    {
-        "id": "manual-fuori-onda-capodanno-2026",
-        "title": "Capodanno al circo: Fuori Onda + brindisi e concerto",
-        "description": "Festeggia il Capodanno con Theatre en vol e Circo Krom: spettacolo Fuori Onda alle 21, poi brindisi e concerto. "
-                       "Tendone riscaldato, ingresso a offerta libera, prenotazione obbligatoria al 328 2984086.",
-        "start": "2026-12-31T21:00:00+01:00", "end": None,
-        "location_name": "Spazio TEV", "address_complete": "Via Giuseppe De Martini 5, Sassari",
-        "lat": 40.7150, "lon": 8.5420, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": "Offerta libera", "link": "https://www.theatrenvol.org",
-    },
+    # Fuori Onda on 31 December is in the card above (its own New Year card would be a double)
     # ---- second batch (15 Dec, late evening) ----
     {
         "id": "manual-edoardo-leo-sassari-2027",
@@ -3698,8 +3690,6 @@ def _poster(e: dict):
     if e.get("image"):
         return e["image"]  # picture on the organiser's site
     eid = e["id"]
-    if eid == "manual-fuori-onda-capodanno-2026":
-        eid = "manual-fuori-onda-circo-teatro-2026"
     for g in _POSTER_GROUPS:
         if eid.startswith(g + "-") and not (_POSTERS / f"{eid}.jpg").exists():
             eid = g
@@ -3865,6 +3855,8 @@ _GENERIC = {"babbo", "natale", "natalizio", "natalizia", "natalizi", "christmas"
             "dicembre", "gennaio", "2026", "2027", "edizione", "live", "musica", "spettacolo", "laboratorio", "mostra",
             # two-word place names counted as two shared words
             "tempio", "pausania", "santa", "maria", "presepi", "rionali", "magico", "magica",
+            # feast days: Room Club's party in Cagliari is not Alghero's Santo Stefano concert
+            "santo", "stefano", "capodanno",
             "arriva", "arrivano", "befana", "presentazione", "libro", "lettura", "letture"}
 
 
