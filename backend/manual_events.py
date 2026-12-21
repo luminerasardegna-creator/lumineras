@@ -3459,9 +3459,9 @@ MANUAL_EVENTS += [
      "lat": 39.232, "lon": 9.165, "moods": [CULTURE], "is_free": True, "price": None,
      "link": 'https://www.instagram.com/circo_madera/'},
     {"id": 'manual-panadas-sore-sassari-2026', "title": "Cucina: l'arte delle panadas – workshop da Sorè a Sassari",
-     "description": "Laboratorio di cucina con Pastalzu per imparare a preparare le panadas, dalle 10:00 alle 12:00. Fa parte dei Sorè Workshops, Christmas edition. Indirizzo del negozio e prenotazioni sul profilo Instagram di Sorè.",
-     "start": '2026-12-27T10:00:00+01:00', "end": '2026-12-27T12:00:00+01:00', "location_name": 'Sorè concept store', "address_complete": 'Sorè concept store, Sassari',
-     "lat": 40.7259, "lon": 8.5557, "moods": [FOOD, TRAD], "is_free": None, "price": None,
+     "description": "Laboratorio di cucina con Pastalzu per imparare a preparare le panadas, dalle 10:00 alle 12:00. Fa parte dei Sorè Workshops, Christmas edition. Il negozio è in via Spano 7, in piazza d\'Italia accanto al Palazzo della Provincia. Info: 320 449 2400.",
+     "start": '2026-12-27T10:00:00+01:00', "end": '2026-12-27T12:00:00+01:00', "location_name": 'Sorè concept store', "address_complete": 'Via Spano 7, Sassari',
+     "lat": 40.7251, "lon": 8.5612, "moods": [FOOD, TRAD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/soreconceptstore/'},
 ]
 
