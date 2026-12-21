@@ -2749,7 +2749,7 @@ MANUAL_EVENTS += [
      "lat": 39.142, "lon": 9.521, "moods": [NEWYEAR, NIGHT], "is_free": True, "price": None,
      "link": 'https://www.instagram.com/e20sardinia/'},
     {"id": 'manual-urb-talk-birra-whisky-fumetti-sassari-2027', "title": 'URB Talk: birra, whisky e fumetti con Francesco Bellinzis',
-     "description": 'Incontro con il sociologo Francesco Bellinzis dalle 18:00 alle 21:30. Info su WhatsApp: 342 326 3572.',
+     "description": 'Sesta serata degli URB Talk con il sociologo Francesco Bellinzis, alle 19:30: dalle sbornie del capitano Haddock ai saloon di Lucky Luke e Blueberry, l'ebbrezza nei classici del fumetto. Prenotazione consigliata. Info su WhatsApp: 342 326 3572.',
      "start": '2027-01-02T18:00:00+01:00', "end": '2027-01-02T21:30:00+01:00', "location_name": 'URB – Urban Rude Brewery', "address_complete": 'Via Enea Guarnerio 1, Sassari',
      "lat": 40.7335, "lon": 8.545, "moods": [FOOD, CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/urb_urbanrudebrewery/'},
@@ -3104,7 +3104,7 @@ MANUAL_EVENTS += [
      "lat": 39.93, "lon": 8.5302, "moods": [FOOD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/sapanga.birraecucina/'},
     {"id": 'manual-cagliari-lindy-circus-madera-2027', "title": 'Lindy meets the Circus – serata swing a Cagliari',
-     "description": 'Serata swing al Circo Madera, alle 22:30. A cura di Cagliari Lindy Circus, info: cagliarilindycircus@gmail.com.',
+     "description": 'Serata swing sotto il tendone del Circo Madera, al Teatro Tenda di Molentargius, alle 22:30. A cura di Cagliari Lindy Circus, info: cagliarilindycircus@gmail.com.',
      "start": '2027-01-02T22:30:00+01:00', "end": None, "location_name": 'Circo Madera – Teatro Tenda', "address_complete": 'Teatro Tenda, Parco di Molentargius, Quartu Sant\'Elena',
      "lat": 39.2167, "lon": 9.1167, "moods": [NIGHT, CULTURE], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/cagliarilindycircus/'},
@@ -3443,10 +3443,27 @@ MANUAL_EVENTS += [
      "start": '2026-12-29T20:00:00+01:00', "end": None, "location_name": 'Su Tzirculu', "address_complete": 'Via Molise 58, Cagliari',
      "lat": 39.2305, "lon": 9.1225, "moods": [NIGHT], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/sutzirculu/'},
+    {"id": 'manual-beenoise-showcase-ussana-2027', "title": 'Beenoise Records Showcase – matinée in vinile a Ussana',
+     "description": 'Domenica mattina di dj set solo in vinile, dalle 9:30 alle 14:30, con Theo M, Ignazio Cabras, Mathesse e Dj Tribe. Prima edizione, in diretta su Radio Dance Roma. A cura di Q.U.B.E Events.',
+     "start": '2027-01-03T09:30:00+01:00', "end": '2027-01-03T14:30:00+01:00', "location_name": 'New Reset', "address_complete": 'Via Roma 270, Ussana',
+     "lat": 39.392, "lon": 9.077, "moods": [NIGHT], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/qubeevents23/'},
+    {"id": 'manual-natale-quartu-teatro-tenda-villaggio-2026', "title": 'Villaggio di Natale e tributo alle HUNTR/X a Quartu',
+     "description": 'In piazza XXVIII Aprile dalle 17:00, con il tributo alle HUNTR/X di KPop Demon Hunters. Gratuito, fa parte del Natale a Quartu.',
+     "start": '2026-12-22T17:00:00+01:00', "end": None, "location_name": 'Piazza XXVIII Aprile', "address_complete": "Piazza XXVIII Aprile, Quartu Sant'Elena",
+     "lat": 39.243, "lon": 9.183, "moods": [TRAD], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/comunequartu/'},
+    {"id": 'manual-natale-quartu-teatro-tenda-madera-2026', "title": 'Circo Madera al Teatro Tenda di Molentargius',
+     "description": 'Spettacoli del Circo Madera dal 26 dicembre al 10 gennaio. Gratuito, fa parte del Natale a Quartu. Orari dei singoli spettacoli non indicati: verifica con gli organizzatori.',
+     "start": '2026-12-26T00:00:00+01:00', "end": '2027-01-10T23:59:00+01:00', "location_name": 'Teatro Tenda, Parco di Molentargius', "address_complete": "Teatro Tenda, Parco di Molentargius, Quartu Sant'Elena",
+     "lat": 39.232, "lon": 9.165, "moods": [CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/circo_madera/'},
 ]
 
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
+    "manual-urb-talk-birra-whisky-fumetti-sassari-2027": {"start": "2027-01-02T19:30:00+01:00", "end": None},
+    "manual-cagliari-lindy-circus-madera-2027": {"title": "Lindy meets the Circus – serata swing al Circo Madera", "lat": 39.232, "lon": 9.165},
     "manual-visionario-villacidro-2026": {"start": "2026-12-27T18:30:00+01:00", "end": None},
     "manual-st-gospel-calangianus-2026": {"start": "2026-12-21T21:00:00+01:00"},
     "manual-natale-osilo-santa-vittoria-2026": {"start": "2026-12-23T16:00:00+01:00"},
@@ -3489,7 +3506,7 @@ _OLD_STARTS = {e["id"]: e["start"] for e in MANUAL_EVENTS if e["id"] in _CHANGES
 for _e in MANUAL_EVENTS:
     _e.update(_CHANGES.get(_e["id"], {}))
 
-_POSTER_GROUPS = ("manual-natale-fedales-bono", "manual-cinema-alkestis-cagliari", "manual-natale-daisy-bosa", "manual-gennaio-daisy-bosa", "manual-carhiba-sassari", "manual-cagliari-lindy-circus", "manual-natale-guspinese", "manual-natalisola", "manual-natale-porta-nuova-oristano", "manual-anghelos", "manual-fuori-traccia-tempio", "manual-andreoli-mente-in-scena", "manual-sa-sala-e-natale-ovodda", "manual-abetendi-paschixedda-arcidano", "manual-cinema-palau-notte-fragole", "manual-piccoli-esploratori-quartu", "manual-ricamerenda-fonni", "manual-paska-e-nadale-bolotana", "manual-trenino-arcidano", "manual-regno-incantato", "manual-natale-orune", "manual-domu-mereu-san-gavino", "manual-comic-weekend-golfo-aranci", "manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+_POSTER_GROUPS = ("manual-natale-quartu-teatro-tenda", "manual-natale-fedales-bono", "manual-cinema-alkestis-cagliari", "manual-natale-daisy-bosa", "manual-gennaio-daisy-bosa", "manual-carhiba-sassari", "manual-cagliari-lindy-circus", "manual-natale-guspinese", "manual-natalisola", "manual-natale-porta-nuova-oristano", "manual-anghelos", "manual-fuori-traccia-tempio", "manual-andreoli-mente-in-scena", "manual-sa-sala-e-natale-ovodda", "manual-abetendi-paschixedda-arcidano", "manual-cinema-palau-notte-fragole", "manual-piccoli-esploratori-quartu", "manual-ricamerenda-fonni", "manual-paska-e-nadale-bolotana", "manual-trenino-arcidano", "manual-regno-incantato", "manual-natale-orune", "manual-domu-mereu-san-gavino", "manual-comic-weekend-golfo-aranci", "manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
