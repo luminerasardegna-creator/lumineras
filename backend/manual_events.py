@@ -2725,11 +2725,6 @@ MANUAL_EVENTS += [
      "start": '2026-12-27T12:00:00+01:00', "end": '2026-12-27T23:59:00+01:00', "location_name": 'Sin City', "address_complete": 'Sin City, Ghilarza',
      "lat": 40.121, "lon": 8.838, "moods": [NIGHT], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/sin.city.ghilarza/'},
-    {"id": 'manual-capodanno-bambini-alghero-2026', "title": 'Magic Cartoons – il Capodanno dei bambini ad Alghero',
-     "description": "Musical dal vivo alle 17:30 nella tendostruttura. Fa parte del Cap d'Any 2026/2027.",
-     "start": '2026-12-30T17:30:00+01:00', "end": None, "location_name": "Tendostruttura dell'Anfiteatro Ivan Graziani", "address_complete": 'Anfiteatro Ivan Graziani, Alghero',
-     "lat": 40.571, "lon": 8.316, "moods": [CULTURE, NEWYEAR], "is_free": None, "price": None,
-     "link": 'https://www.instagram.com/algheroturismo/'},
     {"id": 'manual-boghes-de-limbara-oschiri-2026', "title": 'Boghes de Limbara in concerto a Oschiri',
      "description": 'Il coro di Berchidda ospite di Insulae Lab alle 20:00, con il Comune di Oschiri. Biglietto speciale di fine anno 5 €. Prenotazioni su WhatsApp: 342 647 6726.',
      "start": '2026-12-30T20:00:00+01:00', "end": None, "location_name": 'Teatro comunale', "address_complete": 'Teatro comunale, Oschiri',
@@ -3943,7 +3938,9 @@ async def _fix_times(db):
                                {"$set": {"latitude": 40.914, "longitude": 8.713}})
     # Campidarte's meeting was put off to February (day not given); Carbonia's New Year was online twice;
     # Tempio's Strada del Vermentino (20 December) was put off because of the weather, no new date yet
-    await db.events.delete_many({"id": {"$in": ["manual-campidarte-margine-2026", "manual-capodanno-carbonia-2027", "manual-strada-vermentino-tempio-2026"]}, "source": "manual"})
+    await db.events.delete_many({"id": {"$in": ["manual-campidarte-margine-2026", "manual-capodanno-carbonia-2027", "manual-strada-vermentino-tempio-2026",
+                                              # Magic Cartoons, 30 December: the Alghero Turismo card is more complete
+                                              "manual-capodanno-bambini-alghero-2026"]}, "source": "manual"})
     # Birralguer: put off to 29 and 30 December because of the weather (Sassari News, 18/12/2026), opening times not given
     await db.events.update_one({"id": "43b76d30-d968-47f0-b9cb-0624e7fb7d5b", "start_datetime": {"$regex": "^2026-12-18"}},
                                {"$set": {"start_datetime": "2026-12-29T00:00:00+01:00", "end_datetime": "2026-12-30T23:59:00+01:00",
@@ -3951,6 +3948,10 @@ async def _fix_times(db):
                                          "description_en": None, "description_de": None, "description_fr": None, "description_es": None}})
     # Disorquestra Picaflores (Spettacoli Sardegna): came in as free, the ticket is 15 EUR plus presale
     await db.events.update_one({"id": "4cdb7eff-f195-440d-916e-b960248551b0", "is_free": True}, {"$set": {"is_free": False}})
+    # Max Gazzè, Cagliari, 21-23 December: two sites, one card (Spettacoli Sardegna); tickets are on sale, so not free
+    if await db.events.find_one({"id": "2ccafbc2-9932-4b03-bf3a-04e2f7326174", "status": "approved"}, {"_id": 0, "id": 1}):
+        await db.events.update_one({"id": "ded8f12f-5c30-400c-b560-829398d5b067"}, {"$set": {"status": "rejected"}})
+        await db.events.update_one({"id": "2ccafbc2-9932-4b03-bf3a-04e2f7326174"}, {"$set": {"is_free": False}})
     # Romeu e Gjuliedda, Tempio (Il Tacco di Bacco): came in without the time, the poster says 21:00
     await db.events.update_one({"id": "876e3dfa-9147-434d-8915-7c84bc6d52f4", "start_datetime": {"$regex": "^2027-01-05T00:00"}},
                                {"$set": {"start_datetime": "2027-01-05T21:00:00+01:00", "end_datetime": None}})
