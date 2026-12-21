@@ -51,70 +51,123 @@ def _balanced(dr, text, font, width, max_lines):
     return best
 
 
+def _dashed_box(dr, box, color, r=36, dash=16, gap=12, width=5):
+    x0, y0, x1, y1 = box
+    for x in range(int(x0 + r), int(x1 - r), dash + gap):
+        dr.line([(x, y0), (min(x + dash, x1 - r), y0)], fill=color, width=width)
+        dr.line([(x, y1), (min(x + dash, x1 - r), y1)], fill=color, width=width)
+    for y in range(int(y0 + r), int(y1 - r), dash + gap):
+        dr.line([(x0, y), (x0, min(y + dash, y1 - r))], fill=color, width=width)
+        dr.line([(x1, y), (x1, min(y + dash, y1 - r))], fill=color, width=width)
+    for cx, cy, a0 in ((x0, y0, 180), (x1 - 2 * r, y0, 270), (x1 - 2 * r, y1 - 2 * r, 0), (x0, y1 - 2 * r, 90)):
+        dr.arc([cx, cy, cx + 2 * r, cy + 2 * r], a0, a0 + 90, fill=color, width=width)
+
+
+def _spaced(dr, xy, text, font, fill, spacing):
+    x, y = xy
+    for ch in text:
+        dr.text((x, y), ch, font=font, fill=fill)
+        x += dr.textlength(ch, font=font) + spacing
+    return x
+
+
+def _spaced_len(dr, text, font, spacing):
+    return sum(dr.textlength(ch, font=font) for ch in text) + spacing * (len(text) - 1)
+
+
 def render_story(title: str, when: str, place: str, photo: bytes = None) -> bytes:
-    """JPEG of the story. The poster is shown whole (never cropped)."""
+    """JPEG of the story, in the look of the app's home: sage page, cards with a thin terracotta
+    border, the green logo header, Gelasio italic titles. The poster is shown whole (never cropped).
+    Under the card there is a dashed spot where the person puts the "Apri su LUMI" link sticker."""
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
-    img = Image.new("RGB", (W, H), BG)
+    PAGE, CARD, LINE, GV, INK, CHIP, CHIP_TXT = "#E3EBE5", "#E9F0EB", "#7A2812", "#238659", "#24332C", "#F6DCCF", "#9A3A22"
+    img = Image.new("RGB", (W, H), PAGE)
     dr = ImageDraw.Draw(img)
-    dr.polygon([(0, 1650), (190, 1540), (340, 1620), (560, 1500), (790, 1640), (920, 1580), (1080, 1660), (1080, H), (0, H)], fill="#A9CDBB")
-    dr.ellipse([-500, 1640, 800, 2500], fill="#7DAF96")
-    dr.ellipse([300, 1690, 1700, 2600], fill=GREEN)
+    X0, X1 = 56, W - 56
 
-    # brand band: logo + name, under Instagram's own header
-    dr.rectangle([0, 0, W, 336], fill=TERRA)
+    # header card, like the app: logo + spaced "MAPPA DIGITALE" / "DEGLI EVENTI IN SARDEGNA"
+    hy0, hy1 = 196, 392
+    dr.rounded_rectangle([X0, hy0, X1, hy1], radius=40, fill=CARD, outline=LINE, width=3)
     logo = Image.open(ASSETS / "logo.png").convert("RGBA")
-    logo.thumbnail((128, 136))
-    f_brand = font("Poppins-Bold.ttf", 34)
-    brand = ["MAPPA DIGITALE", "DEGLI EVENTI IN SARDEGNA"]
-    bx = (W - logo.width - 28 - dr.textlength(brand[1], font=f_brand)) / 2
-    img.paste(logo, (int(bx), 182), logo)
-    for i, ln in enumerate(brand):
-        dr.text((bx + logo.width + 28, 202 + i * 46), ln, font=f_brand, fill="#8CC7AA")
-    room = W - 2 * MARGIN
+    logo.thumbnail((150, 150))
+    f_sp, f_b = font("Poppins-Bold.ttf", 34), font("Poppins-Bold.ttf", 34)
+    l1, l2 = "MAPPA DIGITALE", "DEGLI EVENTI IN SARDEGNA"
+    tw = max(_spaced_len(dr, l1, f_sp, 9), dr.textlength(l2, font=f_b))
+    bx = (W - logo.width - 30 - tw) / 2
+    img.paste(logo, (int(bx), int((hy0 + hy1 - logo.height) / 2)), logo)
+    tx = bx + logo.width + 30
+    _spaced(dr, (tx, (hy0 + hy1) / 2 - 46), l1, f_sp, GV, 9)
+    dr.text((tx, (hy0 + hy1) / 2 + 4), l2, font=f_b, fill=GV)
 
-    f_title = font("Gelasio-SemiBoldItalic.ttf", 78)
-    lines = _balanced(dr, title or "LUMI", f_title, room, 3)
+    # event card
+    cy0, cy1 = 428, 1470
+    dr.rounded_rectangle([X0, cy0, X1, cy1], radius=44, fill=CARD, outline=LINE, width=3)
+    pad = 44
+    room = X1 - X0 - 2 * pad
+    f_title = font("Gelasio-SemiBoldItalic.ttf", 72)
+    lines = _wrap(dr, title or "LUMI", f_title, room, 3)
     if len(lines) == 3:
-        f_title = font("Gelasio-SemiBoldItalic.ttf", 64)
-        lines = _balanced(dr, title, f_title, room, 3)
-    lh = int(f_title.size * 1.16)
-    f_when, f_place = font("Poppins-Bold.ttf", 42), font("Poppins-Regular.ttf", 38)
-    place_lines = _balanced(dr, place, f_place, room, 2)
-    when_lines = _balanced(dr, when, f_when, room, 2)
-    text_h = len(lines) * lh + 24 + len(when_lines) * 56 + len(place_lines) * 50
+        f_title = font("Gelasio-SemiBoldItalic.ttf", 60)
+        lines = _wrap(dr, title or "LUMI", f_title, room, 3)
+    lh = int(f_title.size * 1.18)
+    f_chip, f_place = font("Poppins-Bold.ttf", 34), font("Poppins-Regular.ttf", 36)
+    when_lines = _wrap(dr, when, f_chip, room - 70, 2)
+    place_lines = _wrap(dr, place, f_place, room - 56, 2)
+    chip_h = 30 + 46 * len(when_lines)
+    text_h = len(lines) * lh + 26 + chip_h + 26 + len(place_lines) * 50
 
-    y = TOP
+    y = cy0 + pad
     poster = None
     if photo:
         try:
             poster = ImageOps.exif_transpose(Image.open(io.BytesIO(photo))).convert("RGB")
         except Exception:
             poster = None
+    box_h = cy1 - pad - text_h - 36 - y
     if poster:
-        box_h = TEXT_END - TOP - text_h - 44
         k = min(room / poster.width, box_h / poster.height)
         size = (max(1, round(poster.width * k)), max(1, round(poster.height * k)))
         poster = poster.resize(size, Image.LANCZOS)
         mask = Image.new("L", size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius=36, fill=255)
-        y += (box_h - size[1]) // 2
-        img.paste(poster, ((W - size[0]) // 2, y), mask)
-        y += size[1] + 44
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius=30, fill=255)
+        img.paste(poster, ((W - size[0]) // 2, int(y + (box_h - size[1]) / 2)), mask)
     else:
+        dr.rounded_rectangle([X0 + pad, y, X1 - pad, y + box_h], radius=30, fill="#D6E6DC")
         big = Image.open(ASSETS / "logo.png").convert("RGBA")
-        big.thumbnail((420, 440))
-        y = (TOP + TEXT_END - text_h - big.height - 60) // 2
-        img.paste(big, ((W - big.width) // 2, y), big)
-        y += big.height + 60
+        big.thumbnail((min(360, box_h - 60), min(360, box_h - 60)))
+        img.paste(big, ((W - big.width) // 2, int(y + (box_h - big.height) / 2)), big)
+    y = cy1 - pad - text_h
+    tx = X0 + pad
+    for ln in lines:
+        dr.text((tx, y), ln, font=f_title, fill=LINE)
+        y += lh
+    y += 26
+    # date chip (like the "eventi questa settimana" chip of the home)
+    cw = max(dr.textlength(ln, font=f_chip) for ln in when_lines) + 70 + 34
+    dr.rounded_rectangle([tx, y, tx + cw, y + chip_h], radius=min(chip_h // 2, 40), fill=CHIP)
+    cx, cyy = tx + 40, y + chip_h / 2
+    dr.rounded_rectangle([cx - 15, cyy - 14, cx + 15, cyy + 16], radius=5, outline=CHIP_TXT, width=4)
+    dr.line([(cx - 15, cyy - 4), (cx + 15, cyy - 4)], fill=CHIP_TXT, width=4)
+    for i, ln in enumerate(when_lines):
+        dr.text((tx + 70, y + 14 + i * 46), ln, font=f_chip, fill=CHIP_TXT)
+    y += chip_h + 26
+    for i, ln in enumerate(place_lines):
+        if i == 0:  # map pin
+            px, py = tx + 16, y + 26
+            dr.ellipse([px - 15, py - 22, px + 15, py + 8], fill=GV)
+            dr.polygon([(px - 13, py - 2), (px + 13, py - 2), (px, py + 20)], fill=GV)
+            dr.ellipse([px - 6, py - 13, px + 6, py - 1], fill=CARD)
+        dr.text((tx + 50, y), ln, font=f_place, fill=INK)
+        y += 50
 
-    for group, fnt, step, color in ((lines, f_title, lh, TERRA), (None, None, 24, None), (when_lines, f_when, 56, DARK), (place_lines, f_place, 50, DARK)):
-        if group is None:
-            y += step
-            continue
-        for ln in group:
-            dr.text(((W - dr.textlength(ln, font=fnt)) / 2, y), ln, font=fnt, fill=color)
-            y += step
+    # spot for the link sticker
+    f_cta = font("Poppins-Bold.ttf", 32)
+    cta = "Tocca il link e unisciti al tavolo" if (title or "").startswith("Sa Mesa") else "Tocca il link e apri l'evento su LUMI"
+    dr.text(((W - dr.textlength(cta, font=f_cta)) / 2, 1500), cta, font=f_cta, fill=GV)
+    _dashed_box(dr, (250, 1556, W - 250, 1676), GV)
+    f_in = font("Poppins-Bold.ttf", 28)
+    _spaced(dr, ((W - _spaced_len(dr, "LINK A LUMI", f_in, 6)) / 2, 1598), "LINK A LUMI", f_in, "#8FB8A3", 6)
     out = io.BytesIO()
     img.save(out, "JPEG", quality=90)
     return out.getvalue()
