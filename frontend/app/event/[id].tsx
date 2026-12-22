@@ -9,6 +9,7 @@ import MaterialCommunityIcons from "@react-native-vector-icons/material-design-i
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { confirmDeleteEvent } from "@/src/deletedEvents";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
 
@@ -119,6 +120,17 @@ export default function EventDetail() {
               <Ionicons name="chevron-back" size={22} color="#fff" />
             </Pressable>
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
+              {user?.role === "admin" && (
+                <Pressable
+                  onPress={() => confirmDeleteEvent(apiFetch, lang as Lang, event, () => (router.canGoBack() ? router.back() : router.replace("/discover")))}
+                  style={[styles.backBtn, { backgroundColor: colors.error }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(lang as Lang, "admin_delete")}
+                  testID="event-delete-btn"
+                >
+                  <Ionicons name="trash-outline" size={20} color="#fff" />
+                </Pressable>
+              )}
               <Pressable onPress={shareEvent} style={styles.backBtn} testID="event-share-btn">
                 <Ionicons name="share-social-outline" size={20} color="#fff" />
               </Pressable>

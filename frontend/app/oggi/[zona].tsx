@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { useDropDeleted } from "@/src/deletedEvents";
 import EventCover from "@/src/components/EventCover";
 
 const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
@@ -28,6 +29,8 @@ export default function TodayZone() {
       setLoading(false);
     })();
   }, [zona, two, apiFetch]);
+
+  useDropDeleted(useCallback((keep) => setData((p) => p && { ...p, events: p.events.filter(keep) }), []));
 
   const now = new Date();
   const tm = new Date(now.getTime() + 86400000);

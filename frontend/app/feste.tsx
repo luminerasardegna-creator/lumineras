@@ -6,6 +6,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { useDropDeleted } from "@/src/deletedEvents";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
 type Tab = "capodanno" | "feste";
@@ -28,6 +29,7 @@ export default function FesteScreen() {
     } catch { setFailed(true); }
   }, [apiFetch]);
   useEffect(() => { load(); }, [load]);
+  useDropDeleted(useCallback((keep) => setData((p) => p && { capodanno: p.capodanno.filter(keep), feste: p.feste.filter(keep) }), []));
 
   const locale = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
 

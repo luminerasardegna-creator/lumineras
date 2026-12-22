@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, Platform, FlatList, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
@@ -9,6 +9,7 @@ import { useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { useDropDeleted } from "@/src/deletedEvents";
 import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
@@ -33,6 +34,10 @@ export default function MapScreen() {
   const [showMuseums, setShowMuseums] = useState(false);
   const [view, setView] = useState<"map" | "list">("map");
   const [selected, setSelected] = useState<EventT | null>(null);
+  useDropDeleted(useCallback((keep) => {
+    setEvents((p) => p.filter(keep));
+    setSelected((p) => (p && keep(p) ? p : null));
+  }, []));
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");

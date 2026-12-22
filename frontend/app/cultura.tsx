@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import EventCover from "@/src/components/EventCover";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { useDropDeleted } from "@/src/deletedEvents";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
 const SC = "https://www.sardegnacultura.it/categoria/";
@@ -38,6 +39,7 @@ export default function CulturaScreen() {
     } catch { setFailed(true); }
   }, [apiFetch]);
   useEffect(() => { load(); }, [load]);
+  useDropDeleted(useCallback((keep) => setEvents((p) => p && p.filter(keep)), []));
 
   const locale = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
   const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Rome" });

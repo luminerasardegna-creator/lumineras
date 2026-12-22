@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator,
-  RefreshControl, TextInput, Platform, Alert,
+  RefreshControl, TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -9,6 +9,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { confirmDeleteEvent } from "@/src/deletedEvents";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
 const EDIT_LABEL: Record<string, string> = { it: "Modifica", en: "Edit", de: "Bearbeiten", fr: "Modifier", es: "Editar" };
@@ -42,21 +43,8 @@ export default function AdminEventsScreen() {
     return () => clearTimeout(tm);
   }, [query, importedOnly, load]);
 
-  const doDelete = async (id: string) => {
-    const r = await apiFetch(`/api/admin/events/${id}`, { method: "DELETE" });
-    if (r.ok) setEvents((prev) => prev.filter((e) => e.id !== id));
-  };
-
-  const confirmDelete = (id: string, title: string) => {
-    if (Platform.OS === "web") {
-      if (window.confirm(`${t(lang, "admin_delete_confirm")}\n\n${title}`)) doDelete(id);
-    } else {
-      Alert.alert(t(lang, "admin_delete_confirm"), title, [
-        { text: t(lang, "close"), style: "cancel" },
-        { text: t(lang, "admin_delete"), style: "destructive", onPress: () => doDelete(id) },
-      ]);
-    }
-  };
+  const askDelete = (item: any) =>
+    confirmDeleteEvent(apiFetch, lang as Lang, item, () => setEvents((prev) => prev.filter((e) => e.id !== item.id)));
 
   if (user?.role !== "admin") {
     return (
@@ -140,7 +128,7 @@ export default function AdminEventsScreen() {
                   {item.source_name ? <Text style={styles.srcText} numberOfLines={1}>{item.source_name}</Text> : null}
                 </View>
                 <View style={styles.actions}>
-                  <Pressable onPress={() => confirmDelete(item.id, item.title_it)} style={[styles.actBtn, { borderColor: colors.error }]} testID={`del-published-${item.id}`}>
+                  <Pressable onPress={() => askDelete(item)} style={[styles.actBtn, { borderColor: colors.error }]} testID={`del-published-${item.id}`}>
                     <Ionicons name="trash-outline" size={16} color={colors.error} />
                     <Text style={[styles.actText, { color: colors.error }]}>{t(lang, "admin_delete")}</Text>
                   </Pressable>

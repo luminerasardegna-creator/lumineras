@@ -33,7 +33,7 @@ from translate import translate_text, translate_event_bg, translate_event_all
 from scraping import (
     is_placeholder_image,
     _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
-    _ai_extract_events, _build_pending_event, _find_duplicate, _parsed_to_draft, is_public_url,
+    _ai_extract_events, _build_pending_event, _find_duplicate, _parsed_to_draft, is_public_url, remember_deleted,
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
@@ -1234,9 +1234,11 @@ async def admin_check_broken_links(background: BackgroundTasks, _: dict = Depend
 
 @api.delete("/admin/events/{event_id}")
 async def admin_delete_event(event_id: str, _: dict = Depends(require_admin)):
-    res = await db.events.delete_one({"id": event_id})
-    if res.deleted_count == 0:
+    event = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if not event:
         raise HTTPException(404, "Event not found")
+    await remember_deleted(event)  # first, so that imports and deploys never bring it back
+    await db.events.delete_one({"id": event_id})
     return {"deleted": True}
 
 

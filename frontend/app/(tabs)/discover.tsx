@@ -16,6 +16,7 @@ const LOGO_T = require("../../assets/images/lumi-logo-outline.png");
 const TERRA = TERRA_DEEP;      // header band (deep terracotta)
 const TERRA_INK = "#238659"; // same green as "LUMI" inside the logo  // dark green text on it
 import { useAuth } from "@/src/auth";
+import { useDropDeleted } from "@/src/deletedEvents";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
 // Compact hero: small illustration + title, search, and the towns with events this week as chips
@@ -209,6 +210,11 @@ export default function DiscoverScreen() {
     })();
   }, [debouncedQ, loc.lat, loc.lon, apiFetch]);
 
+  useDropDeleted(useCallback((keep) => {
+    setEvents((p) => p.filter(keep));
+    setNye((p) => p.filter(keep));
+    setRecos((p) => p.filter((r) => keep({ id: r.event_id })));
+  }, []));
   useFocusEffect(useCallback(() => { refreshNotifications(); }, [refreshNotifications]));
 
   useEffect(() => {
