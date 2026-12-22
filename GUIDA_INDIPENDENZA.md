@@ -96,6 +96,6 @@ Se tutto funziona, dal ramo `indipendenza` si crea una "pull request" verso `mai
 
 ## Cosa dipende ancora da Emergent (fase 2)
 
-- **Login con Google:** passa ancora dal servizio di Emergent. Il login con email e password funziona senza. Per nascondere il pulsante Google imposta `EXPO_PUBLIC_GOOGLE_LOGIN=off` su Vercel. Per un login Google tutto tuo serve creare un "OAuth client" su Google Cloud: si può fare in un secondo momento.
+- **Login con Google:** diventa diretto appena imposti `GOOGLE_CLIENT_ID` su Render; fino ad allora passa ancora da Emergent. L'ID si crea su Google Cloud (Google Auth Platform → Client → Applicazione web), con URI di reindirizzamento `https://lumineras-frontend.vercel.app/auth`. Con un nuovo dominio va aggiunto anche `https://<dominio>/auth`.
 - **Calendario Salude & Trigu:** il file `.ics` è ospitato su Emergent. Caricalo altrove (per esempio Google Drive con link pubblico) e imposta `SALUDE_ICS_URL` su Render.
 - **App sugli store** (Play Store / App Store): si fa dopo, con Expo EAS. Servono un account Google Play (25 $ una tantum) e un account Apple Developer (99 $/anno).

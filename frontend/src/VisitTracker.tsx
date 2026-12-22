@@ -2,11 +2,13 @@ import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { usePathname } from "expo-router";
 import { useAuth } from "@/src/auth";
+import { googleReturn } from "@/src/google-login";
 
 // The first screen opened tells where the visitor came from; read before the router changes the address.
 const start = Platform.OS === "web" && typeof window !== "undefined"
   ? {
-      referrer: document.referrer.startsWith(window.location.origin) ? "" : document.referrer,
+      // coming back from the Google login is not a new source of visits
+      referrer: googleReturn || document.referrer.startsWith(window.location.origin) ? "" : document.referrer,
       utm: new URLSearchParams(window.location.search).get("utm_source") || "",
     }
   : { referrer: "", utm: "" };

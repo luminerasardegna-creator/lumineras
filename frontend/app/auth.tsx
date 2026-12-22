@@ -5,15 +5,19 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { googleReturn } from "@/src/google-login";
 import { t } from "@/src/i18n";
 
-// Google login still goes through Emergent's auth service. Set EXPO_PUBLIC_GOOGLE_LOGIN=off to hide it.
+// Set EXPO_PUBLIC_GOOGLE_LOGIN=off to hide the Google button.
 const GOOGLE_LOGIN_ENABLED = process.env.EXPO_PUBLIC_GOOGLE_LOGIN !== "off";
 
 export default function AuthScreen() {
   const router = useRouter();
-  const { lang, login, register, loginWithGoogle, apiFetch } = useAuth();
+  const { lang, login, register, loginWithGoogle, googleFailed, user, loading: authLoading, apiFetch } = useAuth();
   const [canReset, setCanReset] = useState(false);
+  const [googleHere, setGoogleHere] = useState(true);
+  // this page was opened by Google after the account was chosen: the login is being completed
+  const returning = !!googleReturn?.idToken && authLoading;
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,10 +31,24 @@ export default function AuthScreen() {
     (async () => {
       try {
         const r = await apiFetch("/api/auth/options");
-        if (r.ok) setCanReset(!!(await r.json()).password_reset);
+        if (!r.ok) return;
+        const o = await r.json();
+        setCanReset(!!o.password_reset);
+        // the direct Google login works in the web app only
+        setGoogleHere(Platform.OS === "web" || !o.google_client_id);
       } catch { /* the link stays hidden */ }
     })();
   }, [apiFetch]);
+
+  useEffect(() => {
+    // the router puts back the address it started from: take Google's answer out of it again
+    if (!googleReturn || authLoading || !window.location.hash) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [authLoading]);
+
+  useEffect(() => {
+    if (googleReturn?.idToken && !authLoading && user && !googleFailed) router.replace("/(tabs)/discover");
+  }, [authLoading, user, googleFailed, router]);
 
   const closeAuth = () => {
     if (router.canGoBack()) (router.canGoBack() ? router.back() : router.replace("/discover"));
@@ -61,8 +79,8 @@ export default function AuthScreen() {
       await loginWithGoogle();
       // web redirects away; on mobile, close modal if we got a session
       if (Platform.OS !== "web") closeAuth();
-    } catch (e: any) {
-      setError(e.message || "Google sign-in error");
+    } catch {
+      setError(t(lang, "google_failed"));
     } finally {
       setGoogleLoading(false);
     }
@@ -125,21 +143,21 @@ export default function AuthScreen() {
             </Pressable>
           )}
 
-          {error && <Text style={styles.errorText} testID="auth-error">{error}</Text>}
+          {(error || googleFailed) && <Text style={styles.errorText} testID="auth-error">{error || t(lang, "google_failed")}</Text>}
 
           <Pressable onPress={submit} disabled={loading} style={[styles.submitBtn, loading && { opacity: 0.6 }]} testID="auth-submit">
             {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{mode === "login" ? t(lang, "login") : t(lang, "register")}</Text>}
           </Pressable>
 
-          {GOOGLE_LOGIN_ENABLED && (<>
+          {GOOGLE_LOGIN_ENABLED && googleHere && (<>
           <View style={styles.dividerRow}>
             <View style={styles.divider} />
             <Text style={styles.dividerText}>{t(lang, "or_divider")}</Text>
             <View style={styles.divider} />
           </View>
 
-          <Pressable onPress={onGoogle} disabled={googleLoading} style={[styles.googleBtn, googleLoading && { opacity: 0.6 }]} testID="auth-google">
-            {googleLoading ? <ActivityIndicator color={colors.onSurface} /> : (
+          <Pressable onPress={onGoogle} disabled={googleLoading || returning} style={[styles.googleBtn, (googleLoading || returning) && { opacity: 0.6 }]} testID="auth-google">
+            {googleLoading || returning ? <ActivityIndicator color={colors.onSurface} /> : (
               <>
                 <Ionicons name="logo-google" size={18} color="#EA4335" />
                 <Text style={styles.googleText}>{t(lang, "continue_google")}</Text>

@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { Platform } from "react-native";
 import type { Lang } from "./i18n";
+import { googleReturn, startGoogleLogin } from "./google-login";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -35,6 +36,7 @@ type Ctx = {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string, role: "tourist" | "promoter") => Promise<void>;
   loginWithGoogle: () => Promise<void>;
+  googleFailed: boolean;
   logout: () => Promise<void>;
   loading: boolean;
   apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
@@ -67,6 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [lang, setLangState] = useState<Lang>("it");
   const [loading, setLoading] = useState(true);
+  const [googleFailed, setGoogleFailed] = useState(false);
   const [favEventIds, setFavEventIds] = useState<string[]>([]);
   const [favMesaIds, setFavMesaIds] = useState<string[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -109,13 +112,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(data.user);
   }, []);
 
+  const exchangeGoogle = useCallback(async (idToken: string, nonce: string) => {
+    const r = await fetch(`${API}/api/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id_token: idToken, nonce }),
+    });
+    if (!r.ok) throw new Error("Google sign-in failed");
+    const data = await r.json();
+    await storeSet(TOKEN_KEY, data.token);
+    setToken(data.token);
+    setUser(data.user);
+  }, []);
+
   useEffect(() => {
     let sub: { remove: () => void } | undefined;
     (async () => {
       const [tok, l] = await Promise.all([storeGet(TOKEN_KEY), storeGet(LANG_KEY)]);
       if (l === "it" || l === "en" || l === "de" || l === "fr" || l === "es") setLangState(l);
 
-      // 1) Web: session_id returned in the URL hash/query — process FIRST
+      // 0) Web: just back from Google
+      if (googleReturn?.idToken) {
+        try {
+          await exchangeGoogle(googleReturn.idToken, googleReturn.nonce);
+          setLoading(false);
+          return;
+        } catch { setGoogleFailed(true); /* fall through to stored token */ }
+      } else if (googleReturn?.failed) setGoogleFailed(true);
+
+      // 1) Web (Emergent, until GOOGLE_CLIENT_ID is set on the server): session_id returned in the URL hash/query — process FIRST
       if (Platform.OS === "web" && typeof window !== "undefined") {
         const sid = extractSessionId(window.location.href);
         if (sid && !processedSessions.has(sid)) {
@@ -158,7 +183,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     }
     return () => { if (sub) sub.remove(); };
-  }, [fetchMe, exchangeSession]);
+  }, [fetchMe, exchangeSession, exchangeGoogle]);
 
   const login = async (email: string, password: string) => {
     const r = await fetch(`${API}/api/auth/login`, {
@@ -199,6 +224,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginWithGoogle = useCallback(async () => {
+    setGoogleFailed(false);
+    const o = await fetch(`${API}/api/auth/options`);
+    if (!o.ok) throw new Error("Google sign-in failed");
+    const clientId = (await o.json()).google_client_id;
+    if (clientId && Platform.OS === "web") { startGoogleLogin(clientId); return; }
     if (Platform.OS === "web" && typeof window !== "undefined") {
       const redirect = window.location.origin + "/";
       window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`;
@@ -283,7 +313,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, loginWithGoogle, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites, unreadCount, refreshNotifications }}>
+    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, loginWithGoogle, googleFailed, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites, unreadCount, refreshNotifications }}>
       {children}
     </AuthCtx.Provider>
   );
