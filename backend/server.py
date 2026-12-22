@@ -41,6 +41,7 @@ from importer import (
 )
 from llm import llm_ask
 from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
+from analytics import router as visits_router, init_visits
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -4117,6 +4118,7 @@ async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
 
 # --------------------- App wiring ---------------------
 
+api.include_router(visits_router)
 app.include_router(api)
 
 # Posters of the events Chiara typed in by hand (cut from her screenshots): /api/posters/<event-id>.jpg
@@ -4338,6 +4340,7 @@ async def on_startup():
         await db.password_resets.create_index("expires_at", expireAfterSeconds=0)
     except Exception as e:
         log.warning(f"password_resets index: {e}")
+    await init_visits()
     # demo events removed (they looked like real events: Cala Brandinchi, Museo Sanna...)
     await retag_cinema_events()
     asyncio.create_task(tag_new_year_events())

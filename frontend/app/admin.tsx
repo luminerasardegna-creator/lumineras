@@ -365,6 +365,9 @@ export default function AdminScreen() {
           <Text style={styles.title}>{t(lang, "admin_panel")}</Text>
           <Text style={styles.subtitle}>{events.length} pending</Text>
         </View>
+        <Pressable onPress={() => router.push("/admin-visits")} style={styles.iconBtn} accessibilityLabel="Affluenza" testID="admin-visits-btn">
+          <Ionicons name="stats-chart" size={18} color={colors.brandPrimary} />
+        </Pressable>
         <Pressable onPress={() => router.push("/admin-events")} style={styles.iconBtn} testID="admin-events-btn">
           <Ionicons name="albums-outline" size={20} color={colors.brandPrimary} />
         </Pressable>
