@@ -3898,6 +3898,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
             await db.events.update_one({"id": d["duplicate_of"], "image_url": {"$not": {"$regex": "^https?://"}}},
                                        {"$set": {"image_url": _poster(e)}})
     skipped = {d["id"] for d in await db.manual_skipped.find({}, {"_id": 0, "id": 1}).to_list(500)}
+    skipped |= {d["id"] async for d in db.deleted_events.find({}, {"_id": 0, "id": 1})}  # deleted in the app by an admin
     for e in MANUAL_EVENTS:
         try:
             if e["id"] in skipped:

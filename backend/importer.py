@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from typing import Optional
 from core import db, log, AI_ENABLED, GOOGLE_API_KEY, GOOGLE_CX
-from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog, is_public_url
+from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog, is_public_url, was_deleted
 from translate import translate_event_bg
 from llm import BACKGROUND
 from structured import (all_jsonld_events, find_ics_links, find_feed_links, fetch_tribe_events,
@@ -572,6 +572,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         return _skip(url, "event already past")
     # ongoing / long-running events (exhibitions, festivals) may have a past start date:
     # clamp to now so they still surface in the discovery feed
+    real_start = start_dt
     if start_dt is None:
         start_dt = now + timedelta(days=1)
     elif start_dt < now:
@@ -590,6 +591,8 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
 
     if is_excluded(title, src["name"]):
         return _skip(url, "removed by hand")
+    if await was_deleted(title, real_start or start_dt, end_dt, lat, lon, url=url):
+        return _skip(url, "deleted in the app")
     dup = await _find_duplicate(title, start_dt.isoformat(), lat, lon)
     if dup:
         return _skip(url, "duplicate of an event already in the app")
@@ -676,6 +679,7 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
 
         if end_dt is not None and end_dt < now - timedelta(hours=6):
             continue
+        real_start = start_dt
         if start_dt is None:
             start_dt = now + timedelta(days=1)
         elif start_dt < now:
@@ -711,6 +715,8 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
             "created_by": admin_id, "created_at": now.isoformat(),
         }
         if is_excluded(title, src["name"]):
+            continue
+        if await was_deleted(title, real_start or start_dt, end_dt, lat, lon):
             continue
         await db.events.insert_one(dict(doc))
         asyncio.create_task(translate_event_bg(eid, title, desc))
@@ -795,7 +801,9 @@ async def _import_google(moods: list, admin_id: Optional[str]) -> int:
                 try:
                     if not parsed.get("title_it"):
                         continue
-                    doc = await _build_pending_event(parsed, moods, admin_id, meta.get("image"))
+                    doc = await _build_pending_event(parsed, moods, admin_id, meta.get("image"), skip_deleted=True)
+                    if not doc:
+                        continue
                     await db.events.update_one(
                         {"id": doc["id"]},
                         {"$set": {"status": IMPORT_STATUS, "source": "google_import", "source_name": f"Google · {domain}", "source_url": url}},
@@ -871,7 +879,9 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
             if img and valid_imgs and img not in valid_imgs:
                 img = None
             parsed["image_url"] = img
-            doc = await _build_pending_event(parsed, moods, admin_id, fallback_image)
+            doc = await _build_pending_event(parsed, moods, admin_id, fallback_image, skip_deleted=True)
+            if not doc:
+                continue
             upd = {"status": IMPORT_STATUS, "source": "site_import",
                    "source_name": src["name"], "source_url": src_url}
             if src.get("force_mood"):

@@ -215,8 +215,60 @@ async def _ai_extract_events(source_text: str, moods: list, multiple: bool) -> l
             return []
 
 
-async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallback_image: Optional[str] = None) -> dict:
-    """Turn a parsed dict into a persisted pending event doc. Geocodes location."""
+# --------------------- Events deleted by an admin ---------------------
+# The full event is kept in `deleted_events`: the automatic imports and the poster seeding check it,
+# otherwise a deleted event would come back at the next import or deploy.
+
+async def remember_deleted(event: dict):
+    """Call before deleting an event by hand."""
+    now = datetime.now(timezone.utc).isoformat()
+    await db.deleted_events.update_one({"id": event["id"]}, {"$set": {**event, "deleted_at": now}}, upsert=True)
+    # poster events replaced by this one: without it the seeding would put them back
+    async for d in db.manual_skipped.find({"duplicate_of": event["id"]}, {"_id": 0, "id": 1}):
+        await db.deleted_events.update_one({"id": d["id"]}, {"$set": {"id": d["id"], "twin_of": event["id"], "deleted_at": now}}, upsert=True)
+
+
+_TITLE_STOP = {"di", "del", "della", "dei", "delle", "il", "la", "le", "lo", "i", "gli", "e", "a", "ad", "con", "per", "in", "al", "alla", "da", "de", "the"}
+
+
+def _rome_day(v):
+    try:
+        d = v if isinstance(v, datetime) else datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    rome = ZoneInfo("Europe/Rome")
+    return (d.replace(tzinfo=rome) if d.tzinfo is None else d.astimezone(rome)).date()
+
+
+async def was_deleted(title: str, start, end=None, lat: Optional[float] = None, lon: Optional[float] = None,
+                      url: Optional[str] = None) -> bool:
+    """True when an admin already deleted this event. Same title on other days or in another town is a different event.
+    `url`: the event's own page (not a listing page), it recognises the event even if its title was edited."""
+    def words(t):
+        return set(re.findall(r"\w+", (t or "").lower())) - _TITLE_STOP
+    mine, first = words(title), _rome_day(start)
+    last = _rome_day(end) or first
+    async for c in db.deleted_events.find({"title_it": {"$exists": True}}, {"_id": 0}):
+        c_first = _rome_day(c.get("start_datetime"))
+        c_last = _rome_day(c.get("end_datetime")) or c_first
+        if url and c.get("source_url") == url and c.get("ticket_link") == url:
+            # the same page months later is a new edition
+            if not first or not c_last or first <= c_last + timedelta(days=60):
+                return True
+        if not first or not c_first or first > c_last or last < c_first:
+            continue
+        theirs = words(c.get("title_it"))
+        sim = len(mine & theirs) / max(1, len(mine | theirs))
+        km = haversine_km(lat, lon, c["latitude"], c["longitude"]) if lat is not None and c.get("latitude") is not None else 0
+        if (sim >= 0.6 and km < 30) or (sim >= 0.5 and km < 2 and first == c_first):
+            return True
+    return False
+
+
+async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallback_image: Optional[str] = None,
+                               skip_deleted: bool = False) -> Optional[dict]:
+    """Turn a parsed dict into a persisted pending event doc. Geocodes location.
+    skip_deleted (automatic imports): returns None for an event an admin already deleted."""
     now = datetime.now(timezone.utc)
     lat, lon, addr = None, None, ""
     geocoded_ok = False
@@ -245,6 +297,8 @@ async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallbac
                 end_dt = None
         except Exception:
             end_dt = None
+    if skip_deleted and await was_deleted(parsed.get("title_it") or "", start_dt, end_dt, lat, lon):
+        return None
 
     valid_mood_ids = {m["id"] for m in moods}
     mood_ids = [x for x in (parsed.get("mood_ids") or []) if x in valid_mood_ids][:2]
