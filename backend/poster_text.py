@@ -199,25 +199,27 @@ def profile_link(name: str) -> str:
 
 
 def find_links(profile, lines: list) -> tuple:
-    """(address for the event or None, all the ones found). A screenshot does not carry the address of the post: the profile that
-    published it is written on top, sometimes there is a website or a @name on the poster or in the caption."""
-    sites, names = [], []
+    """(address for the event or None, all the ones found). The website written on the poster comes
+    first, then the profile that published the post (a screenshot does not carry the address of the post itself)."""
+    own, sites, names = [], [], []
     for ln in lines:
         if ln.get("score", 1) < 0.85 or re.match(r"^(piace a|account seguito da)", ln["text"], re.I):
             continue
         t = re.sub(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", " ", ln["text"])  # e-mail addresses
         names += [m.rstrip(".").lower() for m in re.findall(r"(?<!\w)@([A-Za-z0-9_][A-Za-z0-9_.]{2,29})", t)]
-        for m in _SITE.finditer(re.sub(r"@[\w.]+", " ", t)):
+        found = list(_SITE.finditer(re.sub(r"@[\w.]+", " ", t)))
+        for m in found:
             path = (m[2] or "").rstrip("./")
             if not _NOT_THE_EVENT.search(m[1].lower() + ("" if not path else "/")):
                 www = "www." if re.search(r"www\.", m[0], re.I) else ""
-                sites.append(f"https://{www}{m[1].lower()}{path}")
+                # several sites on one line are partners or ticket shops
+                (own if len(found) == 1 else sites).append(f"https://{www}{m[1].lower()}{path}")
         story = re.search(r"per accedere a @([\w.]{3,30})$", t)  # opened from a story
         profile = profile or (story and story[1].lower())
     first = [profile_link(profile)] if profile else []
     # a @name in the text may be a guest or whoever drew the poster: only to choose from
-    best = (first + sites + [None])[0]
-    return best, list(dict.fromkeys(first + sites + [profile_link(n) for n in names]))[:5]
+    best = (own + first + sites + [None])[0]
+    return best, list(dict.fromkeys(own + first + sites + [profile_link(n) for n in names]))[:5]
 
 
 # --------------------- Day and time ---------------------

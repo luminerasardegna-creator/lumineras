@@ -81,7 +81,8 @@ def test_words():
 @pytest.mark.parametrize("profile, texts, links", [
     ("abetonemusicbar", ["all'@abetonemusicbar"], ["https://www.instagram.com/abetonemusicbar/"]),
     (None, ["Info e prenotazioni: nome@gmail.com", "www.sardegnaturismo.it", "comune.castelsardo.ss.it"], []),
-    ("roomclub", ["Prenota sul nostro sito www.roomclub.it"], ["https://www.instagram.com/roomclub/", "https://www.roomclub.it"]),
+    ("roomclub", ["Prenota sul nostro sito www.roomclub.it"], ["https://www.roomclub.it", "https://www.instagram.com/roomclub/"]),
+    ("fondazione_bosa", ["eventbrite.com | cirkovertigo.com |APP"], ["https://www.instagram.com/fondazione_bosa/", "https://cirkovertigo.com"]),
     (None, ["GAL BMG·galbmg.it", "@gal_bmg"], ["https://galbmg.it", "https://www.instagram.com/gal_bmg/"]),
 ])
 def test_links(profile, texts, links):
