@@ -376,6 +376,14 @@ export default function AdminScreen() {
                 </Pressable>
               </View>
             )}
+            <Pressable onPress={() => router.push("/admin-screenshots")} style={styles.shotsBtn} testID="admin-screenshots-btn">
+              <Ionicons name="images-outline" size={22} color="#fff" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.shotsTitle}>Carica screenshot</Text>
+                <Text style={styles.shotsHint}>Fino a 40 locandine insieme, senza AI</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#fff" />
+            </Pressable>
             <View style={styles.siteBox} testID="site-import-box">
               <View style={styles.importHead}>
                 <Ionicons name="globe-outline" size={16} color={colors.moodWild} />
@@ -710,6 +718,9 @@ export default function AdminScreen() {
 }
 
 const styles = StyleSheet.create({
+  shotsBtn: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.brandPrimary, borderRadius: radius.md, padding: spacing.lg, marginBottom: spacing.md },
+  shotsTitle: { fontFamily: font(600), fontSize: 16, color: "#fff" },
+  shotsHint: { fontFamily: font(400), fontSize: 13, color: "#fff" },
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
   iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },

@@ -54,6 +54,7 @@ export default function RootLayout() {
             <Stack.Screen name="museums" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="poi/[id]" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="admin-places" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="admin-screenshots" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="admin-visits" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="notifications" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="classifica" options={{ animation: "slide_from_right" }} />

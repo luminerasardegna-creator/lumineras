@@ -1,0 +1,78 @@
+"""Reading of the posters (no backend needed): pytest tests/test_poster_text.py"""
+import os
+import sys
+from datetime import date
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from poster_text import find_days, find_times, nice, prepare_places, read_poster, town_of  # noqa: E402
+
+TODAY = date(2026, 12, 21)
+
+
+@pytest.mark.parametrize("text, first, last", [
+    ("MERCOLEDì 23 DICEMBRE", "2026-12-23", None),
+    ("23 - 12 - 26", "2026-12-23", None),
+    ("SABATO 02.0127", "2027-01-02", None),
+    ("26.12", "2026-12-26", None),
+    ("DAL 4 AL 9 FEBBRAIO", "2027-02-04", "2027-02-09"),
+    ("Dal 23 dicembre al 6 gennaio", "2026-12-23", "2027-01-06"),
+    ("26, 27 e 28 dicembre", "2026-12-26", "2026-12-28"),
+    ("26 DICEMBRE\n27\n28", "2026-12-26", "2026-12-28"),
+    ("sino al 10 gennaio 2027", "2026-12-21", "2027-01-10"),
+    ("23 de Nadale 2026", "2026-12-23", None),
+    ("sabato 9 gennaio ore 21.00", "2027-01-09", None),
+])
+def test_days(text, first, last):
+    days, _ = find_days(text, TODAY)
+    assert days[0][0].isoformat() == first and days[0][1].isoformat() == (last or first)
+
+
+@pytest.mark.parametrize("text", ["ore 21.10", "info 351 5616082", "ticket 5.10 €", "dalle 10.12"])
+def test_not_days(text):
+    assert find_days(text, TODAY)[0] == []
+
+
+@pytest.mark.parametrize("text, start, end", [
+    ("ore 21", "21:00", None), ("H21.00", "21:00", None), ("start h19", "19:00", None), ("18:00 > 02:00", "18:00", "02:00"),
+    ("dalle ore 12 alle 20", "12:00", "20:00"), ("start 00:00", "23:59", None), ("infoline 349 514 0794", None, None),
+    ("21:00\nle porte si aprono dalle 19:00", "21:00", None), ("start 23:30 dalle 23:30 alle 00:30 promo", "23:30", "00:30"),
+])
+def test_times(text, start, end):
+    assert find_times(text) == (start, end)
+
+
+def _line(text, y, h=50, x=100):
+    return {"text": text, "score": 0.98, "box": [x, y, x + int(len(text) * h * 0.5), y + h]}
+
+
+def test_whole_post():
+    lines = [
+        _line("fabrikcagliari e altri 2", 280, 44), _line("Segui", 285, 50, 850), _line("SABATO 9 GENNAIO", 420, 65), _line("LE AQUILE DI", 700, 110),
+        _line("SANTA GILLA", 830, 110), _line("VIA GOFFREDO MAMELI 216", 1200), _line("ticket 5€ + tessera CSAIN", 1400), _line("INGRESSO ORE 21.00", 1500),
+        _line("Q", 1760, 77, 40), _line("Piace a tizio e altri", 1850), _line("fabrikcagliari Aquilotti ... altro", 1910), _line("6 giorni fa", 1990, 40),
+        _line("altroaccount", 2060), _line("Segui", 2060, 50, 850)]
+    places = prepare_places([{"location_name": "Fabrik Music Club", "address_complete": "Via Goffredo Mameli 216, Cagliari", "latitude": 39.23, "longitude": 9.1}])
+    c = read_poster(lines, 1080, 2400, TODAY, places)
+    assert (c["title"], c["date"], c["time"], c["place"], c["town"], c["price"]) == (
+        "Le Aquile di Santa Gilla", "2027-01-09", "21:00", "Fabrik Music Club", "Cagliari", 5.0)
+    assert c["warnings"] == [] and 330 < c["crop"][0] < 420 and 1550 < c["crop"][1] < 1760
+
+
+def test_day_is_a_big_number_over_the_month():
+    lines = [_line("organicamuseo", 280, 44), _line("22", 900, 130, 700), _line("dicembre", 1050, 90, 500), _line("2026", 1150, 90, 600),
+             _line("4", 500, 70, 40), _line("Museo Organica | ore 14:30", 1300), _line("GHIRLANDE DI NATALE", 1400, 60), _line("Q", 1760, 77, 40)]
+    c = read_poster(lines, 1080, 2400, TODAY)
+    assert (c["date"], c["time"], c["title"]) == ("2026-12-22", "14:30", "Ghirlande di Natale")
+    assert "Manca il paese" in c["warnings"]
+
+
+def test_empty_picture():
+    c = read_poster([], 1080, 2400, TODAY)
+    assert c["date"] is None and c["title"] == ""
+
+
+def test_words():
+    assert town_of("Via Lido 20, Alghero") == "Alghero" and town_of("Piazza Fiume, Tempio (SS)") == "Tempio Pausania"
+    assert nice("SANT'ANTONI E SU FOGADONI") == "Sant'Antoni e su Fogadoni"
