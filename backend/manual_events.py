@@ -1417,11 +1417,6 @@ MANUAL_EVENTS += [
 
 # Posters sent by Chiara on 17/12/2026
 MANUAL_EVENTS += [
-    {"id": "manual-first-last-dance-abetone-2026", "title": "First Last Dance live all'Abetone Music Bar",
-     "description": "Serata rock con i First Last Dance, gruppo che promette di far ridere, piangere e ballare.",
-     "start": "2026-12-23T21:00:00+01:00", "end": None,
-     **ABETONE, "moods": [NIGHT], "is_free": None, "price": None,
-     "link": "https://www.instagram.com/abetonemusicbar/"},
     {"id": "manual-buona-novella-aism-sassari-2026", "title": 'La Buona Novella di De André – concerto per i 40 anni di AISM Sassari',
      "description": "Concerto di beneficenza con Carlo Doneddu, l'Ensemble e il Coro Laborintus, arrangiamenti di Gabriele Verdinelli, direzione di Daniele Manca. Durante la serata si apre il tesseramento AISM 2027. Biglietti 10 € più prevendita su Boxoffice Sardegna e alle Messaggerie Sarde.",
      "start": '2026-12-19T20:30:00+01:00', "end": None, "location_name": 'Teatro Civico', "address_complete": 'Corso Vittorio Emanuele II, Sassari',
@@ -4065,6 +4060,8 @@ async def _fix_times(db):
     # Campidarte's meeting was put off to February (day not given); Carbonia's New Year was online twice;
     # Tempio's Strada del Vermentino (20 December) was put off because of the weather, no new date yet
     await db.events.delete_many({"id": {"$in": ["manual-campidarte-margine-2026", "manual-capodanno-carbonia-2027", "manual-strada-vermentino-tempio-2026",
+                                              # First Last Dance at the Abetone, 23 December: removed at Chiara's request
+                                              "manual-first-last-dance-abetone-2026",
                                               # Magic Cartoons, 30 December: the Alghero Turismo card is more complete
                                               "manual-capodanno-bambini-alghero-2026"]}, "source": "manual"})
     # Birralguer: put off to 29 and 30 December because of the weather (Sassari News, 18/12/2026), opening times not given
