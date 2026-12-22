@@ -40,6 +40,7 @@ from importer import (
     run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, tag_kids_events, remove_excluded_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
+from google_login import GOOGLE_CLIENT_ID, google_profile
 from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
 from analytics import router as visits_router, init_visits
 from screenshots import router as screenshots_router
@@ -83,6 +84,11 @@ class LoginIn(BaseModel):
 
 class SessionIn(BaseModel):
     session_id: str
+
+
+class GoogleIn(BaseModel):
+    id_token: str = Field(min_length=20, max_length=5000)
+    nonce: str = Field(min_length=16, max_length=200)
 
 
 class AuthOut(BaseModel):
@@ -580,7 +586,7 @@ async def _send_reset_link(email: str, lang: str):
 
 @api.get("/auth/options")
 async def auth_options():
-    return {"password_reset": MAIL_ENABLED}
+    return {"password_reset": MAIL_ENABLED, "google_client_id": GOOGLE_CLIENT_ID}
 
 
 @api.post("/auth/forgot-password")
@@ -651,7 +657,9 @@ async def delete_account(user: dict = Depends(get_current_user)):
 
 @api.post("/auth/session", response_model=AuthOut)
 async def auth_session(body: SessionIn):
-    """Exchange an Emergent OAuth session_id (Google login) for a LUMI JWT. Coexists with email/password."""
+    """Old Google login through Emergent: works only until GOOGLE_CLIENT_ID is set, then /auth/google replaces it."""
+    if GOOGLE_CLIENT_ID:
+        raise HTTPException(410, "Aggiorna la pagina e riprova")
     import httpx
     try:
         async with httpx.AsyncClient(timeout=12.0) as h:
@@ -664,7 +672,17 @@ async def auth_session(body: SessionIn):
         raise HTTPException(502, "Servizio di autenticazione non disponibile")
     if r.status_code != 200:
         raise HTTPException(401, "Sessione non valida o scaduta")
-    data = r.json()
+    return await _login_with_profile(r.json())
+
+
+@api.post("/auth/google", response_model=AuthOut)
+async def auth_google(body: GoogleIn, request: Request):
+    _rate_limit(f"google:{_client_ip(request)}", per_min=10, per_day=300)
+    return await _login_with_profile(await google_profile(body.id_token, body.nonce))
+
+
+async def _login_with_profile(data: dict) -> AuthOut:
+    """Open the account with this (verified) email, or create it."""
     email = (data.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(401, "Email non fornita dal provider")
