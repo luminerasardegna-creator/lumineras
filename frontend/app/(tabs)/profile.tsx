@@ -141,6 +141,12 @@ export default function ProfileScreen() {
           </Pressable>
         )}
 
+        <Pressable onPress={() => router.push("/community")} style={[styles.rowBtn, { marginTop: spacing.md }]} testID="profile-community-btn">
+          <Ionicons name="people-outline" size={20} color={colors.brandPrimary} />
+          <Text style={styles.rowBtnText}>{t(lang, "com_title")}</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </Pressable>
+
         <Pressable
           onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")}
           style={[styles.rowBtn, { marginTop: spacing.md }]}

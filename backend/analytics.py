@@ -31,7 +31,7 @@ MAX_PER_MINUTE = 60      # per visitor: anything above is a script, not a person
 SCREENS = {
     "intro": "Benvenuto", "discover": "Scopri (home)", "map": "Mappa", "mesa": "Sa Mesa",
     "percorsi": "Percorsi", "sostenibile": "Sostenibile", "profile": "Profilo", "event": "Scheda evento",
-    "poi": "Scheda luogo", "itinerario": "Scheda itinerario", "oggi": "Oggi in zona", "utente": "Profilo utente",
+    "poi": "Scheda luogo", "itinerario": "Scheda itinerario", "oggi": "Oggi in zona", "utente": "Profilo utente", "community": "Community",
     "feste": "Feste", "itinerari": "Itinerari", "cultura": "Cultura", "museums": "Musei",
     "assistant": "Assistente", "itinerary": "Crea itinerario", "aziende": "Aziende", "classifica": "Classifica",
     "contest": "Contest", "missione": "Missione", "auth": "Accesso", "favorites": "Preferiti",

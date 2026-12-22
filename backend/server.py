@@ -65,6 +65,7 @@ class UserPublic(BaseModel):
     bio: str = ""
     interests: List[str] = []
     show_real_name: bool = False
+    show_in_community: bool = False
     profile_done: bool = False
 
 
@@ -324,6 +325,7 @@ async def me(user: dict = Depends(get_current_user)):
     return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"),
                       nickname=await nickname_of(user["id"]), avatar=user.get("avatar"), bio=user.get("bio") or "",
                       interests=user.get("interests") or [], show_real_name=bool(user.get("show_real_name")),
+                      show_in_community=bool(user.get("show_in_community")),
                       profile_done=bool(user.get("profile_done")))
 
 
@@ -337,6 +339,7 @@ class ProfileIn(BaseModel):
     bio: Optional[str] = Field(default=None, max_length=160)
     interests: Optional[List[str]] = None
     show_real_name: Optional[bool] = None
+    show_in_community: Optional[bool] = None
 
 
 @api.patch("/auth/me/profile")
@@ -362,10 +365,33 @@ async def update_profile(body: ProfileIn, user: dict = Depends(get_current_user)
         upd["interests"] = [k for k in dict.fromkeys(body.interests) if k in INTEREST_KEYS][:8]
     if body.show_real_name is not None:
         upd["show_real_name"] = body.show_real_name
+    if body.show_in_community is not None:
+        upd["show_in_community"] = body.show_in_community
+        if body.show_in_community and not user.get("show_in_community"):
+            upd["community_since"] = datetime.now(timezone.utc).isoformat()
     await db.users.update_one({"id": user["id"]}, {"$set": upd})
     if body.avatar is not None:
         await _drop_photos(user, keep=body.avatar)
     return {"ok": True}
+
+
+COMMUNITY_MIN = 10  # with fewer visible people the list stays closed and the page only invites to join
+
+
+@api.get("/community")
+async def community(user: dict = Depends(get_current_user)):
+    """People who chose to be seen in the community, newest first. Registered users only."""
+    q = {"show_in_community": True}
+    count = await db.users.count_documents(q)
+    people = []
+    if count >= COMMUNITY_MIN:
+        rows = await db.users.find(q, {"_id": 0, "id": 1, "name": 1, "nickname": 1, "avatar": 1, "bio": 1, "interests": 1,
+                                       "show_real_name": 1}).sort("community_since", -1).to_list(300)
+        for u in rows:
+            name = (u.get("name") if u.get("show_real_name") else None) or u.get("nickname") or await nickname_of(u["id"])
+            people.append({"id": u["id"], "name": name, "avatar": u.get("avatar"), "bio": u.get("bio") or "",
+                           "interests": u.get("interests") or []})
+    return {"count": count, "min": COMMUNITY_MIN, "me_visible": bool(user.get("show_in_community")), "people": people}
 
 
 def _photo_path(key: str) -> str:
@@ -586,14 +612,34 @@ async def reset_password(body: ResetPasswordIn, request: Request):
     return {"ok": True}
 
 
+async def _leave_all_tables(user: dict):
+    """Account closed: cancel the tables it organised, free its seats at the others, and tell who is still coming."""
+    uid = user["id"]
+    now = datetime.now(timezone.utc)
+    who = (await display_of(uid))["name"]
+    async for d in db.mesa.find({"$or": [{"host_id": uid}, {"attendees.id": uid}]}, {"_id": 0}):
+        name = d.get("restaurant_name", "")
+        upcoming = _aware(datetime.fromisoformat(d["datetime"])) > now
+        others = [a["id"] for a in d.get("attendees", []) if a["id"] != uid]
+        if d.get("host_id") == uid:
+            await db.mesa.delete_one({"id": d["id"]})
+            await db.mesa_messages.delete_many({"mesa_id": d["id"]})
+            if upcoming:
+                await _notify(others, "mesa_cancel", "Tavolo annullato", f'Il tavolo "{name}" è stato annullato')
+        else:
+            await db.mesa.update_one({"id": d["id"]}, {"$pull": {"attendees": {"id": uid}}})
+            if upcoming:
+                await _notify([d["host_id"]], "mesa_leave", "Un partecipante si è cancellato",
+                              f'{who} ha lasciato "{name}". Ora siete in {len(others)}: avvisa il ristorante.', d["id"])
+
+
 @api.delete("/auth/me")
 async def delete_account(user: dict = Depends(get_current_user)):
     """Permanently delete the account and all associated personal data (store-review requirement)."""
     uid = user["id"]
     await _drop_photos(user)
     await db.photo_reports.delete_many({"$or": [{"user_id": uid}, {"reporter_id": uid}]})
-    await db.mesas.delete_many({"host_id": uid})
-    await db.mesas.update_many({}, {"$pull": {"attendees": {"id": uid}}})
+    await _leave_all_tables(user)
     await db.mesa_ratings.delete_many({"user_id": uid})
     await db.favorites.delete_many({"user_id": uid})
     await db.itineraries.delete_many({"user_id": uid})
