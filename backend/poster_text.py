@@ -126,12 +126,14 @@ def split_screen(lines: list, width: int, height: int) -> dict:
     """Separates poster, caption and Instagram's own writing."""
     lines = sorted(({**ln, "text": _digits(ln["text"].strip())} for ln in lines if ln["text"].strip()), key=lambda x: x["box"][1])
     lines = [ln for ln in lines if height * 0.045 < ln["box"][1] < height * 0.905]
-    account, top, header = None, 0, []
+    account, cut, top, header = None, False, 0, []
     for ln in lines:
         m = _HANDLE.match(ln["text"])
         left = ln["box"][0] < width * 0.25
         if m and left and ln["box"][1] < height * 0.42 and ln["box"][3] - ln["box"][1] < height * 0.03:
             account, top = m.group(1).rstrip("."), ln["box"][3]
+            cut = m.group(1).endswith(".") or ln["text"].rstrip(": ").endswith("...")  # "the_90s...": the name is longer
+            cut = cut and not m.group(2)  # with "name e other..." the first name is whole
             break
     if account:
         # second line under the name: the place, the song or "Suggeriti per te"
@@ -181,8 +183,41 @@ def split_screen(lines: list, width: int, height: int) -> dict:
         first = caption[0]["text"]
         if fold(first).startswith(account):
             caption[0] = {**caption[0], "text": first[len(account):].strip()}
-    return {"account": account, "header": [h for h in header if not _UI.match(h["text"])], "poster": poster, "caption": caption,
+    return {"account": account, "profile": None if cut else account, "header": [h for h in header if not _UI.match(h["text"])], "poster": poster, "caption": caption,
             "crop": [int(top), int(bottom)]}
+
+
+# --------------------- Link ---------------------
+
+_SITE = re.compile(r"(?:https?://)?(?:www\.)?((?:[a-z0-9][a-z0-9-]*\.)+(?:it|com|org|net|eu))\b(/[a-z0-9_./?=&%-]*)?", re.I)
+_NOT_THE_EVENT = re.compile(r"(^|\.)(facebook|instagram|tiktok|whatsapp|youtube|google|gmail|sardegnaturismo|unpli)\.|^(comune|regione|provincia)\.|"
+                            r"^(eventbrite|ticketone|diyticket|vivaticket|mailticket|boxofficesardegna)\.\w+$")
+
+
+def profile_link(name: str) -> str:
+    return f"https://www.instagram.com/{name}/"
+
+
+def find_links(profile, lines: list) -> tuple:
+    """(address for the event or None, all the ones found). A screenshot does not carry the address of the post: the profile that
+    published it is written on top, sometimes there is a website or a @name on the poster or in the caption."""
+    sites, names = [], []
+    for ln in lines:
+        if ln.get("score", 1) < 0.85 or re.match(r"^(piace a|account seguito da)", ln["text"], re.I):
+            continue
+        t = re.sub(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", " ", ln["text"])  # e-mail addresses
+        names += [m.rstrip(".").lower() for m in re.findall(r"(?<!\w)@([A-Za-z0-9_][A-Za-z0-9_.]{2,29})", t)]
+        for m in _SITE.finditer(re.sub(r"@[\w.]+", " ", t)):
+            path = (m[2] or "").rstrip("./")
+            if not _NOT_THE_EVENT.search(m[1].lower() + ("" if not path else "/")):
+                www = "www." if re.search(r"www\.", m[0], re.I) else ""
+                sites.append(f"https://{www}{m[1].lower()}{path}")
+        story = re.search(r"per accedere a @([\w.]{3,30})$", t)  # opened from a story
+        profile = profile or (story and story[1].lower())
+    first = [profile_link(profile)] if profile else []
+    # a @name in the text may be a guest or whoever drew the poster: only to choose from
+    best = (first + sites + [None])[0]
+    return best, list(dict.fromkeys(first + sites + [profile_link(n) for n in names]))[:5]
 
 
 # --------------------- Day and time ---------------------
@@ -618,11 +653,13 @@ def read_poster(lines: list, width: int, height: int, today: date, places: list 
                 if ln.get("score", 1) >= 0.9 and len(ln["text"]) >= 9 and " " in ln["text"] and not re.search(
                     r"regione|con il (contributo|sostegno)|fondazione|comune di|assessorato|unpli|di sardegna$|pro loco$", ln["text"], re.I)]
         description = ". ".join(nice(x).rstrip(".") for x in good)
+    link, links = find_links(s["profile"], [ln for ln in lines if ln["box"][1] > height * 0.045])
     return {
         "title": title, "title_options": options[:8], "description": description[:1200].strip(),
         "date": start.isoformat() if start else None, "end_date": end.isoformat() if end else None,
         "time": t1, "end_time": t2, "place": place or "", "address": address or "", "town": town,
         "latitude": lat, "longitude": lon, "is_free": free, "price": price, "account": s["account"],
+        "link": link, "links": links,
         "crop": s["crop"], "has_poster": s["crop"][1] - s["crop"][0] > height * 0.25 and len(poster) > 0, "warnings": warnings,
         "text": (ptext + "\n" + ctext).strip()[:4000],
     }

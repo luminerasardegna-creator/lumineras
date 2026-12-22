@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextInput, Platform } from "react-native";
+import { Linking, View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextInput, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -19,7 +19,7 @@ type Card = {
   key: string; state: State; title: string; title_options: string[]; description: string;
   date: string | null; end_date: string | null; time: string | null; end_time: string | null;
   place: string; address: string; town: string | null; latitude: number | null; longitude: number | null;
-  is_free: boolean; price: number | null; text: string; warnings: string[]; shots: Shot[];
+  is_free: boolean; price: number | null; link: string; links: string[]; text: string; warnings: string[]; shots: Shot[];
   twin: { id: string; title: string } | null;
   photo: number | null; // which screenshot the picture comes from (index in shots), null = no picture
   photoUrl?: string; picked: boolean; error?: string; eventId?: string;
@@ -132,7 +132,7 @@ export default function AdminScreenshotsScreen() {
     if (!data) { setStep("start"); setMessage(error); return; }
     const got: Card[] = data.cards.map((c: any) => {
       const best = c.shots.findIndex((s: Shot) => s.has_poster);
-      return { ...c, key: newId(), picked: false, photo: best >= 0 ? best : null };
+      return { ...c, links: c.links || [], link: c.link || "", key: newId(), picked: false, photo: best >= 0 ? best : null };
     });
     setCards(got);
     setStep("review");
@@ -182,7 +182,7 @@ export default function AdminScreenshotsScreen() {
           body: JSON.stringify({
             id: c.key, title: c.title.trim(), description: c.description.trim(), date: c.date, end_date: c.end_date || null, time: c.time || null,
             end_time: c.end_time || null, place: c.place.trim(), address: c.address.trim(), town: (c.town || "").trim(), latitude: c.latitude, longitude: c.longitude,
-            is_free: c.is_free, price: c.price, image_url: photoUrl, text: c.text, force: !!c.twin,
+            is_free: c.is_free, price: c.price, image_url: photoUrl, link: c.link.trim(), text: c.text, force: !!c.twin,
           }),
         });
         const d = await res.json().catch(() => ({}));
@@ -286,6 +286,7 @@ function CardRow({ card: c, thumbs, open, busy, onOpen, onChange }: {
   const when = c.date ? `${day(c.date)}${c.end_date && c.end_date > c.date ? ` – ${day(c.end_date)}` : ""}${c.time ? ` · ${c.time}` : ""}` : "Data mancante";
   // warnings about something the admin has filled in meanwhile go away
   const warnings = c.warnings.filter((w) => !((w === "Manca la data" && c.date) || (w === "Manca l'orario" && c.time) || (w === "Manca il paese" && c.town) || (w === "Manca il titolo" && c.title)));
+  if (!c.link.trim()) warnings.push("Manca il link");
   return (
     <View style={[styles.card, c.picked && { borderColor: colors.brandPrimary }]} testID="shots-card">
       <View style={styles.cardTop}>
@@ -338,6 +339,21 @@ function CardRow({ card: c, thumbs, open, busy, onOpen, onChange }: {
             </Pressable>
             {!c.is_free && <PriceField value={c.price} onChange={(price) => onChange({ price })} />}
           </View>
+          <View style={[styles.two, { alignItems: "flex-end" }]}>
+            <View style={{ flex: 1 }}><Field label="Link" value={c.link} onChange={(link) => onChange({ link })} keyboard="url" testID="shots-link" /></View>
+            {/^https?:\/\/\S+\.\S+/i.test(c.link.trim()) && (
+              <Pressable onPress={() => Linking.openURL(c.link.trim())} style={styles.openLink} accessibilityRole="link" testID="shots-link-open"><Text style={styles.ghostText}>Apri</Text></Pressable>
+            )}
+          </View>
+          {c.links.some((l) => l !== c.link) && (
+            <View style={styles.chips}>
+              {c.links.filter((l) => l !== c.link).map((l) => (
+                <Pressable key={l} onPress={() => onChange({ link: l })} style={styles.chip} testID="shots-link-option">
+                  <Text style={styles.chipText} numberOfLines={1}>{l.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
           <Field label="Descrizione" value={c.description} onChange={(description) => onChange({ description })} multiline />
           {c.shots.some((s) => s.has_poster) && (
             <View style={{ gap: 6 }}>
@@ -361,11 +377,11 @@ function CardRow({ card: c, thumbs, open, busy, onOpen, onChange }: {
   );
 }
 
-function Field({ label, value, onChange, multiline, testID }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; testID?: string }) {
+function Field({ label, value, onChange, multiline, keyboard, testID }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; keyboard?: "url"; testID?: string }) {
   return (
     <View style={{ gap: 4 }}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput value={value} onChangeText={onChange} multiline={multiline} style={[styles.input, multiline && { height: 110, textAlignVertical: "top" }]} accessibilityLabel={label} testID={testID} />
+      <TextInput value={value} onChangeText={onChange} multiline={multiline} inputMode={keyboard} autoCapitalize={keyboard ? "none" : undefined} autoCorrect={!keyboard} style={[styles.input, multiline && { height: 110, textAlignVertical: "top" }]} accessibilityLabel={label} testID={testID} />
     </View>
   );
 }
@@ -432,6 +448,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 7, maxWidth: "100%" },
   chipText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface },
+  openLink: { height: 44, justifyContent: "center", borderRadius: radius.md, borderWidth: 1, borderColor: colors.brandPrimary, paddingHorizontal: spacing.md },
   free: { flexDirection: "row", alignItems: "center", gap: 8, height: 44, flex: 1 },
   photo: { borderWidth: 2, borderColor: colors.border, borderRadius: radius.sm, overflow: "hidden", height: 114 },
   footer: { position: "absolute", left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
