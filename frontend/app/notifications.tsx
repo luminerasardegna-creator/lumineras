@@ -7,7 +7,7 @@ import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
-const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline" };
+const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline", photo_report: "flag-outline", photo_removed: "image-outline" };
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -47,6 +47,8 @@ export default function NotificationsScreen() {
             <Pressable
               onPress={() => {
                 if (item.type === "event_pending") router.push("/admin");
+                else if (item.type === "photo_report" && item.target_id) router.push({ pathname: "/utente/[id]", params: { id: item.target_id } });
+                else if (item.type === "photo_removed") router.push("/profilo-modifica");
                 else if (item.mesa_id) router.push({ pathname: "/mesa/[id]", params: { id: item.mesa_id } });
               }}
               style={[styles.row, !item.read && styles.rowUnread]}

@@ -416,8 +416,60 @@ async def public_profile(user_id: str, viewer: dict = Depends(get_current_user))
         raise HTTPException(404, "Utente non trovato")
     who = await display_of(user_id)
     tables = await db.mesa.count_documents({"attendees.id": user_id})
-    return {"id": user_id, "name": who["name"], "avatar": who["avatar"], "bio": u.get("bio") or "",
-            "interests": u.get("interests") or [], "since": (u.get("created_at") or "")[:7], "tables": tables}
+    out = {"id": user_id, "name": who["name"], "avatar": who["avatar"], "bio": u.get("bio") or "",
+           "interests": u.get("interests") or [], "since": (u.get("created_at") or "")[:7], "tables": tables}
+    if viewer.get("role") == "admin" and (who["avatar"] or "").startswith("foto-"):
+        rows = await db.photo_reports.find({"user_id": user_id, "photo": who["avatar"]}, {"_id": 0, "reason": 1}).to_list(100)
+        out["photo_reports"] = [r["reason"] for r in rows]
+    return out
+
+
+class PhotoReportIn(BaseModel):
+    reason: Literal["inappropriate", "not_theirs", "other"]
+
+
+REPORT_REASONS = {"inappropriate": "foto inappropriata", "not_theirs": "foto di un'altra persona", "other": "altro motivo"}
+
+
+@api.post("/users/{user_id}/photo/report")
+async def report_photo(user_id: str, body: PhotoReportIn, user: dict = Depends(get_current_user)):
+    """A member flags someone's profile photo: admins get a notification (one per person and photo)."""
+    if user_id == user["id"]:
+        raise HTTPException(400, "Non puoi segnalare la tua foto")
+    _rate_limit(f"report:{user['id']}", per_min=5, per_day=20)
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "avatar": 1})
+    photo = (u or {}).get("avatar") or ""
+    if not photo.startswith("foto-"):
+        raise HTTPException(404, "Foto non trovata")
+    res = await db.photo_reports.update_one(
+        {"user_id": user_id, "photo": photo, "reporter_id": user["id"]},
+        {"$set": {"reason": body.reason}, "$setOnInsert": {"created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    if res.upserted_id is not None:
+        admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1}).to_list(50)
+        await _notify([a["id"] for a in admins], "photo_report", "Foto profilo segnalata",
+                      f'{(await display_of(user_id))["name"]}: {REPORT_REASONS[body.reason]}. Tocca per controllare.', target_id=user_id)
+    return {"ok": True}
+
+
+@api.delete("/admin/users/{user_id}/photo")
+async def admin_remove_photo(user_id: str, _: dict = Depends(require_admin)):
+    """Remove a profile photo and tell the person."""
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "avatar": 1, "photos": 1})
+    if not u or not (u.get("avatar") or "").startswith("foto-"):
+        raise HTTPException(404, "Foto non trovata")
+    await db.users.update_one({"id": user_id, "avatar": u["avatar"]}, {"$set": {"avatar": None}})
+    await _drop_photos(u)
+    await db.photo_reports.delete_many({"user_id": user_id})
+    await _notify([user_id], "photo_removed", "Foto profilo rimossa",
+                  "La tua foto profilo è stata rimossa perché non rispetta le regole di LUMI. Puoi caricarne un'altra o scegliere un avatar.")
+    return {"ok": True}
+
+
+@api.delete("/admin/users/{user_id}/photo/reports")
+async def admin_dismiss_photo_reports(user_id: str, _: dict = Depends(require_admin)):
+    """The photo is fine: close its reports."""
+    await db.photo_reports.delete_many({"user_id": user_id})
+    return {"ok": True}
 
 
 class NicknameIn(BaseModel):
@@ -538,6 +590,7 @@ async def delete_account(user: dict = Depends(get_current_user)):
     """Permanently delete the account and all associated personal data (store-review requirement)."""
     uid = user["id"]
     await _drop_photos(user)
+    await db.photo_reports.delete_many({"$or": [{"user_id": uid}, {"reporter_id": uid}]})
     await db.mesas.delete_many({"host_id": uid})
     await db.mesas.update_many({}, {"$pull": {"attendees": {"id": uid}}})
     await db.mesa_ratings.delete_many({"user_id": uid})
@@ -3026,7 +3079,8 @@ class PartnerLeadIn(BaseModel):
 
 # --------------------- Notifications helper ---------------------
 
-async def _notify(user_ids: list, ntype: str, title: str, body: str, mesa_id: Optional[str] = None):
+async def _notify(user_ids: list, ntype: str, title: str, body: str, mesa_id: Optional[str] = None,
+                  target_id: Optional[str] = None):
     if not user_ids:
         return
     now = datetime.now(timezone.utc).isoformat()
@@ -3039,6 +3093,7 @@ async def _notify(user_ids: list, ntype: str, title: str, body: str, mesa_id: Op
             "title": title,
             "body": body,
             "mesa_id": mesa_id,
+            "target_id": target_id,
             "read": False,
             "created_at": now,
         })
