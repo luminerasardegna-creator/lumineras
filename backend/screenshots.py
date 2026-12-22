@@ -211,7 +211,8 @@ def join_cards(cards: list) -> list:
         new["is_free"] = best["is_free"] or other["is_free"]
         new["price"] = None if new["is_free"] else best["price"] or other["price"]
         new["title_options"] = list(dict.fromkeys(best["title_options"] + [other["title"]] + other["title_options"]))[:12]
-        new["link"] = next((x["link"] for x in (best, other) if x["account"] and x["link"]), best["link"] or other["link"])
+        found = [x["link"] for x in sorted((best, other), key=lambda x: not x["account"]) if x["link"]]
+        new["link"] = next((u for u in found if "instagram.com/" not in u), found[0] if found else None)  # a website first
         new["links"] = list(dict.fromkeys(best["links"] + other["links"]))[:6]
         new["text"] = (best["text"] + "\n" + other["text"])[:4800]
         new["shots"] = best["shots"] + other["shots"]
