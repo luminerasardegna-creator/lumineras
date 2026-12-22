@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, Alert, Platform, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
-import { Avatar, interestLabel } from "@/src/avatars";
+import { Avatar, interestLabel, isPhoto } from "@/src/avatars";
+
+const REASONS = ["inappropriate", "not_theirs", "other"] as const;
 
 /** Community card of a person (from Sa Mesa): avatar, shown name, a few words, interests. */
 export default function UserCard() {
@@ -26,6 +28,43 @@ export default function UserCard() {
       setLoading(false);
     })();
   }, [id, user, apiFetch, router]);
+
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const hasPhoto = isPhoto(p?.avatar);
+  const isAdmin = user?.role === "admin";
+  const reports: string[] = p?.photo_reports || [];
+
+  const send = async (path: string, init: any) => {
+    setBusy(true); setNote(null);
+    let ok = false;
+    try { ok = (await apiFetch(path, init)).ok; } catch { /* shown below */ }
+    setBusy(false);
+    if (!ok) setNote(t(lang, "report_fail"));
+    return ok;
+  };
+  const report = async (reason: string) => {
+    if (await send(`/api/users/${id}/photo/report`, { method: "POST", body: JSON.stringify({ reason }) })) {
+      setAsking(false); setNote(t(lang, "report_ok"));
+    }
+  };
+  const removePhoto = async () => {
+    const q = "Rimuovere la foto? La persona riceverà una notifica.";
+    const sure = Platform.OS === "web" ? window.confirm(q)
+      : await new Promise<boolean>((res) => Alert.alert("Rimuovi foto", q, [
+        { text: "Annulla", style: "cancel", onPress: () => res(false) },
+        { text: "Rimuovi", style: "destructive", onPress: () => res(true) },
+      ], { onDismiss: () => res(false) }));
+    if (sure && await send(`/api/admin/users/${id}/photo`, { method: "DELETE" })) {
+      setP({ ...p, avatar: null, photo_reports: [] }); setNote("Foto rimossa.");
+    }
+  };
+  const dismiss = async () => {
+    if (await send(`/api/admin/users/${id}/photo/reports`, { method: "DELETE" })) {
+      setP({ ...p, photo_reports: [] }); setNote("Segnalazioni chiuse, la foto resta.");
+    }
+  };
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="user-card">
@@ -56,6 +95,39 @@ export default function UserCard() {
               <Text style={styles.editText}>{t(lang, "prof_edit")}</Text>
             </Pressable>
           )}
+          {user?.id !== id && hasPhoto && !isAdmin && (asking ? (
+            <View style={styles.box}>
+              <Text style={styles.boxTitle}>{t(lang, "report_why")}</Text>
+              {REASONS.map((r) => (
+                <Pressable key={r} onPress={() => report(r)} disabled={busy} style={[styles.boxBtn, busy && { opacity: 0.6 }]} testID={`report-${r}`}>
+                  <Text style={styles.boxBtnText}>{t(lang, `report_${r}`)}</Text>
+                </Pressable>
+              ))}
+              <Pressable onPress={() => setAsking(false)} style={styles.reportBtn}><Text style={styles.reportText}>{t(lang, "report_cancel")}</Text></Pressable>
+            </View>
+          ) : (
+            <Pressable onPress={() => { setNote(null); setAsking(true); }} style={styles.reportBtn} testID="report-photo">
+              <Ionicons name="flag-outline" size={16} color={colors.onSurfaceTertiary} />
+              <Text style={styles.reportText}>{t(lang, "report_photo")}</Text>
+            </Pressable>
+          ))}
+          {user?.id !== id && hasPhoto && isAdmin && (
+            <View style={styles.box} testID="photo-moderation">
+              <Text style={styles.boxTitle}>Moderazione foto</Text>
+              <Text style={styles.reportText}>
+                {reports.length ? `Segnalazioni: ${reports.length} (${[...new Set(reports)].map((r) => t(lang, `report_${r}`)).join(", ")})` : "Nessuna segnalazione aperta."}
+              </Text>
+              <Pressable onPress={removePhoto} disabled={busy} style={[styles.boxBtn, { borderColor: colors.error }, busy && { opacity: 0.6 }]} testID="admin-remove-photo">
+                <Text style={[styles.boxBtnText, { color: colors.error }]}>Rimuovi foto</Text>
+              </Pressable>
+              {reports.length > 0 && (
+                <Pressable onPress={dismiss} disabled={busy} style={[styles.boxBtn, busy && { opacity: 0.6 }]} testID="admin-dismiss-reports">
+                  <Text style={styles.boxBtnText}>La foto va bene, chiudi</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+          {note && <Text style={styles.bio} testID="report-note">{note}</Text>}
         </ScrollView>
       )}
     </SafeAreaView>
@@ -74,6 +146,12 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8, marginTop: spacing.md },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: BRAND_GREEN + "22" },
   chipText: { fontFamily: font(500), fontSize: 13, color: BRAND_GREEN },
+  reportBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: spacing.md, paddingVertical: 12 },
+  reportText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
+  box: { marginTop: spacing.lg, gap: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg },
+  boxTitle: { fontFamily: font(600), fontSize: 15, color: TITLE },
+  boxBtn: { alignItems: "center", paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: BRAND_GREEN },
+  boxBtnText: { fontFamily: font(500), fontSize: 14, color: BRAND_GREEN },
   editBtn: { marginTop: spacing.lg, alignItems: "center", paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: BRAND_GREEN },
   editText: { fontFamily: font(600), fontSize: 14, color: BRAND_GREEN },
 });
