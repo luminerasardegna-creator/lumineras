@@ -6,17 +6,22 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
-import { AVATARS, INTERESTS, Avatar } from "@/src/avatars";
+import { AVATARS, INTERESTS, Avatar, isPhoto } from "@/src/avatars";
+import { pickFromGallery, takePhoto, uploadProfilePhoto, openAppSettings, cameraSupported, PickResult } from "@/src/image-picker";
 
 /** Edit the community profile: avatar, shown name (Lumi nickname or real name), a few words, interests. */
 export default function EditProfile() {
   const router = useRouter();
   const { first } = useLocalSearchParams<{ first?: string }>();
-  const { lang, apiFetch, user } = useAuth();
+  const { lang, apiFetch, user, token } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState<string | null>(null);
+  const [permBlocked, setPermBlocked] = useState(false);
   const [nickname, setNickname] = useState("");
   const [realName, setRealName] = useState("");
   const [showReal, setShowReal] = useState(false);
@@ -30,7 +35,7 @@ export default function EditProfile() {
         const r = await apiFetch("/api/auth/me");
         if (r.ok) {
           const d = await r.json();
-          setAvatar(d.avatar || null); setNickname(d.nickname || ""); setRealName(d.name || "");
+          setAvatar(d.avatar || null); setPhoto(isPhoto(d.avatar) ? d.avatar : null); setNickname(d.nickname || ""); setRealName(d.name || "");
           setShowReal(!!d.show_real_name); setBio(d.bio || ""); setInterests(d.interests || []);
         }
       } catch { /* empty form */ }
@@ -42,6 +47,17 @@ export default function EditProfile() {
 
   const toggleInterest = (k: string) =>
     setInterests((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : prev.length >= 8 ? prev : [...prev, k]));
+
+  const addPhoto = async (pick: (aspect?: [number, number]) => Promise<PickResult>) => {
+    setPhotoMsg(null);
+    const res = await pick([1, 1]);
+    setPermBlocked(!!res.blocked);
+    if (!res.uri) return;
+    setUploading(true);
+    const key = await uploadProfilePhoto(res.uri, token);
+    setUploading(false);
+    if (key) { setPhoto(key); setAvatar(key); } else setPhotoMsg(t(lang, "ev_photo_fail"));
+  };
 
   const save = async () => {
     setSaving(true); setMsg(null);
@@ -80,6 +96,30 @@ export default function EditProfile() {
             <Text style={styles.previewName}>{shown || "—"}</Text>
           </View>
 
+          <Text style={styles.label}>{t(lang, "prof_photo")}</Text>
+          <View style={styles.photoRow}>
+            {photo && (
+              <Pressable onPress={() => setAvatar(photo)} style={[styles.avatarCell, avatar === photo && styles.avatarCellOn]} testID="avatar-photo">
+                <Avatar avatar={photo} name={shown} size={52} />
+              </Pressable>
+            )}
+            <Pressable onPress={() => addPhoto(pickFromGallery)} disabled={uploading} style={[styles.photoBtn, uploading && { opacity: 0.6 }]} testID="prof-photo-gallery">
+              {uploading ? <ActivityIndicator size="small" color={BRAND_GREEN} /> : <Ionicons name="image-outline" size={18} color={BRAND_GREEN} />}
+              <Text style={styles.photoBtnText}>{t(lang, photo ? "prof_photo_change" : "prof_photo_add")}</Text>
+            </Pressable>
+            {cameraSupported && (
+              <Pressable onPress={() => addPhoto(takePhoto)} disabled={uploading} style={[styles.photoBtn, uploading && { opacity: 0.6 }]} testID="prof-photo-camera">
+                <Ionicons name="camera-outline" size={18} color={BRAND_GREEN} />
+                <Text style={styles.photoBtnText}>{t(lang, "photo_camera")}</Text>
+              </Pressable>
+            )}
+          </View>
+          <Text style={styles.photoHint}>{t(lang, "prof_photo_hint")}</Text>
+          {photoMsg && <Text style={styles.error}>{photoMsg}</Text>}
+          {permBlocked && (
+            <Pressable onPress={openAppSettings} testID="prof-photo-settings"><Text style={styles.skip}>{t(lang, "open_settings")}</Text></Pressable>
+          )}
+
           <Text style={styles.label}>{t(lang, "prof_avatar")}</Text>
           <View style={styles.avatarGrid}>
             {AVATARS.map((a) => (
@@ -117,7 +157,7 @@ export default function EditProfile() {
           </View>
 
           {msg && <Text style={styles.error}>{msg}</Text>}
-          <Pressable onPress={save} disabled={saving} style={[styles.saveBtn, saving && { opacity: 0.6 }]} testID="prof-save">
+          <Pressable onPress={save} disabled={saving || uploading} style={[styles.saveBtn, (saving || uploading) && { opacity: 0.6 }]} testID="prof-save">
             {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>{t(lang, "prof_save")}</Text>}
           </Pressable>
           {!!first && (
@@ -141,6 +181,10 @@ const styles = StyleSheet.create({
   preview: { alignItems: "center", gap: spacing.sm, marginVertical: spacing.md },
   previewName: { fontFamily: titleFont(700), fontSize: 18, color: TITLE },
   label: { fontFamily: font(600), fontSize: 13, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5, marginTop: spacing.lg, marginBottom: spacing.sm },
+  photoRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 },
+  photoBtn: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: BRAND_GREEN },
+  photoBtnText: { fontFamily: font(500), fontSize: 14, color: BRAND_GREEN },
+  photoHint: { fontFamily: font(400), fontSize: 12.5, lineHeight: 18, color: colors.onSurfaceTertiary, marginTop: spacing.sm },
   avatarGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   avatarCell: { padding: 3, borderRadius: 40, borderWidth: 2, borderColor: "transparent" },
   avatarCellOn: { borderColor: "#7A2812" },

@@ -349,6 +349,8 @@ async def update_profile(body: ProfileIn, user: dict = Depends(get_current_user)
     if body.avatar is not None:
         if not re.fullmatch(r"[a-z0-9-]{1,40}", body.avatar):
             raise HTTPException(400, "Avatar non valido")
+        if body.avatar.startswith("foto-") and body.avatar not in (user.get("photos") or []):
+            raise HTTPException(400, "Foto non trovata: caricala di nuovo")
         upd["avatar"] = body.avatar
     if body.bio is not None:
         bio = " ".join(body.bio.split())
@@ -360,7 +362,49 @@ async def update_profile(body: ProfileIn, user: dict = Depends(get_current_user)
     if body.show_real_name is not None:
         upd["show_real_name"] = body.show_real_name
     await db.users.update_one({"id": user["id"]}, {"$set": upd})
+    if body.avatar is not None:
+        await _drop_photos(user, keep=body.avatar)
     return {"ok": True}
+
+
+def _photo_path(key: str) -> str:
+    return f"{_APP_NAME}/avatars/{key}.jpg"
+
+
+async def _drop_photos(user: dict, keep: Optional[str] = None):
+    """Delete the profile photos a person no longer uses."""
+    old = [k for k in (user.get("photos") or []) if k != keep]
+    if not old:
+        return
+    for k in old:
+        try:
+            await run_in_threadpool(_delete_object, _photo_path(k))
+        except Exception as e:
+            log.warning(f"profile photo delete: {e}")
+    await db.users.update_one({"id": user["id"]}, {"$pull": {"photos": {"$in": old}}})
+
+
+@api.post("/auth/me/photo")
+async def upload_profile_photo(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
+    """Store a profile photo and return its avatar key; it becomes visible to others only when the profile is saved."""
+    from images import profile_photo, MAX_BYTES
+    _rate_limit(f"photo:{user['id']}", per_min=6, per_day=30)
+    data = await file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "Immagine troppo grande (max 12MB)")
+    try:
+        photo = await run_in_threadpool(profile_photo, data)
+    except ValueError:
+        raise HTTPException(415, "Formato non supportato: usa una foto JPG o PNG")
+    key = f"foto-{uuid.uuid4().hex}"
+    try:
+        await run_in_threadpool(_put_object, _photo_path(key), photo, "image/jpeg")
+    except Exception as e:
+        log.warning(f"profile photo error: {e}")
+        raise HTTPException(502, "Upload non riuscito")
+    await _drop_photos(user, keep=user.get("avatar"))
+    await db.users.update_one({"id": user["id"]}, {"$push": {"photos": key}})
+    return {"avatar": key}
 
 
 @api.get("/users/{user_id}/public")
@@ -493,6 +537,7 @@ async def reset_password(body: ResetPasswordIn, request: Request):
 async def delete_account(user: dict = Depends(get_current_user)):
     """Permanently delete the account and all associated personal data (store-review requirement)."""
     uid = user["id"]
+    await _drop_photos(user)
     await db.mesas.delete_many({"host_id": uid})
     await db.mesas.update_many({}, {"$pull": {"attendees": {"id": uid}}})
     await db.mesa_ratings.delete_many({"user_id": uid})
@@ -1711,6 +1756,13 @@ def _put_object(path: str, data: bytes, content_type: str) -> dict:
                             headers={"X-Storage-Key": key, "Content-Type": content_type}, data=data, timeout=120)
     resp.raise_for_status()
     return resp.json()
+
+
+def _delete_object(path: str):
+    if STORAGE_BACKEND != "emergent":  # the old Emergent storage has no delete
+        fs = _gridfs()
+        for old in fs.find({"filename": path}):
+            fs.delete(old._id)
 
 
 def _get_object(path: str):

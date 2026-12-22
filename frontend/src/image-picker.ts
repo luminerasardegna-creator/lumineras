@@ -5,7 +5,7 @@ export type PickResult = { uri: string | null; blocked?: boolean; error?: string
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
-export async function pickFromGallery(): Promise<PickResult> {
+export async function pickFromGallery(aspect: [number, number] = [16, 9]): Promise<PickResult> {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
     return { uri: null, blocked: !perm.canAskAgain };
@@ -13,21 +13,21 @@ export async function pickFromGallery(): Promise<PickResult> {
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"],
     allowsEditing: true,
-    aspect: [16, 9],
+    aspect,
     quality: 0.6,
   });
   if (res.canceled || !res.assets?.[0]) return { uri: null };
   return { uri: res.assets[0].uri };
 }
 
-export async function takePhoto(): Promise<PickResult> {
+export async function takePhoto(aspect: [number, number] = [16, 9]): Promise<PickResult> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) {
     return { uri: null, blocked: !perm.canAskAgain };
   }
   const res = await ImagePicker.launchCameraAsync({
     allowsEditing: true,
-    aspect: [16, 9],
+    aspect,
     quality: 0.6,
   });
   if (res.canceled || !res.assets?.[0]) return { uri: null };
@@ -56,8 +56,7 @@ async function shrinkForWeb(uri: string): Promise<Blob> {
   }
 }
 
-// Uploads a local image URI to object storage via the backend; returns a hosted absolute URL.
-export async function uploadImage(uri: string, token: string | null): Promise<string | null> {
+async function sendPhoto(path: string, uri: string, token: string | null): Promise<any | null> {
   try {
     const name = `photo_${Date.now()}.jpg`;
     const form = new FormData();
@@ -67,17 +66,28 @@ export async function uploadImage(uri: string, token: string | null): Promise<st
     } else {
       form.append("file", { uri, name, type: "image/jpeg" } as any);
     }
-    const res = await fetch(`${API}/api/upload-image`, {
+    const res = await fetch(`${API}${path}`, {
       method: "POST",
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: form,
     });
     if (!res.ok) return null;
-    const d = await res.json();
-    return d.url ? `${API}${d.url}` : null;
+    return await res.json();
   } catch {
     return null;
   }
+}
+
+// Uploads a local image URI to object storage via the backend; returns a hosted absolute URL.
+export async function uploadImage(uri: string, token: string | null): Promise<string | null> {
+  const d = await sendPhoto("/api/upload-image", uri, token);
+  return d?.url ? `${API}${d.url}` : null;
+}
+
+// Uploads a profile photo; returns the avatar key to save in the profile.
+export async function uploadProfilePhoto(uri: string, token: string | null): Promise<string | null> {
+  const d = await sendPhoto("/api/auth/me/photo", uri, token);
+  return d?.avatar || null;
 }
 
 export function openAppSettings() {
