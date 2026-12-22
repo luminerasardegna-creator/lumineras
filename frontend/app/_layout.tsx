@@ -9,6 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { useAppFonts } from "@/src/fonts";
 import { AuthProvider } from "@/src/auth";
+import { VisitTracker } from "@/src/VisitTracker";
 
 LogBox.ignoreAllLogs(true);
 
@@ -30,6 +31,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
+          <VisitTracker />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: NIGHT } }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="event/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
@@ -52,6 +54,7 @@ export default function RootLayout() {
             <Stack.Screen name="museums" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="poi/[id]" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="admin-places" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="admin-visits" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="notifications" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="classifica" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="aziende" options={{ animation: "slide_from_right" }} />

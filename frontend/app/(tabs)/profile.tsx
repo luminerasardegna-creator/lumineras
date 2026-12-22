@@ -177,6 +177,11 @@ export default function ProfileScreen() {
               <Text style={styles.rowBtnText}>{t(lang, "admin_panel")}</Text>
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
             </Pressable>
+            <Pressable onPress={() => router.push("/admin-visits")} style={styles.rowBtn} testID="admin-visits-row">
+              <Ionicons name="stats-chart-outline" size={20} color={colors.onSurface} />
+              <Text style={styles.rowBtnText}>Affluenza</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
           </>
         )}
 
