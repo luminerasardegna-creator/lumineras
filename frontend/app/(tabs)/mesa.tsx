@@ -164,6 +164,11 @@ export default function MesaScreen() {
             <View style={styles.introBox}>
               <Text style={styles.introText}>{t(lang, "mesa_intro_1")}</Text>
               <Text style={styles.introText}>{t(lang, "mesa_intro_2")}</Text>
+              <Pressable onPress={() => router.push("/community")} style={styles.communityBtn} testID="mesa-community-btn">
+                <Ionicons name="people-outline" size={18} color={BORDEAUX} />
+                <Text style={[styles.introText, { flex: 1, fontFamily: font(500) }]}>{t(lang, "com_open")}</Text>
+                <Ionicons name="chevron-forward" size={16} color={BORDEAUX} />
+              </Pressable>
             </View>
           }
           ListEmptyComponent={
@@ -266,5 +271,6 @@ const styles = StyleSheet.create({
   fab: { position: "absolute", right: spacing.lg, bottom: 112, width: 56, height: 56, borderRadius: 28, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 8px rgba(0,0,0,0.2)", elevation: 6 },
   shareIconBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.brandPrimary + "15", alignItems: "center", justifyContent: "center" },
   introBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: BORDEAUX + "22", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.xs },
+  communityBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, marginTop: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: BORDEAUX + "55" },
   introText: { fontFamily: font(400), fontSize: 13.5, lineHeight: 20, color: BORDEAUX },
 });

@@ -25,6 +25,7 @@ export default function EditProfile() {
   const [nickname, setNickname] = useState("");
   const [realName, setRealName] = useState("");
   const [showReal, setShowReal] = useState(false);
+  const [inCommunity, setInCommunity] = useState(false);
   const [bio, setBio] = useState("");
   const [interests, setInterests] = useState<string[]>([]);
 
@@ -36,7 +37,7 @@ export default function EditProfile() {
         if (r.ok) {
           const d = await r.json();
           setAvatar(d.avatar || null); setPhoto(isPhoto(d.avatar) ? d.avatar : null); setNickname(d.nickname || ""); setRealName(d.name || "");
-          setShowReal(!!d.show_real_name); setBio(d.bio || ""); setInterests(d.interests || []);
+          setShowReal(!!d.show_real_name); setInCommunity(!!d.show_in_community); setBio(d.bio || ""); setInterests(d.interests || []);
         }
       } catch { /* empty form */ }
       setLoading(false);
@@ -64,7 +65,7 @@ export default function EditProfile() {
     try {
       const r = await apiFetch("/api/auth/me/profile", {
         method: "PATCH",
-        body: JSON.stringify({ avatar: avatar || undefined, nickname: nickname.trim() || undefined, bio, interests, show_real_name: showReal }),
+        body: JSON.stringify({ avatar: avatar || undefined, nickname: nickname.trim() || undefined, bio, interests, show_real_name: showReal, show_in_community: inCommunity }),
       });
       if (r.ok) close();
       else { const d = await r.json().catch(() => ({})); setMsg(typeof d.detail === "string" ? d.detail : "Errore, riprova"); }
@@ -155,6 +156,13 @@ export default function EditProfile() {
               );
             })}
           </View>
+
+          <Text style={styles.label}>{t(lang, "com_title")}</Text>
+          <View style={styles.switchRow}>
+            <Text style={styles.switchText}>{t(lang, "com_switch")}</Text>
+            <Switch value={inCommunity} onValueChange={setInCommunity} trackColor={{ true: BRAND_GREEN, false: colors.border }} testID="prof-community" />
+          </View>
+          <Text style={styles.photoHint}>{t(lang, "com_switch_hint")}</Text>
 
           {msg && <Text style={styles.error}>{msg}</Text>}
           <Pressable onPress={save} disabled={saving || uploading} style={[styles.saveBtn, (saving || uploading) && { opacity: 0.6 }]} testID="prof-save">
