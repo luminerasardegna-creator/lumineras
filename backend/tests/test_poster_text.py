@@ -6,7 +6,7 @@ from datetime import date
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from poster_text import find_days, find_times, nice, prepare_places, read_poster, town_of  # noqa: E402
+from poster_text import find_days, find_links, find_times, nice, prepare_places, read_poster, town_of  # noqa: E402
 
 TODAY = date(2026, 12, 21)
 
@@ -76,3 +76,24 @@ def test_empty_picture():
 def test_words():
     assert town_of("Via Lido 20, Alghero") == "Alghero" and town_of("Piazza Fiume, Tempio (SS)") == "Tempio Pausania"
     assert nice("SANT'ANTONI E SU FOGADONI") == "Sant'Antoni e su Fogadoni"
+
+
+@pytest.mark.parametrize("profile, texts, links", [
+    ("abetonemusicbar", ["all'@abetonemusicbar"], ["https://www.instagram.com/abetonemusicbar/"]),
+    (None, ["Info e prenotazioni: nome@gmail.com", "www.sardegnaturismo.it", "comune.castelsardo.ss.it"], []),
+    ("roomclub", ["Prenota sul nostro sito www.roomclub.it"], ["https://www.instagram.com/roomclub/", "https://www.roomclub.it"]),
+    (None, ["GAL BMG·galbmg.it", "@gal_bmg"], ["https://galbmg.it", "https://www.instagram.com/gal_bmg/"]),
+])
+def test_links(profile, texts, links):
+    assert find_links(profile, [{"text": t} for t in texts]) == ((links + [None])[0], links)
+
+
+def test_link_from_a_name_in_the_text():
+    guest = "https://www.instagram.com/ospite/"
+    assert find_links(None, [{"text": "disegno di @ospite"}]) == (None, [guest])
+    assert find_links(None, [{"text": "Scorri verso l'alto per accedere a @ospite"}]) == (guest, [guest])
+
+
+def test_cut_profile_name_gives_no_link():
+    line = {"text": "the_90s_party...", "score": 1, "box": [120, 300, 500, 340]}
+    assert read_poster([line], 1080, 2400, TODAY, prepare_places([]))["link"] is None

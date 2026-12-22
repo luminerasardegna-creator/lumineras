@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from core import db, haversine_km, require_admin
 from importer import _guess_moods, _titles_match
 from manual_events import _GENERIC, _same_title, _words
-from poster_text import fold, prepare_places, read_poster, town_of
+from poster_text import fold, prepare_places, profile_link, read_poster, town_of
 from scraping import _geocode, was_deleted
 from towns import TOWNS
 
@@ -58,8 +58,23 @@ class PublishIn(BaseModel):
     is_free: bool = False
     price: Optional[float] = Field(default=None, ge=0, le=5000)
     image_url: Optional[str] = Field(default=None, pattern=r"^https?://", max_length=1000)
+    link: str = Field(default="", max_length=500)  # shown on the event as its page
     text: str = Field(default="", max_length=5000)
     force: bool = False  # the admin saw "already on LUMI" and wants it anyway
+
+
+def clean_link(v: str) -> Optional[str]:
+    """"www.site.it" -> with https://, "@name" -> its Instagram profile. None when empty."""
+    v = v.strip()
+    if not v:
+        return None
+    if re.fullmatch(r"@[A-Za-z0-9_.]{2,30}", v):
+        return profile_link(v[1:])
+    if not re.match(r"https?://", v, re.I):
+        v = "https://" + v
+    if not re.fullmatch(r"https?://[^\s/?#@:]+\.[a-z]{2,}(:\d+)?([/?#]\S*)?", v, re.I):
+        raise HTTPException(422, "Il link non è valido")
+    return v
 
 
 def _when(v):
@@ -196,6 +211,8 @@ def join_cards(cards: list) -> list:
         new["is_free"] = best["is_free"] or other["is_free"]
         new["price"] = None if new["is_free"] else best["price"] or other["price"]
         new["title_options"] = list(dict.fromkeys(best["title_options"] + [other["title"]] + other["title_options"]))[:12]
+        new["link"] = next((x["link"] for x in (best, other) if x["account"] and x["link"]), best["link"] or other["link"])
+        new["links"] = list(dict.fromkeys(best["links"] + other["links"]))[:6]
         new["text"] = (best["text"] + "\n" + other["text"])[:4800]
         new["shots"] = best["shots"] + other["shots"]
         gone = {"Manca la data": new["date"], "Manca l'orario": new["time"], "Manca il paese": new["town"], "Manca il titolo": new["title"]}
@@ -278,6 +295,7 @@ async def publish_card(body: PublishIn, admin: dict = Depends(require_admin)):
     last = body.end_date if body.end_date and body.end_date > body.date else body.date
     if last < datetime.now(ROME).date():
         raise HTTPException(422, "La data è già passata")
+    link = clean_link(body.link)
     if not body.force:
         card = {**body.model_dump(), "date": body.date.isoformat(), "end_date": last.isoformat()}
         twin = find_twin(card, await _stored_events(body.date))
@@ -305,11 +323,30 @@ async def publish_card(body: PublishIn, admin: dict = Depends(require_admin)):
         **{f"{f}_{g}": None for f in ("title", "description") for g in ("en", "de", "fr", "es")},
         "start_datetime": start.isoformat(), "end_datetime": end.isoformat() if end else None,
         "latitude": where[0], "longitude": where[1], "location_name": body.place.strip() or town, "address_complete": address,
-        "is_free": body.is_free, "price": None if body.is_free else body.price, "ticket_link": None, "image_url": body.image_url,
+        "is_free": body.is_free, "price": None if body.is_free else body.price, "ticket_link": link, "image_url": body.image_url,
         "mood_ids": [m for m in _guess_moods(f"{body.title} {body.description} {body.text}") if m in moods][:2], "time_preset": None,
-        "status": "approved", "source": "poster_import", "source_name": "Inserito dalla redazione LUMI", "source_url": None,
+        "status": "approved", "source": "poster_import", "source_name": "Inserito dalla redazione LUMI", "source_url": link,
         "created_by": admin["id"], "created_at": datetime.now(timezone.utc).isoformat(),
     }
     # upsert: two taps on "Pubblica" at the same moment still give one event
     await db.events.update_one({"id": eid}, {"$setOnInsert": doc}, upsert=True)
     return {"id": eid}
+
+
+async def show_hidden_cards() -> int:
+    """Events published from screenshots before they had a link were taken off by the "no link" check: publish them again,
+    except the ones that have been added again in the meantime."""
+    n = 0
+    today = datetime.now(ROME).date()
+    async for d in db.events.find({"id": {"$regex": "^shot-"}, "status": "no_link", "link_broken": {"$ne": True}}, {"_id": 0}):
+        a, b = _when(d.get("start_datetime")), _when(d.get("end_datetime"))
+        if not a:
+            continue
+        card = {"title": d.get("title_it"), "text": d.get("description_it") or "", "account": "", "date": a.date().isoformat(),
+                "end_date": max(b.date() if b else a.date(), a.date()).isoformat(), "place": d.get("location_name"),
+                "time": None if (a.hour, a.minute) == (0, 0) else a.strftime("%H:%M"), "town": town_of(d.get("address_complete"))}
+        if find_twin(card, await _stored_events(min(a.date(), today))):
+            continue
+        await db.events.update_one({"id": d["id"]}, {"$set": {"status": "approved"}})
+        n += 1
+    return n

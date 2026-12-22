@@ -43,7 +43,7 @@ from llm import llm_ask
 from google_login import GOOGLE_CLIENT_ID, google_profile
 from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
 from analytics import router as visits_router, init_visits
-from screenshots import router as screenshots_router
+from screenshots import router as screenshots_router, show_hidden_cards
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -1299,7 +1299,8 @@ async def admin_all_events(q: Optional[str] = None, imported: Optional[bool] = N
 # --------------------- No-link moderation section ---------------------
 # Events whose source_url AND ticket_link are both missing / not valid http(s) URLs.
 _LINK_RX = {"$regex": r"^\s*https?://", "$options": "i"}
-_NO_LINK_QUERY = {"$nor": [{"source_url": _LINK_RX}, {"ticket_link": _LINK_RX}]}
+# Events an admin published from screenshots ("shot-") were checked by hand: they stay online even without a link.
+_NO_LINK_QUERY = {"$nor": [{"source_url": _LINK_RX}, {"ticket_link": _LINK_RX}, {"id": {"$regex": "^shot-"}}]}
 
 
 @api.get("/admin/events/no-link")
@@ -4527,6 +4528,10 @@ async def on_startup():
     from scraping import _find_duplicate as _dup
     asyncio.create_task(seed_manual_events(db, _dup))
     await backfill_translations()
+    try:
+        log.info(f"screenshot events published again: {await show_hidden_cards()}")
+    except Exception as e:
+        log.warning(f"show_hidden_cards error: {e}")
     try:
         await run_in_threadpool(_init_storage)
     except Exception as e:
