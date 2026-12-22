@@ -26,3 +26,15 @@ def clean_photo(data: bytes) -> bytes:
         raise
     except Exception as e:
         raise ValueError(f"not an image: {e}")
+
+
+PROFILE_SIDE = 512
+
+
+def profile_photo(data: bytes) -> bytes:
+    """Square JPEG for a profile photo, cut a little above the centre because faces are usually there."""
+    from PIL import Image, ImageOps
+    img = Image.open(io.BytesIO(clean_photo(data)))
+    out = io.BytesIO()
+    ImageOps.fit(img, (PROFILE_SIDE, PROFILE_SIDE), centering=(0.5, 0.35)).save(out, "JPEG", quality=86)
+    return out.getvalue()

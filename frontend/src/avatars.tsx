@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text } from "react-native";
+import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
 // Original Lumi avatars: a coloured badge with a symbol of the island, each one tied to a nickname theme.
@@ -48,8 +49,17 @@ export const interestLabel = (key: string, lang: string) => {
   return it ? (lang === "it" ? it.it : it.en) : key;
 };
 
-/** Round avatar: the chosen Lumi badge, or the first letter of the name when none was chosen. */
+/** Profile photos are saved as an avatar key that starts with "foto-". */
+export const isPhoto = (avatar?: string | null) => !!avatar && avatar.startsWith("foto-");
+const photoUrl = (key: string) => `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/files/lumi-sardegna/avatars/${key}.jpg`;
+
+/** Round avatar: the person's photo, the chosen Lumi badge, or the first letter of the name when none was chosen. */
 export function Avatar({ avatar, name, size = 40 }: { avatar?: string | null; name?: string; size?: number }) {
+  if (avatar && isPhoto(avatar)) {
+    return (
+      <Image source={{ uri: photoUrl(avatar) }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: "#DCE7DF" }} contentFit="cover" accessibilityLabel={name} />
+    );
+  }
   const a = AVATARS.find((x) => x.key === avatar);
   if (a) {
     return (
