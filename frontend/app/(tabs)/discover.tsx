@@ -989,10 +989,6 @@ const styles = StyleSheet.create({
   gridMetaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   gridDate: { fontFamily: font(500), fontSize: 11.5, color: BRAND_GREEN },
   gridPlace: { flex: 1, fontFamily: font(400), fontSize: 11.5, color: colors.onSurfaceTertiary },
-  contestBanner: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: "#DD2A7B14", borderWidth: 1, borderColor: "#DD2A7B44" },
-  contestIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#DD2A7B", alignItems: "center", justifyContent: "center" },
-  contestTitle: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },
-  contestSub: { fontFamily: font(400), fontSize: 12, color: "#DD2A7B" },
   gridDot: { position: "absolute", top: 5, left: 5, width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: "rgba(255,255,255,0.85)" },
   emptyWrap: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
   card: {

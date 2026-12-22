@@ -29,9 +29,6 @@ export default function AdminScreen() {
   const [icalText, setIcalText] = useState("");
   const [icalImporting, setIcalImporting] = useState(false);
   const [icalMsg, setIcalMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [contest, setContest] = useState<any>(null);
-  const [contestSaving, setContestSaving] = useState(false);
-  const [contestMsg, setContestMsg] = useState<string | null>(null);
   const [customSources, setCustomSources] = useState<any[]>([]);
   const [srcName, setSrcName] = useState("");
   const [srcUrl, setSrcUrl] = useState("");
@@ -188,29 +185,6 @@ export default function AdminScreen() {
     finally { setApprovingAll(false); }
   };
 
-  const loadContest = useCallback(async () => {
-    const r = await apiFetch("/api/contest");
-    if (r.ok) setContest(await r.json());
-  }, [apiFetch]);
-
-  const saveContest = async () => {
-    if (!contest) return;
-    setContestSaving(true);
-    setContestMsg(null);
-    const r = await apiFetch("/api/contest", {
-      method: "PUT",
-      body: JSON.stringify({
-        instagram_handle: contest.instagram_handle || "@lumi",
-        prize: contest.prize || "",
-        winner_name: contest.winner_name || "",
-        winner_photo: contest.winner_photo || "",
-        winner_week: contest.winner_week || "",
-      }),
-    });
-    if (r.ok) { setContest(await r.json()); setContestMsg("✓ Contest aggiornato"); }
-    else setContestMsg("Errore salvataggio");
-    setContestSaving(false);
-  };
 
   const loadSiteStatus = useCallback(async () => {
     const r = await apiFetch("/api/admin/import-sites/status");
@@ -243,7 +217,7 @@ export default function AdminScreen() {
     setRefreshing(false);
   }, [apiFetch]);
 
-  useEffect(() => { load(); loadSiteStatus(); loadContest(); loadSources(); loadNoLink(); }, [load, loadSiteStatus, loadContest, loadSources, loadNoLink]);
+  useEffect(() => { load(); loadSiteStatus(); loadSources(); loadNoLink(); }, [load, loadSiteStatus, loadSources, loadNoLink]);
 
   const moderate = async (id: string, action: "approve" | "reject") => {
     const r = await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action }) });
@@ -512,73 +486,6 @@ export default function AdminScreen() {
                 </View>
               )}
             </View>
-            <View style={styles.contestBox} testID="admin-contest-box">
-              <View style={styles.importHead}>
-                <Ionicons name="logo-instagram" size={16} color="#DD2A7B" />
-                <Text style={styles.importTitle}>Contest Fotografico</Text>
-              </View>
-              <Text style={styles.importHint}>Imposta l&apos;handle Instagram, il premio e il vincitore della settimana.</Text>
-              <Text style={styles.fieldLabel}>Handle Instagram</Text>
-              <TextInput
-                value={contest?.instagram_handle ?? ""}
-                onChangeText={(v) => setContest((c: any) => ({ ...(c || {}), instagram_handle: v }))}
-                style={styles.fieldInput}
-                placeholder="@lumi.sardegna"
-                placeholderTextColor={colors.muted}
-                autoCapitalize="none"
-                testID="contest-handle-input"
-              />
-              <Text style={styles.fieldLabel}>Premio della settimana</Text>
-              <TextInput
-                value={contest?.prize ?? ""}
-                onChangeText={(v) => setContest((c: any) => ({ ...(c || {}), prize: v }))}
-                style={styles.fieldInput}
-                placeholder="Es. Cena per due"
-                placeholderTextColor={colors.muted}
-                testID="contest-prize-input"
-              />
-              <Text style={styles.fieldLabel}>Vincitore (nome)</Text>
-              <TextInput
-                value={contest?.winner_name ?? ""}
-                onChangeText={(v) => setContest((c: any) => ({ ...(c || {}), winner_name: v }))}
-                style={styles.fieldInput}
-                placeholder="Nome del vincitore"
-                placeholderTextColor={colors.muted}
-                testID="contest-winner-input"
-              />
-              <Text style={styles.fieldLabel}>Vincitore (URL foto, opzionale)</Text>
-              <TextInput
-                value={contest?.winner_photo ?? ""}
-                onChangeText={(v) => setContest((c: any) => ({ ...(c || {}), winner_photo: v }))}
-                style={styles.fieldInput}
-                placeholder="https://..."
-                placeholderTextColor={colors.muted}
-                autoCapitalize="none"
-                testID="contest-photo-input"
-              />
-              <Text style={styles.fieldLabel}>Settimana (opzionale)</Text>
-              <TextInput
-                value={contest?.winner_week ?? ""}
-                onChangeText={(v) => setContest((c: any) => ({ ...(c || {}), winner_week: v }))}
-                style={styles.fieldInput}
-                placeholder="Es. Settimana 24"
-                placeholderTextColor={colors.muted}
-                testID="contest-week-input"
-              />
-              <Pressable onPress={saveContest} disabled={contestSaving} style={[styles.contestSaveBtn, contestSaving && { opacity: 0.6 }]} testID="contest-save-btn">
-                {contestSaving ? <ActivityIndicator color="#fff" /> : (
-                  <>
-                    <Ionicons name="save-outline" size={16} color="#fff" />
-                    <Text style={styles.importBtnText}>Salva contest</Text>
-                  </>
-                )}
-              </Pressable>
-              {contestMsg && (
-                <View style={[styles.importToast, { backgroundColor: contestMsg.startsWith("✓") ? colors.success + "18" : colors.error + "18" }]}>
-                  <Text style={[styles.importToastText, { color: contestMsg.startsWith("✓") ? colors.success : colors.error }]}>{contestMsg}</Text>
-                </View>
-              )}
-            </View>
             <View style={styles.noLinkBox} testID="no-link-box">
               <View style={styles.importHead}>
                 <Ionicons name="unlink-outline" size={16} color={colors.error} />
@@ -836,10 +743,8 @@ const styles = StyleSheet.create({
   srcAddText: { fontFamily: font(500), fontSize: 13, color: colors.moodWild },
   posterBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.brandPrimary + "55", borderRadius: radius.pill, paddingVertical: 11, marginTop: spacing.sm, backgroundColor: colors.surface },
   posterBtnText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
-  contestBox: { backgroundColor: "#DD2A7B10", borderRadius: radius.lg, borderWidth: 1, borderColor: "#DD2A7B33", padding: spacing.md, marginBottom: spacing.md },
   fieldLabel: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: spacing.sm, marginBottom: 4 },
   fieldInput: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 14, color: colors.onSurface },
-  contestSaveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#DD2A7B", borderRadius: radius.pill, paddingVertical: 12, marginTop: spacing.md },
   noLinkBox: { backgroundColor: colors.error + "0D", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.error + "33", padding: spacing.md, marginBottom: spacing.md },
   noLinkCheckBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.error + "55", borderRadius: radius.pill, paddingVertical: 10, backgroundColor: colors.surface },
   noLinkCheckText: { fontFamily: font(500), fontSize: 13, color: colors.error },
