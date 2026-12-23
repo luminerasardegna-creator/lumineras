@@ -60,7 +60,7 @@ _UI = re.compile(
     r"avvia la conversazione.*|cosa ne pensi.*|vedi traduzione|informazioni ia.*|account seguito da.*|piace a .*|\d+ (minut[oi]|or[ae]|giorn[oi]|settiman[ae]) fa.*|"
     r"\+?[\d.,]+ ?(mila|mln)|\d ?/ ?\d|.*audio origina.*|(\S+ ){0,2}\d+ ?[hg]|mer, .* cet|[^\w]*|[^\d])$", re.I)
 _COUNTS = re.compile(r"^[QVODqo0-9 .,∇]{1,9}$")
-_HANDLE = re.compile(r"^@?([a-z0-9][a-z0-9._]{3,40})\.{0,3}( e ([a-z0-9._]{3,}\.*|altri \d+)| \d+ ?[hg])?:?$")
+_HANDLE = re.compile(r"^@?([a-z0-9][a-z0-9._]{3,40})\.{0,3}( e ([a-z0-9._]{3,}\.*|altri \d+)| \d+ ?[hg]| \W{1,2}| [O0o©])?:?$")
 _SPONSOR = re.compile(r"sardegna$|fondazione|regione|comune di|comunu de|assessorato|patrocini|contributo|sostegno|organizza|collaborazione|unpli|"
                       r"^pro ?loco$|turismo|repubblica|unione europea|info|prenota|tel\.?\b|www\.|@|https?:|\.(it|com)\b|whatsapp|seguici|partner|"
                       r"ingresso|entry|ticket|biglietti|direttore|a cura|scopri|promo|programma|line ?up|edizione|obbligatori", re.I)
@@ -131,14 +131,15 @@ def _header_name(lines: list, width: int, height: int):
     best = None
     for ln in lines:
         y1, y2 = ln["box"][1], ln["box"][3]
-        if not (_HANDLE.match(ln["text"]) and ln["box"][0] < width * 0.25 and y1 < height * 0.42 and y2 - y1 < height * 0.03):
+        if not (_HANDLE.match(ln["text"]) and ln["box"][0] < width * 0.25 and y1 < height * 0.55 and y2 - y1 < height * 0.03):
             continue
         if best is None:
-            best = ln
+            if y1 < height * 0.42:
+                best = ln
             continue
         near = height * 0.024 < y1 - best["box"][1] < height * 0.07 and ln["box"][0] > width * 0.1
         ended = any(best["box"][1] < o["box"][1] < y1 and _POST_END.search(o["text"]) for o in lines)
-        if near or ended:
+        if (near and y1 < height * 0.42) or ended:
             best = ln
     return best
 
@@ -662,7 +663,8 @@ def read_poster(lines: list, width: int, height: int, today: date, places: list 
 
     if place and town and fold(place) != fold(town):
         place = re.sub(rf"^{re.escape(town)}\s+|\s*[-–·|,(]+\s*{re.escape(town)}\b.*$", "", place, flags=re.I) or place
-    place, address = nice(place or ""), nice(address or "")
+    place = re.sub(r"\s*\((ss|ca|nu|or|su|ot|og|vs|ci)\)", "", place or "", flags=re.I).strip() or town or ""  # "(SS)"
+    place, address = nice(place), nice(address or "")
     ignore = [_tight(place), _tight(s["account"] or "")] + [_tight(h["text"]) for h in s["header"]]
     title = find_title(rows, today, [w for w in ignore if len(w) > 3])
     if not title:
@@ -693,7 +695,8 @@ def read_poster(lines: list, width: int, height: int, today: date, places: list 
                 if ln.get("score", 1) >= 0.9 and len(ln["text"]) >= 9 and " " in ln["text"] and not re.search(
                     r"regione|con il (contributo|sostegno)|fondazione|comune di|assessorato|unpli|di sardegna$|pro loco$", ln["text"], re.I)]
         description = ". ".join(nice(x).rstrip(".") for x in good)
-    link, links = find_links(s["profile"], [ln for ln in lines if ln["box"][1] > height * 0.045])
+    # only this post: the screenshot can also show the end of the one before
+    link, links = find_links(s["profile"], s["poster"] + s["caption"] if s["account"] else [ln for ln in lines if ln["box"][1] > height * 0.045])
     return {
         "title": title, "title_options": options[:8], "description": description[:1200].strip(),
         "date": start.isoformat() if start else None, "end_date": end.isoformat() if end else None,
