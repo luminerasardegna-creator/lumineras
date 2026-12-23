@@ -287,6 +287,7 @@ function CardRow({ card: c, thumbs, open, busy, onOpen, onChange }: {
   // warnings about something the admin has filled in meanwhile go away
   const warnings = c.warnings.filter((w) => !((w === "Manca la data" && c.date) || (w === "Manca l'orario" && c.time) || (w === "Manca il paese" && c.town) || (w === "Manca il titolo" && c.title)));
   if (!c.link.trim()) warnings.push("Manca il link");
+  const sure = () => !c.twin || window.confirm(`Su Lumi c'è già: ${c.twin.title}. Se lo pubblichi, l'evento comparirà due volte. Vuoi pubblicarlo lo stesso?`);
   return (
     <View style={[styles.card, c.picked && { borderColor: colors.brandPrimary }]} testID="shots-card">
       <View style={styles.cardTop}>
@@ -303,7 +304,7 @@ function CardRow({ card: c, thumbs, open, busy, onOpen, onChange }: {
         </Pressable>
         {done ? <Ionicons name="checkmark-circle" size={26} color={colors.success} /> : (
           <Pressable
-            onPress={() => (todo ? !open && onOpen() : onChange({ picked: !c.picked }))} disabled={busy} hitSlop={10}
+            onPress={() => { if (todo) { if (!open) onOpen(); } else if (c.picked || sure()) onChange({ picked: !c.picked }); }} disabled={busy} hitSlop={10}
             accessibilityRole="checkbox" accessibilityState={{ checked: c.picked }} accessibilityLabel={`Pubblica ${c.title}`} testID="shots-pick">
             <Ionicons name={c.picked ? "checkbox" : "square-outline"} size={28} color={c.picked ? colors.brandPrimary : colors.muted} style={todo ? { opacity: 0.35 } : undefined} />
           </Pressable>
@@ -369,7 +370,7 @@ function CardRow({ card: c, thumbs, open, busy, onOpen, onChange }: {
             </View>
           )}
           {todo ? <Text style={styles.warn}>{todo}</Text> : (
-            <Pressable onPress={() => { onChange({ picked: true }); onOpen(); }} style={styles.ghost} testID="shots-ok"><Text style={styles.ghostText}>Va bene, aggiungi a quelli da pubblicare</Text></Pressable>
+            <Pressable onPress={() => { if (c.picked || sure()) { onChange({ picked: true }); onOpen(); } }} style={styles.ghost} testID="shots-ok"><Text style={styles.ghostText}>Va bene, aggiungi a quelli da pubblicare</Text></Pressable>
           )}
         </View>
       )}

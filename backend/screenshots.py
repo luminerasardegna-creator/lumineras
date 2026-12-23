@@ -155,6 +155,8 @@ async def _stored_events(first: date) -> list:
         a, b = _when(d.get("start_datetime")), _when(d.get("end_datetime"))
         if not a:
             continue
+        if b and b.hour < 6 and b.date() > a.date():
+            b -= timedelta(days=1)  # ends in the night: still the evening before
         out.append({"id": d["id"], "title": d.get("title_it") or "", "first": a.date(), "last": max(b.date() if b else a.date(), a.date()),
                     "time": None if (a.hour, a.minute) == (0, 0) else a.strftime("%H:%M"), "place": d.get("location_name"),
                     "town": town_of(d.get("address_complete")) or town_of(d.get("location_name")),
