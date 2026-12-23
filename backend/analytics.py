@@ -45,9 +45,12 @@ _SOURCES = [
     ("Facebook", re.compile(r"facebook|\bfb\b|fbclid", re.I)),
     ("WhatsApp", re.compile(r"whatsapp|wa\.me", re.I)),
     ("Google", re.compile(r"google", re.I)),
+    ("Telegram", re.compile(r"telegram|^t\.me$", re.I)),
     ("TikTok", re.compile(r"tiktok", re.I)),
     ("Bing", re.compile(r"bing\.com", re.I)),
 ]
+# utm_medium of the links used in adverts: these visits get their own line, e.g. "Instagram (sponsorizzata)"
+_PAID = re.compile(r"^(paid|cpc|ppc|ads?|sponsor|sponsorizzata|paid[_-]?social)$", re.I)
 
 
 class VisitIn(BaseModel):
@@ -55,6 +58,7 @@ class VisitIn(BaseModel):
     entry: bool = False                       # True for the first screen after opening the app
     referrer: str = Field("", max_length=1000)
     utm_source: str = Field("", max_length=60)
+    utm_medium: str = Field("", max_length=60)
 
 
 def parse_path(path: str) -> Optional[tuple]:
@@ -143,6 +147,8 @@ async def record_visit(body: VisitIn, request: Request, user: Optional[dict] = D
             doc["item"] = screen[1]
         if body.entry:
             doc["source"] = visit_source(body.referrer, body.utm_source, ua, request.url.hostname or "")
+            if _PAID.match(body.utm_medium.strip()):
+                doc["source"] += " (sponsorizzata)"
         await db.visits.insert_one(doc)
     except Exception as e:
         log.warning(f"visit not recorded: {e}")   # counting must never disturb the visitor
@@ -228,5 +234,7 @@ async def init_visits():
     try:
         await db.visits.create_index("at", expireAfterSeconds=KEEP_DAYS * 86400)
         await db.visit_salts.create_index("expires_at", expireAfterSeconds=0)
+        # visits saved before Telegram had its own name
+        await db.visits.update_many({"source": "org.telegram.messenger"}, {"$set": {"source": "Telegram"}})
     except Exception as e:
         log.warning(f"visits index: {e}")
