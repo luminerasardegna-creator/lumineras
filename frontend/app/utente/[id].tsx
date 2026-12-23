@@ -8,7 +8,7 @@ import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { Avatar, interestLabel, isPhoto } from "@/src/avatars";
 
-const REASONS = ["inappropriate", "not_theirs", "other"] as const;
+const REASONS = ["inappropriate", "not_theirs", "text", "other"] as const;
 
 /** Community card of a person (from Sa Mesa): avatar, shown name, a few words, interests. */
 export default function UserCard() {
@@ -34,7 +34,7 @@ export default function UserCard() {
   const [note, setNote] = useState<string | null>(null);
   const hasPhoto = isPhoto(p?.avatar);
   const isAdmin = user?.role === "admin";
-  const reports: string[] = p?.photo_reports || [];
+  const reports: string[] = p?.reports || [];
 
   const send = async (path: string, init: any) => {
     setBusy(true); setNote(null);
@@ -45,26 +45,34 @@ export default function UserCard() {
     return ok;
   };
   const report = async (reason: string) => {
-    if (await send(`/api/users/${id}/photo/report`, { method: "POST", body: JSON.stringify({ reason }) })) {
+    if (await send(`/api/users/${id}/report`, { method: "POST", body: JSON.stringify({ reason }) })) {
       setAsking(false); setNote(t(lang, "report_ok"));
     }
   };
-  const removePhoto = async () => {
-    const q = "Rimuovere la foto? La persona riceverà una notifica.";
+  const remove = async (part: "photo" | "bio" | "name", what: string) => {
+    const q = `${what}? La persona riceverà una notifica.`;
     const sure = Platform.OS === "web" ? window.confirm(q)
-      : await new Promise<boolean>((res) => Alert.alert("Rimuovi foto", q, [
+      : await new Promise<boolean>((res) => Alert.alert(what, q, [
         { text: "Annulla", style: "cancel", onPress: () => res(false) },
-        { text: "Rimuovi", style: "destructive", onPress: () => res(true) },
+        { text: "Conferma", style: "destructive", onPress: () => res(true) },
       ], { onDismiss: () => res(false) }));
-    if (sure && await send(`/api/admin/users/${id}/photo`, { method: "DELETE" })) {
-      setP({ ...p, avatar: null, photo_reports: [] }); setNote("Foto rimossa.");
-    }
+    if (!sure || !(await send(`/api/admin/users/${id}/profile/${part}`, { method: "DELETE" }))) return;
+    setNote("Fatto. La persona è stata avvisata.");
+    try {
+      const r = await apiFetch(`/api/users/${id}/public`);
+      if (r.ok) setP(await r.json());
+    } catch { /* the old card stays until reopened */ }
   };
   const dismiss = async () => {
-    if (await send(`/api/admin/users/${id}/photo/reports`, { method: "DELETE" })) {
-      setP({ ...p, photo_reports: [] }); setNote("Segnalazioni chiuse, la foto resta.");
+    if (await send(`/api/admin/users/${id}/reports`, { method: "DELETE" })) {
+      setP({ ...p, reports: [] }); setNote("Segnalazioni chiuse, il profilo resta com'è.");
     }
   };
+  const removeBtn = (part: "photo" | "bio" | "name", what: string) => (
+    <Pressable onPress={() => remove(part, what)} disabled={busy} style={[styles.boxBtn, { borderColor: colors.error }, busy && { opacity: 0.6 }]} testID={`admin-remove-${part}`}>
+      <Text style={[styles.boxBtnText, { color: colors.error }]}>{what}</Text>
+    </Pressable>
+  );
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="user-card">
@@ -95,10 +103,10 @@ export default function UserCard() {
               <Text style={styles.editText}>{t(lang, "prof_edit")}</Text>
             </Pressable>
           )}
-          {user?.id !== id && hasPhoto && !isAdmin && (asking ? (
+          {user?.id !== id && !isAdmin && (asking ? (
             <View style={styles.box}>
               <Text style={styles.boxTitle}>{t(lang, "report_why")}</Text>
-              {REASONS.map((r) => (
+              {REASONS.filter((r) => hasPhoto || r === "text" || r === "other").map((r) => (
                 <Pressable key={r} onPress={() => report(r)} disabled={busy} style={[styles.boxBtn, busy && { opacity: 0.6 }]} testID={`report-${r}`}>
                   <Text style={styles.boxBtnText}>{t(lang, `report_${r}`)}</Text>
                 </Pressable>
@@ -106,23 +114,23 @@ export default function UserCard() {
               <Pressable onPress={() => setAsking(false)} style={styles.reportBtn}><Text style={styles.reportText}>{t(lang, "report_cancel")}</Text></Pressable>
             </View>
           ) : (
-            <Pressable onPress={() => { setNote(null); setAsking(true); }} style={styles.reportBtn} testID="report-photo">
+            <Pressable onPress={() => { setNote(null); setAsking(true); }} style={styles.reportBtn} testID="report-profile">
               <Ionicons name="flag-outline" size={16} color={colors.onSurfaceTertiary} />
-              <Text style={styles.reportText}>{t(lang, "report_photo")}</Text>
+              <Text style={styles.reportText}>{t(lang, "report_profile")}</Text>
             </Pressable>
           ))}
-          {user?.id !== id && hasPhoto && isAdmin && (
-            <View style={styles.box} testID="photo-moderation">
-              <Text style={styles.boxTitle}>Moderazione foto</Text>
+          {user?.id !== id && isAdmin && (
+            <View style={styles.box} testID="profile-moderation">
+              <Text style={styles.boxTitle}>Moderazione profilo</Text>
               <Text style={styles.reportText}>
                 {reports.length ? `Segnalazioni: ${reports.length} (${[...new Set(reports)].map((r) => t(lang, `report_${r}`)).join(", ")})` : "Nessuna segnalazione aperta."}
               </Text>
-              <Pressable onPress={removePhoto} disabled={busy} style={[styles.boxBtn, { borderColor: colors.error }, busy && { opacity: 0.6 }]} testID="admin-remove-photo">
-                <Text style={[styles.boxBtnText, { color: colors.error }]}>Rimuovi foto</Text>
-              </Pressable>
+              {hasPhoto && removeBtn("photo", "Rimuovi foto")}
+              {!!p.bio && removeBtn("bio", "Rimuovi descrizione")}
+              {removeBtn("name", "Cambia nome")}
               {reports.length > 0 && (
                 <Pressable onPress={dismiss} disabled={busy} style={[styles.boxBtn, busy && { opacity: 0.6 }]} testID="admin-dismiss-reports">
-                  <Text style={styles.boxBtnText}>La foto va bene, chiudi</Text>
+                  <Text style={styles.boxBtnText}>Il profilo va bene, chiudi</Text>
                 </Pressable>
               )}
             </View>
