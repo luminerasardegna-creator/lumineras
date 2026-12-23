@@ -451,56 +451,69 @@ async def public_profile(user_id: str, viewer: dict = Depends(get_current_user))
     tables = await db.mesa.count_documents({"attendees.id": user_id})
     out = {"id": user_id, "name": who["name"], "avatar": who["avatar"], "bio": u.get("bio") or "",
            "interests": u.get("interests") or [], "since": (u.get("created_at") or "")[:7], "tables": tables}
-    if viewer.get("role") == "admin" and (who["avatar"] or "").startswith("foto-"):
-        rows = await db.photo_reports.find({"user_id": user_id, "photo": who["avatar"]}, {"_id": 0, "reason": 1}).to_list(100)
-        out["photo_reports"] = [r["reason"] for r in rows]
+    if viewer.get("role") == "admin":
+        rows = await db.photo_reports.find({"user_id": user_id}, {"_id": 0, "reason": 1}).to_list(100)
+        out["reports"] = [r["reason"] for r in rows]
     return out
 
 
-class PhotoReportIn(BaseModel):
-    reason: Literal["inappropriate", "not_theirs", "other"]
+class ProfileReportIn(BaseModel):
+    reason: Literal["inappropriate", "not_theirs", "text", "other"]
 
 
-REPORT_REASONS = {"inappropriate": "foto inappropriata", "not_theirs": "foto di un'altra persona", "other": "altro motivo"}
+REPORT_REASONS = {"inappropriate": "foto inappropriata", "not_theirs": "foto di un'altra persona",
+                  "text": "nome o descrizione offensivi", "other": "altro motivo"}
 
 
-@api.post("/users/{user_id}/photo/report")
-async def report_photo(user_id: str, body: PhotoReportIn, user: dict = Depends(get_current_user)):
-    """A member flags someone's profile photo: admins get a notification (one per person and photo)."""
+@api.post("/users/{user_id}/report")
+@api.post("/users/{user_id}/photo/report", include_in_schema=False)  # address used by the first version of the app
+async def report_profile(user_id: str, body: ProfileReportIn, user: dict = Depends(get_current_user)):
+    """A member flags someone's profile: admins get one notification per person who reports it."""
     if user_id == user["id"]:
-        raise HTTPException(400, "Non puoi segnalare la tua foto")
+        raise HTTPException(400, "Non puoi segnalare il tuo profilo")
     _rate_limit(f"report:{user['id']}", per_min=5, per_day=20)
-    u = await db.users.find_one({"id": user_id}, {"_id": 0, "avatar": 1})
-    photo = (u or {}).get("avatar") or ""
-    if not photo.startswith("foto-"):
-        raise HTTPException(404, "Foto non trovata")
+    if not await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1}):
+        raise HTTPException(404, "Utente non trovato")
     res = await db.photo_reports.update_one(
-        {"user_id": user_id, "photo": photo, "reporter_id": user["id"]},
+        {"user_id": user_id, "reporter_id": user["id"]},
         {"$set": {"reason": body.reason}, "$setOnInsert": {"created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     if res.upserted_id is not None:
         admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1}).to_list(50)
-        await _notify([a["id"] for a in admins], "photo_report", "Foto profilo segnalata",
+        await _notify([a["id"] for a in admins], "photo_report", "Profilo segnalato",
                       f'{(await display_of(user_id))["name"]}: {REPORT_REASONS[body.reason]}. Tocca per controllare.', target_id=user_id)
     return {"ok": True}
 
 
-@api.delete("/admin/users/{user_id}/photo")
-async def admin_remove_photo(user_id: str, _: dict = Depends(require_admin)):
-    """Remove a profile photo and tell the person."""
+_REMOVED = {
+    "photo": ("Foto profilo rimossa", "La tua foto profilo è stata rimossa perché non rispetta le regole di LUMI. Puoi caricarne un'altra o scegliere un avatar."),
+    "bio": ("Descrizione rimossa", "La tua descrizione è stata rimossa perché non rispetta le regole di LUMI. Puoi scriverne un'altra."),
+    "name": ("Nome cambiato", "Il nome che mostravi non rispetta le regole di LUMI: ora hai un nuovo soprannome, che puoi cambiare."),
+}
+
+
+@api.delete("/admin/users/{user_id}/profile/{part}")
+async def admin_remove_profile_part(user_id: str, part: Literal["photo", "bio", "name"], _: dict = Depends(require_admin)):
+    """Remove the photo, the description or the shown name of a profile, close its reports and tell the person."""
     u = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "avatar": 1, "photos": 1})
-    if not u or not (u.get("avatar") or "").startswith("foto-"):
-        raise HTTPException(404, "Foto non trovata")
-    await db.users.update_one({"id": user_id, "avatar": u["avatar"]}, {"$set": {"avatar": None}})
-    await _drop_photos(u)
+    if not u:
+        raise HTTPException(404, "Utente non trovato")
+    if part == "photo":
+        if not (u.get("avatar") or "").startswith("foto-"):
+            raise HTTPException(404, "Foto non trovata")
+        await db.users.update_one({"id": user_id, "avatar": u["avatar"]}, {"$set": {"avatar": None}})
+        await _drop_photos(u)
+    elif part == "bio":
+        await db.users.update_one({"id": user_id}, {"$set": {"bio": ""}})
+    else:
+        await db.users.update_one({"id": user_id}, {"$set": {"nickname": None, "show_real_name": False}})
     await db.photo_reports.delete_many({"user_id": user_id})
-    await _notify([user_id], "photo_removed", "Foto profilo rimossa",
-                  "La tua foto profilo è stata rimossa perché non rispetta le regole di LUMI. Puoi caricarne un'altra o scegliere un avatar.")
-    return {"ok": True}
+    await _notify([user_id], "photo_removed", *_REMOVED[part])
+    return {"ok": True, "name": (await display_of(user_id))["name"]}
 
 
-@api.delete("/admin/users/{user_id}/photo/reports")
-async def admin_dismiss_photo_reports(user_id: str, _: dict = Depends(require_admin)):
-    """The photo is fine: close its reports."""
+@api.delete("/admin/users/{user_id}/reports")
+async def admin_dismiss_reports(user_id: str, _: dict = Depends(require_admin)):
+    """The profile is fine: close its reports."""
     await db.photo_reports.delete_many({"user_id": user_id})
     return {"ok": True}
 
