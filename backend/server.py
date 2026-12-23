@@ -43,7 +43,7 @@ from llm import llm_ask
 from google_login import GOOGLE_CLIENT_ID, google_profile
 from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
 from analytics import router as visits_router, init_visits
-from screenshots import router as screenshots_router, show_hidden_cards
+from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -4543,6 +4543,7 @@ async def on_startup():
     await backfill_translations()
     try:
         log.info(f"screenshot events published again: {await show_hidden_cards()}")
+        log.info(f"first uploads tidied: {await tidy_first_uploads()}")
     except Exception as e:
         log.warning(f"show_hidden_cards error: {e}")
     try:

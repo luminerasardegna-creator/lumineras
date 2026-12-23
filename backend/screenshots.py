@@ -353,3 +353,36 @@ async def show_hidden_cards() -> int:
         await db.events.update_one({"id": d["id"]}, {"$set": {"status": "approved"}})
         n += 1
     return n
+
+
+async def tidy_first_uploads() -> int:
+    """23/12/2026, asked by the admin: two cards that were on LUMI twice, and wrong readings. The titles are checked,
+    so nothing is touched if a card was edited in the meantime."""
+    n = 0
+    for eid, title, twin in (("shot-mxzc3ppi-kw5wm6xz", "Margherita Riva", "shot-mxzdcfta-lqeqm2mj"),
+                             ("shot-mxzdcfta-22lejq5u", "Barbqgia 26", "manual-festande-nuoro-barbagia-winter-26-2026")):
+        d = await db.events.find_one({"id": eid, "title_it": title}, {"_id": 0})
+        if d and await db.events.find_one({"id": twin, "status": "approved"}, {"_id": 0, "id": 1}):
+            # a copy is kept, like for the events deleted in the app
+            await db.deleted_events.update_one({"id": eid}, {"$set": {**d, "deleted_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+            await db.events.delete_one({"id": eid})
+            n += 1
+    d = await db.events.find_one({"id": "shot-mxzd7ugo-bmem0fsr", "title_it": "Abri – Careddu"}, {"_id": 0, "latitude": 1, "longitude": 1})
+    if d:
+        link = profile_link("santisidoroperfugas")
+        new = {"title_it": "Fabrizio Careddu", "location_name": "Piazza Mannu", "address_complete": "Piazza Mannu, Perfugas", "ticket_link": link, "source_url": link}
+        g = await _geocode("Piazza Mannu, Perfugas")
+        if g and haversine_km(g["lat"], g["lon"], d["latitude"], d["longitude"]) < 5:
+            new.update(latitude=g["lat"], longitude=g["lon"])
+        for lang in ("en", "de", "fr", "es"):
+            new[f"title_{lang}"] = None
+        await db.events.update_one({"id": "shot-mxzd7ugo-bmem0fsr"}, {"$set": new})
+        n += 1
+    # link taken from the post above it
+    site = "https://www.vogliotornareneglianni90.it"
+    r = await db.events.update_one(
+        {"id": "shot-mxzdcfta-7fsqalhv", "title_it": "Voglio Anni Lunapark"},
+        {"$set": {"title_it": "Voglio tornare negli anni 90 – Luna Park The Winter Show", "location_name": "Torre Aragonese", "ticket_link": site, "source_url": site,
+                  **{f"title_{lang}": None for lang in ("en", "de", "fr", "es")}}})
+    n += r.modified_count
+    return n

@@ -110,3 +110,15 @@ def test_end_of_the_previous_post_and_place_on_two_lines():
     ], 1080, 2400, TODAY, prepare_places([]))
     assert c["link"] == "https://www.instagram.com/santisidoroperfugas/"
     assert (c["place"], c["town"], c["date"], c["time"]) == ("Piazza Mannu", "Perfugas", "2026-12-27", "15:00")
+
+
+def test_links_of_the_previous_post_are_ignored():
+    def ln(text, x, y, w, h=40):
+        return {"text": text, "score": 0.99, "box": [x, y, x + w, y + h]}
+    c = read_poster([
+        ln("altroprofilo", 155, 240, 300), ln("Dona su www.altrosito.org", 40, 900, 700), ln("9 ore fa", 40, 990, 150),
+        ln("vogliotornare.90 O", 155, 1090, 480), ln("Sponsorizzato", 155, 1145, 220, 34), ln("ANNI 90 LUNA PARK", 200, 1400, 700, 100),
+        ln("GIOVEDÌ 24 DICEMBRE", 300, 1700, 500, 80), ln("PORTO TORRES (SS)", 380, 1850, 340, 50), ln("www.vogliotornare90.it", 520, 1950, 440),
+    ], 1080, 2400, TODAY, prepare_places([]))
+    assert c["link"] == "https://www.vogliotornare90.it" and c["account"] == "vogliotornare.90"
+    assert c["place"] == "Porto Torres" and c["links"][1:] == ["https://www.instagram.com/vogliotornare.90/"]
