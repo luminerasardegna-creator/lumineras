@@ -98,3 +98,15 @@ def test_link_from_a_name_in_the_text():
 def test_cut_profile_name_gives_no_link():
     line = {"text": "the_90s_party...", "score": 1, "box": [120, 300, 500, 340]}
     assert read_poster([line], 1080, 2400, TODAY, prepare_places([]))["link"] is None
+
+
+def test_end_of_the_previous_post_and_place_on_two_lines():
+    def ln(text, x, y, w, h=40):
+        return {"text": text, "score": 0.99, "box": [x, y, x + w, y + h]}
+    c = read_poster([
+        ln("altroprofilo", 40, 140, 200), ln("santisidoroperfugas", 155, 220, 400), ln("Perfugas", 155, 268, 150, 34),
+        ln("CAREDDU", 230, 430, 620, 110), ln("27/12/26", 235, 1300, 190, 44), ln("PIAZZA", 470, 1270, 160, 34), ln("MANNU", 480, 1312, 140, 34),
+        ln("PERFUGAS", 440, 1354, 220, 34), ln("DALLE 15", 710, 1290, 165, 34),
+    ], 1080, 2400, TODAY, prepare_places([]))
+    assert c["link"] == "https://www.instagram.com/santisidoroperfugas/"
+    assert (c["place"], c["town"], c["date"], c["time"]) == ("Piazza Mannu", "Perfugas", "2026-12-27", "15:00")

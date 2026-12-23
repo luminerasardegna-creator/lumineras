@@ -122,19 +122,55 @@ def _rows(lines: list) -> list:
     return rows
 
 
+_POST_END = re.compile(r"\baltro$|^\d+ (minut|or[ae]|giorn|settiman)|^(visualizza|vedi traduzione)", re.I)
+_WORD_ALONE = re.compile(r"\W*(piazza|piazzetta|piazzale|via|viale|corso|largo|teatro|chiesa|auditorium|palazzo)\W*", re.I)
+
+
+def _header_name(lines: list, width: int, height: int):
+    """The line with the profile's name. When the end of the previous post is still visible above, the name is the lower one."""
+    best = None
+    for ln in lines:
+        y1, y2 = ln["box"][1], ln["box"][3]
+        if not (_HANDLE.match(ln["text"]) and ln["box"][0] < width * 0.25 and y1 < height * 0.42 and y2 - y1 < height * 0.03):
+            continue
+        if best is None:
+            best = ln
+            continue
+        near = height * 0.024 < y1 - best["box"][1] < height * 0.07 and ln["box"][0] > width * 0.1
+        ended = any(best["box"][1] < o["box"][1] < y1 and _POST_END.search(o["text"]) for o in lines)
+        if near or ended:
+            best = ln
+    return best
+
+
+def _join_places(lines: list) -> list:
+    """"PIAZZA" over "MANNU" -> "PIAZZA MANNU"."""
+    out = list(lines)
+    for ln in lines:
+        if ln not in out or not _WORD_ALONE.fullmatch(ln["text"]):
+            continue
+        x1, y1, x2, y2 = ln["box"]
+        below = [o for o in out if o is not ln and 0 < o["box"][1] - y1 and o["box"][1] - y2 < 0.8 * (y2 - y1)
+                 and min(x2, o["box"][2]) - max(x1, o["box"][0]) > 0.5 * min(x2 - x1, o["box"][2] - o["box"][0])
+                 and 0.6 < (o["box"][3] - o["box"][1]) / max(1, y2 - y1) < 1.6 and re.fullmatch(r"[^\W\d]{2}[^\d]{1,30}", o["text"])]
+        if below:
+            o = min(below, key=lambda k: k["box"][1])
+            both = {**ln, "text": f"{ln['text']} {o['text']}", "box": [min(x1, o["box"][0]), y1, max(x2, o["box"][2]), o["box"][3]]}
+            out = [both if k is ln else k for k in out if k is not o]
+    return out
+
+
 def split_screen(lines: list, width: int, height: int) -> dict:
     """Separates poster, caption and Instagram's own writing."""
     lines = sorted(({**ln, "text": _digits(ln["text"].strip())} for ln in lines if ln["text"].strip()), key=lambda x: x["box"][1])
     lines = [ln for ln in lines if height * 0.045 < ln["box"][1] < height * 0.905]
     account, cut, top, header = None, False, 0, []
-    for ln in lines:
+    ln = _header_name(lines, width, height)
+    if ln:
         m = _HANDLE.match(ln["text"])
-        left = ln["box"][0] < width * 0.25
-        if m and left and ln["box"][1] < height * 0.42 and ln["box"][3] - ln["box"][1] < height * 0.03:
-            account, top = m.group(1).rstrip("."), ln["box"][3]
-            cut = m.group(1).endswith(".") or ln["text"].rstrip(": ").endswith("...")  # "the_90s...": the name is longer
-            cut = cut and not m.group(2)  # with "name e other..." the first name is whole
-            break
+        account, top = m.group(1).rstrip("."), ln["box"][3]
+        # "the_90s...": the name is longer. With "name e other..." the first name is whole
+        cut = not m.group(2) and (m.group(1).endswith(".") or ln["text"].rstrip(": ").endswith("..."))
     if account:
         # second line under the name: the place, the song or "Suggeriti per te"
         for ln in lines:
@@ -183,7 +219,7 @@ def split_screen(lines: list, width: int, height: int) -> dict:
         first = caption[0]["text"]
         if fold(first).startswith(account):
             caption[0] = {**caption[0], "text": first[len(account):].strip()}
-    return {"account": account, "profile": None if cut else account, "header": [h for h in header if not _UI.match(h["text"])], "poster": poster, "caption": caption,
+    return {"account": account, "profile": None if cut else account, "header": [h for h in header if not _UI.match(h["text"])], "poster": _join_places(poster), "caption": caption,
             "crop": [int(top), int(bottom)]}
 
 
@@ -469,7 +505,9 @@ def find_address(rows: list):
             m = _STREET.search(part)
             if m and (m.start() < 14 or part[:m.start()].rstrip().endswith((",", "-", "–", "·", "|", ":"))):
                 a = part[m.start():]
-                a = re.split(r"\s+[-–·|]\s+(?=ingresso|tel|info|\d+ ?euro)|\s+(?:ingresso|info|tel)\b", a, flags=re.I)[0]
+                a = re.split(r"\s+[-–·|]\s+(?=ingresso|tel|info|\d+ ?euro)|\s+(?:ingresso|info|tel|dalle|dalle ore|ore)\b", a, flags=re.I)[0]
+                if " " not in a.strip(" .,-·|"):
+                    continue  # "PIAZZA dalle 15": no name
                 return re.sub(r"\s+", " ", a).strip(" .,-·|")[:80]
     return None
 
