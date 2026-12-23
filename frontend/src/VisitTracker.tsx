@@ -10,8 +10,9 @@ const start = Platform.OS === "web" && typeof window !== "undefined"
       // coming back from the Google login is not a new source of visits
       referrer: googleReturn || document.referrer.startsWith(window.location.origin) ? "" : document.referrer,
       utm: new URLSearchParams(window.location.search).get("utm_source") || "",
+      medium: new URLSearchParams(window.location.search).get("utm_medium") || "",
     }
-  : { referrer: "", utm: "" };
+  : { referrer: "", utm: "", medium: "" };
 
 /** Tells the server which screen was opened, for the admin visits page. Anonymous: see backend/analytics.py. */
 export function VisitTracker() {
@@ -31,6 +32,7 @@ export function VisitTracker() {
         entry,
         referrer: entry ? start.referrer.slice(0, 1000) : "",
         utm_source: entry ? start.utm.slice(0, 60) : "",
+        utm_medium: entry ? start.medium.slice(0, 60) : "",
       }),
     }).catch(() => { /* counting must never disturb the visitor */ });
   }, [pathname, loading, apiFetch]);

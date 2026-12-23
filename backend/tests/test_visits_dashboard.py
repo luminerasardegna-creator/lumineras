@@ -64,3 +64,13 @@ def test_periods(stats):
         d = stats(days)
         assert len(d["series"]) == days
         assert sum(p["views"] for p in d["series"]) == d["totals"]["views"]
+
+
+def test_adverts_have_their_own_source(api, stats):
+    before = stats()["sources"]
+    _visit(api, "/intro", entry=True, utm_source="instagram", utm_medium="paid")
+    _visit(api, "/intro", entry=True, utm_source="instagram")
+    _visit(api, "/intro", entry=True, referrer="android-app://org.telegram.messenger/")
+    after = stats()["sources"]
+    for name in ("Instagram (sponsorizzata)", "Instagram", "Telegram"):
+        assert _count(after, name) == _count(before, name) + 1
