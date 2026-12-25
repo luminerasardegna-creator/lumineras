@@ -4145,6 +4145,14 @@ MANUAL_EVENTS += [
      "link": 'https://www.ticketmaster.it/biglietti/mod-alghero-31-07-2027/event/gvejdziqmm6q'},
 ]
 
+MANUAL_EVENTS += [
+    {"id": 'manual-carbonia-express-2026', "title": 'Carbonia Express – la gara a squadre in città',
+     "description": 'Una sfida in stile Pechino Express: tre amici, uno zaino, dieci checkpoint e due ore per attraversare Carbonia a piedi, tra indovinelli e minigiochi. Ritrovo alle 16:30, partenza alle 17:00, fine alle 19:00. 30 € a squadra (10 € a persona), capitano maggiorenne. Posti limitati, iscrizioni su carboniaexpress.it. A cura del CCN Carbonia Produce.',
+     "start": '2026-12-27T16:30:00+01:00', "end": '2026-12-27T19:00:00+01:00', "location_name": 'Carbonia', "address_complete": 'Carbonia',
+     "lat": 39.1672, "lon": 8.5222, "moods": [WILD, CULTURE], "is_free": False, "price": 10,
+     "link": 'https://carboniaexpress.it'},
+]
+
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
     "manual-presidio-memoria-gavoi-2026": {
