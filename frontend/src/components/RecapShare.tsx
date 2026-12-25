@@ -38,7 +38,7 @@ export default function RecapShare({ zone, name, lang, onClose }: { zone: string
           const blob = web ? await r.blob() : null;
           if (!on) return;
           if (blob) {
-            got.push(new File([blob], `lumi-${zone}-${size}-${i}.jpg`, { type: "image/jpeg" }));
+            got.push(new File([blob], `lumi-${zone}-${size}-${String(i).padStart(2, "0")}${size === "post" && i === 1 ? "-copertina" : ""}.jpg`, { type: "image/jpeg" }));
             const u = URL.createObjectURL(blob);
             made.push(u);
             setUrls((p) => [...p, u]);

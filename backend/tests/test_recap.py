@@ -11,7 +11,7 @@ os.environ.setdefault("DB_NAME", "test")
 os.environ.setdefault("JWT_SECRET", "test")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from recap import COMUNI_POS, TZ, comune_of, dates_label, in_zone, nice_title, week_of  # noqa: E402
-from recap_card import MAX_PAGES, SIZES, pages_of, render_page  # noqa: E402
+from recap_card import MAX_PAGES, SAFE_END, SIZES, _head_h, pages_of, render_page  # noqa: E402
 
 NOW = datetime(2026, 12, 25, 19, 40, tzinfo=TZ)
 
@@ -76,4 +76,19 @@ def test_pictures(size):
     pages = pages_of(data, size)
     assert 1 < len(pages) <= MAX_PAGES
     assert {b["text"] for p in pages for b in p if b["type"] == "day"} >= {"Sabato 26 dicembre", "Mercoledì 30 dicembre"}
-    assert Image.open(io.BytesIO(render_page(data, pages, 0, size))).size == SIZES[size]
+    assert (pages[0][0]["type"] == "cover") == (size == "post")  # only the carousel opens with a cover
+    for i in range(len(pages)):
+        assert Image.open(io.BytesIO(render_page(data, pages, i, size))).size == SIZES[size]
+
+
+@pytest.mark.parametrize("zone", ["sardegna", "sassari", "alghero", "bitti", "loiri-porto-san-paolo", "provincia-sassari"])
+def test_cover_in_the_square(zone):
+    """Instagram cuts a post to the central square: the events must stay inside it."""
+    name, _ = in_zone([], zone)
+    events = in_zone(week_of([ev(f"Concerto {w}", "2026-12-26T18:00:00+01:00") for w in ("rosso", "verde", "giallo")], NOW), "sassari")[1]
+    data = {"name": name, "kind": "comune", "first": NOW.date(), "dates": dates_label(NOW.date()), "events": events}
+    pages = pages_of(data, "post")
+    assert len(pages) == 2 and all(b["type"] != "cover" for b in pages[1])
+    assert _head_h("post", False) + sum(b["h"] for b in pages[1]) <= SAFE_END
+    assert render_page(data, pages, 0)
+    assert pages_of({**data, "events": []}, "post") == []
