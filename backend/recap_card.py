@@ -1,7 +1,9 @@
 """Pictures of the weekly recap for Instagram: soft colours, a small Sardinian landscape on top, the events written large.
 
-"post" is 1080x1350 (a carousel, at most MAX_PAGES pictures), "story" is 1080x1920 with room for Instagram's buttons
-and for the link sticker. Fonts and logo are the ones of story_card.py.
+"post" is 1080x1350: a carousel of at most MAX_PAGES pictures that opens with a cover. Instagram often cuts it to a square
+when it is uploaded, so everything that must be read stays between SAFE_TOP and SAFE_END: above there is only sky, below only
+the signature. "story" is 1080x1920 with room for Instagram's buttons and for the link sticker, and has no cover.
+Fonts and logo are the ones of story_card.py.
 """
 import io
 import math
@@ -12,6 +14,7 @@ from story_card import ASSETS, _balanced, _dashed_box, _wrap
 
 SIZES = {"post": (1080, 1350), "story": (1080, 1920)}
 MAX_PAGES = 10
+SAFE_TOP, SAFE_END = 135, 1215  # the central square of a post
 W, MARGIN, TIME_W = 1080, 66, 158
 TEXT_W = W - MARGIN * 2 - TIME_W
 
@@ -98,11 +101,13 @@ def _event_block(dr, e: dict, kind: str) -> dict:
 
 
 def _head_h(kind: str, first: bool) -> int:
-    return (452 if first else 250) + (120 if kind == "story" else 0)
+    if kind == "post":
+        return 312
+    return 572 if first else 370
 
 
 def _bottom(kind: str) -> int:
-    return SIZES[kind][1] - (420 if kind == "story" else 128)
+    return SIZES[kind][1] - 420 if kind == "story" else SAFE_END - 8
 
 
 def _paginate(dr, data: dict, size: str, per_day: int) -> list:
@@ -146,21 +151,25 @@ def _paginate(dr, data: dict, size: str, per_day: int) -> list:
 
 
 def pages_of(data: dict, size: str) -> list:
-    """The events laid out on pictures. When they are too many, every day keeps its first ones and says how many are left."""
+    """The events laid out on pictures, after the cover in a post.
+    When they are too many, every day keeps its first ones and says how many are left."""
+    if not data["events"]:
+        return []
+    cover = [[{"type": "cover", "h": 0}]] if size == "post" else []
+    room = MAX_PAGES - len(cover)
     dr = _measure()
     most = max((sum(1 for x in data["events"] if x["day"] == d) for d in {e["day"] for e in data["events"]}), default=0)
     pages = _paginate(dr, data, size, max(most, 1))
-    if len(pages) <= MAX_PAGES:
-        return pages
+    if len(pages) <= room:
+        return cover + pages
     lo, hi = 1, most  # the most events a day can keep
     while hi - lo > 1:
         mid = (lo + hi) // 2
-        if len(_paginate(dr, data, size, mid)) <= MAX_PAGES:
+        if len(_paginate(dr, data, size, mid)) <= room:
             lo = mid
         else:
             hi = mid
-    pages = _paginate(dr, data, size, lo)
-    return pages
+    return cover + _paginate(dr, data, size, lo)
 
 
 # --------------------- landscape ---------------------
@@ -204,6 +213,11 @@ def _houses(d, x0, base, s, count, seed=0):
                 d.rectangle([wx - 6 * s, wy, wx + 6 * s, wy + 17 * s], fill="#8FA79B")
         x += w + 3 * s
     return x
+
+
+def _houses_end(x0, s, count, seed=0):
+    """Where a row of houses ends."""
+    return x0 + sum((58 + (i * 37 + seed * 11) % 34) * s + 3 * s for i in range(count))
 
 
 def _dome(d, cx, base, s):
@@ -264,7 +278,7 @@ def _scene(name: str, h: int, first: bool, festive: bool, top: int):
     base = hh - 40 * k
     s = k * (1.0 if first else 0.62)
     r = 118 * s
-    sx, sy = w - (330 if first else 250) * k, base - (225 if first else 120) * k
+    sx, sy = w - (330 if first else 250) * k, base - (225 if first else 120 if top else 165) * k
     d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=SUN)
     _hills(d, base - 66 * s, 34 * s, HILL_FAR, w, hh, 0.6, k)
     if name in SEASIDE:
@@ -294,6 +308,90 @@ def _scene(name: str, h: int, first: bool, festive: bool, top: int):
     return img.resize((W, h), Image.LANCZOS)
 
 
+def _cover_scene(name: str, festive: bool):
+    """The whole cover: a wide sky for the words and, below them, the landscape of the zone from side to side."""
+    from PIL import Image, ImageDraw
+    k = 2
+    w, h = W * k, SIZES["post"][1] * k
+    img = Image.new("RGB", (w, h), SKY)
+    d = ImageDraw.Draw(img)
+    s, base = 1.5 * k, 1056 * k
+    sx, sy, r = 850 * k, 770 * k, 165 * k
+    d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=SUN)
+    _hills(d, base - 96 * s, 34 * s, HILL_FAR, w, h, 0.6, k)
+    if name in SEASIDE:
+        d.rectangle([0, base - 58 * s, w, h], fill=SEA)
+        for i in range(12):
+            x, y = (i * 263 + 60) % 1080 * k, base - 46 * s + (i % 4) * 13 * s
+            d.line([(x, y), (x + 84 * k, y)], fill=SEA_LIGHT, width=4 * k)
+        _hills(d, base - 6 * s, 14 * s, HILL_MID, w, h, 2.4, k)
+        _boat(d, 215 * k, base - 34 * s, s * 1.25)
+        _boat(d, 415 * k, base - 46 * s, s * 0.7)
+        _houses(d, 500 * k, base + 14 * s, s, 4, 1)
+        _nuraghe(d, 985 * k, base + 18 * s, s * 0.7)
+    elif name in CITIES:
+        _hills(d, base - 40 * s, 24 * s, HILL_MID, w, h, 1.9, k)
+        x = _houses(d, -24 * k, base + 16 * s, s, 4, 2)
+        x = _houses(d, x + 142 * s, base + 16 * s, s, 5, 4)
+        _dome(d, _houses_end(-24 * k, s, 4, 2) + 70 * s, base + 16 * s, s)
+    else:
+        _hills(d, base - 40 * s, 30 * s, HILL_MID, w, h, 1.2, k)
+        _nuraghe(d, 800 * k, base + 18 * s, s * 1.3)
+        _houses(d, 90 * k, base + 14 * s, s * 0.72, 4, 1)
+    _hills(d, base + 12 * k, 14 * k, HILL_NEAR, w, h, 3.4, k)
+    _hills(d, base + 48 * k, 12 * k, GREEN, w, h, 0.9, k)
+    if festive:
+        _lights(d, w, 18 * k, k)
+        _lights(d, w, (SAFE_TOP + 6) * k, k)
+    else:
+        _olive(d, w, k * 1.5)
+    return img.resize(SIZES["post"], Image.LANCZOS)
+
+
+def _cover(data: dict, festive: bool):
+    """The picture that opens the carousel: where, when, how many events, and the invitation to swipe."""
+    from PIL import Image, ImageDraw
+    img = _cover_scene(data["name"], festive)
+    dr = ImageDraw.Draw(img)
+    room = W - MARGIN * 2
+    y = SAFE_TOP + 92
+    dr.text((MARGIN, y), "Gli eventi della settimana", font=_bold(48), fill=GREEN)
+    y += 66
+    size = 210
+    while size > 80:  # on one line if it stays large, otherwise on two
+        f = _title_font(size)
+        lines = _wrap(dr, data["name"], f, room, 3)
+        if not any(ln.endswith("…") for ln in lines) and (len(lines) == 1 and size >= 124 or len(lines) == 2 and size <= 124):
+            break
+        size -= 4
+    f = _title_font(size)
+    for ln in _wrap(dr, data["name"], f, room, 2):
+        dr.text((MARGIN - 4, y), ln, font=f, fill=BRICK)
+        y += int(size * 1.06)
+    y += int(size * 0.16) + 14
+    fd = _bold(50)
+    wd = dr.textlength(data["dates"], font=fd)
+    dr.rounded_rectangle([MARGIN, y, MARGIN + wd + 72, y + 92], radius=46, fill=BRICK)
+    dr.text((MARGIN + 36, y + 46), data["dates"], font=fd, fill=CREAM, anchor="lm")
+    n = len(data["events"])
+    dr.text((MARGIN + 4, y + 112), f"{n} appuntamenti" if n > 1 else "1 appuntamento", font=_bold(40), fill=INK)
+
+    logo = Image.open(ASSETS / "logo.png").convert("RGBA")
+    cy = SAFE_END - 50
+    dr.ellipse([MARGIN, cy - 40, MARGIN + 80, cy + 40], fill=CREAM)
+    logo.thumbnail((58, 58))
+    img.paste(logo, (int(MARGIN + 40 - logo.width / 2), int(cy - logo.height / 2)), logo)
+    dr.text((MARGIN + 100, cy), "@luminerasardegna", font=_bold(32), fill=CREAM, anchor="lm")
+    x1, ft = W - MARGIN, _bold(36)
+    x0 = x1 - dr.textlength("Scorri", font=ft) - 136
+    dr.rounded_rectangle([x0, cy - 40, x1, cy + 40], radius=40, fill=SUN)
+    dr.text((x0 + 34, cy), "Scorri", font=ft, fill=INK, anchor="lm")
+    ax = x1 - 34
+    dr.line([(ax - 48, cy), (ax, cy)], fill=INK, width=6)
+    dr.line([(ax - 18, cy - 17), (ax, cy), (ax - 18, cy + 17)], fill=INK, width=6, joint="curve")
+    return img
+
+
 # --------------------- one picture ---------------------
 
 def _fit_name(dr, name: str, width: int, size: int):
@@ -312,17 +410,19 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
     width, height = SIZES[size]
     first, story = index == 0, size == "story"
     top = 120 if story else 0
+    day0 = data["first"]
+    festive = day0.month == 12 or (day0.month == 1 and day0.day <= 6)
+    if pages[index][0]["type"] == "cover":
+        return _jpeg(_cover(data, festive))
     img = Image.new("RGB", (width, height), CREAM)
     dr = ImageDraw.Draw(img)
     for x in range(-height, width, 34):  # thin slanting lines, like paper
         dr.line([(x, height), (x + height * 2, 0)], fill=STRIPE, width=3)
     band = _head_h(size, first) - 34
-    day0 = data["first"]
-    festive = day0.month == 12 or (day0.month == 1 and day0.day <= 6)
     img.paste(_scene(data["name"], band, first, festive, top), (0, 0))
 
     # heading
-    y = top + (92 if first else 58)
+    y = top + (92 if first else 58) if story else SAFE_TOP + 11
     if first:
         dr.text((MARGIN, y), "Gli eventi della settimana", font=_bold(34), fill=GREEN)
         f, lines = _fit_name(dr, data["name"], 560, 104)
@@ -334,14 +434,18 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
         dr.rectangle([MARGIN, y, MARGIN + 210, y + 7], fill=BRICK)
         dr.text((MARGIN, y + 16), data["dates"], font=_bold(38), fill=INK)
     else:
-        f, lines = _fit_name(dr, data["name"], 640, 56)
+        f, lines = _fit_name(dr, data["name"], 640, 56 if story else 50)
         dr.text((MARGIN, y), " ".join(lines), font=f, fill=BRICK)
-        dr.text((MARGIN, y + int(f.size * 1.25)), data["dates"], font=_bold(28), fill=INK)
+        dr.text((MARGIN, y + int(f.size * (1.25 if story else 1.16))), data["dates"], font=_bold(28), fill=INK)
 
     # events
     y = _head_h(size, first)
     x_txt = MARGIN + TIME_W
-    for b in pages[index]:
+    blocks = pages[index]
+    # a picture that is not full spreads its events a little, instead of leaving all the space at the end
+    free = _bottom(size) - y - sum(b["h"] + b.get("gap", 0) for b in blocks) + GAP
+    air = 0 if story else max(0, min(26, free // max(len(blocks) - 1, 1)))
+    for i, b in enumerate(blocks):
         if b["type"] == "day":
             y += b.get("gap", 0)
             dr.text((MARGIN, y), b["text"], font=_title_font(F_DAY), fill=BRICK)
@@ -361,7 +465,17 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
                 yy += LH_EV
             if b["place"]:
                 dr.text((x_txt, yy + 2), b["place"], font=_regular(F_PLACE), fill=SOFT)
-        y += b["h"]
+            if not story and i + 1 < len(blocks) and blocks[i + 1]["type"] != "day":
+                ly = y + b["h"] - GAP // 2 + air // 2
+                dr.line([(x_txt, ly), (W - MARGIN, ly)], fill="#EBDDC2", width=2)
+        y += b["h"] + (air if b["type"] != "day" else 0)
+
+    # a last picture that is almost empty invites to save the post and to pass it on
+    if not story and index == len(pages) - 1 and SAFE_END - y > 330:
+        y0, y1 = SAFE_END - 222, SAFE_END - 22
+        dr.rounded_rectangle([MARGIN, y0, W - MARGIN, y1], radius=40, fill=GREEN)
+        dr.text((W / 2, y0 + 68), "Salva il post per la settimana", font=_bold(42), fill=CREAM, anchor="mm")
+        dr.text((W / 2, y0 + 130), "e mandalo a chi viene con te", font=_bold(36), fill=SUN, anchor="mm")
 
     # foot
     n = f"{index + 1}/{len(pages)}" if len(pages) > 1 else ""
@@ -384,6 +498,10 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
         dr.text((MARGIN + 96, fy + 16), "Tutti gli eventi su LUMI", font=_bold(30), fill=GREEN)
         dr.text((MARGIN + 96, fy + 55), "@luminerasardegna", font=_regular(26), fill=SOFT)
         dr.text((W - MARGIN - dr.textlength(n, font=_bold(34)), fy + 32), n, font=_bold(34), fill=BRICK)
+    return _jpeg(img)
+
+
+def _jpeg(img) -> bytes:
     out = io.BytesIO()
-    img.save(out, "JPEG", quality=90)
+    img.save(out, "JPEG", quality=92)
     return out.getvalue()
