@@ -4410,6 +4410,9 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     # Franco126 in Burcei: our card and the Spettacoli Sardegna one are the same concert
     if await db.events.find_one({"id": "manual-franco126-burcei-2026"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "b7c879a6-5d63-46eb-9e50-25a9dda61868"}, {"$set": {"status": "rejected"}})
+    # New Year's Eve in Carbonia: imported twice, this copy still has the old line-up and a Cagliari address
+    if await db.events.find_one({"id": "a549c0a2-f150-4b2f-bc2c-eff49a1c0630", "status": "approved"}, {"_id": 0, "id": 1}):
+        await db.events.update_one({"id": "db62d2a0-e47d-482c-a3a0-672718d3d5cc"}, {"$set": {"status": "rejected"}})
     # Salute at the Moderno: imported twice, this copy has the wrong end time
     if await db.events.find_one({"id": "d6eafd50-5d1d-4f08-a9a4-0b01fac689f7", "status": "approved"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "f7a7712f-be22-489c-8d9c-0d418156a69e"}, {"$set": {"status": "rejected"}})
@@ -4440,6 +4443,8 @@ _GENERIC = {"babbo", "natale", "natalizio", "natalizia", "natalizi", "christmas"
             "tempio", "pausania", "santa", "maria", "presepi", "rionali", "magico", "magica",
             # feast days: Room Club's party in Cagliari is not Alghero's Santo Stefano concert
             "santo", "stefano", "capodanno",
+            # "Capodanno a Bolotana con Itinerari di Sardegna" is not "Capodanno 2027 in Sardegna"
+            "sardegna",
             "arriva", "arrivano", "befana", "presentazione", "libro", "lettura", "letture"}
 
 
