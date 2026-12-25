@@ -82,6 +82,11 @@ export default function DiscoverScreen() {
       } catch { /* the section stays hidden */ }
     })();
   }, [festive, apiFetch]);
+  // weekly recap of the towns and provinces with many events
+  const [recap, setRecap] = useState<{ dates: string; towns: any[]; areas: any[] } | null>(null);
+  useEffect(() => {
+    apiFetch("/api/recap").then((r) => (r.ok ? r.json() : null)).then((d) => d && setRecap(d)).catch(() => { /* the section stays hidden */ });
+  }, [apiFetch]);
   const [search, setSearch] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [poiResults, setPoiResults] = useState<any[]>([]);
@@ -286,6 +291,25 @@ export default function DiscoverScreen() {
           </Pressable>
         </View>
       </View>
+    </View>
+  ) : null;
+
+  const recapHeader = recap && recap.towns.length + recap.areas.length > 0 ? (
+    <View style={styles.recoWrap} testID="home-recap">
+      <Text style={styles.percTitle}>{t(lang, "recap_title")}</Text>
+      <Text style={[styles.percSub, { marginBottom: spacing.sm }]}>{t(lang, "recap_sub")}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recoRow}>
+        {[...recap.towns.slice(0, 6), ...recap.areas].map((z) => (
+          <Pressable key={z.zone} onPress={() => router.push({ pathname: "/settimana/[zona]", params: { zona: z.zone } })} style={styles.recapCard} testID={`home-recap-${z.zone}`}>
+            <View style={styles.recapSun} />
+            <Text style={styles.recapName} numberOfLines={2}>{z.name}</Text>
+            <View>
+              <Text style={styles.recapCount}>{z.count} {t(lang, "recap_events")}</Text>
+              <Text style={styles.recapDates}>{recap.dates}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
     </View>
   ) : null;
 
@@ -592,7 +616,7 @@ export default function DiscoverScreen() {
         </View>
   );
 
-  const listHeader = <>{headerEl}{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : <>{festiveHeader}</>}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
+  const listHeader = <>{headerEl}{heroSection}<View style={styles.sectionsWrap}>{placesHeader}{debouncedQ || filtersActive ? null : <>{recapHeader}{festiveHeader}</>}{debouncedQ ? null : recoHeader}{featuredTitle}</View></>;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
@@ -956,6 +980,11 @@ const styles = StyleSheet.create({
   festeBtns: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   festeBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: GOLD_LIGHT },
   festeBtnText: { fontFamily: font(600), fontSize: 13, color: TERRA_DEEP, textAlign: "center" },
+  recapCard: { width: 158, height: 132, borderRadius: radius.lg, borderWidth: 1, borderColor: "#E3C9A6", backgroundColor: "#FCF4E3", padding: spacing.md, justifyContent: "space-between", overflow: "hidden" },
+  recapSun: { position: "absolute", top: -22, right: -22, width: 68, height: 68, borderRadius: 34, backgroundColor: "#F4C95D" },
+  recapName: { fontFamily: heroFont(), fontSize: 20, lineHeight: 24, color: "#B5452C", paddingRight: 24 },
+  recapCount: { fontFamily: font(600), fontSize: 14, color: "#1F6B57" },
+  recapDates: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
   percHead: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: spacing.md },
   percTitle: { fontFamily: titleFont(700), fontSize: 20, color: TITLE },
   percSub: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary },
