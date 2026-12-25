@@ -18,6 +18,7 @@ from core import db, haversine_km, require_admin
 from importer import _guess_moods, _titles_match
 from manual_events import _GENERIC, _same_title, _words
 from poster_text import fold, prepare_places, profile_link, read_poster, town_of
+from programmes import covers, is_programme, runs, use_single_posters
 from scraping import _geocode, was_deleted
 from towns import TOWNS
 
@@ -60,6 +61,7 @@ class PublishIn(BaseModel):
     image_url: Optional[str] = Field(default=None, pattern=r"^https?://", max_length=1000)
     link: str = Field(default="", max_length=500)  # shown on the event as its page
     text: str = Field(default="", max_length=5000)
+    days: List[date] = Field(default=[], max_length=60)  # the days of a programme
     force: bool = False  # the admin saw "already on LUMI" and wants it anyway
 
 
@@ -149,7 +151,7 @@ async def _stored_events(first: date) -> list:
     docs = await db.events.find(
         {"status": {"$in": ["pending", "approved"]}, "$or": [{"start_datetime": {"$gte": since}}, {"end_datetime": {"$gte": since}}]},
         {"_id": 0, "id": 1, "title_it": 1, "start_datetime": 1, "end_datetime": 1, "location_name": 1, "address_complete": 1,
-         "latitude": 1, "longitude": 1}).to_list(8000)
+         "programme_days": 1, "programme_text": 1, "latitude": 1, "longitude": 1}).to_list(8000)
     out = []
     for d in docs:
         a, b = _when(d.get("start_datetime")), _when(d.get("end_datetime"))
@@ -157,7 +159,9 @@ async def _stored_events(first: date) -> list:
             continue
         if b and b.hour < 6 and b.date() > a.date():
             b -= timedelta(days=1)  # ends in the night: still the evening before
-        out.append({"id": d["id"], "title": d.get("title_it") or "", "first": a.date(), "last": max(b.date() if b else a.date(), a.date()),
+        last = max(b.date() if b else a.date(), a.date())
+        out.append({"id": d["id"], "title": d.get("title_it") or "", "first": a.date(), "last": last,
+                    "date": a.date().isoformat(), "end_date": last.isoformat(), "days": d.get("programme_days") or [], "text": d.get("programme_text") or "",
                     "time": None if (a.hour, a.minute) == (0, 0) else a.strftime("%H:%M"), "place": d.get("location_name"),
                     "town": town_of(d.get("address_complete")) or town_of(d.get("location_name")),
                     "latitude": d.get("latitude"), "longitude": d.get("longitude")})
@@ -177,6 +181,10 @@ def _one_event(a: dict, b: dict) -> bool:
         return False
     if a["time"] and b["time"] and a["time"] != b["time"]:
         return False
+    if is_programme(a) != is_programme(b) and a["date"] and b["date"]:
+        # the programme and the poster of one of its days are two cards, unless it is the same writing photographed twice
+        x, y = _words(a["text"]), _words(b["text"])
+        return min(len(x), len(y)) >= 8 and len(x & y) / len(x | y) >= 0.6
     account = bool(a["account"]) and a["account"] == b["account"]
     title = _same_title(_words(a["title"]), _words(b["title"])) or _titles_match(a["title"], b["title"])
     if a["date"] and a["date"] == b["date"] and a["time"] and a["time"] == b["time"] and _same_place(a, b):
@@ -216,6 +224,7 @@ def join_cards(cards: list) -> list:
         found = [x["link"] for x in sorted((best, other), key=lambda x: not x["account"]) if x["link"]]
         new["link"] = next((u for u in found if "instagram.com/" not in u), found[0] if found else None)  # a website first
         new["links"] = list(dict.fromkeys(best["links"] + other["links"]))[:6]
+        new["days"] = sorted(set(best["days"]) | set(other["days"]))
         new["text"] = (best["text"] + "\n" + other["text"])[:4800]
         new["shots"] = best["shots"] + other["shots"]
         gone = {"Manca la data": new["date"], "Manca l'orario": new["time"], "Manca il paese": new["town"], "Manca il titolo": new["title"]}
@@ -225,6 +234,8 @@ def join_cards(cards: list) -> list:
 
 
 def _state(card: dict, today: date) -> str:
+    if card.get("covered"):
+        return "covered"
     if card["twin"]:
         return "twin"
     if card["date"] and date.fromisoformat(card["end_date"] or card["date"]) < today:
@@ -258,14 +269,20 @@ async def read_screenshots(body: ReadIn, _: dict = Depends(require_admin)):
 
     cards, empty = await run_in_threadpool(work)
     stored = await _stored_events(today)
+    cards = await run_in_threadpool(use_single_posters, cards, stored, today)
     for c in cards:
-        twin = await run_in_threadpool(find_twin, c, stored)
+        programme = next((e for e in stored if is_programme(e) and covers(c, e)), None)
+        skip = set(c.pop("posters_online", [])) | ({programme["id"]} if programme else set())
+        twin = await run_in_threadpool(find_twin, c, [e for e in stored if e["id"] not in skip])
+        if programme and not twin:
+            c["warnings"].append(f"Su Lumi c'è l'elenco \"{programme['title'][:60]}\": per questa giornata lo sostituisce la locandina")
         c["twin"] = {"id": twin["id"], "title": twin["title"]} if twin else None
         if not twin and c["date"] and c["title"] and await was_deleted(c["title"], f"{c['date']}T12:00:00", f"{c['end_date'] or c['date']}T12:00:00",
                                                                       c["latitude"], c["longitude"]):
             c["warnings"].append("Cancellato in passato da LUMI")
         c["state"] = _state(c, today)
         c.pop("has_poster", None)
+        c.pop("covered", None)
     return {"cards": cards, "empty": empty}
 
 
@@ -299,9 +316,12 @@ async def publish_card(body: PublishIn, admin: dict = Depends(require_admin)):
     if last < datetime.now(ROME).date():
         raise HTTPException(422, "La data è già passata")
     link = clean_link(body.link)
+    days = sorted({d.isoformat() for d in body.days if body.date <= d <= last}) if last > body.date else []
+    card = {**body.model_dump(), "date": body.date.isoformat(), "end_date": last.isoformat(), "days": days}
+    stored = await _stored_events(body.date)
+    programmes = [e for e in stored if is_programme(e) and covers(card, e)]
     if not body.force:
-        card = {**body.model_dump(), "date": body.date.isoformat(), "end_date": last.isoformat()}
-        twin = find_twin(card, await _stored_events(body.date))
+        twin = find_twin(card, [e for e in stored if e["id"] not in {p["id"] for p in programmes}])
         if twin:
             raise HTTPException(409, f"Già su LUMI: {twin['title']}")
     where = await _coordinates(body)
@@ -330,10 +350,38 @@ async def publish_card(body: PublishIn, admin: dict = Depends(require_admin)):
         "mood_ids": [m for m in _guess_moods(f"{body.title} {body.description} {body.text}") if m in moods][:2], "time_preset": None,
         "status": "approved", "source": "poster_import", "source_name": "Inserito dalla redazione LUMI", "source_url": link,
         "created_by": admin["id"], "created_at": datetime.now(timezone.utc).isoformat(),
+        # a programme: the poster of one of its days, published later, takes its place for that day
+        **({"programme_days": days, "programme_text": body.text} if len(days) > 1 else {}),
     }
     # upsert: two taps on "Pubblica" at the same moment still give one event
     await db.events.update_one({"id": eid}, {"$setOnInsert": doc}, upsert=True)
+    for p in programmes:
+        await _take_day_out(p["id"], card["date"])
     return {"id": eid}
+
+
+async def _take_day_out(eid: str, day: str):
+    """The poster of `day` is online: the programme stays only for its other days."""
+    d = await db.events.find_one({"id": eid}, {"_id": 0})
+    days = (d or {}).get("programme_days") or []
+    if day not in days:
+        return
+    left = runs(days, [x for x in days if x != day])
+    if not left:
+        await db.events.update_one({"id": eid}, {"$set": {"status": "replaced", "programme_days": []}})
+        return
+    start, end = _when(d["start_datetime"]), _when(d.get("end_datetime"))
+    for i, run in enumerate(left):
+        a, b = date.fromisoformat(run[0]), date.fromisoformat(run[-1])
+        # the hours of the programme are those of its first and of its last day
+        first = start if a == start.date() else datetime.combine(a, datetime.min.time(), ROME)
+        finish = end if end and run[-1] == days[-1] and b > a else datetime.combine(b, datetime.max.time().replace(microsecond=0), ROME) if b > a else None
+        new = {"start_datetime": first.isoformat(), "end_datetime": finish.isoformat() if finish else None, "programme_days": run}
+        if i == 0:
+            await db.events.update_one({"id": eid}, {"$set": new})
+        else:
+            copy = f"{eid}-{run[0]}"
+            await db.events.update_one({"id": copy}, {"$setOnInsert": {**d, **new, "id": copy}}, upsert=True)
 
 
 async def show_hidden_cards() -> int:

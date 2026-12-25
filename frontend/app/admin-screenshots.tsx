@@ -13,13 +13,13 @@ import { ScreenshotReader, ocrSupported, OcrResult } from "@/src/ocr";
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 const MAX = 40;
 
-type State = "ready" | "check" | "twin" | "past" | "done";
+type State = "ready" | "check" | "covered" | "twin" | "past" | "done";
 type Shot = { n: number; crop: [number, number]; has_poster: boolean };
 type Card = {
   key: string; state: State; title: string; title_options: string[]; description: string;
   date: string | null; end_date: string | null; time: string | null; end_time: string | null;
   place: string; address: string; town: string | null; latitude: number | null; longitude: number | null;
-  is_free: boolean; price: number | null; link: string; links: string[]; text: string; warnings: string[]; shots: Shot[];
+  is_free: boolean; price: number | null; link: string; links: string[]; days: string[]; text: string; warnings: string[]; shots: Shot[];
   twin: { id: string; title: string } | null;
   photo: number | null; // which screenshot the picture comes from (index in shots), null = no picture
   photoUrl?: string; picked: boolean; error?: string; eventId?: string;
@@ -28,6 +28,7 @@ type Card = {
 const GROUPS: { state: State; title: string; hint: string }[] = [
   { state: "ready", title: "Pronti da controllare", hint: "Tocca una scheda per correggerla. Spunta quelle giuste, poi pubblica." },
   { state: "check", title: "Da completare", hint: "Manca qualcosa o non è sicuro. Se non è un evento, lasciala senza spunta." },
+  { state: "covered", title: "Elenchi sostituiti dalle locandine", hint: "Ogni giornata ha già la sua locandina singola: non servono, a meno che tu li spunti." },
   { state: "twin", title: "Già su Lumi", hint: "Non vengono pubblicati, a meno che tu li spunti." },
   { state: "past", title: "Già passati", hint: "Non si possono pubblicare con questa data." },
   { state: "done", title: "Pubblicati", hint: "" },
@@ -182,7 +183,7 @@ export default function AdminScreenshotsScreen() {
           body: JSON.stringify({
             id: c.key, title: c.title.trim(), description: c.description.trim(), date: c.date, end_date: c.end_date || null, time: c.time || null,
             end_time: c.end_time || null, place: c.place.trim(), address: c.address.trim(), town: (c.town || "").trim(), latitude: c.latitude, longitude: c.longitude,
-            is_free: c.is_free, price: c.price, image_url: photoUrl, link: c.link.trim(), text: c.text, force: !!c.twin,
+            is_free: c.is_free, price: c.price, image_url: photoUrl, link: c.link.trim(), text: c.text, days: c.days || [], force: !!c.twin,
           }),
         });
         const d = await res.json().catch(() => ({}));
