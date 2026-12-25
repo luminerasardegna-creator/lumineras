@@ -1,23 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { View, ActivityIndicator, Platform } from "react-native";
+import { View, ActivityIndicator } from "react-native";
 import { Redirect } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import { colors } from "@/src/theme";
-
-const INTRO_KEY = "lumi_intro_seen";
-
-async function getSeen(): Promise<boolean> {
-  try {
-    if (Platform.OS === "web") return typeof localStorage !== "undefined" && !!localStorage.getItem(INTRO_KEY);
-    return !!(await SecureStore.getItemAsync(INTRO_KEY));
-  } catch {
-    return false;
-  }
-}
+import { getIntroSeen } from "@/src/intro";
 
 export default function Index() {
   const [seen, setSeen] = useState<boolean | null>(null);
-  useEffect(() => { getSeen().then(setSeen); }, []);
+  useEffect(() => { getIntroSeen().then(setSeen); }, []);
 
   if (seen === null) {
     return (
@@ -26,5 +15,5 @@ export default function Index() {
       </View>
     );
   }
-  return <Redirect href={"/intro"} />;
+  return <Redirect href={seen ? "/(tabs)/discover" : "/intro"} />;
 }

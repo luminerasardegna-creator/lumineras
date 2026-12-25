@@ -1,30 +1,33 @@
-import React from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import * as SecureStore from "expo-secure-store";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { colors, spacing, radius, font, oswald, displayFont, titleFont, LOGO, BRAND_GREEN } from "@/src/theme";
 
 const GREEN = "#238659"; // same green as the logo
 const INK = "#1E4D3A";
 import { useAuth } from "@/src/auth";
+import { getIntroSeen, setIntroSeen } from "@/src/intro";
 import { t } from "@/src/i18n";
-
-const INTRO_KEY = "lumi_intro_seen";
-
-async function setSeen() {
-  try {
-    if (Platform.OS === "web") { if (typeof localStorage !== "undefined") localStorage.setItem(INTRO_KEY, "1"); }
-    else { await SecureStore.setItemAsync(INTRO_KEY, "1"); }
-  } catch { /* ignore */ }
-}
 
 export default function IntroScreen() {
   const router = useRouter();
   const { lang } = useAuth();
-  const start = async () => { await setSeen(); router.replace("/(tabs)/discover"); };
+  const [seen, setSeen] = useState<boolean | null>(null);
+  // Marked as soon as it opens, so it does not come back for those who leave without tapping the button,
+  // nor for those who reopen this address (saved page, tab left open).
+  useEffect(() => {
+    getIntroSeen().then((already) => {
+      setSeen(already);
+      if (!already) setIntroSeen();
+    });
+  }, []);
+  const start = () => router.replace("/(tabs)/discover");
+
+  if (seen === null) return <View style={styles.container} />;
+  if (seen) return <Redirect href="/(tabs)/discover" />;
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.container} testID="intro-screen">
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
