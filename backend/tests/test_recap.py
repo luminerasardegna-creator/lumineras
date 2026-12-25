@@ -11,7 +11,8 @@ os.environ.setdefault("DB_NAME", "test")
 os.environ.setdefault("JWT_SECRET", "test")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from recap import COMUNI_POS, TZ, comune_of, dates_label, in_zone, nice_title, week_of  # noqa: E402
-from recap_card import MAX_PAGES, SAFE_END, SIZES, _head_h, pages_of, render_page  # noqa: E402
+from recap import AREAS, slug  # noqa: E402
+from recap_card import GRID_X0, GRID_X1, ICON, MAX_PAGES, SAFE_END, SAFE_TOP, SIZES, VIEWS, _cover, _head_h, pages_of, render_page  # noqa: E402
 
 NOW = datetime(2026, 12, 25, 19, 40, tzinfo=TZ)
 
@@ -92,3 +93,19 @@ def test_cover_in_the_square(zone):
     assert _head_h("post", False) + sum(b["h"] for b in pages[1]) <= SAFE_END
     assert render_page(data, pages, 0)
     assert pages_of({**data, "events": []}, "post") == []
+
+
+def test_cover_in_the_profile_grid(monkeypatch):
+    """The grid cuts the square again to 3:4 and writes over two corners: no word of the cover may end up there, for any zone."""
+    import recap_card
+    from PIL import Image
+    monkeypatch.setattr(recap_card, "_cover_scene", lambda *_: Image.new("RGB", SIZES["post"]))
+    apart = lambda a, b: a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]  # noqa: E731
+    for zone in ["sardegna"] + [f"provincia-{a}" for a in AREAS] + [slug(n) for n in COMUNI_POS]:
+        name, boxes = in_zone([], zone)[0], []
+        _cover({"name": name, "dates": "28 settembre – 4 ottobre", "events": [{}] * 128}, True, boxes)
+        for b in boxes:
+            assert GRID_X0 + 15 <= b[0] and b[2] <= GRID_X1 - 15 and SAFE_TOP + 60 <= b[1] and b[3] <= SAFE_END - 10, (name, b)
+            assert apart(b, VIEWS) and apart(b, ICON), (name, b)
+        for i, a in enumerate(boxes):
+            assert all(apart(a, b) for b in boxes[i + 1:]), name
