@@ -319,7 +319,7 @@ def find_days(text: str, today: date) -> tuple:
             else:
                 take(m, ds[0])
                 out.extend((d, d, m.start()) for d in ds[1:])
-    for m in re.finditer(rf"{wd}\b({_DAY})\s*(?:°|º)?\s*(?:de\s+|di\s+)?({_MONTH})\b\.?\s*(?:'?({_YEAR}|2[6-9])\b(?!\s*[:.]|\s+\d\d\b(?!\s*[:.])))?", t):
+    for m in re.finditer(rf"{wd}\b({_DAY})\s*(?:°|º)?\s*(?:de\s+|di\s+)?({_MONTH})\b\.?\s*(?:'?({_YEAR}|2[6-9])\b(?!\s*[:.]|\s+\d\d\b(?!\s*[:.])|\s+(?:{_MONTH})\b))?", t):
         take(m, _make_day(m[2], MONTHS[m[3]], m[4], today, WEEKDAYS.index(m[1][:3]) if m[1] else None))
     # "DICEMBRE / 23 MERCOLEDI / 24 GIOVEDI"
     for mm in re.finditer(rf"\b({_MONTH})\b", t):
@@ -605,7 +605,11 @@ def read_poster(lines: list, width: int, height: int, today: date, places: list 
     if (long_caption and cdays) or not days:
         days = cdays or days
     start = end = None
+    named = set()  # the days written one by one, or a range short enough to be a programme
     if days:
+        for a, b, _ in days:
+            if (b - a).days <= 4:
+                named |= {(a + timedelta(days=k)).isoformat() for k in range((b - a).days + 1)}
         first = days[0][0] if len({d[0] for d in days}) == 1 else min(d[0] for d in days)
         last = max(d[1] for d in days)
         start, end = first, last if last != first else None
@@ -701,6 +705,7 @@ def read_poster(lines: list, width: int, height: int, today: date, places: list 
         "title": title, "title_options": options[:8], "description": description[:1200].strip(),
         "date": start.isoformat() if start else None, "end_date": end.isoformat() if end else None,
         "time": t1, "end_time": t2, "place": place or "", "address": address or "", "town": town,
+        "days": sorted(named) if len(named) > 1 else [],
         "latitude": lat, "longitude": lon, "is_free": free, "price": price, "account": s["account"],
         "link": link, "links": links,
         "crop": s["crop"], "has_poster": s["crop"][1] - s["crop"][0] > height * 0.25 and len(poster) > 0, "warnings": warnings,
