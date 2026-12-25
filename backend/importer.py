@@ -1192,6 +1192,11 @@ EXCLUDED_EVENTS = [
     ("sassaritoday", r"."),
     # ticket listings that repeat New Year's Eve concerts already in the app from official sources
     ("spettacoli sardegna", r"^\s*(zucchero|bresh|alfa)\s*$"),
+    # Carbonia, Christmas 2026: every date of the programme has its own card (manual_events.py), these pages repeat them
+    # ("tutti gli eventi", New Year's Eve and Riccardo Fogli came in again and again, as events lasting until 6 January)
+    ("carbonia turismo", r"^nataleinsieme 26|^riccardo fogli in concerto|^il natale a carbonia continua|^capodanno 2027 a carbonia|i colpevoli"),
+    ("sardegna turismo", r"^\s*natale a carbonia\s*$"),
+    ("sagritaly", r"^mercatini di natale carbonia"),
 ]
 
 

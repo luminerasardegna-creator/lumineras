@@ -4237,7 +4237,11 @@ _CHANGES = {
     "manual-ludica-chiaramonti-2026": {"start": "2026-12-19T17:00:00+01:00"},
     "manual-contact-002-sennori-2026": {"title": "Contact 002 Winter Edition – sotto la Scala a Sennori"},
     "manual-bonas-festas-gavoi-gospel-2026": {"start": "2026-12-24T19:00:00+01:00"},
-    "manual-carbonia-capodanno": {"title": "Capodanno di Carbonia con Skin, Jay Santos e Big Mama Live Band", "is_free": True},
+    "manual-carbonia-capodanno": {
+        "title": "Capodanno di Carbonia con Skin, Jay Santos e Big Mama Live Band", "is_free": True,
+        "description": "Radiolina Showcase, Big Mama Live Band, Jay Santos, Skin con un dj set accompagnato da violino dal vivo e after show con Dispe e Dancarinas. Claudio Cecchetto non ci sarà, per un infortunio. Dalle 21:00, ingresso libero. Nataleinsieme #ViviCarbonia 2026."},
+    "manual-leo-gassmann-carbonia-2026": {
+        "description": "Concerto annunciato da Sardegna Turismo per la sera del 30 dicembre in piazza. Non compare nel programma aggiornato di Carbonia Turismo, che per la stessa sera indica Night Skinny e Brusco: verifica con il Comune prima di andare."},
     "manual-sanluri-music-festival-2026": {
         "title": "Sanluri Music Festival – Sayf, Nabi e Low-Red", "start": "2026-12-27T19:00:00+01:00", "is_free": True, "lat": 39.5594, "lon": 8.8971,
         "location_name": "Via San Martino", "address_complete": "Via San Martino, Sanluri",
@@ -4429,8 +4433,13 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     if await db.events.find_one({"id": "manual-franco126-burcei-2026"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "b7c879a6-5d63-46eb-9e50-25a9dda61868"}, {"$set": {"status": "rejected"}})
     # New Year's Eve in Carbonia: imported twice, this copy still has the old line-up and a Cagliari address
-    if await db.events.find_one({"id": "a549c0a2-f150-4b2f-bc2c-eff49a1c0630", "status": "approved"}, {"_id": 0, "id": 1}):
+    if await db.events.find_one({"id": "manual-carbonia-capodanno"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "db62d2a0-e47d-482c-a3a0-672718d3d5cc"}, {"$set": {"status": "rejected"}})
+    # Vogue opening in Carbonia: also uploaded from a screenshot, with a cut title
+    if await db.events.find_one({"id": "manual-vogue-opening-carbonia-2027"}, {"_id": 0, "id": 1}):
+        await db.events.update_one({"id": "shot-mxzeeoo4-c232fz1j"}, {"$set": {"status": "rejected"}})
+    # MagdaClan in Carbonia: free, with booking
+    await db.events.update_many({"id": {"$in": ["manual-carbonia-magdaclan-circo", "manual-carbonia-magdaqueen-special"]}}, {"$set": {"is_free": True}})
     # Salute at the Moderno: imported twice, this copy has the wrong end time
     if await db.events.find_one({"id": "d6eafd50-5d1d-4f08-a9a4-0b01fac689f7", "status": "approved"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "f7a7712f-be22-489c-8d9c-0d418156a69e"}, {"$set": {"status": "rejected"}})
