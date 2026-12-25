@@ -4161,6 +4161,14 @@ MANUAL_EVENTS += [
      "link": 'https://www.instagram.com/vatru88/'},
 ]
 
+MANUAL_EVENTS += [
+    {"id": 'manual-lindsay-kemp-for-you-sassari-2027', "title": "Lindsay Kemp – For You! Un sogno verso l'Oriente",
+     "description": "Mostra-evento su Lindsay Kemp, figura del teatrodanza internazionale, tra foto, video, disegni originali, bozzetti, costumi, oggetti di scena e danza dal vivo. A cura dei suoi collaboratori David Haughton e Daniela Maccari, presentata dall'associazione Danzeventi. Dal 2 gennaio al 28 febbraio: dal lunedì al venerdì 10:00-13:00 e 16:00-19:00, sabato 10:00-13:00. Ingresso libero.",
+     "start": '2027-01-02T10:00:00+01:00', "end": '2027-02-28T19:00:00+01:00', "location_name": 'Palazzo Ducale, Sala Giuseppe Duce', "address_complete": 'Piazza del Comune 1, Sassari',
+     "lat": 40.7272, "lon": 8.5597, "moods": [CULTURE], "is_free": True, "price": None,
+     "link": 'https://www.instagram.com/ilpuntosociale/'},
+]
+
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
     "manual-presidio-memoria-gavoi-2026": {
