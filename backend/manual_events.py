@@ -4153,6 +4153,14 @@ MANUAL_EVENTS += [
      "link": 'https://carboniaexpress.it'},
 ]
 
+MANUAL_EVENTS += [
+    {"id": 'manual-bortigiadas-birrificio-sard-2027', "title": "Bortigiadas e visita con degustazione al birrificio S'Ard",
+     "description": "Giornata a Bortigiadas con Valentina Truddaiu, guida ambientale escursionistica, e visita con degustazione tipica al birrificio S'Ard. Inizio alle 9:00. Punto di ritrovo e costo non indicati: chiedi alla guida su Instagram, @vatru88.",
+     "start": '2027-01-16T09:00:00+01:00', "end": None, "location_name": 'Bortigiadas', "address_complete": 'Bortigiadas',
+     "lat": 40.8915, "lon": 9.0427, "moods": [WILD, FOOD], "is_free": None, "price": None,
+     "link": 'https://www.instagram.com/vatru88/'},
+]
+
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
     "manual-presidio-memoria-gavoi-2026": {
@@ -4251,6 +4259,8 @@ _CHANGES = {
     "manual-capodanno-barisardo-2027": {
         "start": "2026-12-27T21:30:00+01:00",
         "description": "Festa di fine anno anticipata al 27 dicembre: all'Abbarì Festival il concerto di Fred De Palma, con DanyDJ e Black Tie. Dalle 21:30, ingresso libero."},
+    "manual-natale-su-tzirculu-cagliari-2026": {
+        "description": "Serata di Natale in compagnia con la musica di DJ Yoko e la cucina di Cibo Colombiano: empanadas di carne, di pollo o vegetariane e tamal. Ingresso libero dalle 20:00; tavolo prenotabile in DM."},
 }
 _OLD_STARTS = {e["id"]: e["start"] for e in MANUAL_EVENTS if e["id"] in _CHANGES}
 for _e in MANUAL_EVENTS:
