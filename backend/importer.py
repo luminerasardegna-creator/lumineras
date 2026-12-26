@@ -1197,6 +1197,8 @@ EXCLUDED_EVENTS = [
     ("carbonia turismo", r"^nataleinsieme 26|^riccardo fogli in concerto|^il natale a carbonia continua|^capodanno 2027 a carbonia|i colpevoli"),
     ("sardegna turismo", r"^\s*natale a carbonia\s*$"),
     ("sagritaly", r"^mercatini di natale carbonia"),
+    # not confirmed by the town, see manual_events.py
+    ("sardegna turismo", r"gassmann.*carbonia|carbonia.*gassmann"),
 ]
 
 

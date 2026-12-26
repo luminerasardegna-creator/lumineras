@@ -4435,6 +4435,9 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     # New Year's Eve in Carbonia: imported twice, this copy still has the old line-up and a Cagliari address
     if await db.events.find_one({"id": "manual-carbonia-capodanno"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "db62d2a0-e47d-482c-a3a0-672718d3d5cc"}, {"$set": {"status": "rejected"}})
+    # Leo Gassmann in Carbonia, 30 December: hidden at Chiara's request until the town confirms it (it is not in
+    # Carbonia Turismo's programme). Once confirmed, set "approved" here and take the line out of EXCLUDED_EVENTS
+    await db.events.update_one({"id": "manual-leo-gassmann-carbonia-2026"}, {"$set": {"status": "rejected"}})
     # Vogue opening in Carbonia: also uploaded from a screenshot, with a cut title
     if await db.events.find_one({"id": "manual-vogue-opening-carbonia-2027"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "shot-mxzeeoo4-c232fz1j"}, {"$set": {"status": "rejected"}})
