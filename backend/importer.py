@@ -670,12 +670,18 @@ def _comuni_in(text: str) -> list:
     return [c for i, c in enumerate(found) if not any(c[0] in o[0] for o in found[:i])]
 
 
+# Theatres whose sites don't write the town (or whose name is not on the map)
+_VENUE_TOWNS = {"oriana fallaci": "Ozieri", "scolopi": "Sanluri", "s. gavino monreale": "San Gavino Monreale", "teatro garau": "Oristano",
+                "teatro doglio": "Cagliari", "teatro massimo": "Cagliari", "teatro delle saline": "Cagliari", "teatro eliseo": "Nuoro"}
 _PROVINCES = {"Oristano", "Nuoro", "Sassari", "Cagliari", "Olbia"}
 
 
 async def _locate(place: str, region_hint: str = "Sardegna") -> Optional[dict]:
     """Position of a place in Sardinia. A result far from the town named with it is wrong (streets with the same
     name): then the centre of that town, or of the source's town, is used."""
+    if not _comuni_in(place):
+        venue = next((t for v, t in _VENUE_TOWNS.items() if v in (place or "").lower()), None)
+        place = f"{place}, {venue}" if venue else place
     towns = _comuni_in(place) or _comuni_in(region_hint)
     query = ", ".join(x for x in [place, "" if _comuni_in(place) or region_hint == "Sardegna" else region_hint, "Sardegna"] if x)
     geo = await _geocode(query) if place else None
@@ -710,8 +716,16 @@ async def _twin_nearby(title: str, start: datetime, lat: float, lon: float) -> O
         try:
             first = day(c["start_datetime"])
             last = day(c["end_datetime"]) if c.get("end_datetime") else first
-            if first <= mine <= last and haversine_km(lat, lon, c["latitude"], c["longitude"]) <= 20 \
-                    and _same_name(name, plain(c.get("title_it") or "")):
+            if not first <= mine <= last or haversine_km(lat, lon, c["latitude"], c["longitude"]) > 20:
+                continue
+            other = plain(c.get("title_it") or "")
+            if (last - first).days >= 3:
+                # one day inside a long exhibition or festival: a shared word is not enough ("Pinocchio" the show and the exhibition)
+                a, b = _key_words(name), _key_words(other)
+                same = bool(a and b) and len(a & b) / len(a | b) >= 0.5 or name.strip().lower() == other.strip().lower()
+            else:
+                same = _same_name(name, other)
+            if same:
                 return c["title_it"]
         except Exception:
             continue
@@ -1421,7 +1435,18 @@ async def run_site_import(due_only: bool = False) -> dict:
     total = 0
     try:
         skipped_not_due = 0
+        recorded = set()
+
+        async def record():
+            """After each source, not at the end: a restart in the middle doesn't lose what was read."""
+            for name, info in per_source.items():
+                if name in recorded:
+                    continue
+                recorded.add(name)
+                if "error" not in str(info.get("note", "")):  # AI/quota error: not a real "empty" run, retry at the next tick
+                    await _record_source_run(name, int(info.get("created", 0) or 0), now, info.get("channel") or info.get("mode"))
         for src in all_sources:
+            await record()
             created = 0
             if is_paused(src["name"], now):
                 continue
@@ -1487,10 +1512,7 @@ async def run_site_import(due_only: bool = False) -> dict:
             pass
         except Exception as e:
             log.warning(f"google import: {e}")
-        for name, info in per_source.items():
-            if "error" in str(info.get("note", "")):
-                continue  # AI/quota error: not a real "empty" run, retry at the next tick
-            await _record_source_run(name, int(info.get("created", 0) or 0), now, info.get("channel") or info.get("mode"))
+        await record()
         result = {"total": total, "per_source": per_source, "at": now.isoformat(),
                   "skipped_not_due": skipped_not_due}
         await db.import_runs.insert_one({"id": str(uuid.uuid4()), **result})
@@ -1503,6 +1525,11 @@ async def run_site_import(due_only: bool = False) -> dict:
 
 
 async def _import_scheduler():
+    try:
+        await fix_alghero_pins_once()
+    except Exception as e:
+        log.warning(f"fix_alghero_pins_once: {type(e).__name__} {e}")
+        LAST_SKIP["fix_alghero_pins"] = {"reason": f"{type(e).__name__} {e}"[:200], "transient": True}
     await asyncio.sleep(60)  # let startup + seeding settle
     while True:
         try:
@@ -1688,7 +1715,7 @@ async def fix_alghero_pins_once():
         return
     hints = {x["name"]: x.get("region_hint", "") for x in IMPORT_SOURCES}
     hints.update({c["name"]: c.get("region_hint", "") for c in await db.import_sources.find({}, {"_id": 0}).to_list(200)})
-    moved = 0
+    todo, errors = [], []
     for e in await db.events.find({"source": {"$ne": "manual"}, "status": "approved", "latitude": _NO_PLACE[0], "longitude": _NO_PLACE[1]},
                                   {"_id": 0}).to_list(1000):
         unknown = "da verificare" in (e.get("address_complete") or "")
@@ -1699,15 +1726,25 @@ async def fix_alghero_pins_once():
         town = next((t for t in known if t), in_text if len(in_text) == 1 else None)
         if not town or town[0][0] == "Alghero":
             continue
-        geo = await _locate(addr or name, town[0][0])
-        if geo:
-            upd = {"latitude": geo["lat"], "longitude": geo["lon"]}
-            if not addr:
-                upd["address_complete"] = geo["display_name"]
-            await db.events.update_one({"id": e["id"]}, {"$set": upd})
-            moved += 1
-    await db.app_flags.insert_one({"key": "alghero_pins_v1", "at": datetime.now(timezone.utc).isoformat(), "moved": moved})
-    log.info(f"fix_alghero_pins_once: {moved} events moved")
+        # the town first (at once), the address later: the map service is slow
+        upd = {"latitude": town[0][1], "longitude": town[0][2]}
+        if not addr:
+            upd["address_complete"] = f"{town[0][0]}, Sardegna"
+        await db.events.update_one({"id": e["id"]}, {"$set": upd})
+        todo.append((e["id"], addr or name, town[0][0]))
+    for eid, place, town in todo:
+        try:
+            geo = await _locate(place, town)
+            if geo:
+                await db.events.update_one({"id": eid}, {"$set": {"latitude": geo["lat"], "longitude": geo["lon"]}})
+        except Exception as ex:
+            errors.append(str(ex)[:100])
+    # saved in Sassari and shown twice because of the wrong town
+    await db.events.update_many({"source": "site_import", "location_name": "Teatro Comunale Oriana Fallaci"},
+                                {"$set": {"latitude": 40.586, "longitude": 9.001, "address_complete": "Teatro Civico Oriana Fallaci, Ozieri"}})
+    await db.events.delete_many({"source": "site_import", "source_name": "Capodanno Olbiese", "title_it": "Il Capodanno Olbiese 2027 – Irama e Anna"})
+    await db.app_flags.insert_one({"key": "alghero_pins_v1", "at": datetime.now(timezone.utc).isoformat(), "moved": len(todo), "errors": errors[:5]})
+    log.info(f"fix_alghero_pins_once: {len(todo)} events moved")
 
 
 async def sources_report() -> list:

@@ -117,6 +117,17 @@ def test_town_festival_is_not_the_twin_of_everything_in_town(monkeypatch):
     assert not _twin(monkeypatch, [natale], "Coro PopCor a Oristano", datetime(2026, 12, 29, 19, tzinfo=ROME), 39.904, 8.592)
 
 
+def test_show_during_an_exhibition_on_the_same_theme(monkeypatch):
+    shown = _ev("Mostra: Le traduzioni di Pinocchio nel mondo", datetime(2026, 11, 24, tzinfo=ROME), 40.32, 9.33, datetime(2027, 1, 9, tzinfo=ROME))
+    day = datetime(2027, 1, 8, 16, 30, tzinfo=ROME)
+    assert not _twin(monkeypatch, [shown], "The Black Pinocchio", day, 40.32, 9.33)
+    assert _twin(monkeypatch, [shown], "Le traduzioni di Pinocchio", day, 40.32, 9.33)
+
+
+def test_theatre_without_its_town(monkeypatch):
+    assert _locate(monkeypatch, None, "Teatro Comunale Oriana Fallaci", "Sassari")["display_name"] == "Ozieri, Sardegna"
+
+
 def test_show_on_tour_is_not_a_duplicate(monkeypatch):
     import scraping
 
