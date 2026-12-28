@@ -124,6 +124,25 @@ def test_show_during_an_exhibition_on_the_same_theme(monkeypatch):
     assert _twin(monkeypatch, [shown], "Le traduzioni di Pinocchio", day, 40.32, 9.33)
 
 
+def test_one_generic_word_does_not_make_a_twin(monkeypatch):
+    day = datetime(2026, 12, 29, 19, 30, tzinfo=ROME)
+    other = _ev("I Fiori 2026 – sette nuove voci dal vivo", day, 39.217, 9.113)
+    assert not _twin(monkeypatch, [other], "StarBeatQuintet dal vivo", day, 39.217, 9.113)
+
+
+def test_every_town_of_a_tour_is_added(monkeypatch):
+    def there(events, day, lat, lon):
+        monkeypatch.setattr(importer, "db", FakeDb(events))
+        return asyncio.run(importer._enough_dates("u", "Don Chisciotte", day, {"lat": lat, "lon": lon}))
+    first = (datetime.now(ROME) + timedelta(days=9)).replace(hour=20, minute=30)
+    cagliari = _ev("Don Chisciotte", first, 39.217, 9.113)
+    assert there([cagliari], first, 39.217, 9.113)
+    assert not there([cagliari], first + timedelta(days=1), 39.217, 9.113)
+    assert not there([cagliari], first, 40.32, 9.33)
+    second = _ev("Don Chisciotte", first + timedelta(days=1), 39.217, 9.113)
+    assert there([cagliari, second], first + timedelta(days=2), 39.217, 9.113)
+
+
 def test_theatre_without_its_town(monkeypatch):
     assert _locate(monkeypatch, None, "Teatro Comunale Oriana Fallaci", "Sassari")["display_name"] == "Ozieri, Sardegna"
 

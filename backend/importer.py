@@ -168,7 +168,8 @@ IMPORT_SOURCES += [
         "multi": True, "region_hint": "Oristano",
     },
     {
-        "name": "Comune di Oristano", "mode": "links", "url": "https://comune.oristano.it/it/vivere-il-comune/eventi/", "base": "https://comune.oristano.it",
+        "name": "Comune di Oristano", "mode": "links", "url": "https://comune.oristano.it/it/", "base": "https://comune.oristano.it",
+        # the home page: the page of the events is filled by the browser, the server reads it empty
         # the same page is linked once per date (?instancedate=...): read it once
         "link_re": r'href="((?:https://comune\.oristano\.it)?/it/vivere-il-comune/eventi/evento/[^"/?]+)/?(?:\?[^"]*)?"',
         "multi": True, "region_hint": "Oristano",
@@ -597,6 +598,9 @@ _COMMON_WORDS = set("""alla alle allo agli anche come con dal dalla dalle degli 
     biglietti disponibili sold out evento eventi festival rassegna tributo presentazione libro incontro conferenza visita guidata live film
     piazza piazzale largo via corso palazzo chiesa biblioteca museo centro sala sassari sardegna""".split())
 MAX_DATES_PER_TITLE = 2
+_WEAK_WORDS = set("""vivo scena voci voce canto canti coro cori serata notte giornata giornate grande nuovo nuova nuove weekend programma
+    storia storie arte cultura natura mare bambini famiglia famiglie amore vita mondo tempo sardo sarda sardi gospel orchestra
+    gratuito gratuita aperto aperte stagione prima seconda terza show tour party befana epifania""".split())
 
 
 def _key_words(title: str) -> set:
@@ -725,11 +729,30 @@ async def _twin_nearby(title: str, start: datetime, lat: float, lon: float) -> O
                 same = bool(a and b) and len(a & b) / len(a | b) >= 0.5 or name.strip().lower() == other.strip().lower()
             else:
                 same = _same_name(name, other)
+                if same and len(_key_words(name) & _key_words(other)) == 1:
+                    # one word in common: it must be a telling one ("Piovani"), not "dal vivo" or "in scena"
+                    same = not (_key_words(name) & _key_words(other)) & _WEAK_WORDS
             if same:
                 return c["title_it"]
         except Exception:
             continue
     return None
+
+
+async def _enough_dates(src_url: str, title: str, start: datetime, geo: Optional[dict]) -> bool:
+    """This title of this page is already in the app: that day, or for MAX_DATES_PER_TITLE coming dates in the same town.
+    Before, the first date of a tour (Cagliari) kept out the others (Nuoro, Oristano, Olbia...)."""
+    coming, today = 0, datetime.now(ZoneInfo("Europe/Rome")).date()
+    async for c in db.events.find({"source_url": src_url, "title_it": title, "status": {"$ne": "rejected"}},
+                                  {"_id": 0, "start_datetime": 1, "end_datetime": 1, "latitude": 1, "longitude": 1}):
+        if geo and c.get("latitude") is not None and haversine_km(geo["lat"], geo["lon"], c["latitude"], c["longitude"]) > 20:
+            continue
+        first = _rome(c.get("start_datetime"))
+        last = _rome(c.get("end_datetime")) or first
+        if first is None or first.date() <= start.date() <= last.date():
+            return True
+        coming += last.date() >= today
+    return coming >= MAX_DATES_PER_TITLE
 
 
 async def _listing_weeks(src: dict) -> list:
@@ -1237,11 +1260,6 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
             if over < now:
                 row["result"] = "already over"
                 continue
-            if await db.events.find_one({"source_url": src_url, "title_it": title, "status": {"$ne": "rejected"},
-                                         "start_datetime": {"$regex": f"^{start.date().isoformat()}"}} if src.get("multi") else
-                                        {"source_url": src_url, "title_it": title, "status": {"$ne": "rejected"}}, {"_id": 1}):
-                row["result"] = "already in the app"
-                continue
             if await _same_event_exists(title, parsed.get("start_datetime")):
                 row["result"] = "already in the app"
                 continue
@@ -1250,6 +1268,9 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
             if not geo and src.get("multi"):
                 row["result"] = "place not found"
                 continue  # better no event than a pin in the wrong town
+            if await _enough_dates(src_url, title, start, geo):
+                row["result"] = "already in the app"
+                continue
             twin = await _twin_nearby(title, start, geo["lat"], geo["lon"]) if geo else None
             if twin:
                 row["result"] = f"already in the app: {twin}"
@@ -1526,6 +1547,7 @@ async def run_site_import(due_only: bool = False) -> dict:
 
 async def _import_scheduler():
     try:
+        await read_again_once()
         await fix_alghero_pins_once()
     except Exception as e:
         log.warning(f"fix_alghero_pins_once: {type(e).__name__} {e}")
@@ -1703,6 +1725,18 @@ async def remove_test_cards_once():
     res = await db.events.delete_many({"source": "site_import", "source_url": {"$in": again + doubles}, "created_at": {"$gte": "2026-12-28T17:"}})
     await db.import_seen.delete_many({"url": {"$in": again}})
     await db.app_flags.insert_one({"key": "test_cards_v1", "at": datetime.now(timezone.utc).isoformat(), "removed": res.deleted_count})
+
+
+async def read_again_once():
+    """One-off (28 Dec 2026): pages read by the diagnostics before the last fixes, to be read again: the talks of the
+    Satta library (one was taken for a double), the Comuni, and the CeDAC tours (only the first town was kept)."""
+    if await db.app_flags.find_one({"key": "read_again_v1"}):
+        return
+    hosts = r"^https?://(www\.)?(bibliotecasatta\.it|comune\.(orosei|mamoiada|siniscola)\.nu\.it|comune\.oristano\.it)/"
+    seen = await db.import_seen.delete_many({"url": {"$regex": hosts}})
+    cache = await db.import_page_cache.delete_many({"key": {"$regex": "cedacsardegna"}})
+    await db.app_flags.insert_one({"key": "read_again_v1", "at": datetime.now(timezone.utc).isoformat(),
+                                   "pages": seen.deleted_count, "cached": cache.deleted_count})
 
 
 _NO_PLACE = (40.5580, 8.3180)  # where events whose place was not found used to go: in Alghero
