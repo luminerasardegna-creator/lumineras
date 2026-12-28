@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from typing import Optional
-from core import db, log, AI_ENABLED, GOOGLE_API_KEY, GOOGLE_CX
+from core import db, log, AI_ENABLED, GOOGLE_API_KEY, GOOGLE_CX, haversine_km
 from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog, is_public_url, was_deleted
 from translate import translate_event_bg
 from llm import BACKGROUND
@@ -30,7 +30,12 @@ IMPORT_SOURCES = [
     {
         "name": "Turismo Sassari", "mode": "links", "url": "https://www.turismosassari.it/calendario-eventi",
         "base": "https://www.turismosassari.it",
-        "link_re": r'href="((?:https://www\.turismosassari\.it)?/calendario-eventi/[a-z0-9\-]+/[a-z0-9\-]+)"', "region_hint": "Sassari",
+        # exhibitions, theatre and street shows have one more level: /evento-culturale/arte-di-strada/<slug>
+        "link_re": r'href="((?:https://www\.turismosassari\.it)?/calendario-eventi(?:/[a-z0-9\-]+){2,3})"', "region_hint": "Sassari",
+        # the page shows one week at a time (Monday-Sunday): read the next ones too, so Monday's events don't arrive late.
+        # Every date has its own page, with JSON-LD (no AI)
+        "week_param": "date", "weeks": 3, "max_new": 200, "daily_pages": True, "skip_past": True,
+        "every_hours": 12, "always_on": True, "fallback": (40.7259, 8.5557),
     },
     {
         "name": "Spettacoli Sardegna", "mode": "links", "url": "https://www.spettacolisardegna.it/eventi/",
@@ -283,7 +288,7 @@ _SLOW_HINTS = ("muse", "organica", "ecomuseo")
 
 
 def source_every_hours(src: dict, state: Optional[dict] = None) -> int:
-    if state and state.get("consecutive_empty", 0) >= EMPTY_RUNS_BEFORE_SLOWDOWN:
+    if state and state.get("consecutive_empty", 0) >= EMPTY_RUNS_BEFORE_SLOWDOWN and not src.get("always_on"):
         return SLOW_EVERY_HOURS
     if src.get("every_hours"):
         return int(src["every_hours"])
@@ -348,7 +353,10 @@ async def debug_links_source(name: str, limit: int = 4) -> dict:
     if not listing:
         return {"name": src["name"], "listing": "unreachable"}
     links = []
-    for l in _find_links(src, listing):
+    found = _find_links(src, listing)
+    if src.get("week_param"):
+        found = list(dict.fromkeys(await _listing_weeks(src) + found))
+    for l in found:
         full = (l if l.startswith("http") else src["base"] + l).split("#")[0].rstrip("/")
         if full.rstrip("/") not in (src["url"].rstrip("/"), src["base"].rstrip("/")) and full not in links:
             links.append(full)
@@ -445,6 +453,65 @@ def _skip(url: str, reason: str, transient: bool = False):
     if len(LAST_SKIP) > 2000:
         LAST_SKIP.clear()
     return None
+
+
+# Words that don't identify an event in Turismo Sassari's titles
+_COMMON_WORDS = set("""alla alle allo agli anche come con dal dalla dalle degli dei del dell della delle dello due gli nel nella nelle per
+    sotto sulla sulle tra una uno the and
+    luci natale natalizio natalizi capodanno feste festa dicembre gennaio
+    2026 2027 edizione inaugurazione mostra mostre laboratorio laboratori concerto concerti spettacolo spettacoli teatro musica
+    biglietti disponibili sold out evento eventi festival rassegna tributo presentazione libro incontro conferenza visita guidata live film
+    piazza piazzale largo via corso palazzo chiesa biblioteca museo centro sala sassari sardegna""".split())
+MAX_DATES_PER_TITLE = 2
+
+
+def _key_words(title: str) -> set:
+    return {w for w in re.findall(r"\w+", (title or "").lower()) if len(w) > 2 and w not in _COMMON_WORDS}
+
+
+def _same_name(a: str, b: str) -> bool:
+    """Same event with another title: "Laboratorio Lego - Sotto le Luci di Natale" is our "Laboratori LEGO in piazza Fiume"."""
+    x, y = _key_words(a), _key_words(b)
+    if not x or not y:
+        return _clean_html_text(a).lower() == _clean_html_text(b).lower()
+    return len(x & y) / min(len(x), len(y)) >= 0.5
+
+
+async def _daily_twin(title: str, start: datetime) -> Optional[str]:
+    """For sites with one page per date (Turismo Sassari). "same day": an event with this name is already in the app
+    and that day falls within its dates (hidden ones count too). "later": MAX_DATES_PER_TITLE coming dates of this
+    title are already there, e.g. an exhibition repeated every day."""
+    rome = ZoneInfo("Europe/Rome")
+
+    def day(v):
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return (d.replace(tzinfo=rome) if d.tzinfo is None else d.astimezone(rome)).date()
+    mine, today, coming = day(start.isoformat()), datetime.now(rome).date(), 0
+    for c in await db.events.find({}, {"_id": 0, "title_it": 1, "start_datetime": 1, "end_datetime": 1, "latitude": 1, "longitude": 1}).to_list(5000):
+        if not _same_name(title, c.get("title_it")):
+            continue
+        try:
+            if haversine_km(c["latitude"], c["longitude"], 40.7259, 8.5557) > 45:
+                continue  # another town (45 km takes in the Argentiera; some of our cards are placed in Alghero by mistake)
+            first = day(c["start_datetime"])
+            last = day(c["end_datetime"]) if c.get("end_datetime") else first
+        except (KeyError, TypeError, ValueError):
+            continue
+        if first <= mine <= last:
+            return "same day"
+        if last >= today and _clean_html_text(title).lower() == _clean_html_text(c["title_it"]).lower():
+            coming += 1
+    return "later" if coming >= MAX_DATES_PER_TITLE else None
+
+
+async def _listing_weeks(src: dict) -> list:
+    """Links of the coming weeks, for calendars that show one week per page (?date=YYYY-MM-DD)."""
+    links = []
+    today = datetime.now(ZoneInfo("Europe/Rome")).date()
+    for w in range(int(src.get("weeks", 1))):
+        page = await _http_get(f"{src['url']}?{src['week_param']}={today + timedelta(days=7 * w)}")
+        links += [l for l in _find_links(src, page or "") if l not in links]
+    return links
 
 
 async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
@@ -564,12 +631,24 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         start_dt = start_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
     if end_dt is not None and end_dt.tzinfo is None:
         end_dt = end_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
+    if end_dt is not None and start_dt is not None and end_dt <= start_dt:
+        end_dt = None  # "until midnight" written as 00:00 of the same day
     # skip only if we KNOW the event already ended
     if end_dt is not None and end_dt < now - timedelta(hours=6):
         return _skip(url, "event already ended")
     # sites that keep the pages of past events: no end date and already started = it is over
     if src.get("skip_past") and start_dt is not None and end_dt is None and start_dt < now - timedelta(hours=6):
         return _skip(url, "event already past")
+    if src.get("skip_past") and end_dt is not None and end_dt < now:
+        return _skip(url, "event already ended")
+    # Turismo Sassari's price field says 0 also when the cost is only written in the text
+    if src.get("daily_pages") and is_free and re.search(r"a pagamento|€\s*[1-9]|[1-9][0-9,.]*\s*(€|euro\b)", desc, re.I):
+        is_free = False
+    if src.get("daily_pages") and start_dt is not None:
+        twin = await _daily_twin(title, start_dt)
+        if twin:
+            # "later": enough dates of this event are already in the app, this one is tried again when they are over
+            return _skip(url, f"already in the app ({twin})", transient=twin == "later")
     # ongoing / long-running events (exhibitions, festivals) may have a past start date:
     # clamp to now so they still surface in the discovery feed
     real_start = start_dt
@@ -587,13 +666,14 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
             lat, lon = geo["lat"], geo["lon"]
             addr = addr or geo["display_name"]
         else:
-            lat, lon = 40.5580, 8.3180  # Sardinia fallback
+            lat, lon = src.get("fallback") or (40.5580, 8.3180)  # Sardinia fallback
 
     if is_excluded(title, src["name"]):
         return _skip(url, "removed by hand")
     if await was_deleted(title, real_start or start_dt, end_dt, lat, lon, url=url):
         return _skip(url, "deleted in the app")
-    dup = await _find_duplicate(title, start_dt.isoformat(), lat, lon)
+    # daily_pages: already checked above, day by day (this check also matches the same title on past days)
+    dup = None if src.get("daily_pages") else await _find_duplicate(title, start_dt.isoformat(), lat, lon)
     if dup:
         return _skip(url, "duplicate of an event already in the app")
 
@@ -1093,6 +1173,8 @@ async def run_site_import(due_only: bool = False) -> dict:
                 per_source[src["name"]] = {"created": 0, "note": "unreachable"}
                 continue
             raw_links = _find_links(src, listing)
+            if src.get("week_param"):
+                raw_links = list(dict.fromkeys(await _listing_weeks(src) + raw_links))
             # paginated listings ("Mostra altro"): follow ?page=1,2,... until a page adds no new links
             if src.get("page_param"):
                 for pn in range(1, int(src.get("max_pages", 6))):
@@ -1190,6 +1272,8 @@ EXCLUDED_EVENTS = [
     # CagliariToday / SassariToday: private newspapers, no posters; their events are replaced by official sources
     ("cagliaritoday", r"."),
     ("sassaritoday", r"."),
+    # the Aurea Natur exhibition, already in manual_events.py as "Pre-impressionisti francesi e maestri sardi"
+    ("turismo sassari", r"paesaggi dell.ottocento"),
     # ticket listings that repeat New Year's Eve concerts already in the app from official sources
     ("spettacoli sardegna", r"^\s*(zucchero|bresh|alfa)\s*$"),
     # Carbonia, Christmas 2026: every date of the programme has its own card (manual_events.py), these pages repeat them

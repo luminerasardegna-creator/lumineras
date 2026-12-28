@@ -4373,6 +4373,32 @@ MANUAL_EVENTS += [
      "link": 'https://www.instagram.com/labobosa_/'},
 ]
 
+# From the Instagram post of 28 December 2026 ("Sassari nella mia agenda"), checked on turismosassari.it and oazis.app
+_TS = "https://www.turismosassari.it/calendario-eventi/evento-culturale/"
+_TS_IMG = "https://www.turismosassari.it/images/com_eventbooking/galleries/"
+MANUAL_EVENTS += [
+    {"id": 'manual-luce-in-movimento-sassari-28-2026', "title": 'La Luce in Movimento – danza aerea in piazza Azuni',
+     "description": "Performance di danza aerea e installazioni urbane sul tema della luce, dalle 17:00 alle 20:00. Di Mudder Inside con la Compagnia Ali d'Aria. Gratuito.",
+     "start": '2026-12-28T17:00:00+01:00', "end": '2026-12-28T20:00:00+01:00', "location_name": 'Piazza Azuni', "address_complete": 'Piazza Azuni, Sassari',
+     "lat": 40.7262, "lon": 8.5605, "moods": [TRAD, CULTURE], "is_free": True, "price": None,
+     "image": _TS_IMG + "luce-in-movimento-28-e-29-dicembre.jpeg", "link": _TS + "la-luce-in-movimento-28-12-2026"},
+    {"id": 'manual-palcoscenico-generazioni-sassari-2026', "title": 'Il palcoscenico delle generazioni – teatro e musica',
+     "description": "Con il coro Volare Si Può dell'Associazione Parkinson Sassari, il coro dei bambini del Rifugio Gesù Bambino diretto da Fabrizio Sanna e la giocoleria di Sara Barozzino. Organizza il Rifugio Gesù Bambino. Gratuito, info e prenotazioni 333 6750996.",
+     "start": '2026-12-28T17:30:00+01:00', "end": None, "location_name": 'Teatro Cappuccini', "address_complete": 'Piazzale Cappuccini, Sassari',
+     "lat": 40.7299, "lon": 8.5656, "moods": [TRAD, CULTURE], "is_free": True, "price": None,
+     "image": _TS_IMG + "il-palcoscenico-delle-generazioni.jpeg", "link": _TS + "teatro-e-musica-il-palcoscenico-delle-generazioni-28-dicembre"},
+    {"id": 'manual-radici-e-futuro-sassari-2026', "title": 'Radici e Futuro – incontro con Giovanna Dongu',
+     "description": "La compositrice sassarese Giovanna Dongu parla delle fonti di ispirazione e dei processi creativi della composizione contemporanea. Fa parte di LaoSardegna 2026, progetto dell'associazione Inter Artes che mette in dialogo la musica sarda e quella laotiana. Gratuito.",
+     "start": '2026-12-28T19:00:00+01:00', "end": None, "location_name": 'Biblioteca Francescana, Santa Maria di Betlem', "address_complete": 'Piazza Santa Maria di Betlem, Sassari',
+     "lat": 40.727, "lon": 8.552, "moods": [CULTURE], "is_free": True, "price": None,
+     "image": _TS_IMG + "inter-artes.jpg", "link": _TS + "radici-e-futuro"},
+    {"id": 'manual-moon-lato-oscuro-sassari-2026', "title": 'Moon: il lato oscuro della luna – tributo ai Pink Floyd',
+     "description": 'Spettacolo tributo ai Pink Floyd tra musica, immagini e atmosfere psichedeliche, alle 20:30. Biglietti da 20 €.',
+     "start": '2026-12-28T20:30:00+01:00', "end": None, "location_name": 'Teatro Verdi', "address_complete": 'Via Politeama 8, Sassari',
+     "lat": 40.7271, "lon": 8.5635, "moods": [TRAD, NIGHT], "is_free": False, "price": 20,
+     "link": 'https://www.anyticket.it/anyticketprod/Web/SchedaEvento.aspx?partner=TRMU&idSpettacolo=24314&idEvento=209346'},
+]
+
 # Cards already online whose date or details changed later: new values, for the code and for the stored copy
 _CHANGES = {
     "manual-presidio-memoria-gavoi-2026": {
