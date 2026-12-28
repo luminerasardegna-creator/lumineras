@@ -215,3 +215,9 @@ def test_running_exhibition_and_todays_event_are_kept(monkeypatch):
     show = _import(monkeypatch, {"startDate": began, "endDate": (today + timedelta(days=30)).isoformat()})
     assert show[0]["start_datetime"][:10] == began and show[0]["latitude"] == 40.32
     assert _import(monkeypatch, {"startDate": today.isoformat()})[0]["end_datetime"][11:16] == "23:59"
+
+
+def test_spring_feast_without_the_year():
+    now = datetime(2026, 12, 28, 19, 0, tzinfo=ROME)
+    assert importer._year_missing("18 19 APR S'Orrosa 'e Padenti © 2026", datetime(2027, 4, 18, 9, 0, tzinfo=ROME), now)
+    assert not importer._year_missing("18 aprile 2027 S'Orrosa", datetime(2027, 4, 18, 9, 0, tzinfo=ROME), now)

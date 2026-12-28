@@ -358,7 +358,7 @@ SLOW_EVERY_HOURS = 168            # museums, permanent collections: once a week
 EMPTY_RUNS_BEFORE_SLOWDOWN = 6    # a source that brings 0 new events 6 times in a row is read less often...
 EMPTY_EVERY_HOURS = 72            # ...every 3 days (it was weekly: events published late were missed)
 AI_PAGE_CHARS = 16000             # text of a page sent to the AI (it was 6000: long programmes were cut)
-YEAR_CHECK_DAYS = 200             # a date this far ahead must have its year written in the page
+YEAR_CHECK_DAYS = 100             # a date this far ahead must have its year written in the page
 SEEN_URL_DAYS = 14                # an event page already processed is not re-read for 14 days
 SAME_PAGE_MAX_DAYS = 3            # an unchanged page is skipped, but re-checked at least every 3 days
 
@@ -1556,6 +1556,7 @@ async def run_site_import(due_only: bool = False) -> dict:
 
 async def _import_scheduler():
     try:
+        await hide_seulo_once()
         await read_again_once()
         await tidy_theatre_cards_once()
         await fix_alghero_pins_once()
@@ -1761,6 +1762,16 @@ async def tidy_theatre_cards_once():
         if upd:
             await db.events.update_one({"id": e["id"]}, {"$set": upd})
     await db.app_flags.insert_one({"key": "theatre_cards_v1", "at": datetime.now(timezone.utc).isoformat(), "paid": paid, "moved": moved})
+
+
+async def hide_seulo_once():
+    """One-off (28 Dec 2026): two feasts of April and July 2026, read again with next year's date."""
+    if await db.app_flags.find_one({"key": "seulo_year_v1"}):
+        return
+    res = await db.events.update_many({"source": "site_import", "source_name": "Ecomuseo Seulo", "status": "approved",
+                                       "start_datetime": {"$gte": "2027-04-01", "$lt": "2028-01-01"}, "created_at": {"$gte": "2026-12-28"}},
+                                      {"$set": {"status": "rejected", "hidden_reason": "past event saved with next year's date"}})
+    await db.app_flags.insert_one({"key": "seulo_year_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
 
 
 async def read_again_once():
