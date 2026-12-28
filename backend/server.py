@@ -37,7 +37,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, hide_wrong_year_once, tag_new_year_events, tag_kids_events, remove_excluded_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, hide_wrong_year_once, remove_test_cards_once, fix_alghero_pins_once, tag_new_year_events, tag_kids_events, remove_excluded_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from google_login import GOOGLE_CLIENT_ID, google_profile
@@ -4554,6 +4554,7 @@ async def on_startup():
     asyncio.create_task(_remove_test_tables())
     from manual_events import seed_manual_events
     from scraping import _find_duplicate as _dup
+    await remove_test_cards_once()
     asyncio.create_task(seed_manual_events(db, _dup))
     await backfill_translations()
     try:
@@ -4569,6 +4570,7 @@ async def on_startup():
     asyncio.create_task(approve_pending_site_imports())
     asyncio.create_task(reset_seen_once())
     asyncio.create_task(hide_wrong_year_once())
+    asyncio.create_task(fix_alghero_pins_once())
     asyncio.create_task(remove_non_event_imports())
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")

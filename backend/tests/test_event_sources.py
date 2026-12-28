@@ -132,3 +132,49 @@ def test_show_on_tour_is_not_a_duplicate(monkeypatch):
         return asyncio.run(scraping._find_duplicate("Geografie Mistiche", datetime(2027, 1, day, 20, 30, tzinfo=ROME).isoformat(), lat, lon))
     assert dup(13, 39.904, 8.592) is None
     assert dup(11, 39.22, 9.12)
+
+
+def test_towns_in_a_text():
+    def names(t):
+        return [c[0] for c in importer._comuni_in(t)]
+    assert names("Auditorium Comunale Onani") == ["Onanì"]
+    assert names("Quartu") == ["Quartu Sant'Elena"]
+    assert names("Piazza Italia, Sant’Antioco") == ["Sant'Antioco"]
+    assert names("Teatro Centrale") == []
+
+
+def _import(monkeypatch, ld):
+    saved = []
+
+    class Events(FakeDb):
+        async def insert_one(self, doc):
+            saved.append(doc)
+
+    async def nothing(*_, **__):
+        return None
+
+    async def no(*_, **__):
+        return False
+
+    async def town(*_):
+        return {"lat": 40.32, "lon": 9.33, "display_name": "Nuoro, Sardegna"}
+    monkeypatch.setattr(importer, "db", type("Db", (), {"events": Events([])}))
+    for name, fake in (("_find_duplicate", nothing), ("translate_event_bg", nothing), ("was_deleted", no), ("_locate", town)):
+        monkeypatch.setattr(importer, name, fake)
+    s = {"name": "x", "region_hint": "Nuoro"}
+    asyncio.run(importer._import_one("https://example.org/e", s, [], None, ld={"name": "Concerto di prova", **ld}))
+    return saved
+
+
+def test_past_event_without_end_is_not_moved_to_today(monkeypatch):
+    today = datetime.now(ROME).date()
+    assert _import(monkeypatch, {"startDate": (today - timedelta(days=10)).isoformat()}) == []
+    assert _import(monkeypatch, {}) == []
+
+
+def test_running_exhibition_and_todays_event_are_kept(monkeypatch):
+    today = datetime.now(ROME).date()
+    began = (today - timedelta(days=10)).isoformat()
+    show = _import(monkeypatch, {"startDate": began, "endDate": (today + timedelta(days=30)).isoformat()})
+    assert show[0]["start_datetime"][:10] == began and show[0]["latitude"] == 40.32
+    assert _import(monkeypatch, {"startDate": today.isoformat()})[0]["end_datetime"][11:16] == "23:59"

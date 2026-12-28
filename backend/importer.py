@@ -197,7 +197,7 @@ for _slug, _hint in [("oristano", "Oristano"), ("nuoro", "Nuoro"), ("sassari", "
         "name": f"mentelocale {_slug.replace('-', ' ').title()}", "mode": "links", "url": f"https://www.mentelocale.it/{_slug}/",
         "base": "https://www.mentelocale.it", "region_hint": _hint,
         "link_re": rf'href="((?:https://www\.mentelocale\.it)?/{_slug}/[0-9]+-[a-z0-9\-]+\.htm)"',
-        "maps_link": True, "twin_check": True, "skip_past": True,
+        "maps_link": True,
     })
 # Town councils: the event pages linked from the list. Two web platforms: /it/vivere/eventi and /it/events
 for _town, _url in [("Orosei", "https://www.comune.orosei.nu.it/it/vivere/eventi"), ("Mamoiada", "https://www.comune.mamoiada.nu.it/it/vivere/eventi"),
@@ -651,11 +651,18 @@ def _year_missing(text: str, start: Optional[datetime], now: Optional[datetime] 
         rf"|\b0?{d.day}\s?[/.\-]\s?0?{d.month}\s?[/.\-]\s?(?:{y}|{y % 100:02d})\b|\b{d.isoformat()}", low)
 
 
+def _no_accents(t: Optional[str]) -> str:
+    import unicodedata
+    t = (t or "").replace("’", "'")
+    return "".join(c for c in unicodedata.normalize("NFD", t) if not unicodedata.combining(c))
+
+
 def _comuni_in(text: str) -> list:
     """Sardinian towns named in a place ("Chiesa di Santa Maria, Abbasanta"), as (name, lat, lon)."""
-    found = []
+    found, text = [], _no_accents(text)
     for name, (_, lat, lon) in COMUNI_POS.items():
-        if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text or ""):
+        short = "|Quartu" if name == "Quartu Sant'Elena" else ""
+        if re.search(rf"(?<!\w)(?:{re.escape(_no_accents(name))}{short})(?!\w)", text):
             # the main towns: the position of the centre, not of the middle of the territory
             found.append((name, *(city_coords(name) or (lat, lon))))
     # "Santa Giusta" also contains "Giusta": longer names first, then drop what is inside them
@@ -693,8 +700,9 @@ async def _twin_nearby(title: str, start: datetime, lat: float, lon: float) -> O
         return (d.replace(tzinfo=rome) if d.tzinfo is None else d.astimezone(rome)).date()
 
     def plain(t):  # "Natale a Oristano" must not be the twin of every event that names Oristano
-        for name, *_ in _comuni_in(t):
-            t = t.replace(name, " ")
+        towns, t = _comuni_in(t), _no_accents(t)
+        for name, *_ in towns:
+            t = t.replace(_no_accents(name), " ")
         return t
     mine, name = day(start.isoformat()), plain(title)
     async for c in db.events.find({"status": {"$in": ["pending", "approved"]}},
@@ -734,6 +742,11 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         ld = _parse_event_jsonld(html)
     html = html or ""
     now = datetime.now(timezone.utc)
+    today = now.astimezone(ZoneInfo("Europe/Rome")).date()
+    if ld and html and allow_ai and not ld.get("endDate"):
+        first = _rome(ld.get("startDate"))
+        if first is None or first.astimezone(ZoneInfo("Europe/Rome")).date() < today:
+            ld = None  # some sites give the day of publication as the date: the real one is in the text
     if not ld and not allow_ai:
         return _skip(url, "no structured data")
 
@@ -866,13 +879,15 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         if twin:
             # "later": enough dates of this event are already in the app, this one is tried again when they are over
             return _skip(url, f"already in the app ({twin})", transient=twin == "later")
-    # ongoing / long-running events (exhibitions, festivals) may have a past start date:
-    # clamp to now so they still surface in the discovery feed
-    real_start = start_dt
     if start_dt is None:
-        start_dt = now + timedelta(days=1)
-    elif start_dt < now:
-        start_dt = now + timedelta(hours=1)
+        return _skip(url, "no date found (not an event)")
+    if end_dt is None:
+        # before, a past event without an end date was saved as if it started now
+        first = start_dt.astimezone(ZoneInfo("Europe/Rome"))
+        if first.date() < today:
+            return _skip(url, "event already past")
+        if first.date() == today and first.hour == first.minute == 0:
+            end_dt = first.replace(hour=23, minute=59)  # today, time unknown: visible until midnight
 
     # geocode if coordinates missing
     if lat is None:
@@ -880,10 +895,11 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         if known:
             lat, lon = known
             addr = addr or src.get("default_address", "")
-    if lat is None and page_text and not src.get("fallback"):
-        geo = await _locate(place or loc_name, src.get("region_hint", "Sardegna"))
+    if lat is None and not src.get("fallback"):
+        geo = await _locate(place or ", ".join(x for x in [loc_name, addr] if x), src.get("region_hint", "Sardegna"))
         if geo:
-            lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
+            lat, lon = geo["lat"], geo["lon"]
+            addr = addr or geo["display_name"]
     if lat is None:
         query = ", ".join([x for x in [loc_name or addr, src.get("region_hint", ""), "Sardegna"] if x])
         geo = await _geocode(query)
@@ -899,10 +915,10 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
 
     if is_excluded(title, src["name"]):
         return _skip(url, "removed by hand")
-    if await was_deleted(title, real_start or start_dt, end_dt, lat, lon, url=url):
+    if await was_deleted(title, start_dt, end_dt, lat, lon, url=url):
         return _skip(url, "deleted in the app")
-    if src.get("twin_check"):
-        twin = await _twin_nearby(title, real_start or start_dt, lat, lon)
+    if not src.get("daily_pages"):
+        twin = await _twin_nearby(title, start_dt, lat, lon)
         if twin:
             return _skip(url, f"already in the app: {twin}")
     # daily_pages: already checked above, day by day (this check also matches the same title on past days)
@@ -992,15 +1008,10 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
 
         if end_dt is not None and end_dt < now - timedelta(hours=6):
             continue
-        real_start = start_dt
-        if start_dt is None:
-            start_dt = now + timedelta(days=1)
-        elif start_dt < now:
-            start_dt = now + timedelta(hours=1)
+        if start_dt is None or (end_dt is None and start_dt < now - timedelta(hours=6)):
+            continue
 
-        query = ", ".join([x for x in [location, src["region_hint"], "Sardegna"] if x])
-        geo = await _geocode(query)
-        await asyncio.sleep(1.0)
+        geo = await _locate(location, src.get("region_hint", "Sardegna"))
         if geo:
             lat, lon = geo["lat"], geo["lon"]
             addr = geo["display_name"]
@@ -1029,7 +1040,7 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
         }
         if is_excluded(title, src["name"]):
             continue
-        if await was_deleted(title, real_start or start_dt, end_dt, lat, lon):
+        if await was_deleted(title, start_dt, end_dt, lat, lon):
             continue
         await db.events.insert_one(dict(doc))
         asyncio.create_task(translate_event_bg(eid, title, desc))
@@ -1646,6 +1657,57 @@ async def hide_wrong_year_once():
                                                               "ticket_link": (e.get("ticket_link") or "").replace("&amp;", "&") or None}})
     await db.app_flags.insert_one({"key": "wrong_year_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
     log.info(f"hide_wrong_year_once: {res.modified_count} events hidden")
+
+
+async def remove_test_cards_once():
+    """One-off (28 Dec 2026): cards added this evening by the diagnostics, before the checks on past dates and doubles.
+    Must run before seed_manual_events, which then puts back the poster cards that these had replaced."""
+    if await db.app_flags.find_one({"key": "test_cards_v1"}):
+        return
+    again = ["https://www.museoman.it/2026/12/15/film-documentario-ewa-the-last-lesson",
+             "https://www.museoman.it/2026/12/10/grazia-deledda-e-giuseppe-biasi-la-verita-essenziale",
+             "https://www.helloolbia.com/jova-summer-party", "https://iltaccodibacco.it/sardegna/eventi/335338.html",
+             "https://www.spettacolisardegna.it/evento/benji-e-fede-castelsardo-29-dicembre"]
+    doubles = ["https://www.museoman.it/2026/12/28/eia-mater-martedi-29-dicembre-ore-1730",
+               "https://iltaccodibacco.it/sardegna/eventi/340221.html",
+               "https://www.spettacolisardegna.it/evento/michele-zarrillo-la-maddalena-29-dicembre",
+               "https://www.spettacolisardegna.it/evento/giusy-ferreri-capodanno-oristano",
+               "https://www.spettacolisardegna.it/evento/zero-assoluto-capodanno-nuoro"]
+    res = await db.events.delete_many({"source": "site_import", "source_url": {"$in": again + doubles}, "created_at": {"$gte": "2026-12-28T17:"}})
+    await db.import_seen.delete_many({"url": {"$in": again}})
+    await db.app_flags.insert_one({"key": "test_cards_v1", "at": datetime.now(timezone.utc).isoformat(), "removed": res.deleted_count})
+
+
+_NO_PLACE = (40.5580, 8.3180)  # where events whose place was not found used to go: in Alghero
+
+
+async def fix_alghero_pins_once():
+    """One-off (28 Dec 2026): imported events of other towns were shown in Alghero, because their address was not found
+    on the map. Move them to their address, or to the centre of their town."""
+    if await db.app_flags.find_one({"key": "alghero_pins_v1"}):
+        return
+    hints = {x["name"]: x.get("region_hint", "") for x in IMPORT_SOURCES}
+    hints.update({c["name"]: c.get("region_hint", "") for c in await db.import_sources.find({}, {"_id": 0}).to_list(200)})
+    moved = 0
+    for e in await db.events.find({"source": {"$ne": "manual"}, "status": "approved", "latitude": _NO_PLACE[0], "longitude": _NO_PLACE[1]},
+                                  {"_id": 0}).to_list(1000):
+        unknown = "da verificare" in (e.get("address_complete") or "")
+        addr, name = "" if unknown else e.get("address_complete") or "", e.get("location_name") or ""
+        source = e.get("source_name") or ""
+        known = [_comuni_in(t) for t in (addr, name, e.get("title_it"), hints.get(source), source)]
+        in_text = _comuni_in(e.get("description_it"))
+        town = next((t for t in known if t), in_text if len(in_text) == 1 else None)
+        if not town or town[0][0] == "Alghero":
+            continue
+        geo = await _locate(addr or name, town[0][0])
+        if geo:
+            upd = {"latitude": geo["lat"], "longitude": geo["lon"]}
+            if not addr:
+                upd["address_complete"] = geo["display_name"]
+            await db.events.update_one({"id": e["id"]}, {"$set": upd})
+            moved += 1
+    await db.app_flags.insert_one({"key": "alghero_pins_v1", "at": datetime.now(timezone.utc).isoformat(), "moved": moved})
+    log.info(f"fix_alghero_pins_once: {moved} events moved")
 
 
 async def sources_report() -> list:
