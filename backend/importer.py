@@ -334,8 +334,16 @@ def _ld_price(ld: dict):
             pv = float(str(p).replace(",", "."))
             return (pv <= 0, pv if pv > 0 else None)  # (is_free, price)
         except Exception:
-            return (True, None)
-    return (True, None)
+            return (False, None)
+    return (False, None)
+
+
+_FREE_TEXT = r"gratuit|\bgratis\b|(?:ingresso|entrata|accesso|partecipazione) (?:è )?liber|offerta libera"
+
+
+def _says_free(text: str) -> bool:
+    """The page itself says it is free. A page that doesn't talk about the price is not "Gratis"."""
+    return bool(re.search(_FREE_TEXT, text or "", re.I))
 
 
 
@@ -796,7 +804,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
     loc_name = ""
     place = ""  # what to look for on the map, when it is more precise than loc_name
     page_text = ""
-    is_free = True
+    is_free = False  # only when the page says so
     price = None
 
     # og:image fallback
@@ -837,6 +845,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
             elif isinstance(a, str):
                 addr = _clean_html_text(a)
         is_free, price = _ld_price(ld)
+        is_free = is_free or price is None and _says_free(f"{title} {desc}")
         moods_ids = _guess_moods(f"{title} {desc}")
     else:
         # no structured data: use AI extraction on visible text + og:image
@@ -878,8 +887,8 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
                 end_dt = datetime.fromisoformat(str(ed).replace("Z", "+00:00"))
             except Exception:
                 end_dt = None
-        is_free = bool(p.get("is_free", True))
         pr = p.get("price")
+        is_free = not pr and _says_free(page_text)
         price = float(pr) if pr and not is_free else None
         valid = {m["id"] for m in moods}
         moods_ids = [x for x in (p.get("mood_ids") or []) if x in valid][:2] or _guess_moods(f"{title} {desc}")
@@ -936,7 +945,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         geo = await _locate(place or ", ".join(x for x in [loc_name, addr] if x), src.get("region_hint", "Sardegna"))
         if geo:
             lat, lon = geo["lat"], geo["lon"]
-            addr = addr or geo["display_name"]
+            addr = geo["display_name"] if not addr or addr.strip() in {*_PROVINCES, "Sud Sardegna"} else addr
     if lat is None:
         query = ", ".join([x for x in [loc_name or addr, src.get("region_hint", ""), "Sardegna"] if x])
         geo = await _geocode(query)
@@ -1068,7 +1077,7 @@ async def _import_ical_text(txt: str, src: dict, moods: list, admin_id: Optional
             "end_datetime": end_dt.isoformat() if end_dt else None,
             "latitude": lat, "longitude": lon,
             "location_name": location or src["name"], "address_complete": addr,
-            "is_free": True, "price": None,
+            "is_free": _says_free(f"{title} {desc}"), "price": None,
             "ticket_link": url or None, "image_url": None,
             "mood_ids": _guess_moods(f"{title} {desc}"), "time_preset": None,
             "status": IMPORT_STATUS, "source": "site_import",
@@ -1548,6 +1557,7 @@ async def run_site_import(due_only: bool = False) -> dict:
 async def _import_scheduler():
     try:
         await read_again_once()
+        await tidy_theatre_cards_once()
         await fix_alghero_pins_once()
     except Exception as e:
         log.warning(f"fix_alghero_pins_once: {type(e).__name__} {e}")
@@ -1725,6 +1735,32 @@ async def remove_test_cards_once():
     res = await db.events.delete_many({"source": "site_import", "source_url": {"$in": again + doubles}, "created_at": {"$gte": "2026-12-28T17:"}})
     await db.import_seen.delete_many({"url": {"$in": again}})
     await db.app_flags.insert_one({"key": "test_cards_v1", "at": datetime.now(timezone.utc).isoformat(), "removed": res.deleted_count})
+
+
+async def tidy_theatre_cards_once():
+    """One-off (28 Dec 2026): ticketed shows were marked "Gratis" when the page didn't give the price; shows in San Gavino
+    were in Sanluri, and the cards of mentelocale named the province instead of the town."""
+    if await db.app_flags.find_one({"key": "theatre_cards_v1"}):
+        return
+    paid = moved = 0
+    async for e in db.events.find({"source": "site_import", "source_name": {"$regex": "^(mentelocale|Spettacoli Sardegna|Il Tacco di Bacco)"}}, {"_id": 0}):
+        upd = {}
+        if e.get("is_free") and not e.get("price") and not _says_free(f"{e.get('title_it')} {e.get('description_it')}"):
+            upd["is_free"] = False
+            paid += 1
+        if e["source_name"].startswith("mentelocale") and (e.get("address_complete") or "").strip() in {*_PROVINCES, "Sud Sardegna"}:
+            place = e.get("location_name") or ""
+            venue = next((t for v, t in _VENUE_TOWNS.items() if v in place.lower()), None)
+            town = _comuni_in(place) or _comuni_in(venue) or _comuni_in(e["address_complete"])
+            if town:
+                name, lat, lon = next((t for t in town if t[0] not in _PROVINCES), town[0])
+                upd["address_complete"] = f"{name}, Sardegna"
+                if haversine_km(e["latitude"], e["longitude"], lat, lon) > 5:
+                    upd.update(latitude=lat, longitude=lon)
+                    moved += 1
+        if upd:
+            await db.events.update_one({"id": e["id"]}, {"$set": upd})
+    await db.app_flags.insert_one({"key": "theatre_cards_v1", "at": datetime.now(timezone.utc).isoformat(), "paid": paid, "moved": moved})
 
 
 async def read_again_once():

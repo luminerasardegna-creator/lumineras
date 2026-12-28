@@ -1,6 +1,12 @@
 // Day + time helpers shared by "publish an event" and "edit event".
 export type When = { date: string; time: string; allDay: boolean; endDate: string | null };
 
+// Events whose time is unknown are saved at midnight: show the day only, not "00:00".
+export function hasTime(iso: string): boolean {
+  const d = new Date(iso);
+  return d.getHours() + d.getMinutes() > 0;
+}
+
 // Accepts 21, 21:30, 21.30, 9:05 -> "HH:MM"; null when it is not a valid time.
 export function parseTime(text: string): string | null {
   const m = text.trim().match(/^(\d{1,2})(?:[:.,](\d{2}))?$/);

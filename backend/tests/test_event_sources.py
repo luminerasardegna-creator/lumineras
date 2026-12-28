@@ -143,6 +143,13 @@ def test_every_town_of_a_tour_is_added(monkeypatch):
     assert there([cagliari, second], first + timedelta(days=2), 39.217, 9.113)
 
 
+def test_free_only_when_the_page_says_so():
+    assert importer._ld_price({}) == (False, None)
+    assert importer._ld_price({"offers": {"price": "0"}}) == (True, None)
+    assert importer._says_free("Ingresso libero fino a esaurimento posti")
+    assert not importer._says_free("Mario Biondi in concerto")
+
+
 def test_theatre_without_its_town(monkeypatch):
     assert _locate(monkeypatch, None, "Teatro Comunale Oriana Fallaci", "Sassari")["display_name"] == "Ozieri, Sardegna"
 
