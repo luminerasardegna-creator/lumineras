@@ -60,7 +60,7 @@ Settimo San Pietro 39.292 9.185|Siliqua 39.3 8.809|Silius 39.517 9.294|Sinnai 39
 Soleminis 39.348 9.182|Suelli 39.563 9.132|Ussana 39.395 9.073|Uta 39.291 8.954|Vallermosa 39.364 8.796|Villa San Pietro 39.034 8.995|
 Villanova Tulo 39.78 9.213|Villaputzu 39.441 9.574|Villasalto 39.492 9.393|Villasimius 39.143 9.521|Villasor 39.38 8.943|
 Villaspeciosa 39.312 8.925""",
-    "ogliastra": """Arzana 39.919 9527.0|Bari Sardo 39.842 9.644|Baunei 40.032 9.663|Cardedu 39.797 9.625|Elini 39.9 9.531|Gairo 39.847 9.507|Girasole 39.952 9.662|
+    "ogliastra": """Arzana 39.919 9.527|Bari Sardo 39.842 9.644|Baunei 40.032 9.663|Cardedu 39.797 9.625|Elini 39.9 9.531|Gairo 39.847 9.507|Girasole 39.952 9.662|
 Ilbono 39.893 9.549|Jerzu 39.791 9.518|Lanusei 39.879 9.541|Loceri 39.857 9.582|Lotzorai 39.969 9.664|Osini 39.823 9.496|
 Perdasdefogu 39.679 9.44|Seui 39.841 9.321|Talana 40.042 9.497|Tertenia 39.697 9.578|Tortolì 39.927 9.659|Triei 40.037 9.641|
 Ulassai 39.811 9.499|Urzulei 40.093 9.508|Ussassai 39.811 9.395|Villagrande Strisaili 39.961 9.507""",

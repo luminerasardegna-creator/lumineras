@@ -11,6 +11,8 @@ from core import db, log, AI_ENABLED, GOOGLE_API_KEY, GOOGLE_CX, haversine_km
 from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _find_duplicate, _image_catalog, is_public_url, was_deleted
 from translate import translate_event_bg
 from llm import BACKGROUND
+from comuni import COMUNI_POS
+from ai import city_coords
 from structured import (all_jsonld_events, find_ics_links, find_feed_links, fetch_tribe_events,
                         fetch_text, feed_item_links, trim_for_ai)
 
@@ -90,7 +92,13 @@ IMPORT_SOURCES = [
     },
     # Listing pages parsed directly with AI (multi-event extraction, origin page saved as source)
     {"name": "Porto San Paolo Turismo", "mode": "ai_listing", "url": "https://www.portosanpaoloturismo360.it/news/", "region_hint": "Porto San Paolo, Olbia"},
-    {"name": "Cagliari Turismo", "mode": "ai_listing", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events", "region_hint": "Cagliari"},
+    {
+        # The list has no dates: they are in the single pages, often several shows in one page
+        "name": "Cagliari Turismo", "mode": "links", "url": "https://cagliariturismo.comune.cagliari.it/index.php/it/events",
+        "base": "https://cagliariturismo.comune.cagliari.it",
+        "link_re": r'href="((?:/index\.php)?/it/events/[a-z0-9\-]+)"', "link_sub": ("/index.php/", "/"),
+        "page_param": "page", "max_pages": 3, "multi": True, "region_hint": "Cagliari",
+    },
     # Natale a Cagliari (programma del Comune, 1 dic - 6 gen): un'unica pagina con tutti gli
     # appuntamenti in testo, senza link ne' dati strutturati -> AI, una lettura al giorno
     {"name": "Natale a Cagliari", "mode": "ai_listing", "url": "https://www.nataleacagliari.it/calendario/", "region_hint": "Cagliari", "every_hours": 24, "from_today": True},
@@ -107,7 +115,7 @@ IMPORT_SOURCES = [
     {"name": "Salude & Trigu (live)", "mode": "ical", "ics_url": "https://saludetrigu.it/tutti-gli-eventi/?ical=1", "region_hint": "Sardegna"},
     # "Nuoro App" (web.nuoroapp.it) tolta il 16/12/2026: è un'app JavaScript, il server legge una pagina vuota.
     # Nuoro ora arriva da Museo MAN Nuoro e Arte.it Nuoro.
-    {"name": "Oristano Info", "mode": "ai_listing", "url": "https://www.oristanoinfo.it/", "region_hint": "Oristano"},
+    # "Oristano Info" tolta il 28/12/2026: la sua pagina eventi è ferma al 2023. Oristano ora arriva da LinkOristano, Comune e mentelocale.
     # CeDAC: circuito teatrale regionale (stagioni in ~20 comuni). Le date in pagina non hanno l'anno:
     # si leggono solo i prossimi spettacoli in home, una volta al giorno.
     {"name": "CeDAC Sardegna (teatro)", "mode": "ai_listing", "url": "https://www.cedacsardegna.it/", "region_hint": "Sardegna", "every_hours": 24},
@@ -135,7 +143,10 @@ IMPORT_SOURCES = [
     {"name": "Comune di Nuoro", "mode": "ai_listing", "url": "https://www.comune.nuoro.it/it/vivere/eventi", "region_hint": "Nuoro", "every_hours": 72, "skip_re": _NUORO_SKIP},
     # ISRE: the Eventi and Mostre pages have no dates, the appointments are in the News
     {"name": "ISRE Nuoro", "mode": "ai_listing", "url": "https://www.isresardegna.org/category/news/", "region_hint": "Nuoro", "every_hours": 72, "skip_re": _NUORO_SKIP},
-    {"name": "Comune di Bosa", "mode": "ai_listing", "url": "https://www.comune.bosa.or.it/", "region_hint": "Bosa", "every_hours": 72},
+    {
+        "name": "Comune di Bosa", "mode": "links", "url": "https://comune.bosa.or.it/eventi", "base": "https://comune.bosa.or.it",
+        "link_re": r'href="((?:https://comune\.bosa\.or\.it)?/evento/[a-z0-9\-]+)/?"', "multi": True, "region_hint": "Bosa",
+    },
     # WordPress "The Events Calendar": read through its API, no AI (structured.fetch_tribe_events)
     {"name": "Alghero Turismo", "mode": "ai_listing", "url": "https://algheroturismo.eu/eventi-alghero/", "region_hint": "Alghero", "every_hours": 24},
     {"name": "Cinema Miramare Alghero", "mode": "ai_listing", "url": "https://cinemamiramarealghero.it/", "region_hint": "Alghero", "force_mood": "mood-cinema"},
@@ -146,6 +157,56 @@ IMPORT_SOURCES = [
     {"name": "Eventi Sardegna (Google Sheet)", "mode": "gsheet", "url": "https://docs.google.com/spreadsheets/d/1Q-K9WSnAqLYpbT0rZRpXAK6ppsqWnxmEaIXkSxHW-LQ/edit?gid=1320240910#gid=1320240910", "region_hint": "Sardegna"},
     {"name": "Eventi Sardegna (Drive)", "mode": "gdrive", "url": "https://drive.google.com/file/d/19EQbSENIM2k9GuaxKMMFn5sxzGd162zW/view", "region_hint": "Sardegna"},
 ]
+
+# ── Sources added on 28 Dec 2026, mostly for Nuoro and Oristano ──
+# "multi": every linked page is read by the AI and can hold several events (programmes, weekend round-ups)
+IMPORT_SOURCES += [
+    {
+        # Local newspaper: concerts, Pro Loco and village events of the whole province of Oristano
+        "name": "LinkOristano", "mode": "links", "url": "https://www.linkoristano.it/eventi/", "base": "https://www.linkoristano.it",
+        "link_re": r'href="((?:https://www\.linkoristano\.it)?/20[0-9]{2}/[0-9]{2}/[0-9]{2}/[a-z0-9\-]+)/?"',
+        "multi": True, "region_hint": "Oristano",
+    },
+    {
+        "name": "Comune di Oristano", "mode": "links", "url": "https://comune.oristano.it/it/vivere-il-comune/eventi/", "base": "https://comune.oristano.it",
+        # the same page is linked once per date (?instancedate=...): read it once
+        "link_re": r'href="((?:https://comune\.oristano\.it)?/it/vivere-il-comune/eventi/evento/[^"/?]+)/?(?:\?[^"]*)?"',
+        "multi": True, "region_hint": "Oristano",
+    },
+    {
+        # All Sardinia; the economy and politics sections are left out
+        "name": "Sardegna Tomorrow", "mode": "links", "url": "https://www.sardegnatomorrow.it/category/eventi/", "base": "https://www.sardegnatomorrow.it",
+        "link_re": r'href="((?:https://www\.sardegnatomorrow\.it)?/[a-z\-]+/(?:eventi|news)/[a-z0-9\-]+)/?"',
+        "multi": True, "region_hint": "Sardegna",
+    },
+    {
+        "name": "Biblioteca Satta Nuoro", "mode": "links", "url": "https://www.bibliotecasatta.it/attivita-culturali/", "base": "https://www.bibliotecasatta.it",
+        "link_re": r'href="((?:https://www\.bibliotecasatta\.it)?/(?!chiusura|ponte-|festivita|orari)(?=[^"]*(?:presentazion|incontr|mostra|festival|festa|laborator|lettur|libr|20[0-9]{2}-))[a-z0-9\-]{12,})/?"',
+        "multi": True, "region_hint": "Nuoro", "default_place": "Biblioteca Sebastiano Satta, Nuoro",
+    },
+    {
+        # Island-wide calendar of festivals and village feasts. Christmas and New Year pages are left out: those events are already in the app
+        "name": "Paradisola", "mode": "links", "url": "https://www.paradisola.it/eventi-sardegna/calendario", "base": "https://www.paradisola.it",
+        "link_re": r'href="((?:https://www\.paradisola\.it)?/eventi-sardegna/calendario/details/20[0-9]{2}-[0-9]{2}-[0-9]{2}/(?![^"]*(?:natal|capodanno|natale))[a-z0-9\-]+)"',
+        "multi": True, "region_hint": "Sardegna",
+    },
+]
+# mentelocale: theatre and concerts by province, one page per date and town
+for _slug, _hint in [("oristano", "Oristano"), ("nuoro", "Nuoro"), ("sassari", "Sassari"), ("cagliari", "Cagliari"), ("sud-sardegna", "Sanluri")]:
+    IMPORT_SOURCES.append({
+        "name": f"mentelocale {_slug.replace('-', ' ').title()}", "mode": "links", "url": f"https://www.mentelocale.it/{_slug}/",
+        "base": "https://www.mentelocale.it", "region_hint": _hint,
+        "link_re": rf'href="((?:https://www\.mentelocale\.it)?/{_slug}/[0-9]+-[a-z0-9\-]+\.htm)"',
+        "maps_link": True, "twin_check": True, "skip_past": True,
+    })
+# Town councils: the event pages linked from the list. Two web platforms: /it/vivere/eventi and /it/events
+for _town, _url in [("Orosei", "https://www.comune.orosei.nu.it/it/vivere/eventi"), ("Mamoiada", "https://www.comune.mamoiada.nu.it/it/vivere/eventi"),
+                    ("Siniscola", "https://www.comune.siniscola.nu.it/it/vivere/eventi"), ("Tortolì", "https://comune.tortoli.og.it/it/events"),
+                    ("Cabras", "https://www.comune.cabras.or.it/it/events")]:
+    IMPORT_SOURCES.append({
+        "name": f"Comune di {_town}", "mode": "links", "url": _url, "base": _url.split("/it/")[0], "region_hint": _town, "multi": True,
+        "link_re": r'href="((?:https://[a-z.]+)?/it/(?:eventi|events)/[a-z0-9\-]+)"', "every_hours": 48, "skip_re": _NUORO_SKIP,
+    })
 
 # BoxOffice Sardegna (ticketing) — 4 category listing pages, shared detail-link pattern
 _BOXOFFICE_LINK_RE = r'href="(/it/[a-z0-9\-]+\?occurrence=[0-9]+&(?:amp;)?event=[0-9]+)"'
@@ -284,8 +345,11 @@ IMPORT_STATUS = "approved" if os.environ.get("AUTO_APPROVE_IMPORTS", "1") == "1"
 
 SCHEDULER_TICK_HOURS = 1          # the scheduler wakes up every hour and runs only the sources that are due
 DEFAULT_EVERY_HOURS = 24          # most listing pages: once a day
-SLOW_EVERY_HOURS = 168            # museums, permanent collections, unproductive sources: once a week
-EMPTY_RUNS_BEFORE_SLOWDOWN = 6    # a source that brings 0 new events 6 times in a row is read weekly
+SLOW_EVERY_HOURS = 168            # museums, permanent collections: once a week
+EMPTY_RUNS_BEFORE_SLOWDOWN = 6    # a source that brings 0 new events 6 times in a row is read less often...
+EMPTY_EVERY_HOURS = 72            # ...every 3 days (it was weekly: events published late were missed)
+AI_PAGE_CHARS = 16000             # text of a page sent to the AI (it was 6000: long programmes were cut)
+YEAR_CHECK_DAYS = 200             # a date this far ahead must have its year written in the page
 SEEN_URL_DAYS = 14                # an event page already processed is not re-read for 14 days
 SAME_PAGE_MAX_DAYS = 3            # an unchanged page is skipped, but re-checked at least every 3 days
 
@@ -294,7 +358,7 @@ _SLOW_HINTS = ("muse", "organica", "ecomuseo")
 
 def source_every_hours(src: dict, state: Optional[dict] = None) -> int:
     if state and state.get("consecutive_empty", 0) >= EMPTY_RUNS_BEFORE_SLOWDOWN and not src.get("always_on"):
-        return SLOW_EVERY_HOURS
+        return max(EMPTY_EVERY_HOURS, int(src.get("every_hours") or 0))
     if src.get("every_hours"):
         return int(src["every_hours"])
     if src.get("mode") == "ical":
@@ -322,7 +386,8 @@ async def _source_due(src: dict, now: datetime) -> bool:
 
 async def _record_source_run(name: str, created: int, now: datetime, channel: Optional[str] = None):
     st = await db.import_source_state.find_one({"name": name}, {"_id": 0}) or {}
-    empty = 0 if created > 0 else st.get("consecutive_empty", 0) + 1
+    # a site that did not answer is not "without new events"
+    empty = 0 if created > 0 else st.get("consecutive_empty", 0) + (channel != "unreachable")
     await db.import_source_state.update_one(
         {"name": name},
         {"$set": {"name": name, "last_run_at": now.isoformat(), "consecutive_empty": empty,
@@ -348,36 +413,93 @@ def _find_links(src: dict, html: str) -> list:
     return list(dict.fromkeys(found))
 
 
+async def _source_urls(src: dict, listing: str) -> list:
+    """Every event page linked by a "links" source: coming weeks and further pages included, no repeats."""
+    raw = _find_links(src, listing)
+    if src.get("week_param"):
+        raw = list(dict.fromkeys(await _listing_weeks(src) + raw))
+    # paginated listings ("Mostra altro"): follow ?page=1,2,... until a page adds no new links
+    if src.get("page_param"):
+        for pn in range(1, int(src.get("max_pages", 6))):
+            sep = "&" if "?" in src["url"] else "?"
+            more = await _http_get(f"{src['url']}{sep}{src['page_param']}={pn}")
+            new_links = [l for l in _find_links(src, more or "") if l not in raw]
+            if not new_links:
+                break
+            raw.extend(new_links)
+    urls = []
+    for l in raw:
+        if src.get("link_sub"):
+            l = l.replace(*src["link_sub"])
+        full = (l if l.startswith("http") else src["base"].rstrip("/") + l).replace("&amp;", "&").split("#")[0].rstrip("/")
+        # skip the listing/base itself
+        if full not in (src["url"].rstrip("/"), src["base"].rstrip("/")) and full not in urls:
+            urls.append(full)
+    return urls
+
+
+async def _fresh_urls(src: dict, urls: list, limit: int) -> list:
+    fresh = []
+    for u in urls:
+        if src.get("multi"):
+            # several events share this address: only the date of the last reading counts
+            new = not await _seen_lately(u)
+        else:
+            new = (await _refresh_if_stale(u)) or not await _url_recently_seen(u)
+        if new:
+            fresh.append(u)
+        if len(fresh) >= limit:
+            break
+    return fresh
+
+
+async def _import_page(url: str, src: dict, moods: list, admin_id: Optional[str]) -> int:
+    """Read one event page of a "links" source, and remember it unless it failed for a temporary reason
+    (AI busy, site down): before, failed pages were skipped for 14 days and whole sources stayed empty."""
+    LAST_SKIP.pop(url, None)
+    created = 0
+    if src.get("multi"):
+        html = await _http_get(url)
+        if html:
+            meta = await _fetch_url_meta(url, max_chars=60000, html=html)
+            try:
+                created = await _ai_store_from_text(meta.get("text") or "", {**src, "source_url": url}, moods, admin_id,
+                                                    meta.get("image"), meta.get("images"))
+            except Exception as e:
+                _skip(url, f"AI error: {str(e)[:80]}", transient=True)
+        else:
+            _skip(url, "page not reachable", transient=True)
+    else:
+        created = int(bool(await _import_one(url, src, moods, admin_id)))
+    if created or not (LAST_SKIP.get(url) or {}).get("transient"):
+        await _mark_url_seen(url)
+    return created
+
+
 async def debug_links_source(name: str, limit: int = 4) -> dict:
-    """Diagnostics for one "links" source: links found on the listing, how many are new,
-    and what happened importing the first few new ones (real import)."""
+    """Diagnostics for one source (real import). "links": links found on the listing, how many are new, and what
+    happened with the first few new ones. "ai_listing": the events read in the page and what happened to each."""
     src = next((x for x in IMPORT_SOURCES if x["name"].lower() == name.lower()), None)
-    if not src or src.get("mode") != "links":
-        return {"error": "source not found or not a links source"}
+    if not src or src.get("mode") not in ("links", "ai_listing"):
+        return {"error": "source not found, or it is a calendar file/sheet"}
+    BACKGROUND.set(True)  # same model/lane as the automatic import
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    LAST_READ.pop(src["name"], None)
+    if src["mode"] == "ai_listing":
+        created = await _import_listing_ai({**src, "force": True}, moods, None)
+        return {"name": src["name"], "channel": LAST_CHANNEL.get(src["name"]), "created": created,
+                "events_read": LAST_READ.get(src["name"], [])}
     listing = await _http_get(src["url"])
     if not listing:
         return {"name": src["name"], "listing": "unreachable"}
-    links = []
-    found = _find_links(src, listing)
-    if src.get("week_param"):
-        found = list(dict.fromkeys(await _listing_weeks(src) + found))
-    for l in found:
-        full = (l if l.startswith("http") else src["base"] + l).split("#")[0].rstrip("/")
-        if full.rstrip("/") not in (src["url"].rstrip("/"), src["base"].rstrip("/")) and full not in links:
-            links.append(full)
-    fresh = [u for u in links if (await _refresh_if_stale(u)) or not await _url_recently_seen(u)]
-    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
-    from llm import BACKGROUND
-    BACKGROUND.set(True)  # same model/lane as the automatic import
+    links = await _source_urls(src, listing)
+    fresh = await _fresh_urls(src, links, 200)
     tried = []
     for u in fresh[:limit]:
-        LAST_SKIP.pop(u, None)
-        eid = await _import_one(u, src, moods, None)
-        if eid or not (LAST_SKIP.get(u) or {}).get("transient"):
-            await _mark_url_seen(u)
-        tried.append({"url": u, "created": bool(eid), **(LAST_SKIP.get(u) or {})})
+        n = await _import_page(u, src, moods, None)
+        tried.append({"url": u, "created": n, **(LAST_SKIP.get(u) or {})})
     return {"name": src["name"], "listing_chars": len(listing), "links_found": len(links),
-            "new_links": len(fresh), "tried": tried}
+            "new_links": len(fresh), "tried": tried, "events_read": LAST_READ.get(src["name"], [])}
 
 
 async def _refresh_if_stale(url: str) -> bool:
@@ -417,6 +539,10 @@ async def _url_recently_seen(url: str) -> bool:
     """True if this event page was already imported or processed in the last SEEN_URL_DAYS."""
     if await db.events.find_one({"source_url": url}, {"_id": 1}):
         return True
+    return await _seen_lately(url)
+
+
+async def _seen_lately(url: str) -> bool:
     seen = await db.import_seen.find_one({"url": url}, {"_id": 0, "at": 1})
     if seen:
         try:
@@ -448,6 +574,9 @@ async def _page_unchanged(key: str, h: str) -> bool:
 async def _remember_page(key: str, h: str):
     await db.import_page_cache.update_one({"key": key}, {"$set": {"key": key, "hash": h, "at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
 
+
+# what the AI read in the last run of each source: [{"title", "start", "result"}] (shown by /api/health/source-test)
+LAST_READ: dict = {}
 
 # why the last _import_one(url) did not create an event; transient=True means "try again later"
 LAST_SKIP: dict = {}
@@ -509,6 +638,78 @@ async def _daily_twin(title: str, start: datetime) -> Optional[str]:
     return "later" if coming >= MAX_DATES_PER_TITLE else None
 
 
+def _year_missing(text: str, start: Optional[datetime], now: Optional[datetime] = None) -> bool:
+    """A date far ahead whose year is not written in the page. "26 AGOSTO" read in December is last summer's event,
+    but the AI picks the next August: 40 past events were in the app with next year's date."""
+    if start is None or start < (now or datetime.now(timezone.utc)) + timedelta(days=YEAR_CHECK_DAYS):
+        return False
+    d, y, low = start.date(), start.year, (text or "").lower()
+    month, any_month = _IT_MONTHS[d.month - 1], "|".join(m[:3] for m in _IT_MONTHS)
+    return not re.search(
+        rf"\b0?{d.day}[°º]?\s*(?:{month}|{month[:3]}\b)(?:(?!\b(?:{any_month}))[\s\S]){{0,40}}?\b{y}\b"
+        rf"|\b(?:{month}|{month[:3]})\.?\s+(?:del\s+)?{y}\b"
+        rf"|\b0?{d.day}\s?[/.\-]\s?0?{d.month}\s?[/.\-]\s?(?:{y}|{y % 100:02d})\b|\b{d.isoformat()}", low)
+
+
+def _comuni_in(text: str) -> list:
+    """Sardinian towns named in a place ("Chiesa di Santa Maria, Abbasanta"), as (name, lat, lon)."""
+    found = []
+    for name, (_, lat, lon) in COMUNI_POS.items():
+        if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text or ""):
+            # the main towns: the position of the centre, not of the middle of the territory
+            found.append((name, *(city_coords(name) or (lat, lon))))
+    # "Santa Giusta" also contains "Giusta": longer names first, then drop what is inside them
+    found.sort(key=lambda c: -len(c[0]))
+    return [c for i, c in enumerate(found) if not any(c[0] in o[0] for o in found[:i])]
+
+
+_PROVINCES = {"Oristano", "Nuoro", "Sassari", "Cagliari", "Olbia"}
+
+
+async def _locate(place: str, region_hint: str = "Sardegna") -> Optional[dict]:
+    """Position of a place in Sardinia. A result far from the town named with it is wrong (streets with the same
+    name): then the centre of that town, or of the source's town, is used."""
+    towns = _comuni_in(place) or _comuni_in(region_hint)
+    query = ", ".join(x for x in [place, "" if _comuni_in(place) or region_hint == "Sardegna" else region_hint, "Sardegna"] if x)
+    geo = await _geocode(query) if place else None
+    await asyncio.sleep(1.0)  # respect Nominatim rate limit
+    if geo and 38.8 <= geo["lat"] <= 41.4 and 8.0 <= geo["lon"] <= 9.9 and (
+            not towns or any(haversine_km(geo["lat"], geo["lon"], la, lo) <= 20 for _, la, lo in towns)):
+        return geo
+    if not towns:
+        return None
+    # "Abbasanta, Oristano": the town, not the province
+    name, la, lo = next((t for t in towns if t[0] not in _PROVINCES), towns[0])
+    return {"lat": la, "lon": lo, "display_name": f"{name}, Sardegna"}
+
+
+async def _twin_nearby(title: str, start: datetime, lat: float, lon: float) -> Optional[str]:
+    """Title of an event already in the app that is the same as this one: similar name, that day, same area.
+    Needed between different sites: another title ("Nicola Piovani - Note a Margine"), often without the time."""
+    rome = ZoneInfo("Europe/Rome")
+
+    def day(v):
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        return (d.replace(tzinfo=rome) if d.tzinfo is None else d.astimezone(rome)).date()
+
+    def plain(t):  # "Natale a Oristano" must not be the twin of every event that names Oristano
+        for name, *_ in _comuni_in(t):
+            t = t.replace(name, " ")
+        return t
+    mine, name = day(start.isoformat()), plain(title)
+    async for c in db.events.find({"status": {"$in": ["pending", "approved"]}},
+                                  {"_id": 0, "title_it": 1, "start_datetime": 1, "end_datetime": 1, "latitude": 1, "longitude": 1}):
+        try:
+            first = day(c["start_datetime"])
+            last = day(c["end_datetime"]) if c.get("end_datetime") else first
+            if first <= mine <= last and haversine_km(lat, lon, c["latitude"], c["longitude"]) <= 20 \
+                    and _same_name(name, plain(c.get("title_it") or "")):
+                return c["title_it"]
+        except Exception:
+            continue
+    return None
+
+
 async def _listing_weeks(src: dict) -> list:
     """Links of the coming weeks, for calendars that show one week per page (?date=YYYY-MM-DD)."""
     links = []
@@ -543,6 +744,8 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
     lat = lon = None
     addr = ""
     loc_name = ""
+    place = ""  # what to look for on the map, when it is more precise than loc_name
+    page_text = ""
     is_free = True
     price = None
 
@@ -590,6 +793,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         text = _clean_html_text(_re.sub(r"<(script|style)[\s\S]*?</\1>", " ", html))[:6000]
         if len(text) < 60:
             return _skip(url, "page almost empty")
+        page_text = text
         text = f"{text}\n\nURL: {url}"
         try:
             parsed_list = await _ai_extract_events(text, moods, multiple=False)
@@ -606,6 +810,12 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         desc = (p.get("description_it") or "").strip()
         image = _clean_image_url(p.get("image_url")) or _clean_image_url(og_image)
         loc_name = p.get("location_name") or p.get("location_query") or ""
+        place = p.get("location_query") or ""
+        if src.get("maps_link"):  # the town is only in the link to Google Maps
+            from urllib.parse import unquote_plus
+            gm = re.search(r'href="https?://[^"]*(?:google\.[a-z.]+/maps|maps\.google\.)[^"]*?(?:[?&](?:q|query|daddr)=|/search/|/place/)([^"&/]+)', html, re.I)
+            if gm:
+                place = unquote_plus(_clean_html_text(gm.group(1)))
         sd = p.get("start_datetime")
         if sd:
             try:
@@ -638,6 +848,8 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         end_dt = end_dt.replace(tzinfo=ZoneInfo("Europe/Rome"))
     if end_dt is not None and start_dt is not None and end_dt <= start_dt:
         end_dt = None  # "until midnight" written as 00:00 of the same day
+    if page_text and _year_missing(page_text, start_dt, now):
+        return _skip(url, "the year is not written: probably a past event")
     # skip only if we KNOW the event already ended
     if end_dt is not None and end_dt < now - timedelta(hours=6):
         return _skip(url, "event already ended")
@@ -668,6 +880,10 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         if known:
             lat, lon = known
             addr = addr or src.get("default_address", "")
+    if lat is None and page_text and not src.get("fallback"):
+        geo = await _locate(place or loc_name, src.get("region_hint", "Sardegna"))
+        if geo:
+            lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
     if lat is None:
         query = ", ".join([x for x in [loc_name or addr, src.get("region_hint", ""), "Sardegna"] if x])
         geo = await _geocode(query)
@@ -685,6 +901,10 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
         return _skip(url, "removed by hand")
     if await was_deleted(title, real_start or start_dt, end_dt, lat, lon, url=url):
         return _skip(url, "deleted in the app")
+    if src.get("twin_check"):
+        twin = await _twin_nearby(title, real_start or start_dt, lat, lon)
+        if twin:
+            return _skip(url, f"already in the app: {twin}")
     # daily_pages: already checked above, day by day (this check also matches the same title on past days)
     dup = None if src.get("daily_pages") else await _find_duplicate(title, start_dt.isoformat(), lat, lon)
     if dup:
@@ -926,6 +1146,15 @@ def _cut_from_today(text: str) -> str:
     return text
 
 
+def _rome(v) -> Optional[datetime]:
+    """ISO date from the AI, in Italian time when it has no offset."""
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=ZoneInfo("Europe/Rome"))
+
+
 async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optional[str], fallback_image: Optional[str] = None, images: Optional[list] = None) -> int:
     """Extract multiple events from raw text with AI and store them as APPROVED.
     Origin page saved as source; honours src['force_mood'] when set.
@@ -939,7 +1168,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
     src_url = src.get("source_url") or url
     page_key = f"{src.get('name', '')}|{src_url}"
     page_hash = _text_hash(text)
-    if await _page_unchanged(page_key, page_hash):
+    if not src.get("force") and await _page_unchanged(page_key, page_hash):
         log.info(f"import: {src.get('name')} unchanged, AI skipped")
         return 0
     if src.get("from_today"):
@@ -948,7 +1177,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
     valid_imgs = {i["url"] for i in (images or [])}
     try:
         parsed_list = await _ai_extract_events(
-            trim_for_ai(text, 6000) + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}" + catalog,
+            trim_for_ai(text, AI_PAGE_CHARS) + f"\n\nRegione: {src.get('region_hint', 'Sardegna')}\nURL: {url}" + catalog,
             moods, multiple=True,
         )
     except Exception as e:
@@ -956,24 +1185,58 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
         raise  # caller marks the run as "ai error" so it is retried, not counted as empty
     await _remember_page(page_key, page_hash)  # only after a successful AI read
     created = 0
+    now = datetime.now(timezone.utc)
+    report = LAST_READ.setdefault(src.get("name", ""), [])
+    del report[:-100]
     for parsed in (parsed_list or [])[:src.get("max_events", MAX_AI_EVENTS)]:
         try:
             title = (parsed.get("title_it") or "").strip()
+            row = {"title": title, "start": parsed.get("start_datetime"), "place": parsed.get("location_query"), "result": "not saved"}
+            report.append(row)
             if not title or not parsed.get("start_datetime"):
+                row["result"] = "no date"
                 continue  # no date -> tourist info, not an event
             if src.get("skip_re") and re.search(src["skip_re"], title, re.I):
+                row["result"] = "notice, not an event"
                 continue
-            if await db.events.find_one({"source_url": src_url, "title_it": title}, {"_id": 1}):
+            start, end = _rome(parsed["start_datetime"]), _rome(parsed.get("end_datetime"))
+            if start is None:
+                row["result"] = "date not valid"
+                continue
+            parsed["start_datetime"] = start.isoformat()
+            if _year_missing(text, start, now):
+                row["result"] = "the year is not written: probably a past event"
+                continue
+            # a date without time counts until the end of that day
+            over = end or (start + timedelta(days=1) if start.hour == start.minute == 0 else start + timedelta(hours=6))
+            if over < now:
+                row["result"] = "already over"
+                continue
+            if await db.events.find_one({"source_url": src_url, "title_it": title, "status": {"$ne": "rejected"},
+                                         "start_datetime": {"$regex": f"^{start.date().isoformat()}"}} if src.get("multi") else
+                                        {"source_url": src_url, "title_it": title, "status": {"$ne": "rejected"}}, {"_id": 1}):
+                row["result"] = "already in the app"
                 continue
             if await _same_event_exists(title, parsed.get("start_datetime")):
+                row["result"] = "already in the app"
+                continue
+            place = parsed.get("location_query") or parsed.get("location_name") or src.get("default_place", "")
+            geo = await _locate(place, src.get("region_hint", "Sardegna"))
+            if not geo and src.get("multi"):
+                row["result"] = "place not found"
+                continue  # better no event than a pin in the wrong town
+            twin = await _twin_nearby(title, start, geo["lat"], geo["lon"]) if geo else None
+            if twin:
+                row["result"] = f"already in the app: {twin}"
                 continue
             # keep AI-chosen image only if it is a real image URL from this page
             img = _clean_image_url(parsed.get("image_url"))
             if img and valid_imgs and img not in valid_imgs:
                 img = None
             parsed["image_url"] = img
-            doc = await _build_pending_event(parsed, moods, admin_id, fallback_image, skip_deleted=True)
+            doc = await _build_pending_event(parsed, moods, admin_id, fallback_image, skip_deleted=True, geo=geo)
             if not doc:
+                row["result"] = "deleted in the app"
                 continue
             upd = {"status": IMPORT_STATUS, "source": "site_import",
                    "source_name": src["name"], "source_url": src_url}
@@ -982,6 +1245,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
             await db.events.update_one({"id": doc["id"]}, {"$set": upd})
             asyncio.create_task(translate_event_bg(doc["id"], doc["title_it"], doc.get("description_it", "")))
             created += 1
+            row["result"] = "added"
         except Exception as e:
             log.warning(f"ai store build {url}: {e}")
     return created
@@ -1033,6 +1297,9 @@ async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) ->
     Only when none of these exists the page text goes to the AI (trimmed to the date lines)."""
     name, url = src["name"], src["url"]
     html = await _http_get(url)
+    if not html:
+        LAST_CHANNEL[name] = "unreachable"
+        return 0
     if html:
         tribe = await fetch_tribe_events(url, html)
         if tribe:
@@ -1069,7 +1336,7 @@ async def _import_listing_ai(src: dict, moods: list, admin_id: Optional[str]) ->
         LAST_CHANNEL[name] = "none"
         return 0
     LAST_CHANNEL[name] = "ai"
-    meta = await _fetch_url_meta(url, max_chars=60000)
+    meta = await _fetch_url_meta(url, max_chars=60000, html=html)
     return await _ai_store_from_text(meta.get("text") or "", src, moods, admin_id, meta.get("image"), meta.get("images"))
 
 
@@ -1183,52 +1450,17 @@ async def run_site_import(due_only: bool = False) -> dict:
                 continue
             listing = await _http_get(src["url"])
             if not listing:
-                per_source[src["name"]] = {"created": 0, "note": "unreachable"}
+                per_source[src["name"]] = {"created": 0, "note": "unreachable", "channel": "unreachable"}
                 continue
-            raw_links = _find_links(src, listing)
-            if src.get("week_param"):
-                raw_links = list(dict.fromkeys(await _listing_weeks(src) + raw_links))
-            # paginated listings ("Mostra altro"): follow ?page=1,2,... until a page adds no new links
-            if src.get("page_param"):
-                for pn in range(1, int(src.get("max_pages", 6))):
-                    sep = "&" if "?" in src["url"] else "?"
-                    more = await _http_get(f"{src['url']}{sep}{src['page_param']}={pn}")
-                    new_links = [l for l in _find_links(src, more or "") if l not in raw_links]
-                    if not new_links:
-                        break
-                    raw_links.extend(new_links)
-            urls = []
-            seen = set()
-            for l in raw_links:
-                full = l if l.startswith("http") else (src["base"] + l)
-                full = full.replace("&amp;", "&").split("#")[0].rstrip("/")
-                # skip the listing/base itself
-                if full.rstrip("/") == src["url"].rstrip("/") or full.rstrip("/") == src["base"].rstrip("/"):
-                    continue
-                if full not in seen:
-                    seen.add(full)
-                    urls.append(full)
+            urls = await _source_urls(src, listing)
             # take the NEW links first: before, only the first 12 links of the page were ever
             # considered, and once seen the source brought 0 events every day (e.g. Turismo Sassari
             # lists ~120 events a week)
-            fresh = []
-            for u in urls:
-                if await _refresh_if_stale(u) or not await _url_recently_seen(u):
-                    fresh.append(u)
-                if len(fresh) >= int(src.get("max_new", MAX_NEW_LINKS)):
-                    break
-            for u in fresh:
+            for u in await _fresh_urls(src, urls, int(src.get("max_new", MAX_NEW_LINKS))):
                 try:
-                    LAST_SKIP.pop(u, None)
-                    eid = await _import_one(u, src, moods, admin_id)
-                    if eid:
-                        created += 1
-                    # remember the page unless it failed for a temporary reason (AI busy, site down):
-                    # before, failed pages were skipped for 14 days and whole sources stayed empty
-                    if eid or not (LAST_SKIP.get(u) or {}).get("transient"):
-                        await _mark_url_seen(u)
+                    created += await _import_page(u, src, moods, admin_id)
                 except Exception as e:
-                    log.warning(f"import_one {u}: {e}")
+                    log.warning(f"import_page {u}: {e}")
             per_source[src["name"]] = {"created": created, "found": len(urls), "channel": "links"}
             total += created
         # Google Custom Search discovery (imported as PENDING; gated on API keys), once a day
@@ -1391,6 +1623,29 @@ async def approve_pending_site_imports() -> int:
     if res.modified_count:
         log.info(f"auto-approve: published {res.modified_count} pending site-import events")
     return res.modified_count
+
+
+# Sources that write "26 AGOSTO" without the year: past events were saved with next year's date
+_NO_YEAR_SOURCES = ["Porto San Paolo Turismo", "Natale a Cagliari", "Ecomuseo Seulo", "Oristano Info", "NuoroApp Teatro", "NuoroApp Mostre"]
+_NO_YEAR_URLS = ["https://www.sardegnaturismo.it/it/eventi/marmillibri", "https://www.sardegnaturismo.it/it/eventi/bookolica-0",
+                 "https://www.helloolbia.com/siscuru"]
+
+
+async def hide_wrong_year_once():
+    """One-off (28 Dec 2026): hide the past events shown with next year's date. Hidden, not deleted: status and
+    hidden_reason can be set back."""
+    if await db.app_flags.find_one({"key": "wrong_year_v1"}):
+        return
+    res = await db.events.update_many(
+        {"source": "site_import", "status": "approved", "start_datetime": {"$gte": "2027-04-01", "$lt": "2028-01-01"}, "created_at": {"$lt": "2026-12-28"},
+         "$or": [{"source_name": {"$in": _NO_YEAR_SOURCES}}, {"source_url": {"$in": _NO_YEAR_URLS}}]},
+        {"$set": {"status": "rejected", "hidden_reason": "past event saved with next year's date"}})
+    # two links saved by the diagnostics with "&amp;" in the address
+    async for e in db.events.find({"source_url": {"$regex": "&amp;"}}, {"_id": 0, "id": 1, "source_url": 1, "ticket_link": 1}):
+        await db.events.update_one({"id": e["id"]}, {"$set": {"source_url": e["source_url"].replace("&amp;", "&"),
+                                                              "ticket_link": (e.get("ticket_link") or "").replace("&amp;", "&") or None}})
+    await db.app_flags.insert_one({"key": "wrong_year_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
+    log.info(f"hide_wrong_year_once: {res.modified_count} events hidden")
 
 
 async def sources_report() -> list:

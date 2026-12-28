@@ -49,21 +49,23 @@ async def _geocode(query: str) -> Optional[dict]:
         return None
 
 
-async def _fetch_url_meta(url: str, max_chars: int = 6000) -> dict:
-    """Fetch a public URL and return {text, image, images}.
+async def _fetch_url_meta(url: str, max_chars: int = 6000, html: Optional[str] = None) -> dict:
+    """Fetch a public URL (or read `html`, when the page was already downloaded) and return {text, image, images}.
     - image: og:image / twitter:image (page-level, used as fallback)
     - images: list of {url, alt} content images (absolute URLs) for per-event matching"""
     import httpx
     from urllib.parse import urljoin
     out = {"text": "", "image": None, "images": []}
-    if not is_public_url(url):
+    if html is None and not is_public_url(url):
         return out
     try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as h:
-            r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
+        if html is None:
+            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as h:
+                r = await h.get(url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"})
             if r.status_code != 200:
                 return out
             html = r.text
+        if html:
             # og:image / twitter:image
             for pat in [
                 r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
@@ -266,15 +268,15 @@ async def was_deleted(title: str, start, end=None, lat: Optional[float] = None, 
 
 
 async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallback_image: Optional[str] = None,
-                               skip_deleted: bool = False) -> Optional[dict]:
-    """Turn a parsed dict into a persisted pending event doc. Geocodes location.
+                               skip_deleted: bool = False, geo: Optional[dict] = None) -> Optional[dict]:
+    """Turn a parsed dict into a persisted pending event doc. Geocodes location (unless `geo` is given).
     skip_deleted (automatic imports): returns None for an event an admin already deleted."""
     now = datetime.now(timezone.utc)
     lat, lon, addr = None, None, ""
     geocoded_ok = False
     loc_q = parsed.get("location_query") or parsed.get("location_name")
-    if loc_q:
-        geo = await _geocode(loc_q)
+    if geo or loc_q:
+        geo = geo or await _geocode(loc_q)
         if geo:
             lat, lon, addr = geo["lat"], geo["lon"], geo["display_name"]
             geocoded_ok = True
@@ -350,9 +352,10 @@ async def _find_duplicate(title: str, start_iso: Optional[str], lat: float, lon:
     for c in candidates:
         cw = set(_re.findall(r"\w+", (c.get("title_it") or "").lower()))
         sim = (len(tw & cw) / max(1, len(tw | cw))) if (tw and cw) else 0
-        close = False
+        close = far = False
         if lat and c.get("latitude"):
-            close = haversine_km(lat, lon, c["latitude"], c["longitude"]) < 2
+            km = haversine_km(lat, lon, c["latitude"], c["longitude"])
+            close, far = km < 2, km > 20
         same_day = False
         if d and c.get("start_datetime"):
             try:
@@ -360,7 +363,8 @@ async def _find_duplicate(title: str, start_iso: Optional[str], lat: float, lon:
                 same_day = cd.date() == d.date()
             except Exception:
                 pass
-        if sim >= 0.6 or (close and same_day and sim >= 0.3):
+        # a show on tour: same title, another town and another day is another event
+        if (sim >= 0.6 and not (far and d and not same_day)) or (close and same_day and sim >= 0.3):
             return {"id": c["id"], "title": c.get("title_it")}
     return None
 

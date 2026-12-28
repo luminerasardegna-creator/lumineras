@@ -37,7 +37,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, tag_new_year_events, tag_kids_events, remove_excluded_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, hide_wrong_year_once, tag_new_year_events, tag_kids_events, remove_excluded_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from google_login import GOOGLE_CLIENT_ID, google_profile
@@ -4237,13 +4237,26 @@ async def health_sources(detect: int = 0):
     return {"summary": summary, "sources": rep}
 
 
+@api.get("/health/source-read")
+async def health_source_read(name: str):
+    """Diagnostic: what the last automatic reading of a source found, and why pages or events were not added
+    (since the last restart). Nothing is read or imported now."""
+    from importer import IMPORT_SOURCES, LAST_CHANNEL, LAST_READ, LAST_SKIP
+    src = next((x for x in IMPORT_SOURCES if x["name"].lower() == name.lower()), None)
+    if not src:
+        raise HTTPException(404, "Sorgente non trovata")
+    base = (src.get("base") or src.get("url") or "-").rstrip("/")
+    return {"name": src["name"], "channel": LAST_CHANNEL.get(src["name"]), "events_read": LAST_READ.get(src["name"], []),
+            "pages_skipped": [{"url": u, **why} for u, why in list(LAST_SKIP.items()) if u.startswith(base)][-60:]}
+
+
 _src_test: dict = {}
 
 
 @api.get("/health/source-test")
 async def health_source_test(name: str):
-    """Diagnostic for one "links" source (e.g. ?name=Sardegna Turismo): links found, new links,
-    and the outcome of importing the first few new ones. The test runs in the background
+    """Diagnostic for one website source (e.g. ?name=Sardegna Turismo): links found, new links,
+    the events read and the outcome of each. The test runs in the background
     (it can take minutes); call again to read the result. A new test at most every 10 minutes."""
     import time as _t
     from importer import debug_links_source
@@ -4555,6 +4568,7 @@ async def on_startup():
     asyncio.create_task(backfill_event_images())
     asyncio.create_task(approve_pending_site_imports())
     asyncio.create_task(reset_seen_once())
+    asyncio.create_task(hide_wrong_year_once())
     asyncio.create_task(remove_non_event_imports())
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")
