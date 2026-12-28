@@ -4806,6 +4806,14 @@ async def _fix_times(db):
                                               "manual-first-last-dance-abetone-2026",
                                               # Magic Cartoons, 30 December: the Alghero Turismo card is more complete
                                               "manual-capodanno-bambini-alghero-2026"]}, "source": "manual"})
+    # Turismo Sassari, first import: "Corso Vittorio Emanuele" had been placed in Nulvi, other cards had no town or a generic point
+    await db.events.update_one({"id": "573c7e01-53f3-4330-b502-1402daf1277c", "latitude": {"$gt": 40.75}},
+                               {"$set": {"latitude": 40.7276, "longitude": 8.5583, "address_complete": "Corso Vittorio Emanuele II, Sassari"}})
+    for place, lat, lon in (("^Teatro Civico", 40.7276, 8.5583), ("^Biblioteca Francescana", 40.727, 8.552),
+                            ("Madonna del Rosario", 40.7263, 8.5615), ("^Quod", 40.7256, 8.5631)):
+        await db.events.update_many({"source_name": "Turismo Sassari", "location_name": {"$regex": place}, "latitude": 40.7259, "longitude": 8.5557},
+                                    {"$set": {"latitude": lat, "longitude": lon}})
+    await db.events.update_many({"source_name": "Turismo Sassari", "address_complete": {"$in": ["", None]}}, {"$set": {"address_complete": "Sassari"}})
     # Birralguer: put off to 29 and 30 December because of the weather (Sassari News, 18/12/2026), opening times not given
     await db.events.update_one({"id": "43b76d30-d968-47f0-b9cb-0624e7fb7d5b", "start_datetime": {"$regex": "^2026-12-18"}},
                                {"$set": {"start_datetime": "2026-12-29T00:00:00+01:00", "end_datetime": "2026-12-30T23:59:00+01:00",

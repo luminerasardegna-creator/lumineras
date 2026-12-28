@@ -36,6 +36,11 @@ IMPORT_SOURCES = [
         # Every date has its own page, with JSON-LD (no AI)
         "week_param": "date", "weeks": 3, "max_new": 200, "daily_pages": True, "skip_past": True,
         "every_hours": 12, "always_on": True, "fallback": (40.7259, 8.5557),
+        # "Corso Vittorio Emanuele, Sassari" was found in Nulvi (Sassari is also the province): farther results are dropped
+        "max_km": 10, "default_address": "Sassari",
+        "places": {"corso vittorio emanuele": (40.7276, 8.5583), "teatro civico": (40.7276, 8.5583),
+                   "biblioteca francescana": (40.727, 8.552), "madonna del rosario": (40.7263, 8.5615),
+                   "quod": (40.7256, 8.5631), "argentiera": (40.7393, 8.1490)},
     },
     {
         "name": "Spettacoli Sardegna", "mode": "links", "url": "https://www.spettacolisardegna.it/eventi/",
@@ -659,14 +664,22 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
 
     # geocode if coordinates missing
     if lat is None:
+        known = next((c for k, c in (src.get("places") or {}).items() if k in loc_name.lower()), None)
+        if known:
+            lat, lon = known
+            addr = addr or src.get("default_address", "")
+    if lat is None:
         query = ", ".join([x for x in [loc_name or addr, src.get("region_hint", ""), "Sardegna"] if x])
         geo = await _geocode(query)
         await asyncio.sleep(1.0)  # respect Nominatim rate limit
+        if geo and src.get("max_km") and haversine_km(geo["lat"], geo["lon"], *src["fallback"]) > src["max_km"]:
+            geo = None
         if geo:
             lat, lon = geo["lat"], geo["lon"]
             addr = addr or geo["display_name"]
         else:
             lat, lon = src.get("fallback") or (40.5580, 8.3180)  # Sardinia fallback
+            addr = addr or src.get("default_address", "")
 
     if is_excluded(title, src["name"]):
         return _skip(url, "removed by hand")
