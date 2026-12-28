@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { confirmDeleteEvent } from "@/src/deletedEvents";
+import { hasTime } from "@/src/eventTime";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
 
@@ -105,7 +106,8 @@ export default function EventDetail() {
 
   const start = new Date(event.start_datetime);
   const dateLabel = start.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "long", day: "numeric", month: "long" });
-  const timeLabel = start.toLocaleTimeString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { hour: "2-digit", minute: "2-digit" });
+  const timeLabel = !hasTime(event.start_datetime) ? "" : start.toLocaleTimeString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { hour: "2-digit", minute: "2-digit" });
+  const when = timeLabel ? `${dateLabel} · ${timeLabel}` : dateLabel;
 
   const shareEvent = () => setShareOpen(true);
 
@@ -297,7 +299,7 @@ export default function EventDetail() {
         <View style={styles.stickyContent}>
           <View style={{ flex: 1 }}>
             <Text style={styles.stickyLabel}>{event.is_free ? t(lang, "free") : event.price ? `€ ${event.price}` : ""}</Text>
-            <Text style={styles.stickyTime}>{dateLabel} · {timeLabel}</Text>
+            <Text style={styles.stickyTime}>{when}</Text>
           </View>
           <Pressable
             onPress={() => { const u = event.ticket_link || event.source_url; if (u) Linking.openURL(u); }}
@@ -315,7 +317,7 @@ export default function EventDetail() {
         lang={lang}
         cardUrl={`${API}/api/share/event/${event.id}/card.png`}
         link={`${API}/api/share/event/${event.id}`}
-        message={`✨ ${localizedTitle(lang as Lang, event)}\n📅 ${dateLabel} · ${timeLabel}\n📍 ${event.location_name}\n${API}/api/share/event/${event.id}`}
+        message={`✨ ${localizedTitle(lang as Lang, event)}\n📅 ${when}\n📍 ${event.location_name}\n${API}/api/share/event/${event.id}`}
         title={`${localizedTitle(lang as Lang, event)} · LUMI`}
         testPrefix="event-sharecard"
         storyUrl={`${API}/api/share/event/${event.id}/story.jpg`}

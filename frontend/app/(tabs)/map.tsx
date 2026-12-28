@@ -10,6 +10,7 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
+import { hasTime } from "@/src/eventTime";
 import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
@@ -125,7 +126,7 @@ export default function MapScreen() {
   };
 
   const dtStr = (iso: string) =>
-    new Date(iso).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    new Date(iso).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT", { day: "2-digit", month: "short", ...(hasTime(iso) ? { hour: "2-digit", minute: "2-digit" } as const : {}) });
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="map-screen">
@@ -230,7 +231,7 @@ export default function MapScreen() {
                 <Text style={styles.listTitle} numberOfLines={1}>{localizedTitle(lang as Lang, item)}</Text>
                 <Text style={styles.listMeta} numberOfLines={1}>{item.location_name} · {dtStr(item.start_datetime)}</Text>
               </View>
-              <Text style={styles.listPrice}>{item.is_free ? t(lang, "free") : `€${item.price ?? ""}`}</Text>
+              <Text style={styles.listPrice}>{item.is_free ? t(lang, "free") : item.price ? `€${item.price}` : ""}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.muted} />
             </Pressable>
           )}

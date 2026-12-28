@@ -17,6 +17,7 @@ const TERRA = TERRA_DEEP;      // header band (deep terracotta)
 const TERRA_INK = "#238659"; // same green as "LUMI" inside the logo  // dark green text on it
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
+import { hasTime } from "@/src/eventTime";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
 // Compact hero: small illustration + title, search, and the towns with events this week as chips
@@ -755,7 +756,7 @@ export default function DiscoverScreen() {
 function EventCard({ event, moods, lang, onPress }: { event: EventT; moods: Mood[]; lang: Lang; onPress: () => void }) {
   const start = new Date(event.start_datetime);
   const timeLabel = start.toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", {
-    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+    day: "2-digit", month: "short", ...(hasTime(event.start_datetime) ? { hour: "2-digit", minute: "2-digit" } as const : {}),
   });
   const primaryMood = event.mood_ids?.[0];
   const moodObj = moods.find(m => m.id === primaryMood);
@@ -820,7 +821,7 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
         <Text style={styles.gridTitle} numberOfLines={2}>{localizedTitle(lang, event)}</Text>
         <View style={styles.gridMetaRow}>
           <Ionicons name="calendar-outline" size={12} color={BRAND_GREEN} />
-          <Text style={styles.gridDate}>{dateLabel} · {timeLabel}</Text>
+          <Text style={styles.gridDate}>{dateLabel}{hasTime(event.start_datetime) ? ` · ${timeLabel}` : ""}</Text>
         </View>
         <View style={styles.gridMetaRow}>
           <Ionicons name="location-outline" size={12} color={colors.onSurfaceTertiary} />
