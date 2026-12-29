@@ -226,7 +226,7 @@ export default function MesaScreen() {
 
       <MesaShareCard mesa={shareMesa} visible={!!shareMesa} onClose={() => setShareMesa(null)} lang={lang} />
 
-      <Pressable onPress={() => router.push(user ? "/create-mesa" : "/auth")} style={styles.fab} testID="mesa-fab-create">
+      <Pressable onPress={() => router.push(user ? "/create-mesa" : "/auth?next=/create-mesa")} style={styles.fab} testID="mesa-fab-create">
         <Ionicons name="add" size={28} color={colors.onBrandPrimary} />
       </Pressable>
     </SafeAreaView>

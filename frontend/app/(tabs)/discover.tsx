@@ -743,7 +743,7 @@ export default function DiscoverScreen() {
       </View>
 
       <Pressable
-        onPress={() => router.push(user ? "/create-event" : "/auth")}
+        onPress={() => router.push(user ? "/create-event" : "/auth?next=/create-event")}
         style={styles.fab}
         testID="discover-fab-create"
       >

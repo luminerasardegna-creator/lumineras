@@ -1,5 +1,5 @@
 import { NIGHT } from "@/src/theme";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { LogBox } from "react-native";
@@ -10,6 +10,7 @@ import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { useAppFonts } from "@/src/fonts";
 import { AuthProvider } from "@/src/auth";
 import { VisitTracker } from "@/src/VisitTracker";
+import { rememberPage } from "@/src/after-login";
 
 LogBox.ignoreAllLogs(true);
 
@@ -18,6 +19,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [iconLoaded, iconErr] = useIconFonts();
   const { loaded: appLoaded } = useAppFonts();
+  const pathname = usePathname();
+
+  useEffect(() => rememberPage(pathname), [pathname]);
 
   useEffect(() => {
     if ((iconLoaded || iconErr) && appLoaded) {

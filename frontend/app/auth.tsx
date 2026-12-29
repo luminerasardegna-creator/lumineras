@@ -2,10 +2,11 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { googleReturn } from "@/src/google-login";
+import { pageBeforeLogin, safePage } from "@/src/after-login";
 import { t } from "@/src/i18n";
 
 // Set EXPO_PUBLIC_GOOGLE_LOGIN=off to hide the Google button.
@@ -13,6 +14,8 @@ const GOOGLE_LOGIN_ENABLED = process.env.EXPO_PUBLIC_GOOGLE_LOGIN !== "off";
 
 export default function AuthScreen() {
   const router = useRouter();
+  // the page the person asked for before the login, when it is not the one behind this screen
+  const next = safePage(useLocalSearchParams<{ next?: string }>().next) || googleReturn?.next || "";
   const { lang, login, register, loginWithGoogle, googleFailed, user, loading: authLoading, apiFetch } = useAuth();
   const [canReset, setCanReset] = useState(false);
   const [googleHere, setGoogleHere] = useState(true);
@@ -47,13 +50,15 @@ export default function AuthScreen() {
   }, [authLoading]);
 
   useEffect(() => {
-    if (googleReturn?.idToken && !authLoading && user && !googleFailed) router.replace("/(tabs)/discover");
-  }, [authLoading, user, googleFailed, router]);
+    if (googleReturn?.idToken && !authLoading && user && !googleFailed) router.replace((next || "/(tabs)/discover") as Href);
+  }, [authLoading, user, googleFailed, router, next]);
 
   const closeAuth = () => {
     if (router.canGoBack()) (router.canGoBack() ? router.back() : router.replace("/discover"));
     else router.replace("/(tabs)/discover");
   };
+
+  const afterLogin = () => (next ? router.replace(next as Href) : closeAuth());
 
   const submit = async () => {
     setError(null);
@@ -64,7 +69,7 @@ export default function AuthScreen() {
       } else {
         await register(email.trim(), password, name.trim() || email.split("@")[0], role);
       }
-      closeAuth();
+      afterLogin();
     } catch (e: any) {
       setError(e.message || "Errore");
     } finally {
@@ -76,9 +81,9 @@ export default function AuthScreen() {
     setError(null);
     setGoogleLoading(true);
     try {
-      await loginWithGoogle();
+      await loginWithGoogle(next || pageBeforeLogin());
       // web redirects away; on mobile, close modal if we got a session
-      if (Platform.OS !== "web") closeAuth();
+      if (Platform.OS !== "web") afterLogin();
     } catch {
       setError(t(lang, "google_failed"));
     } finally {
