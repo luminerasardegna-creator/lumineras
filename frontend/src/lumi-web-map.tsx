@@ -19,10 +19,7 @@ export default function LumiWebMap({ html, onSelect }: Props) {
   }, [onSelect]);
 
   // Rewrite window.ReactNativeWebView.postMessage inside iframe to postMessage to parent
-  const patched = html.replace(
-    "window.ReactNativeWebView.postMessage",
-    "window.parent.postMessage"
-  );
+  const patched = html.split("window.ReactNativeWebView.postMessage").join("window.parent.postMessage");
 
   // @ts-ignore - React Native Web renders unknown DOM tags
   return (

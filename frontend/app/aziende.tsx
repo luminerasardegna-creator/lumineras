@@ -67,6 +67,7 @@ export default function AziendeScreen() {
           <View style={styles.soonCard} testID="aziende-soon">
             <Text style={styles.soonTitle}>{t(lang, "biz_soon")}</Text>
             <Text style={styles.soonText}>{t(lang, "biz_soon_text")}</Text>
+            <Text style={styles.soonText}>{t(lang, "biz_free")}</Text>
           </View>
 
           {loading ? (

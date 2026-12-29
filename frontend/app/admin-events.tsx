@@ -43,6 +43,19 @@ export default function AdminEventsScreen() {
     return () => clearTimeout(tm);
   }, [query, importedOnly, load]);
 
+  const [reports, setReports] = useState<Record<string, any>>({});
+  const loadReport = async (id: string) => {
+    if (reports[id]) { setReports((p) => ({ ...p, [id]: null })); return; }
+    const r = await apiFetch(`/api/admin/events/${id}/report`);
+    if (r.ok) { const d = await r.json(); setReports((p) => ({ ...p, [id]: d })); }
+  };
+  const setFeatured = async (item: any, on: boolean) => {
+    const r = await apiFetch(`/api/admin/events/${item.id}/featured`, { method: on ? "PUT" : "DELETE" });
+    if (r.ok) { const ev = await r.json(); setEvents((p) => p.map((e) => (e.id === ev.id ? ev : e))); }
+  };
+  const day = (iso: string) => new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "long" });
+  const beforeAfter = (label: string, b: number | null, d: number) => `${label}: ${d}${b == null ? "" : ` (prima ${b})`}`;
+
   const askDelete = (item: any) =>
     confirmDeleteEvent(apiFetch, lang as Lang, item, () => setEvents((prev) => prev.filter((e) => e.id !== item.id)));
 
@@ -110,6 +123,8 @@ export default function AdminEventsScreen() {
         }
         renderItem={({ item }) => {
           const dt = item.start_datetime ? new Date(item.start_datetime) : null;
+          const isFeatured = !!item.featured_until && new Date(item.featured_until) > new Date();
+          const rep = reports[item.id];
           return (
             <View style={styles.card} testID={`published-${item.id}`}>
               <Pressable onPress={() => router.push({ pathname: "/edit-event/[id]", params: { id: item.id } })} testID={`img-published-${item.id}`}>
@@ -137,6 +152,27 @@ export default function AdminEventsScreen() {
                     <Text style={[styles.actText, { color: "#fff" }]}>{EDIT_LABEL[lang] || "Modifica"}</Text>
                   </Pressable>
                 </View>
+                <View style={styles.actions}>
+                  <Pressable onPress={() => setFeatured(item, !isFeatured)} style={[styles.actBtn, { borderColor: colors.moodTradition }, isFeatured && { backgroundColor: "#F4DCD2" }]} testID={`feature-${item.id}`}>
+                    <Ionicons name={isFeatured ? "star" : "star-outline"} size={16} color="#8A3E27" />
+                    <Text style={[styles.actText, { color: "#8A3E27" }]}>{isFeatured ? "Togli evidenza" : "In evidenza 7 giorni"}</Text>
+                  </Pressable>
+                  {item.featured_from ? (
+                    <Pressable onPress={() => loadReport(item.id)} style={[styles.actBtn, { borderColor: colors.moodTradition, flexGrow: 0, flexShrink: 0, flexBasis: "auto", paddingHorizontal: spacing.md }]} testID={`report-${item.id}`}>
+                      <Text style={[styles.actText, { color: "#8A3E27" }]}>Numeri</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+                {isFeatured ? <Text style={styles.cardMeta}>In cima alla mappa fino al {day(item.featured_until)}</Text> : null}
+                {rep ? (
+                  <View style={styles.report} testID={`report-box-${item.id}`}>
+                    <Text style={styles.reportHead}>In evidenza dal {day(rep.from)} al {day(rep.until)}</Text>
+                    <Text style={styles.reportText}>{beforeAfter("Aperture della scheda", rep.before.views, rep.during.views)}</Text>
+                    <Text style={styles.reportText}>{beforeAfter("Tocchi dalla mappa", null, rep.during.map)}</Text>
+                    <Text style={styles.reportText}>{beforeAfter("Tocchi sul link", rep.before.links, rep.during.links)}</Text>
+                    <Text style={styles.reportText}>{beforeAfter("Salvataggi", rep.before.saves, rep.during.saves)}</Text>
+                  </View>
+                ) : null}
               </View>
             </View>
           );
@@ -175,5 +211,8 @@ const styles = StyleSheet.create({
   srcText: { fontFamily: font(400), fontSize: 10, color: colors.muted, marginLeft: 4, flex: 1 },
   actions: { flexDirection: "row", gap: 6, marginTop: spacing.sm },
   actBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, backgroundColor: colors.surfaceSecondary },
+  report: { marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.sm, backgroundColor: colors.surfaceTertiary, gap: 2 },
+  reportHead: { fontFamily: font(600), fontSize: 13, color: colors.onSurfaceTertiary },
+  reportText: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary },
   actText: { fontFamily: font(500), fontSize: 12 },
 });

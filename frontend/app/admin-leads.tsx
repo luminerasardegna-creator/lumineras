@@ -7,7 +7,7 @@ import { colors, spacing, radius, font } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 
 type Lead = { id: string; company_name: string; contact_name: string; email: string; phone: string; plan: string; message: string; created_at: string };
-const PLAN: Record<string, string> = { base: "Vetrina Base", premium: "Vetrina Premium", partnership: "Partnership Completa" };
+const PLAN: Record<string, string> = { evidenza: "Evento in evidenza", pacchetto3: "Pacchetto 3 eventi", partner: "Scheda partner", base: "Vetrina Base", premium: "Vetrina Premium", partnership: "Partnership Completa" };
 
 export default function AdminLeadsScreen() {
   const router = useRouter();

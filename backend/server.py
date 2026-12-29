@@ -42,7 +42,7 @@ from importer import (
 from llm import llm_ask
 from google_login import GOOGLE_CLIENT_ID, google_profile
 from mailer import MAIL_ENABLED, send_lead_email, send_reset_email, send_mesa_email
-from analytics import router as visits_router, init_visits
+from analytics import router as visits_router, init_visits, _BOT, KEEP_DAYS
 from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from recap import router as recap_router
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
@@ -173,6 +173,8 @@ class EventOut(BaseModel):
     created_at: datetime
     source_name: Optional[str] = None
     source_url: Optional[str] = None
+    featured_from: Optional[datetime] = None
+    featured_until: Optional[datetime] = None
 
 
 class POIOut(BaseModel):
@@ -877,6 +879,103 @@ def _dedupe_new_year(docs: list) -> list:
             continue
         out.append(ev)
     return sorted(out, key=lambda e: (e.get("city") or e.get("location_name") or "").lower())
+
+
+# --------------------- Featured events (paid, always labelled as sponsored in the app) ---------------------
+
+FEATURED_DAYS = 7
+
+
+def _parse_dt(v) -> Optional[datetime]:
+    return _aware(v if isinstance(v, datetime) else datetime.fromisoformat(v)) if v else None
+
+
+@api.get("/events/featured", response_model=List[EventOut])
+async def featured_events():
+    """Events an admin put on top of the map, until their days run out or the event is over."""
+    now = datetime.now(timezone.utc)
+    today = now.astimezone(ZoneInfo("Europe/Rome")).date()
+    docs = await db.events.find({"status": "approved", "featured_until": {"$gt": now.isoformat()}}, {"_id": 0}) \
+        .sort("featured_from", 1).to_list(20)
+    out = []
+    for d in docs:
+        last = _parse_dt(d.get("end_datetime")) or _parse_dt(d["start_datetime"])
+        if last.astimezone(ZoneInfo("Europe/Rome")).date() < today:
+            continue
+        if is_placeholder_image(d.get("image_url")):
+            d["image_url"] = None
+        out.append(d)
+    return out
+
+
+@api.post("/events/{event_id}/click", status_code=204)
+async def record_event_click(event_id: str, request: Request, kind: Literal["map", "link"] = "link",
+                             user: Optional[dict] = Depends(get_current_user_optional)):
+    """Anonymous counter for the report to the organiser: nothing about the visitor is stored."""
+    ua = request.headers.get("user-agent", "")
+    if not ua or _BOT.search(ua) or (user and user.get("role") == "admin"):
+        return
+    _rate_limit(f"click:{_client_ip(request)}", per_min=30, per_day=500)
+    if await db.events.find_one({"id": event_id}, {"_id": 1}):
+        await db.event_clicks.insert_one({"at": datetime.now(timezone.utc), "event_id": event_id, "kind": kind})
+
+
+@api.put("/admin/events/{event_id}/featured", response_model=EventOut)
+async def feature_event(event_id: str, _: dict = Depends(require_admin)):
+    now = datetime.now(timezone.utc)
+    ev = await db.events.find_one({"id": event_id, "status": "approved"}, {"_id": 0})
+    if not ev:
+        raise HTTPException(404, "Evento non trovato")
+    if not (ev.get("featured_until") and _parse_dt(ev["featured_until"]) > now):   # pressing twice does not restart the days
+        ev.update(featured_from=now.isoformat(), featured_until=(now + timedelta(days=FEATURED_DAYS)).isoformat())
+        await db.events.update_one({"id": event_id}, {"$set": {k: ev[k] for k in ("featured_from", "featured_until")}})
+    return ev
+
+
+@api.delete("/admin/events/{event_id}/featured", response_model=EventOut)
+async def unfeature_event(event_id: str, _: dict = Depends(require_admin)):
+    now = datetime.now(timezone.utc).isoformat()
+    await db.events.update_one({"id": event_id, "featured_until": {"$gt": now}}, {"$set": {"featured_until": now}})
+    ev = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if not ev:
+        raise HTTPException(404, "Evento non trovato")
+    return ev
+
+
+@api.get("/admin/events/{event_id}/report")
+async def featured_report(event_id: str, _: dict = Depends(require_admin)):
+    """Numbers for the organiser: the featured days next to the same number of days before."""
+    ev = await db.events.find_one({"id": event_id}, {"_id": 0, "featured_from": 1, "featured_until": 1})
+    if not ev or not ev.get("featured_from"):
+        raise HTTPException(404, "Evento mai messo in evidenza")
+    start = _parse_dt(ev["featured_from"]).astimezone(timezone.utc)
+    end = min(_parse_dt(ev["featured_until"]).astimezone(timezone.utc), datetime.now(timezone.utc))
+
+    async def numbers(a: datetime, b: datetime) -> dict:
+        at = {"$gte": a, "$lt": b}
+        visits = {"at": at, "screen": "event", "item": event_id}
+        clicks = {"at": at, "event_id": event_id}
+        return {
+            "views": await db.visits.count_documents(visits),
+            "map": await db.event_clicks.count_documents({**clicks, "kind": "map"}),
+            "links": await db.event_clicks.count_documents({**clicks, "kind": "link"}),
+            "saves": await db.favorites.count_documents({"item_type": "event", "item_id": event_id,
+                                                         "created_at": {"$gte": a.isoformat(), "$lt": b.isoformat()}}),
+        }
+
+    before_start = start - (end - start)
+
+    async def recorded(coll) -> bool:   # "before" is shown only if we were already counting then
+        first = await coll.find_one({}, {"_id": 0, "at": 1}, sort=[("at", 1)])
+        return bool(first and first["at"].replace(tzinfo=timezone.utc) <= before_start)
+
+    before = await numbers(before_start, start)
+    if not await recorded(db.visits):
+        before["views"] = None
+    if not await recorded(db.event_clicks):
+        before["links"] = None
+    before["map"] = None                    # the card on the map exists only while featured
+    return {"from": start.isoformat(), "until": end.isoformat(), "during": await numbers(start, end), "before": before}
 
 
 @api.get("/events/holidays")
@@ -3506,39 +3605,30 @@ async def leaderboard(lang: str = "it", user: Optional[dict] = Depends(get_curre
 
 # --------------------- Business plans & partner leads ---------------------
 
-# The app shows the plans as "coming soon", without prices: the services are not built yet.
-# tagline and features: it, en, de, fr, es
+# Services of the sales kit. The app shows them as "coming soon", without prices, until they are decided.
+# name, tagline and features: it, en, de, fr, es
 _PLANS = [
-    {"id": "base", "name": "Vetrina Base", "price": 49, "popular": False,
-     "tagline": ("Perfetto per iniziare", "Perfect to get started", "Perfekt für den Einstieg", "Parfait pour commencer", "Perfecto para empezar"),
+    {"id": "evidenza",
+     "name": ("Evento in evidenza", "Featured event", "Event im Fokus", "Événement à la une", "Evento destacado"),
+     "tagline": ("Per locali, concerti e festival", "For venues, concerts and festivals", "Für Lokale, Konzerte und Festivals", "Pour les lieux, concerts et festivals", "Para locales, conciertos y festivales"),
      "features": [
-         ("Profilo aziendale completo", "Full company profile", "Vollständiges Firmenprofil", "Profil d'entreprise complet", "Perfil de empresa completo"),
-         ("Galleria foto (max 10)", "Photo gallery (up to 10)", "Fotogalerie (max. 10)", "Galerie photo (10 max.)", "Galería de fotos (máx. 10)"),
-         ("Informazioni di contatto", "Contact details", "Kontaktdaten", "Coordonnées", "Datos de contacto"),
-         ("Badge sostenibilità", "Sustainability badge", "Nachhaltigkeits-Abzeichen", "Badge durabilité", "Insignia de sostenibilidad"),
-         ("Supporto via email", "Email support", "Support per E-Mail", "Assistance par e-mail", "Asistencia por correo"),
+         ("In cima alla mappa per 7 giorni", "Top of the map for 7 days", "7 Tage ganz oben auf der Karte", "En haut de la carte pendant 7 jours", "En lo alto del mapa durante 7 días"),
+         ("Una storia e un post su @luminerasardegna", "A story and a post on @luminerasardegna", "Eine Story und ein Post auf @luminerasardegna", "Une story et un post sur @luminerasardegna", "Una historia y una publicación en @luminerasardegna"),
+         ("Resoconto finale con i numeri raccolti", "Final report with the numbers collected", "Abschlussbericht mit den erfassten Zahlen", "Bilan final avec les chiffres recueillis", "Informe final con los datos recogidos"),
      ]},
-    {"id": "premium", "name": "Vetrina Premium", "price": 99, "popular": True,
-     "tagline": ("Per farti notare", "To get noticed", "Um aufzufallen", "Pour se faire remarquer", "Para hacerte notar"),
+    {"id": "pacchetto3",
+     "name": ("Pacchetto 3 eventi", "3-event package", "Paket mit 3 Events", "Forfait 3 événements", "Paquete de 3 eventos"),
+     "tagline": ("Per chi organizza spesso", "For frequent organisers", "Für alle, die oft veranstalten", "Pour ceux qui organisent souvent", "Para quien organiza a menudo"),
      "features": [
-         ("Tutto del piano Base", "Everything in Base", "Alles aus Base", "Tout le contenu de Base", "Todo lo del plan Base"),
-         ("Galleria foto illimitata", "Unlimited photo gallery", "Unbegrenzte Fotogalerie", "Galerie photo illimitée", "Galería de fotos ilimitada"),
-         ("Video promozionale", "Promotional video", "Werbevideo", "Vidéo promotionnelle", "Vídeo promocional"),
-         ("Eventi e promozioni", "Events and offers", "Events und Aktionen", "Événements et promotions", "Eventos y promociones"),
-         ("Analytics dettagliati", "Detailed analytics", "Detaillierte Statistiken", "Statistiques détaillées", "Estadísticas detalladas"),
-         ("Supporto prioritario", "Priority support", "Bevorzugter Support", "Assistance prioritaire", "Asistencia prioritaria"),
-         ("Posizionamento in evidenza", "Featured placement", "Hervorgehobene Platzierung", "Mise en avant", "Posición destacada"),
+         ("L'evento in evidenza, per tre date", "The featured event, for three dates", "Das Event im Fokus, für drei Termine", "L'événement à la une, pour trois dates", "El evento destacado, para tres fechas"),
      ]},
-    {"id": "partnership", "name": "Partnership Completa", "price": 199, "popular": False,
-     "tagline": ("Massima visibilità", "Maximum visibility", "Maximale Sichtbarkeit", "Visibilité maximale", "Máxima visibilidad"),
+    {"id": "partner",
+     "name": ("Scheda partner", "Partner profile", "Partnerprofil", "Fiche partenaire", "Ficha de socio"),
+     "tagline": ("Per ristoranti, cantine, agriturismi e botteghe", "For restaurants, wineries, farm stays and shops", "Für Restaurants, Weingüter, Agriturismi und Läden", "Pour restaurants, caves, agritourismes et boutiques", "Para restaurantes, bodegas, agroturismos y tiendas"),
      "features": [
-         ("Tutto del piano Premium", "Everything in Premium", "Alles aus Premium", "Tout le contenu de Premium", "Todo lo del plan Premium"),
-         ("Storytelling personalizzato", "Custom storytelling", "Individuelles Storytelling", "Storytelling personnalisé", "Storytelling personalizado"),
-         ("Campagne marketing dedicate", "Dedicated marketing campaigns", "Eigene Marketingkampagnen", "Campagnes marketing dédiées", "Campañas de marketing dedicadas"),
-         ("Consulenza sostenibilità", "Sustainability advice", "Nachhaltigkeitsberatung", "Conseil en durabilité", "Asesoría en sostenibilidad"),
-         ("Formazione staff", "Staff training", "Mitarbeiterschulung", "Formation du personnel", "Formación del personal"),
-         ("Account manager dedicato", "Dedicated account manager", "Fester Ansprechpartner", "Interlocuteur dédié", "Gestor de cuenta dedicado"),
-         ("Certificazione premium", "Premium certification", "Premium-Zertifizierung", "Certification premium", "Certificación premium"),
+         ("Una scheda curata in Sa Mesa o Sostenibile", "A curated profile in Sa Mesa or Sustainable", "Ein gepflegtes Profil in Sa Mesa oder Nachhaltig", "Une fiche soignée dans Sa Mesa ou Durable", "Una ficha cuidada en Sa Mesa o Sostenible"),
+         ("Un post al mese", "One post per month", "Ein Post pro Monat", "Un post par mois", "Una publicación al mes"),
+         ("Un breve resoconto mensile", "A short monthly report", "Ein kurzer Monatsbericht", "Un bref bilan mensuel", "Un breve informe mensual"),
      ]},
 ]
 _PLAN_LANGS = ("it", "en", "de", "fr", "es")
@@ -3547,14 +3637,14 @@ _PLAN_LANGS = ("it", "en", "de", "fr", "es")
 @api.get("/plans")
 async def plans(lang: str = "it"):
     i = _PLAN_LANGS.index(lang) if lang in _PLAN_LANGS else 0
-    return [{**p, "period": "mese", "tagline": p["tagline"][i], "features": [f[i] for f in p["features"]]} for p in _PLANS]
+    return [{"id": p["id"], "name": p["name"][i], "tagline": p["tagline"][i], "features": [f[i] for f in p["features"]]} for p in _PLANS]
 
 
 async def _notify_admins_new_lead(lead: dict):
     """Tell every admin that a company left its contact: in the app, and by email once Brevo is configured."""
     try:
         admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1, "email": 1}).to_list(50)
-        plan = next((p["name"] for p in _PLANS if p["id"] == lead["plan"]), "nessun piano scelto")
+        plan = next((p["name"][0] for p in _PLANS if p["id"] == lead["plan"]), "nessun servizio scelto")
         await _notify([a["id"] for a in admins], "partner_lead", "Nuova richiesta da un'azienda",
                       f'{lead["company_name"]} · {lead["contact_name"]} · {plan}')
         for a in admins:
@@ -4558,6 +4648,7 @@ async def on_startup():
     await seed_db()
     try:
         await db.password_resets.create_index("expires_at", expireAfterSeconds=0)
+        await db.event_clicks.create_index("at", expireAfterSeconds=KEEP_DAYS * 86400)
     except Exception as e:
         log.warning(f"password_resets index: {e}")
     await init_visits()

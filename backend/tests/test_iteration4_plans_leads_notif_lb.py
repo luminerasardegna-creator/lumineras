@@ -26,29 +26,16 @@ def _auth(client, token):
 # ---------------- Plans ----------------
 
 class TestPlans:
-    def test_plans_returns_three_with_correct_prices(self, client):
-        r = client.get(f"{API}/plans")
-        assert r.status_code == 200
-        data = r.json()
-        assert isinstance(data, list) and len(data) == 3
-        by_id = {p["id"]: p for p in data}
-        assert set(by_id) == {"base", "premium", "partnership"}
-        assert by_id["base"]["price"] == 49
-        assert by_id["premium"]["price"] == 99
-        assert by_id["partnership"]["price"] == 199
-        # popular only for premium
-        assert by_id["premium"]["popular"] is True
-        assert by_id["base"]["popular"] is False
-        assert by_id["partnership"]["popular"] is False
-        # features present
+    def test_plans_are_the_kit_services_without_prices(self, client):
+        data = client.get(f"{API}/plans").json()
+        assert [p["id"] for p in data] == ["evidenza", "pacchetto3", "partner"]
         for p in data:
-            assert isinstance(p.get("features"), list) and len(p["features"]) >= 3
-
+            assert p["name"] and p["features"] and "price" not in p
 
     def test_plans_are_translated(self, client):
         it, de = (client.get(f"{API}/plans?lang={x}").json() for x in ("it", "de"))
-        assert it[0]["features"][0] == "Profilo aziendale completo"
-        assert de[0]["features"][0] == "Vollständiges Firmenprofil"
+        assert it[0]["features"][0] == "In cima alla mappa per 7 giorni"
+        assert de[0]["features"][0] == "7 Tage ganz oben auf der Karte"
         assert client.get(f"{API}/plans?lang=xx").json() == it
 
 
