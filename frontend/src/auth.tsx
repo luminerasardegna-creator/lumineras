@@ -35,7 +35,7 @@ type Ctx = {
   setLang: (l: Lang) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string, role: "tourist" | "promoter") => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogle: (next?: string) => Promise<void>;
   googleFailed: boolean;
   logout: () => Promise<void>;
   loading: boolean;
@@ -223,12 +223,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
-  const loginWithGoogle = useCallback(async () => {
+  const loginWithGoogle = useCallback(async (next?: string) => {
     setGoogleFailed(false);
     const o = await fetch(`${API}/api/auth/options`);
     if (!o.ok) throw new Error("Google sign-in failed");
     const clientId = (await o.json()).google_client_id;
-    if (clientId && Platform.OS === "web") { startGoogleLogin(clientId); return; }
+    if (clientId && Platform.OS === "web") { startGoogleLogin(clientId, next); return; }
     if (Platform.OS === "web" && typeof window !== "undefined") {
       const redirect = window.location.origin + "/";
       window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirect)}`;
