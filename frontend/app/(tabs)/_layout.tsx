@@ -26,8 +26,7 @@ export default function TabsLayout() {
         tabBarShowLabel: true,
         tabBarActiveTintColor: LUCE,
         tabBarInactiveTintColor: "#C9BCE3",
-        tabBarLabelStyle: { fontFamily: titleFont(), fontSize: 10, lineHeight: 15, marginTop: 1, marginHorizontal: -6, letterSpacing: 0 },
-        tabBarItemStyle: { paddingHorizontal: 0 },
+        tabBarLabelStyle: { fontFamily: titleFont(), fontSize: 10, lineHeight: 15, marginTop: 1, marginHorizontal: -6, letterSpacing: -0.2 },
         tabBarIconStyle: { marginTop: 2 },
         tabBarStyle: [
           styles.tabBar,
