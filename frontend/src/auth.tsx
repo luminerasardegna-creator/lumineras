@@ -49,6 +49,8 @@ type Ctx = {
   refreshNotifications: () => Promise<void>;
 };
 
+const isLang = (v: string | null): v is Lang => v === "it" || v === "en" || v === "de" || v === "fr" || v === "es";
+
 const AuthCtx = createContext<Ctx | null>(null);
 
 async function storeGet(key: string): Promise<string | null> {
@@ -129,7 +131,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let sub: { remove: () => void } | undefined;
     (async () => {
       const [tok, l] = await Promise.all([storeGet(TOKEN_KEY), storeGet(LANG_KEY)]);
-      if (l === "it" || l === "en" || l === "de" || l === "fr" || l === "es") setLangState(l);
+      // links from the website carry the visitor's language (?lang=de): it becomes the app's language
+      const asked = Platform.OS === "web" && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("lang") : null;
+      if (isLang(asked)) { setLangState(asked); await storeSet(LANG_KEY, asked); }
+      else if (isLang(l)) setLangState(l);
 
       // 0) Web: just back from Google
       if (googleReturn?.idToken) {
