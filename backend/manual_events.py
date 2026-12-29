@@ -4611,6 +4611,7 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     await _recheck_skipped(db)
     await _remove_broken(db)
     await _fix_times(db)
+    await _fix_fuori_onda(db)
     await _fix_christmas_covers(db)
     # site events that replaced a poster event: give them the poster if they still have no image
     by_id = {e["id"]: e for e in MANUAL_EVENTS}
@@ -4784,6 +4785,27 @@ _END_FIXES = {
     # La Meraviglia di Babbo Natale, Castelsardo: open on the 20th until 19:30
     "1a3ad638-7c79-4d6b-b33e-6472178fcee2": ("2026-12-(19T23|20T00):00", "2026-12-20T19:30:00+01:00"),
 }
+
+
+# Fuori Onda, the circus show at Spazio TEV in Sassari (cards sent by the organiser): the address search gave number 15
+# and the card showed only "15" as the place. The entrance is at number 5 (organiser, 29/12/2026)
+_FUORI_ONDA = ("5d577a52-b042-4f2b-8a5a-de5b7d6edee4", "1082eecf-cf70-4992-bdf9-0a533752d5d1",
+               "86b68b52-8ec7-44d4-9b5d-ddba3a1e27ee", "78b7757d-f5bd-4f36-a099-6cd4d64872f2")
+
+
+async def _fix_fuori_onda(db):
+    for eid in _FUORI_ONDA:
+        d = await db.events.find_one({"id": eid, "location_name": "15"}, {"_id": 0, "title_it": 1, "description_it": 1})
+        if not d:
+            continue  # already corrected, here or in the app
+        upd = {"location_name": "Spazio TEV", "address_complete": "Via Giuseppe De Martini 5, Sassari",
+               "latitude": 40.7528611, "longitude": 8.5145409,
+               "description_it": f"{(d.get('description_it') or '').strip()}\n\nFuori Onda è lo spettacolo di Theatre en vol e Circo Krom "
+                                 "allo Spazio TEV. Ingresso da Via Giuseppe De Martini 5.".strip(),
+               "description_en": None, "description_de": None, "description_fr": None, "description_es": None}
+        if d.get("title_it") == "Capodanno al Fuori Onda":  # it read as if Fuori Onda were the place
+            upd.update({"title_it": "Capodanno Fuori Onda", "title_en": None, "title_de": None, "title_fr": None, "title_es": None})
+        await db.events.update_one({"id": eid, "location_name": "15"}, {"$set": upd})
 
 
 async def _fix_times(db):
