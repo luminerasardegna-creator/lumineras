@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, monoFont, moodColor, INK, LUCE, SEA, WINE, ON_DARK, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, monoFont, moodColor, INK, LUCE, SEA, WINE, ON_DARK, BRAND_GREEN, LIME } from "@/src/theme";
 import EventCover from "@/src/components/EventCover";
 import LumiIsland from "@/src/components/LumiIsland";
 import TownTile from "@/src/components/TownTile";
@@ -318,7 +318,7 @@ export default function DiscoverScreen() {
   const chip = (label: string, on: boolean, press: () => void, testID: string, extra?: { n?: number; dot?: string }) => (
     <Pressable key={testID} onPress={press} style={[styles.opt, on && styles.optOn]} accessibilityState={{ selected: on }} testID={testID}>
       {extra?.dot ? <View style={[styles.optDot, { backgroundColor: extra.dot }]} /> : null}
-      <Text style={[styles.optText, on && { color: LUCE }]}>{label}</Text>
+      <Text style={[styles.optText, on && { color: "#FFFFFF" }]}>{label}</Text>
       {extra?.n != null ? <Text style={[styles.optN, on && { color: ON_DARK }]}>{extra.n}</Text> : null}
     </Pressable>
   );
@@ -359,8 +359,8 @@ export default function DiscoverScreen() {
               const light = past ? 0 : Math.min(1, (dayCounts?.[iso] || 0) / 18);
               return (
                 <Pressable key={iso} disabled={past} onPress={() => { setSelectedDate(sel ? null : iso); setActiveFilter(null); goTop(); }} style={styles.calCell} testID={`cal-day-${iso}`}>
-                  <View style={[styles.calDay, light > 0 && ({ backgroundColor: `rgba(255,240,166,${(0.12 + light * 0.5).toFixed(2)})`, boxShadow: `0px 0px ${Math.round(4 + light * 10)}px rgba(255,240,166,${(light * 0.6).toFixed(2)})` } as any), iso === todayISO && styles.calToday, sel && styles.calSel]}>
-                    <Text style={[styles.calCellText, past && { color: "rgba(230,242,228,0.35)" }, sel && { color: INK }]}>{d.getDate()}</Text>
+                  <View style={[styles.calDay, light > 0 && ({ backgroundColor: `rgba(255,242,122,${(0.12 + light * 0.5).toFixed(2)})`, boxShadow: `0px 0px ${Math.round(4 + light * 10)}px rgba(255,242,122,${(light * 0.6).toFixed(2)})` } as any), iso === todayISO && styles.calToday, sel && styles.calSel]}>
+                    <Text style={[styles.calCellText, past && { color: "rgba(241,250,239,0.4)" }, sel && { color: INK }]}>{d.getDate()}</Text>
                   </View>
                 </Pressable>
               );
@@ -383,8 +383,8 @@ export default function DiscoverScreen() {
           : whenKey !== "when_now" ? t(lang, whenKey) : t(lang, "filter_when")],
       ] as ["cosa" | "dove" | "quando", boolean, string][]).map(([k, on, label]) => (
         <Pressable key={k} onPress={() => setActiveFilter(k)} style={[styles.filterBtn, on && styles.filterBtnOn]} testID={`filter-${k}${tag}`}>
-          <Text style={[styles.filterLabel, on && { color: INK }]} numberOfLines={1}>{label}</Text>
-          <Ionicons name="chevron-down" size={14} color={on ? INK : ON_DARK} />
+          <Text style={[styles.filterLabel, on && { color: "#FFFFFF" }]} numberOfLines={1}>{label}</Text>
+          <Ionicons name="chevron-down" size={14} color={on ? "#FFFFFF" : INK} />
         </Pressable>
       ))}
     </View>
@@ -435,7 +435,7 @@ export default function DiscoverScreen() {
           <Text style={[styles.invite, winW < 380 && { fontSize: 18 }]} numberOfLines={1} testID="hero-title">{t(lang, "hero_events_title").replace(/\n/g, " ")}</Text>
           <View style={styles.searchBar} testID="discover-search-bar">
             <Ionicons name="search" size={18} color={INK} />
-            <TextInput ref={searchRef} value={search} onChangeText={setSearch} placeholder={t(lang, "search_placeholder")} placeholderTextColor="#3D5A4D"
+            <TextInput ref={searchRef} value={search} onChangeText={setSearch} placeholder={t(lang, "search_placeholder")} placeholderTextColor="#6D6189"
               style={styles.searchInput} returnKeyType="search" autoCorrect={false} testID="discover-search-input" />
             {search.length > 0 && (
               <Pressable onPress={() => setSearch("")} hitSlop={12} testID="discover-search-clear"><Ionicons name="close-circle" size={20} color={INK} /></Pressable>
@@ -502,14 +502,14 @@ export default function DiscoverScreen() {
   const festiveHeader = festive && nye.length > 0 ? (
     <View style={[styles.section, { backgroundColor: WINE }]} testID="home-feste">
       <View style={styles.inner}>
-        <Text style={[styles.h2, { color: "#FDEEE6" }]}>{t(lang, "feste_title")}</Text>
-        <Text style={[styles.sub, { color: "#FDEEE6" }]}>{t(lang, "feste_sub")}</Text>
+        <Text style={[styles.h2, { color: "#FFFFFF" }]}>{t(lang, "feste_title")}</Text>
+        <Text style={[styles.sub, { color: "#FFFFFF" }]}>{t(lang, "feste_sub")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {nye.slice(0, 12).map((ev) => (
             <Pressable key={ev.id} onPress={() => openEvent(ev.id)} style={styles.miniCard} testID={`feste-${ev.id}`}>
               <EventCover uri={ev.image_url} seed={ev.id} label={ev.location_name} moodId={NEW_YEAR} style={styles.poster} small />
-              <Text style={[styles.cardTitle, { color: "#FDEEE6" }]} numberOfLines={3}>{localizedTitle(lang as Lang, ev)}</Text>
-              <Text style={[styles.meta, { color: "#FDEEE6" }]} numberOfLines={2}>{ev.location_name}</Text>
+              <Text style={[styles.cardTitle, { color: "#FFFFFF" }]} numberOfLines={3}>{localizedTitle(lang as Lang, ev)}</Text>
+              <Text style={[styles.meta, { color: "#FFFFFF" }]} numberOfLines={2}>{ev.location_name}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -526,7 +526,7 @@ export default function DiscoverScreen() {
   ) : null;
 
   const recoHeader = recos.length > 0 ? (
-    <View style={[styles.section, { backgroundColor: colors.surfaceTertiary }]} testID="ai-recos">
+    <View style={[styles.section, { backgroundColor: "#C4F1F5" }]} testID="ai-recos">
       <View style={styles.inner}>
         <Text style={styles.h2}>{t(lang, "ai_recommended")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
@@ -636,7 +636,7 @@ export default function DiscoverScreen() {
         <View style={styles.stuck} testID="filters-stuck">
           <View style={[styles.inner, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
             <Pressable onPress={() => { goTop(); setTimeout(() => searchRef.current?.focus(), 450); }} style={styles.stuckSearch} accessibilityLabel={t(lang, "search_placeholder")} testID="stuck-search">
-              <Ionicons name="search" size={20} color={debouncedQ ? LUCE : ON_DARK} />
+              <Ionicons name="search" size={20} color={debouncedQ ? WINE : INK} />
             </Pressable>
             <View style={{ flex: 1 }}>{filterButtons("-stuck")}</View>
           </View>
@@ -683,7 +683,7 @@ function Tags({ event, moods, lang }: { event: EventT; moods: Mood[]; lang: Lang
   const mood = moods.find((m) => m.id === event.mood_ids?.[0]);
   return (
     <View style={styles.tags} pointerEvents="none">
-      {mood && <View style={[styles.tag, { backgroundColor: mood.color }]}><Text style={styles.tagText}>{localizedMood(lang, mood)}</Text></View>}
+      {mood && <View style={[styles.tag, { backgroundColor: moodColor(mood.id) }]}><Text style={styles.tagText}>{localizedMood(lang, mood)}</Text></View>}
       {event.is_free ? <View style={[styles.tag, { backgroundColor: LUCE }]}><Text style={[styles.tagText, { color: INK }]}>{t(lang, "free")}</Text></View>
         : event.price ? <View style={[styles.tag, { backgroundColor: LUCE }]}><Text style={[styles.tagText, { color: INK }]}>€ {event.price}</Text></View> : null}
     </View>
@@ -734,7 +734,7 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   inner: { width: "100%", maxWidth: 1240, alignSelf: "center" },
-  brand: { position: "absolute", left: 8, top: 8, height: 76, flexDirection: "row", alignItems: "center", gap: 7, paddingLeft: 6, paddingRight: 8, borderRadius: 20, backgroundColor: ON_DARK },
+  brand: { position: "absolute", left: 8, top: 8, height: 76, flexDirection: "row", alignItems: "center", gap: 7, paddingLeft: 6, paddingRight: 8, borderRadius: 20, backgroundColor: "#FFFFFF" },
   logo: { width: 62, height: 66 },
   brandText: { flexShrink: 1, fontFamily: monoFont(), fontSize: 12.5, lineHeight: 16, color: INK },
   topBtns: { position: "absolute", right: 8, top: 8, flexDirection: "row", gap: 4 },
@@ -746,16 +746,16 @@ const styles = StyleSheet.create({
   countText: { fontFamily: monoFont(), fontSize: 13, lineHeight: 17, color: ON_DARK },
   wholeBtn: { position: "absolute", right: 10, bottom: 12, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 22, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK },
   wholeText: { fontFamily: monoFont(), fontSize: 14, color: INK },
-  bar: { backgroundColor: INK, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12 },
-  invite: { fontFamily: titleFont(), fontSize: 20, lineHeight: 25, color: LUCE, marginBottom: 8 },
-  searchBar: { flexDirection: "row", alignItems: "center", gap: 10, height: 48, borderRadius: 12, backgroundColor: ON_DARK, paddingHorizontal: 14, marginBottom: 8 },
+  bar: { backgroundColor: LIME, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12 },
+  invite: { fontFamily: titleFont(), fontSize: 20, lineHeight: 25, color: INK, marginBottom: 8 },
+  searchBar: { flexDirection: "row", alignItems: "center", gap: 10, height: 48, borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 14, marginBottom: 8 },
   searchInput: { flex: 1, minWidth: 0, height: 48, fontFamily: font(400), fontSize: 16, color: INK, paddingVertical: 0, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null) },
   filterBar: { flexDirection: "row", gap: 6 },
-  filterBtn: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2, paddingHorizontal: 11, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(230,242,228,0.48)" },
-  filterBtnOn: { backgroundColor: LUCE, borderColor: LUCE },
-  filterLabel: { flexShrink: 1, fontFamily: monoFont(), fontSize: 14, color: ON_DARK },
-  stuck: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, backgroundColor: INK, paddingHorizontal: 14, paddingVertical: 8 },
-  stuckSearch: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(230,242,228,0.48)", alignItems: "center", justifyContent: "center" },
+  filterBtn: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2, paddingHorizontal: 11, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(42,24,80,0.6)" },
+  filterBtnOn: { backgroundColor: WINE, borderColor: WINE },
+  filterLabel: { flexShrink: 1, fontFamily: monoFont(), fontSize: 14, color: INK },
+  stuck: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, backgroundColor: LIME, paddingHorizontal: 14, paddingVertical: 8 },
+  stuckSearch: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(42,24,80,0.6)", alignItems: "center", justifyContent: "center" },
   section: { paddingHorizontal: 14, paddingTop: 24, paddingBottom: 26 },
   h2: { fontFamily: titleFont(), fontSize: 31, lineHeight: 34, color: INK },
   sub: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary, marginTop: 4 },
@@ -772,7 +772,7 @@ const styles = StyleSheet.create({
   placeImg: { width: 164, height: 110, borderRadius: 14, overflow: "hidden" },
   reason: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: BRAND_GREEN, marginTop: 4 },
   festeBtns: { flexDirection: "row", gap: 8, marginTop: 18 },
-  festeBtn: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#FDEEE6", paddingHorizontal: 8 },
+  festeBtn: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 8 },
   festeBtnText: { fontFamily: monoFont(), fontSize: 14, color: WINE, textAlign: "center" },
   listHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   viewBtn: { width: 46, height: 46, borderRadius: 23, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
@@ -798,7 +798,7 @@ const styles = StyleSheet.create({
   lightTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: INK },
   opts: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
   opt: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, paddingHorizontal: 16, borderRadius: 23, borderWidth: 1.5, borderColor: INK },
-  optOn: { backgroundColor: INK },
+  optOn: { backgroundColor: WINE, borderColor: WINE },
   optText: { fontFamily: monoFont(), fontSize: 15, color: INK },
   optN: { fontFamily: monoFont(), fontSize: 13, color: colors.onSurfaceTertiary },
   optDot: { width: 12, height: 12, borderRadius: 6 },
@@ -819,5 +819,5 @@ const styles = StyleSheet.create({
   menuBadgeText: { fontFamily: font(600), fontSize: 12, color: LUCE },
   emptyWrap: { alignItems: "center", justifyContent: "center", padding: spacing.xl },
   emptyText: { fontFamily: font(400), fontSize: 16, lineHeight: 24, color: colors.onSurfaceTertiary, textAlign: "center", maxWidth: 420 },
-  fab: { position: "absolute", right: 14, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,240,166,0.7)", elevation: 6 },
+  fab: { position: "absolute", right: 14, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,242,122,0.7)", elevation: 6 },
 });

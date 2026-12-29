@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import EventCover from "@/src/components/EventCover";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { t, localizedTitle, Lang } from "@/src/i18n";
@@ -57,15 +57,15 @@ export default function CulturaScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.quick}>
-          <Pressable onPress={() => router.push("/museums")} style={[styles.quickBtn, { backgroundColor: "#2F5F80" }]} testID="cultura-museums">
+          <Pressable onPress={() => router.push("/museums")} style={[styles.quickBtn, { backgroundColor: "#0E7FA0" }]} testID="cultura-museums">
             <Ionicons name="business-outline" size={24} color="#fff" />
             <Text style={styles.quickText}>{t(lang, "museums_title")}</Text>
           </Pressable>
-          <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { tema: "letterari" } })} style={[styles.quickBtn, { backgroundColor: "#5B4B8A" }]} testID="cultura-letterari">
+          <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { tema: "letterari" } })} style={[styles.quickBtn, { backgroundColor: "#5B3A93" }]} testID="cultura-letterari">
             <Ionicons name="book-outline" size={24} color="#fff" />
             <Text style={styles.quickText}>{t(lang, "perc_letterari")}</Text>
           </Pressable>
-          <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { tema: "storia" } })} style={[styles.quickBtn, { backgroundColor: "#6F1F33" }]} testID="cultura-storia">
+          <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { tema: "storia" } })} style={[styles.quickBtn, { backgroundColor: "#D10F6E" }]} testID="cultura-storia">
             <Ionicons name="hourglass-outline" size={24} color="#fff" />
             <Text style={styles.quickText}>{t(lang, "perc_storia")}</Text>
           </Pressable>
@@ -109,9 +109,9 @@ export default function CulturaScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
   quick: { flexDirection: "row", gap: spacing.sm },
   quickBtn: { flex: 1, minHeight: 96, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between" },

@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE, ON_DARK } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME, HEAD_SOFT } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -126,11 +126,11 @@ export default function AssistantScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   headerTitleWrap: { flex: 1 },
-  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
-  subtitle: { fontFamily: font(400), fontSize: 12, color: ON_DARK},
+  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
+  subtitle: { fontFamily: font(400), fontSize: 12, color: HEAD_SOFT},
   aiBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
   bubble: { maxWidth: "85%", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg },

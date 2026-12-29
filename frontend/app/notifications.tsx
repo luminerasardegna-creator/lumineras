@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from "
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, INK, LUCE, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, INK, titleFont, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -72,14 +72,14 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   empty: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   rowUnread: { borderColor: colors.brandSecondary, backgroundColor: colors.brandTertiary + "25" },
-  nIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.brandTertiary + "50", alignItems: "center", justifyContent: "center" },
+  nIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: "#FFFBD0", alignItems: "center", justifyContent: "center" },
   nTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   nBody: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   nTime: { fontFamily: font(400), fontSize: 11, color: colors.muted, marginTop: 4 },

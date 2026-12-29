@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Alert, Platform, ScrollView, Pressable, Activit
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { Avatar, interestLabel, isPhoto } from "@/src/avatars";
@@ -144,10 +144,10 @@ export default function UserCard() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg },
-  card: { alignItems: "center", gap: spacing.sm, borderWidth: 1, borderColor: "#6F1F33", borderRadius: radius.lg, padding: spacing.xl },
+  card: { alignItems: "center", gap: spacing.sm, borderWidth: 1, borderColor: "#D10F6E", borderRadius: radius.lg, padding: spacing.xl },
   name: { fontFamily: titleFont(700), fontSize: 22, color: TITLE, marginTop: spacing.sm },
   meta: { fontFamily: font(500), fontSize: 13, color: BRAND_GREEN },
   bio: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.sm },

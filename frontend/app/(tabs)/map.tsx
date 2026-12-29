@@ -7,7 +7,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE, INK, LUCE, ON_DARK, WINE, monoFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE, INK, LUCE, ON_DARK, WINE, monoFont, SEA } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import EventCover from "@/src/components/EventCover";
 import { useDropDeleted } from "@/src/deletedEvents";
@@ -166,11 +166,11 @@ export default function MapScreen() {
           <Text style={styles.headerTitle}>{t(lang, "tab_map")}</Text>
           <View style={styles.toggle} testID="map-view-toggle">
             <Pressable onPress={() => setView("list")} style={[styles.toggleBtn, view === "list" && styles.toggleActive]} testID="toggle-list">
-              <Ionicons name="list-outline" size={15} color={view === "list" ? INK : ON_DARK} />
+              <Ionicons name="list-outline" size={15} color={view === "list" ? "#FFFFFF" : INK} />
               <Text style={[styles.toggleText, view === "list" && styles.toggleTextActive]}>{t(lang, "view_list")}</Text>
             </Pressable>
             <Pressable onPress={() => setView("map")} style={[styles.toggleBtn, view === "map" && styles.toggleActive]} testID="toggle-map">
-              <Ionicons name="map-outline" size={15} color={view === "map" ? INK : ON_DARK} />
+              <Ionicons name="map-outline" size={15} color={view === "map" ? "#FFFFFF" : INK} />
               <Text style={[styles.toggleText, view === "map" && styles.toggleTextActive]}>{t(lang, "view_map")}</Text>
             </Pressable>
           </View>
@@ -207,18 +207,18 @@ export default function MapScreen() {
               style={[styles.catChip, { marginRight: spacing.sm }, showMuseums && styles.catOn]}
               testID="cat-museums"
             >
-              <Ionicons name={showMuseums ? "checkbox" : "square-outline"} size={15} color={showMuseums ? INK : ON_DARK} />
-              <MaterialCommunityIcons name="bank" size={14} color={showMuseums ? INK : ON_DARK} />
-              <Text style={[styles.catText, showMuseums && { color: INK }]}>{t(lang, "museums_title")}</Text>
+              <Ionicons name={showMuseums ? "checkbox" : "square-outline"} size={15} color={showMuseums ? "#FFFFFF" : INK} />
+              <MaterialCommunityIcons name="bank" size={14} color={showMuseums ? "#FFFFFF" : INK} />
+              <Text style={[styles.catText, showMuseums && { color: "#FFFFFF" }]}>{t(lang, "museums_title")}</Text>
             </Pressable>
           }
           renderItem={({ item }) => {
             const on = activeMoods.has(item.id);
             return (
               <Pressable onPress={() => toggleMood(item.id)} style={[styles.catChip, on && styles.catOn]} testID={`cat-${item.id}`}>
-                <Ionicons name={on ? "checkbox" : "square-outline"} size={15} color={on ? INK : ON_DARK} />
-                <Ionicons name={item.icon as any} size={13} color={on ? (item.color || INK) : ON_DARK} />
-                <Text style={[styles.catText, on && { color: INK }]}>{moodLabelStacked(localizedMood(lang as Lang, item))}</Text>
+                <Ionicons name={on ? "checkbox" : "square-outline"} size={15} color={on ? "#FFFFFF" : INK} />
+                <Ionicons name={item.icon as any} size={13} color={on ? LUCE : INK} />
+                <Text style={[styles.catText, on && { color: "#FFFFFF" }]}>{moodLabelStacked(localizedMood(lang as Lang, item))}</Text>
               </Pressable>
             );
           }}
@@ -231,10 +231,10 @@ export default function MapScreen() {
             style={[styles.stepBtn, radiusKm <= 50 && styles.stepBtnDisabled]}
             testID="map-radius-minus"
           >
-            <Ionicons name="remove" size={22} color={radiusKm <= 50 ? "#7F9A8B" : LUCE} />
+            <Ionicons name="remove" size={22} color={radiusKm <= 50 ? "#7C93A0" : INK} />
           </Pressable>
           <Pressable onPress={() => setRadiusKm(100)} style={styles.stepValue} testID="map-radius-value">
-            <Ionicons name="location" size={15} color={LUCE} />
+            <Ionicons name="location" size={15} color={WINE} />
             <Text style={styles.stepValueText}>{radiusKm} km</Text>
           </Pressable>
           <Pressable
@@ -243,7 +243,7 @@ export default function MapScreen() {
             style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]}
             testID="map-radius-plus"
           >
-            <Ionicons name="add" size={22} color={radiusKm >= 500 ? "#7F9A8B" : LUCE} />
+            <Ionicons name="add" size={22} color={radiusKm >= 500 ? "#7C93A0" : INK} />
           </Pressable>
         </View>
       </View>
@@ -351,14 +351,15 @@ function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
 <style>
-html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#CFE3D3;}
+html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#DDF1DC;}
 .leaflet-tile-pane{filter:saturate(.6)}
-.marker-cluster div{background:#0D2A1F!important;color:#FFF0A6!important;font-weight:700}
-.marker-cluster{background:rgba(255,240,166,.6)!important}
+.marker-cluster div{background:#2A1850!important;color:#FFF27A!important;font:700 12px/30px LumiMono,monospace!important}
+.leaflet-container{font-family:LumiMono,monospace}
+.marker-cluster{background:rgba(255,242,122,.6)!important}
 .pin{border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:24px;height:24px;}
-.mpin{width:30px;height:30px;border-radius:50%;background:#5FA884;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;}
-.star{filter:drop-shadow(0 0 7px rgba(255,240,166,.95));}
-.you{background:#0D2A1F;width:16px;height:16px;border-radius:50%;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #0D2A1F,0 0 16px 8px rgba(255,240,166,.7);}
+.mpin{width:30px;height:30px;border-radius:50%;background:#1CC4D8;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;}
+.star{filter:drop-shadow(0 0 7px rgba(255,242,122,.95));}
+.you{background:#2A1850;width:16px;height:16px;border-radius:50%;border:3px solid #FFF27A;box-shadow:0 0 0 2px #2A1850,0 0 16px 8px rgba(255,242,122,.7);}
 </style></head><body>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -366,7 +367,7 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#CFE3D3;}
 <script>
 var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
-var circle=L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#1F5C42',weight:1,fillColor:'#1F5C42',fillOpacity:0.06}).addTo(map);
+var circle=L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#5B3A93',weight:1,fillColor:'#5B3A93',fillOpacity:0.06}).addTo(map);
 map.fitBounds(circle.getBounds(),{padding:[24,24]});
 L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
 var cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
@@ -380,7 +381,7 @@ data.forEach(function(m){
 map.addLayer(cluster);
 var stars=${JSON.stringify(stars)};
 stars.forEach(function(m){
-  var icon=L.divIcon({className:'',html:'<svg class="star" width="46" height="46" viewBox="-12 -12 24 24"><path d="M0-10.5C1.2-3 3-1.2 10.5 0C3 1.2 1.2 3 0 10.5C-1.2 3-3 1.2-10.5 0C-3-1.2-1.2-3 0-10.5Z" fill="#FFF0A6" stroke="#0D2A1F" stroke-width="1.6" stroke-linejoin="round"/></svg>',iconSize:[46,46],iconAnchor:[23,23]});
+  var icon=L.divIcon({className:'',html:'<svg class="star" width="46" height="46" viewBox="-12 -12 24 24"><path d="M0-10.5C1.2-3 3-1.2 10.5 0C3 1.2 1.2 3 0 10.5C-1.2 3-3 1.2-10.5 0C-3-1.2-1.2-3 0-10.5Z" fill="#FFF27A" stroke="#2A1850" stroke-width="1.6" stroke-linejoin="round"/></svg>',iconSize:[46,46],iconAnchor:[23,23]});
   var mk=L.marker([m.lat,m.lon],{icon:icon,zIndexOffset:2000});
   mk.on('click',function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:m.id}));});
   mk.addTo(map);
@@ -399,28 +400,28 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: {
     paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md,
-    gap: spacing.md, backgroundColor: INK,
+    gap: spacing.md, backgroundColor: SEA,
   },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  headerTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: LUCE },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: INK },
   searchBar: {
     flexDirection: "row", alignItems: "center", gap: spacing.sm,
     paddingHorizontal: spacing.md, height: 46,
-    borderRadius: radius.md, backgroundColor: ON_DARK,
+    borderRadius: radius.md, backgroundColor: "#FFFFFF",
   },
   searchInput: { flex: 1, fontFamily: font(400), fontSize: 16, color: INK, paddingVertical: 0, height: 46, minWidth: 0 },
-  toggle: { flexDirection: "row", borderWidth: 1.5, borderColor: "rgba(230,242,228,0.48)", borderRadius: radius.pill, padding: 3 },
+  toggle: { flexDirection: "row", borderWidth: 1.5, borderColor: "rgba(42,24,80,0.6)", borderRadius: radius.pill, padding: 3 },
   toggleBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 14, minHeight: 38, borderRadius: radius.pill },
-  toggleActive: { backgroundColor: LUCE },
-  toggleText: { fontFamily: monoFont(), fontSize: 13, color: ON_DARK },
-  toggleTextActive: { color: INK },
+  toggleActive: { backgroundColor: INK },
+  toggleText: { fontFamily: monoFont(), fontSize: 13, color: INK },
+  toggleTextActive: { color: LUCE },
   catRow: { gap: spacing.sm, paddingRight: spacing.lg },
-  catChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, minHeight: 42, borderRadius: radius.pill, borderWidth: 1.5, borderColor: "rgba(230,242,228,0.48)" },
-  catOn: { backgroundColor: ON_DARK, borderColor: ON_DARK },
-  catText: { fontFamily: font(500), fontSize: 11, lineHeight: 13, textAlign: "center", color: ON_DARK },
+  catChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, minHeight: 42, borderRadius: radius.pill, borderWidth: 1.5, borderColor: "rgba(42,24,80,0.6)" },
+  catOn: { backgroundColor: INK, borderColor: INK },
+  catText: { fontFamily: font(500), fontSize: 11, lineHeight: 13, textAlign: "center", color: INK },
   topStrip: { position: "absolute", top: 10, left: 0, right: 0, flexGrow: 0 },
   topStripIn: { paddingHorizontal: 10, gap: spacing.sm },
-  topCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, paddingRight: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1.5, borderColor: INK, boxShadow: "0px 0px 14px rgba(255,240,166,0.8)" },
+  topCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, paddingRight: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1.5, borderColor: INK, boxShadow: "0px 0px 14px rgba(255,242,122,0.8)" },
   topImg: { width: 56, height: 56, borderRadius: radius.sm, overflow: "hidden" },
   topLabelRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   topLabel: { fontFamily: font(600), fontSize: 11, color: WINE },
@@ -433,10 +434,10 @@ const styles = StyleSheet.create({
   listPrice: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
   emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.xxl },
   stepperRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: 2 },
-  stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: LUCE, alignItems: "center", justifyContent: "center" },
-  stepBtnDisabled: { borderColor: "rgba(230,242,228,0.3)" },
+  stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center" },
+  stepBtnDisabled: { borderColor: "rgba(42,24,80,0.25)" },
   stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 44, paddingHorizontal: spacing.lg, justifyContent: "center" },
-  stepValueText: { fontFamily: titleFont(), fontSize: 22, lineHeight: 28, color: LUCE },
+  stepValueText: { fontFamily: titleFont(), fontSize: 22, lineHeight: 28, color: INK },
   mapContainer: { flex: 1, position: "relative", overflow: "hidden", marginBottom: 72 },
   map: { flex: 1, backgroundColor: colors.surfaceTertiary },
   loadingOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(240,240,234,0.4)" },

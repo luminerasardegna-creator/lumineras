@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, moodColor, INK, LUCE, ON_DARK, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME, HEAD_SOFT } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { confirmDeleteEvent } from "@/src/deletedEvents";
 import { t, localizedTitle, Lang } from "@/src/i18n";
@@ -153,13 +153,13 @@ export default function AdminEventsScreen() {
                   </Pressable>
                 </View>
                 <View style={styles.actions}>
-                  <Pressable onPress={() => setFeatured(item, !isFeatured)} style={[styles.actBtn, { borderColor: colors.moodTradition }, isFeatured && { backgroundColor: "#FFF0A6" }]} testID={`feature-${item.id}`}>
-                    <Ionicons name={isFeatured ? "star" : "star-outline"} size={16} color="#6F1F33" />
-                    <Text style={[styles.actText, { color: "#6F1F33" }]}>{isFeatured ? "Togli evidenza" : "In evidenza 7 giorni"}</Text>
+                  <Pressable onPress={() => setFeatured(item, !isFeatured)} style={[styles.actBtn, { borderColor: colors.moodTradition }, isFeatured && { backgroundColor: "#FFF27A" }]} testID={`feature-${item.id}`}>
+                    <Ionicons name={isFeatured ? "star" : "star-outline"} size={16} color="#D10F6E" />
+                    <Text style={[styles.actText, { color: "#D10F6E" }]}>{isFeatured ? "Togli evidenza" : "In evidenza 7 giorni"}</Text>
                   </Pressable>
                   {item.featured_from ? (
                     <Pressable onPress={() => loadReport(item.id)} style={[styles.actBtn, { borderColor: colors.moodTradition, flexGrow: 0, flexShrink: 0, flexBasis: "auto", paddingHorizontal: spacing.md }]} testID={`report-${item.id}`}>
-                      <Text style={[styles.actText, { color: "#6F1F33" }]}>Numeri</Text>
+                      <Text style={[styles.actText, { color: "#D10F6E" }]}>Numeri</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -184,10 +184,10 @@ export default function AdminEventsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
-  subtitle: { fontFamily: font(400), fontSize: 12, color: ON_DARK},
+  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
+  subtitle: { fontFamily: font(400), fontSize: 12, color: HEAD_SOFT},
   searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   searchInput: { flex: 1, paddingVertical: 11, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },

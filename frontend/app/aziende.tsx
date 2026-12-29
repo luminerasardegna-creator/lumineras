@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, TITLE, INK, LUCE, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, TITLE, INK, titleFont, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -58,7 +58,7 @@ export default function AziendeScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-          <LinearGradient colors={[colors.brandPrimary, "#1F5C42"]} style={styles.hero}>
+          <LinearGradient colors={[colors.brandPrimary, "#5B3A93"]} style={styles.hero}>
             <Ionicons name="business-outline" size={26} color="#fff" />
             <Text style={styles.heroTitle}>{t(lang, "business_title")}</Text>
             <Text style={styles.heroSub}>{t(lang, "business_sub")}</Text>
@@ -123,9 +123,9 @@ export default function AziendeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
   hero: { margin: spacing.lg, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, alignItems: "flex-start" },
   heroTitle: { fontFamily: font(500), fontSize: 22, color: "#fff" },
   heroSub: { fontFamily: font(400), fontSize: 14, color: "#fff", opacity: 0.9 },

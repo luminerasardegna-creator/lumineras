@@ -8,15 +8,15 @@ import type { Light } from "./lights";
 type Lamp = { key: string; name: string; lat: number; lon: number; n: number; x: number; y: number; r: number; rm: number; level: number; goal: number; from: number; phase: number; w?: number };
 
 const TITLE_FONT = "LumiTitoli_900", LABEL_FONT = "SplineMono_500";
-const NIGHT_INK = "#0D2A1F", LUCE = "#FFF0A6";
+const NIGHT_INK = "#2A1850", LUCE = "#FFF27A";
 
 export type Island = { setLights: (l: Light[]) => void; focus: (p: { lat: number; lon: number } | null) => void; replay: () => void; resetView: () => void; destroy: () => void };
 
 export function mountIsland(root: HTMLElement, on: { select: (key: string) => void; zoomed: (z: boolean) => void }): Island {
   const mk = <T extends keyof HTMLElementTagNameMap>(tag: T, css: string) => { const e = document.createElement(tag); e.style.cssText = css; root.append(e); return e; };
   const FULL = "position:absolute;inset:0;width:100%;height:100%;display:block;";
-  root.style.background = "linear-gradient(150deg,#8cc2a0,#3f9470 45%,#d9ecdc)";
-  const sea = mk("canvas", FULL), dark = mk("div", FULL + "background:#061a13;opacity:.86;"), map = mk("canvas", FULL + "touch-action:pan-y;");
+  root.style.background = "linear-gradient(150deg,#1CC4D8,#5FD9B8 50%,#B9E769)";
+  const sea = mk("canvas", FULL), dark = mk("div", FULL + "background:#14082c;opacity:.86;"), map = mk("canvas", FULL + "touch-action:pan-y;");
   const word = mk("div", `position:absolute;white-space:nowrap;line-height:1;font-family:${TITLE_FONT},Impact,sans-serif;color:${LUCE};pointer-events:none;user-select:none;-webkit-user-select:none;`);
   word.textContent = "LUMI"; word.setAttribute("aria-hidden", "true");
   const cx = map.getContext("2d")!, still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -73,7 +73,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   function draw(ms: number) {
     const t = ms / 1000, halo = glow(), names: Lamp[] = [];
     cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, W, H); cx.fillStyle = NIGHT_INK; cx.fill(path);
-    if (night || ms < lastOn + 2500) { cx.strokeStyle = "#5fa88466"; cx.lineWidth = 1; cx.stroke(path); }
+    if (night || ms < lastOn + 2500) { cx.strokeStyle = "#1CC4D888"; cx.lineWidth = 1; cx.stroke(path); }
     for (const l of lamps.values()) {
       if (still.matches) l.level = l.goal; else if (ms > l.from) l.level += (l.goal - l.level) * (l.goal ? 0.09 : 0.16);
       l.r += (l.rm - l.r) * 0.1;
@@ -88,7 +88,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
     cx.globalAlpha = 1;
     if (Z < 2) return;
     // from close up the towns show their names, without overlapping
-    const taken: number[][] = []; cx.font = `13px ${LABEL_FONT}, monospace`; cx.lineJoin = "round"; cx.lineWidth = 4; cx.strokeStyle = NIGHT_INK; cx.fillStyle = "#e6f2e4";
+    const taken: number[][] = []; cx.font = `13px ${LABEL_FONT}, monospace`; cx.lineJoin = "round"; cx.lineWidth = 4; cx.strokeStyle = NIGHT_INK; cx.fillStyle = "#F1FAEF";
     for (const l of names.sort((a, b) => b.n - a.n)) {
       const w = l.w || (l.w = cx.measureText(l.name).width), x = l.x + l.r * 1.5 + 7, y = l.y;
       if (x + w > W - 4 || taken.some((o) => x < o[1] && x + w > o[0] && Math.abs(y - o[2]) < 18)) continue;

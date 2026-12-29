@@ -53,7 +53,7 @@ export default function SostenibileScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <Image source={{ uri: "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=1200" }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient colors={["rgba(13,42,31,0.25)", "rgba(13,42,31,0.95)"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(42,24,80,0.25)", "rgba(42,24,80,0.95)"]} style={StyleSheet.absoluteFill} />
           <View style={styles.heroContent}>
             <View style={styles.leafBadge}><Ionicons name="leaf" size={18} color="#fff" /></View>
             <Text style={styles.heroTitle}>{t(lang, "sustain_title")}</Text>
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   progressTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceTertiary, marginTop: spacing.sm, overflow: "hidden" },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.moodWild },
   badgeNext: { fontFamily: font(400), fontSize: 11, color: colors.onSurfaceTertiary, marginTop: 4 },
-  badgeLogin: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.brandTertiary + "40", borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.xl },
+  badgeLogin: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: "#FFFBD0", borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.xl },
   badgeLoginText: { fontFamily: font(500), fontSize: 14, color: colors.brandPrimary, flex: 1 },
   behaviorHead: { marginBottom: spacing.md },
   lbBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.xl },

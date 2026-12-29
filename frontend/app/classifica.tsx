@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, INK, LUCE, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, INK, titleFont, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -42,7 +42,7 @@ export default function LeaderboardScreen() {
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: 40 }}
           ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
           ListHeaderComponent={
-            <LinearGradient colors={[colors.moodWild, "#0D2A1F"]} style={styles.hero}>
+            <LinearGradient colors={[colors.moodWild, "#2A1850"]} style={styles.hero}>
               <Ionicons name="trophy-outline" size={28} color="#fff" />
               <Text style={styles.heroTitle}>{t(lang, "leaderboard_sub")}</Text>
               {myRank && <Text style={styles.heroRank}>{t(lang, "my_rank")}: #{myRank.rank} · {myRank.points} pt</Text>}
@@ -68,9 +68,9 @@ export default function LeaderboardScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   empty: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary },
   hero: { borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.md, alignItems: "flex-start" },

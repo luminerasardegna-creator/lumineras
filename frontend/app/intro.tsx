@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm,
     backgroundColor: INK, borderRadius: radius.pill,
     paddingVertical: 14, paddingHorizontal: spacing.xxl, marginTop: spacing.xl,
-    boxShadow: "0px 0px 26px rgba(255,240,166,0.9)",
+    boxShadow: "0px 0px 26px rgba(255,242,122,0.9)",
   },
   ctaText: { color: LUCE, fontFamily: oswald(700), fontSize: 22, lineHeight: 28, letterSpacing: 1 },
 });
