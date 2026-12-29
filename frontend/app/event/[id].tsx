@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, moodColor } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, moodColor, TITLE, INK, LUCE, ON_DARK, monoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { confirmDeleteEvent } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
@@ -119,8 +119,8 @@ export default function EventDetail() {
     <View style={styles.container} testID="event-detail">
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <EventCover uri={event.image_url} seed={event.id} label={event.location_name} moodId={event.mood_ids?.[0]} style={styles.heroImage} />
-          <LinearGradient colors={["rgba(28,28,26,0.5)", "transparent", "rgba(28,28,26,0.85)"]} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
+          <EventCover uri={event.image_url} seed={event.id} moodId={event.mood_ids?.[0]} style={styles.heroImage} />
+          <LinearGradient colors={["rgba(13,42,31,0.35)", "rgba(13,42,31,0)", "rgba(13,42,31,0.82)", "rgba(13,42,31,0.97)"]} locations={[0, 0.3, 0.66, 1]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={["top"]} style={styles.heroTop}>
             <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn} testID="event-back-btn">
               <Ionicons name="chevron-back" size={22} color="#fff" />
@@ -348,34 +348,34 @@ const styles = StyleSheet.create({
   hero: { height: 380, position: "relative" },
   heroImage: { ...StyleSheet.absoluteFill, backgroundColor: colors.surfaceTertiary },
   heroTop: { position: "absolute", top: 0, left: 0, right: 0, padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  backBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: "rgba(0,0,0,0.35)", alignItems: "center", justifyContent: "center" },
+  backBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
   heroBottom: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.md },
   moodBadgeRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
   moodBadge: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   moodBadgeText: { color: "#fff", fontFamily: font(500), fontSize: 11 },
-  heroTitle: { color: "#fff", fontFamily: titleFont(700), fontSize: 28, lineHeight: 34 },
+  heroTitle: { color: LUCE, fontFamily: titleFont(700), fontSize: 34, lineHeight: 39 },
   body: { padding: spacing.lg, gap: spacing.md },
   infoRow: { gap: spacing.md },
   infoItem: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start", backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border },
-  infoPrimary: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
-  infoSecondary: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
+  infoPrimary: { fontFamily: font(600), fontSize: 15, color: colors.onSurface },
+  infoSecondary: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, marginTop: 2 },
   distancePill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary },
   distanceText: { fontFamily: font(500), fontSize: 12, color: colors.onSurface },
   transBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.brandTertiary + "22", borderWidth: 1, borderColor: colors.brandTertiary + "55" },
   transBadgeText: { fontFamily: font(500), fontSize: 11, color: colors.brandPrimary, letterSpacing: 0.3 },
-  sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg, marginBottom: spacing.sm },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 23, lineHeight: 28, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
   aiDescBtn: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderWidth: 1, borderColor: colors.brandPrimary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 8 },
   aiDescText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   aiTag: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 6, backgroundColor: colors.brandTertiary + "44", paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },
   aiTagText: { fontFamily: font(500), fontSize: 10, color: colors.brandPrimary, letterSpacing: 0.5 },
-  desc: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurface },
+  desc: { fontFamily: font(400), fontSize: 16, lineHeight: 25, color: colors.onSurface },
   sourceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, backgroundColor: colors.brandTertiary + "40", borderRadius: radius.md },
   sourceText: { flex: 1, fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   poiCard: { width: 160, gap: 4 },
   poiImage: { width: 160, height: 100, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
   poiImagePlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: colors.brandPrimary + "18" },
   poiKindBadge: { position: "absolute", top: 8, left: 8, backgroundColor: "rgba(255,255,255,0.9)", paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
-  poiKindText: { fontFamily: font(500), fontSize: 9, color: colors.onSurface, textTransform: "uppercase", letterSpacing: 0.5 },
+  poiKindText: { fontFamily: font(500), fontSize: 11, color: colors.onSurface },
   poiName: { fontFamily: font(500), fontSize: 13, color: colors.onSurface, marginTop: spacing.sm },
   poiDistance: { fontFamily: font(400), fontSize: 11, color: colors.onSurfaceTertiary },
   threadHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xl },
@@ -396,10 +396,10 @@ const styles = StyleSheet.create({
   threadSend: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
   threadLoginBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "18" },
   threadLoginText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
-  stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: colors.surfaceSecondary, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: INK },
   stickyContent: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  stickyLabel: { fontFamily: font(500), fontSize: 16, color: colors.onSurface },
-  stickyTime: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
-  ctaBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.xl, paddingVertical: 14, borderRadius: radius.pill },
-  ctaText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 14 },
+  stickyLabel: { fontFamily: titleFont(), fontSize: 22, lineHeight: 27, color: LUCE },
+  stickyTime: { fontFamily: monoFont(), fontSize: 12.5, color: ON_DARK, marginTop: 2 },
+  ctaBtn: { backgroundColor: LUCE, paddingHorizontal: spacing.xl, paddingVertical: 14, borderRadius: radius.pill },
+  ctaText: { color: INK, fontFamily: font(600), fontSize: 15 },
 });

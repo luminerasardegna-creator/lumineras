@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE, monoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import EventCover from "@/src/components/EventCover";
@@ -80,11 +80,11 @@ export default function TodayZone() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  kicker: { fontFamily: font(700), fontSize: 13, letterSpacing: 1, color: BRAND_GREEN },
-  scroll: { paddingHorizontal: spacing.lg, paddingBottom: 60 },
-  title: { fontFamily: titleFont(700), fontSize: 28, color: TITLE },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  kicker: { fontFamily: monoFont(), fontSize: 14, color: LUCE },
+  scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 60 },
+  title: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 42, color: TITLE },
   date: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, marginTop: 4, marginBottom: spacing.lg },
   day: { fontFamily: titleFont(700), fontSize: 20, color: TITLE, marginTop: spacing.lg, marginBottom: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },

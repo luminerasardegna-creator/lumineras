@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linki
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, TERRA_DEEP } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, TERRA_DEEP, INK, LUCE, ON_DARK } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { THEMES, ThemeId, Percorso } from "@/src/percorsi";
@@ -170,10 +170,10 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
 const styles = StyleSheet.create({
   themesBox: { borderWidth: 1, borderColor: TERRA_DEEP, borderRadius: radius.lg, padding: 12, marginTop: 4 },
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: titleFont(700), fontSize: 20, color: TITLE },
-  subtitle: { fontFamily: font(500), fontSize: 16.5, lineHeight: 22, color: colors.onSurfaceTertiary, marginTop: 2 },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
+  subtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: ON_DARK, marginTop: 2 },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
   intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: -6, marginBottom: spacing.md },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },

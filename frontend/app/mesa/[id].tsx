@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as Calendar from "expo-calendar";
-import { colors, spacing, radius, font, oswald, BORDEAUX, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, oswald, BORDEAUX, BRAND_GREEN, INK, LUCE, TITLE, titleFont, WINE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MesaShareCard from "@/src/components/MesaShareCard";
@@ -364,7 +364,7 @@ export default function MesaDetail() {
         </View>
 
         <View style={styles.disclaimer} testID="mesa-disclaimer">
-          <Ionicons name="information-circle-outline" size={18} color="#7A2812" />
+          <Ionicons name="information-circle-outline" size={18} color="#6F1F33" />
           <Text style={styles.disclaimerText}>{t(lang, "mesa_disclaimer")}</Text>
         </View>
         {!!mesa.note && (
@@ -495,12 +495,12 @@ const Row = ({ icon, text, accent }: { icon: any; text: string; accent?: boolean
 
 const styles = StyleSheet.create({
   disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "rgba(122,40,18,0.08)", borderRadius: 12, padding: 12, marginVertical: 12 },
-  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#7A2812" },
+  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#6F1F33" },
   container: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: oswald(600), fontSize: 18, color: BORDEAUX, letterSpacing: 0.5, textTransform: "uppercase" },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: WINE },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
   hero: { alignItems: "center", gap: spacing.sm, marginBottom: spacing.lg },
   photoBanner: { width: "100%", height: 180, borderRadius: radius.lg, marginBottom: spacing.md, backgroundColor: colors.surfaceTertiary },
   mapBanner: { marginBottom: spacing.lg, borderWidth: 1, borderColor: colors.border },
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   rowText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, flex: 1, textTransform: "capitalize" },
   noteBox: { backgroundColor: colors.brandTertiary + "50", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.md },
   noteText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, lineHeight: 20 },
-  sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.xl, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 23, lineHeight: 28, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.md },
   attendees: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   attendee: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border },
   avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.brandTertiary, alignItems: "center", justifyContent: "center" },

@@ -1,14 +1,14 @@
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 
-// Global typography — Poppins only (local .ttf), as required by brand spec.
-// Light (300), Regular (400) and Bold (700).
+// Poppins for text, "Lumi Titoli" (Big Shoulders Black, the lettering of the website) for titles,
+// Spline Sans Mono for small labels. All SIL Open Font License, texts in assets/fonts.
 const FONTS = {
   Poppins_300: require("../assets/fonts/Poppins-Light.ttf"),
   Poppins_400: require("../assets/fonts/Poppins-Regular.ttf"),
   Poppins_700: require("../assets/fonts/Poppins-Bold.ttf"),
-  // Gelasio SemiBold Italic (SIL Open Font License): only for the big title in the home banner
-  Gelasio_600i: require("../assets/fonts/Gelasio-SemiBoldItalic.ttf"),
+  LumiTitoli_900: require("../assets/fonts/LumiTitoli-Black.ttf"),
+  SplineMono_500: require("../assets/fonts/SplineSansMono-Medium.ttf"),
 };
 
 export function useAppFonts() {

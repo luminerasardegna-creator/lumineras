@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, TITLE, LUCE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -53,7 +53,7 @@ export default function SostenibileScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <Image source={{ uri: "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=1200" }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient colors={["rgba(58,107,78,0.3)", "rgba(28,28,26,0.85)"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(13,42,31,0.25)", "rgba(13,42,31,0.95)"]} style={StyleSheet.absoluteFill} />
           <View style={styles.heroContent}>
             <View style={styles.leafBadge}><Ionicons name="leaf" size={18} color="#fff" /></View>
             <Text style={styles.heroTitle}>{t(lang, "sustain_title")}</Text>
@@ -149,13 +149,13 @@ const styles = StyleSheet.create({
   hero: { height: 180, position: "relative", overflow: "hidden" },
   heroContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm },
   leafBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.moodWild, alignItems: "center", justifyContent: "center" },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 28, color: "#fff" },
-  heroSubtitle: { fontFamily: font(400), fontSize: 14, color: "#fff", opacity: 0.9 },
+  heroTitle: { fontFamily: titleFont(700), fontSize: 40, lineHeight: 46, color: LUCE },
+  heroSubtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: "#fff" },
   centerPad: { paddingVertical: 64, alignItems: "center" },
   body: { padding: spacing.lg },
   badgeCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.moodWild + "12", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodWild + "40", padding: spacing.md, marginBottom: spacing.xl },
   badgeIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" },
-  badgeLevel: { fontFamily: font(500), fontSize: 16, color: colors.onSurface },
+  badgeLevel: { fontFamily: titleFont(), fontSize: 20, lineHeight: 25, color: colors.onSurface },
   badgePoints: { fontFamily: font(500), fontSize: 12, color: colors.moodWild, marginTop: 1 },
   progressTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceTertiary, marginTop: spacing.sm, overflow: "hidden" },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.moodWild },
@@ -166,20 +166,20 @@ const styles = StyleSheet.create({
   lbBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.xl },
   lbBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   pledgeHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
-  sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 23, lineHeight: 28, color: TITLE, marginBottom: spacing.md },
   tipsGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   tipCard: { width: "47%", flexGrow: 1, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
   tipCardPledged: { borderColor: colors.moodWild, backgroundColor: colors.moodWild + "10" },
   tipHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   tipIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.moodWild + "18", alignItems: "center", justifyContent: "center" },
   tipTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
-  tipText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, lineHeight: 17 },
+  tipText: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, lineHeight: 19 },
   articleCard: { flexDirection: "row", backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   articleImg: { width: 100, height: "100%", minHeight: 120, backgroundColor: colors.surfaceTertiary },
   articleBody: { flex: 1, padding: spacing.md, gap: 4 },
   catBadge: { alignSelf: "flex-start", backgroundColor: colors.moodWild + "18", paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
-  catText: { fontFamily: font(500), fontSize: 9, color: colors.moodWild, textTransform: "uppercase", letterSpacing: 0.5 },
-  articleTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface, marginTop: 2 },
+  catText: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
+  articleTitle: { fontFamily: titleFont(), fontSize: 18, lineHeight: 22, color: colors.onSurface, marginTop: 2 },
   articleSummary: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, lineHeight: 16 },
   articleFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
   articleSource: { fontFamily: font(500), fontSize: 11, color: colors.muted, flex: 1 },

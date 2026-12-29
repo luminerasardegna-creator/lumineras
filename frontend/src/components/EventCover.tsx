@@ -1,11 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { Image, ImageStyle } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
 // Colours of the cover drawn when an event has no picture of its own:
 // each event gets one from its id, so cards next to each other look different.
-const PALETTE = ["#7A2812", "#2E4D40", "#5B4B8A", "#3A6B8C", "#8A5A1F", "#8A3B5B", "#4E6B3A", "#6B3A2E"];
+const PALETTE = ["#6F1F33", "#0D2A1F", "#4F4584", "#2F5F80", "#7A5510", "#8A3B5B", "#1F5C42", "#8A3A2A"];
 
 const MOOD_ICON: Record<string, string> = {
   "mood-newyear": "sparkles",
@@ -34,10 +34,11 @@ type Props = {
   small?: boolean;
 };
 
-/** The event's picture, or a coloured cover with an icon and the place when there is none. */
+/** The event's picture, or a coloured cover with an icon and the place when there is none or it cannot be loaded. */
 export default function EventCover({ uri, seed, label, moodId, style, transition, small }: Props) {
-  if (uri) {
-    return <Image source={{ uri }} style={style as StyleProp<ImageStyle>} contentFit="cover" transition={transition} />;
+  const [broken, setBroken] = useState<string | null>(null);
+  if (uri && broken !== uri) {
+    return <Image source={{ uri }} style={style as StyleProp<ImageStyle>} contentFit="cover" transition={transition} onError={() => setBroken(uri)} />;
   }
   const h = hash(seed || label || "lumi");
   const bg = PALETTE[h % PALETTE.length];
@@ -47,7 +48,7 @@ export default function EventCover({ uri, seed, label, moodId, style, transition
       <View style={[styles.dot, { top: "12%", left: `${10 + (h % 50)}%` }]} />
       <View style={[styles.dot, styles.dotSmall, { top: "30%", left: `${55 + (h % 30)}%` }]} />
       <View style={[styles.dot, styles.dotSmall, { top: "8%", left: `${70 - (h % 40)}%` }]} />
-      <Ionicons name={icon as any} size={small ? 26 : 40} color="rgba(250,250,247,0.9)" />
+      <Ionicons name={icon as any} size={small ? 26 : 40} color="#FFF0A6" />
       {!!label && (
         <Text style={[styles.label, small && { fontSize: 11 }]} numberOfLines={2}>{label}</Text>
       )}
