@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -85,9 +85,9 @@ export default function MuseumsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
+  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
   subtitle: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.md, marginBottom: spacing.sm },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   scroll: { paddingHorizontal: spacing.lg, paddingBottom: 40 },

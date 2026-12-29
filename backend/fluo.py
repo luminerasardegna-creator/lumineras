@@ -37,11 +37,11 @@ def title(size):
 
 
 def bold(size):
-    return font("Poppins-Bold.ttf", size)
+    return font("SplineSansMono-Bold.ttf", size)
 
 
 def regular(size):
-    return font("Poppins-Regular.ttf", size)
+    return font("SplineSansMono-Regular.ttf", size)
 
 
 def jpeg(img, quality=92) -> bytes:

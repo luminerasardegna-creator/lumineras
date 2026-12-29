@@ -179,7 +179,7 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
     for i, ln in enumerate(brand):
         dr.text((bx + 152, 234 + i * 46), ln, font=f_brand, fill=NIGHT, anchor="lm")
     y = 372
-    dr.text((W / 2, y), "Il mio itinerario", font=bold(38), fill=VIOLET, anchor="mm")
+    dr.text((W / 2, y - 8), "Il mio itinerario", font=bold(38), fill=VIOLET, anchor="mm")
     y += 32
     for ln in lines:
         dr.text((W / 2, y + 59), ln, font=f_title, fill=NIGHT, anchor="mm")
@@ -288,8 +288,8 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     for ln in lines:
         dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=T["title"])
         y += 116
-    dr.text(((W - dr.textlength(date_label, font=f_date)) / 2, y + 8), date_label, font=f_date, fill=T["date"])
-    y += 74
+    dr.text(((W - dr.textlength(date_label, font=f_date)) / 2, y + 16), date_label, font=f_date, fill=T["date"])
+    y += 82
     # grid of posters
     gap, side = 26, 60
     cols, rows = 2, 3

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicat
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, NIGHT, TITLE, INK, LUCE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, NIGHT, TITLE, INK, LUCE, VIOLET } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
 import { Avatar } from "@/src/avatars";
@@ -266,7 +266,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: NIGHT },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
-  headerTitle: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 44, color: LUCE, backgroundColor: INK, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, marginBottom: spacing.lg },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 44, color: LUCE, backgroundColor: VIOLET, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, marginBottom: spacing.lg },
   userCard: {
     flexDirection: "row", alignItems: "center", gap: spacing.md,
     backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   },
   rowBtnText: { flex: 1, fontFamily: font(500), fontSize: 15, color: colors.onSurface },
   footer: { textAlign: "center", fontFamily: font(400), fontSize: 11, color: colors.muted, marginTop: spacing.xl },
-  deleteBox: { marginTop: spacing.md, backgroundColor: colors.error + "0D", borderWidth: 1, borderColor: colors.error + "33", borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
+  deleteBox: { marginTop: spacing.md, backgroundColor: "#FCE4EF", borderWidth: 1, borderColor: colors.error + "33", borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
   deleteWarn: { fontFamily: font(400), fontSize: 13, color: colors.onSurface, lineHeight: 18 },
   deleteCancelBtn: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   deleteCancelText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },

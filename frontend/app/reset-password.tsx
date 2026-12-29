@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, Scroll
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, BRAND_GREEN, titleFont, INK } from "@/src/theme";
+import { colors, spacing, radius, font, BRAND_GREEN, titleFont, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -94,7 +94,7 @@ export default function ResetPasswordScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  header: { paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   backBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg, paddingTop: spacing.xl },
   title: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 40, color: colors.onSurface, marginBottom: spacing.sm },

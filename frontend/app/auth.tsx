@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, Scroll
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { colors, spacing, radius, font, titleFont, INK, LUCE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, INK, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { googleReturn } from "@/src/google-login";
 import { pageBeforeLogin, safePage } from "@/src/after-login";
@@ -185,9 +185,9 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  header: { flexDirection: "row", gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  brand: { fontFamily: titleFont(), fontSize: 28, lineHeight: 34, color: LUCE },
+  brand: { fontFamily: titleFont(), fontSize: 28, lineHeight: 34, color: INK },
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
   title: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 40, color: colors.onSurface, marginBottom: spacing.lg },
   segRow: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 4, marginBottom: spacing.xl },

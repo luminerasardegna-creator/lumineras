@@ -1,15 +1,18 @@
-// LUMI design tokens: the look of luminerasardegna.it ("lumi accesi").
-// Sea green and light green for the pages, night green for bars and buttons,
-// lamp yellow for what is lit (selected, numbers, titles on dark), wine for Sa Mesa and the holidays.
-export const INK = "#0D2A1F";     // night green: bars, buttons, strong text
-export const LUCE = "#FFF0A6";    // lamp yellow: only on INK or WINE, or as a background under INK
-export const SEA = "#5FA884";     // sea green
-export const WINE = "#6F1F33";    // Sa Mesa, holidays
-export const ON_DARK = "#E6F2E4"; // body text on INK
+// LUMI design tokens: bright colour blocks with the lights of the island ("lumi fluo").
+// The same palette is in backend/fluo.py for the Instagram pictures.
+export const INK = "#2A1850";     // night violet: island, bottom bar, strong text
+export const LUCE = "#FFF27A";    // lamp yellow: only on INK, VIOLET or WINE, or as a background under INK
+export const SEA = "#1CC4D8";     // cyan: sea, Map
+export const LIME = "#B9E769";    // lime: page headers, under INK
+export const WINE = "#D10F6E";    // fuchsia: main buttons, Sa Mesa, holidays (white or LUCE text)
+export const VIOLET = "#5B3A93";  // violet: links, icons, Profile
+export const VERDE = "#0E7D6E";   // sea green: free, success, nature
+export const HEAD_SOFT = "#46306F"; // small text on LIME or SEA
+export const ON_DARK = "#F1FAEF"; // body text on INK
 
 const PALETTE = {
-  name: "Lumi accesi", bg: "#E6F2E4", card: "#F7FBF4", raised: "#CFE3D3", text: INK, textSoft: "#34503F",
-  accent: WINE, accentSoft: LUCE, onAccentSoft: INK, border: "#B5CFBE", muted: "#55705F",
+  name: "Lumi fluo", bg: "#F1FAEF", card: "#FFFFFF", raised: "#DDF1DC", text: INK, textSoft: "#51446F",
+  accent: WINE, accentSoft: LUCE, onAccentSoft: INK, border: "#C6E3CC", muted: "#6D6189",
 };
 export { PALETTE };
 
@@ -34,28 +37,28 @@ export const colors = {
   surfaceInverse: INK,
   onSurfaceInverse: ON_DARK,
   brand: SEA,
-  brandPrimary: INK,
-  onBrandPrimary: LUCE,
-  brandSecondary: "#1F5C42",
+  brandPrimary: WINE,
+  onBrandPrimary: "#FFFFFF",
+  brandSecondary: VIOLET,
   brandTertiary: LUCE,
   onBrandTertiary: INK,
-  success: "#2F6B49",
+  success: VERDE,
   onSuccess: "#FFFFFF",
   warning: "#E0A93B",
   onWarning: INK,
-  error: "#A32A24",
+  error: "#B3261E",
   onError: "#FFFFFF",
   info: PALETTE.textSoft,
   onInfo: "#FFFFFF",
   border: PALETTE.border,
-  borderStrong: "#8FB39C",
+  borderStrong: "#9A86BE",
   divider: PALETTE.border,
   muted: PALETTE.muted,
-  moodTradition: "#C65A41",
-  moodWild: "#3A6B4E",
-  moodFood: "#8A3A40",
-  moodNightlife: "#DDA74F",
-  moodNewYear: "#C99A2E",
+  moodTradition: "#D9480F",
+  moodWild: VERDE,
+  moodFood: WINE,
+  moodNightlife: "#7A3FC4",
+  moodNewYear: "#B07700",
 };
 
 export const spacing = {
@@ -76,31 +79,31 @@ export const radius = {
 };
 
 export const fonts = {
-  regular: "Poppins_400",
-  medium: "Poppins_400",
+  regular: "SplineMono_400",
+  medium: "SplineMono_400",
 };
 
 // Official LUMI logo (brand asset) — local file
 export const LOGO = require("../assets/images/lumi-logo.png");
 
 // New brand palette (RGB provided by the client)
-export const BRAND_GREEN = "#1F5C42";       // links, icons, buttons with white text
+export const BRAND_GREEN = VIOLET;       // links, icons, buttons with white text
 export const BRAND_GREEN_MED = SEA;
 export const BRAND_GREEN_LIGHT = PALETTE.raised;
 // Bordeaux / red-wine accent (Sa Mesa)
 export const BORDEAUX = WINE;
 
-// ── Typography: "Lumi Titoli" (Big Shoulders Black, enlarged) for titles, Poppins for text,
-// Spline Sans Mono for small labels ──
+// ── Typography: "Lumi Titoli" (Big Shoulders Black, enlarged) for titles,
+// Spline Sans Mono for everything else ──
 export const font = (weight: 400 | 500 | 600 = 400) =>
-  weight >= 600 ? "Poppins_700" : "Poppins_400";
+  weight >= 600 ? "SplineMono_700" : "SplineMono_400";
 export const titleFont = (_weight: 600 | 700 = 600) => "LumiTitoli_900";
 export const monoFont = () => "SplineMono_500";
 export const oswald = (_weight: 400 | 500 | 600 | 700 = 500) => "LumiTitoli_900";
 export const displayFont = () => "LumiTitoli_900";
 export const heroFont = () => "LumiTitoli_900";
 export const brandFont = () => "LumiTitoli_900";
-export const serifFont = () => "Poppins_300";
+export const serifFont = () => "SplineMono_400";
 
 // Fixed brand claim (kept for backward compat; UI now uses localized i18n key).
 export const BRAND_CLAIM = "Light Up Your Island Days.";
@@ -118,10 +121,12 @@ export const moodColor = (moodId: string): string => {
     case "mood-newyear":
       return colors.moodNewYear;
     case "mood-culture":
-      return "#3A6B8C";
+      return "#0E7FA0";
     case "mood-kids":
-      return "#E0913A";
+      return "#D2620A";
+    case "mood-cinema":
+      return INK;
     default:
-      return colors.brandPrimary;
+      return VIOLET;
   }
 };

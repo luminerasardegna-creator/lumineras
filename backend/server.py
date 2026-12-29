@@ -2379,20 +2379,20 @@ _LOGO_PATH = Path(__file__).parent.parent / "frontend" / "assets" / "images" / "
 
 
 def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None, extra_lines: Optional[List[str]] = None, cta: str = "Scopri di più su LUMI") -> bytes:
-    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL, "Notte di stelle" style.
+    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL, "Lumi fluo" style.
     The bottom button shows a call to action (cta); the real link travels in the share message."""
     from PIL import Image as PImage, ImageDraw, ImageFont
     import io
     W, H = 1080, 1350
-    GREEN, DARK, GRAY = "#629983", "#1C1C1A", "#6B6B66"
-    img = PImage.new("RGB", (W, H), "#FFFFFF")
-    # soft sage decorative curves (echoing the round logo)
+    GREEN, DARK, GRAY = "#5B3A93", "#2A1850", "#5A4C78"
+    img = PImage.new("RGB", (W, H), "#F1FAEF")
+    # bright decorative curves (echoing the round logo)
     overlay = PImage.new("RGBA", (W, H), (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)
-    od.ellipse([W - 320, -260, W + 280, 340], fill=(142, 188, 164, 80))
-    od.ellipse([-300, H - 340, 320, H + 280], fill=(142, 188, 164, 62))
-    od.ellipse([-120, 470, 130, 720], outline=(142, 188, 164, 70), width=26)
-    od.ellipse([W - 120, H - 480, W - 70, H - 430], fill=(98, 153, 131, 90))
+    od.ellipse([W - 320, -260, W + 280, 340], fill=(28, 196, 216, 150))
+    od.ellipse([-300, H - 340, 320, H + 280], fill=(185, 231, 105, 190))
+    od.ellipse([-120, 470, 130, 720], outline=(28, 196, 216, 120), width=26)
+    od.ellipse([W - 120, H - 480, W - 70, H - 430], fill=(240, 18, 127, 200))
     img = PImage.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     dr = ImageDraw.Draw(img)
 
@@ -2402,11 +2402,11 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         except Exception:
             return ImageFont.load_default()
 
-    f_brand = _font("Poppins-Bold.ttf", 38)
-    f_title = _font("Poppins-Bold.ttf", 78)
-    f_date = _font("Poppins-Regular.ttf", 40)
-    f_people = _font("Poppins-Bold.ttf", 44)
-    f_link = _font("Poppins-Regular.ttf", 30)
+    f_brand = _font("SplineSansMono-Bold.ttf", 38)
+    f_title = _font("LumiTitoli-Black.ttf", 96)
+    f_date = _font("SplineSansMono-Regular.ttf", 40)
+    f_people = _font("SplineSansMono-Bold.ttf", 44)
+    f_link = _font("SplineSansMono-Regular.ttf", 30)
 
     # logo centered top (white background made transparent)
     try:
@@ -2449,7 +2449,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
 
     # optional extra lines (e.g. itinerary steps)
     if extra_lines:
-        f_line = _font("Poppins-Regular.ttf", 34)
+        f_line = _font("SplineSansMono-Regular.ttf", 34)
         for el in extra_lines[:6]:
             txt = el if len(el) <= 46 else el[:45] + "…"
             y = _center(txt, f_line, DARK, y) + 22
@@ -2480,7 +2480,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         bbox = dr.textbbox((0, 0), pill_txt, font=f_people)
         pw = bbox[2] - bbox[0] + 130
         px, ph_ = (W - pw) // 2, 96
-        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#DCEAE2")
+        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#DDF1DC")
         dr.text((px + 90, y + (ph_ - (bbox[3] - bbox[1])) // 2 - bbox[1]), pill_txt, font=f_people, fill=GREEN)
         dr.ellipse([px + 40, y + ph_ // 2 - 14, px + 68, y + ph_ // 2 + 14], fill=GREEN)
         y += ph_ + 90
@@ -2489,7 +2489,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     ltxt = cta or "LUMI"
     lsize = 40
     while lsize > 16:
-        f_link = _font("Poppins-Bold.ttf", lsize)
+        f_link = _font("SplineSansMono-Bold.ttf", lsize)
         bbox = dr.textbbox((0, 0), ltxt, font=f_link)
         if bbox[2] - bbox[0] <= W - 210:
             break
@@ -2497,7 +2497,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     lw = min(bbox[2] - bbox[0] + 140, W - 120)
     lx, lh = (W - lw) // 2, 96
     ly = max(y, H - 190)
-    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill=GREEN)
+    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill="#D10F6E")
     dr.text((lx + 70, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill="#FFFFFF")
 
     buf = io.BytesIO()

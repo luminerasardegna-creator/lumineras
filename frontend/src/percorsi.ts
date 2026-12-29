@@ -1,11 +1,11 @@
 // Themes of the Itinerari page (same ids as backend/percorsi.py)
 export const THEMES = [
-  { id: "wild", icon: "leaf-outline", color: "#1F5C42" },
-  { id: "letterari", icon: "book-outline", color: "#5B4B8A" },
-  { id: "storia", icon: "hourglass-outline", color: "#6F1F33" },
-  { id: "arte", icon: "color-palette-outline", color: "#8A3B5B" },
-  { id: "sapori", icon: "wine-outline", color: "#8A5A1F" },
-  { id: "mare", icon: "boat-outline", color: "#2F5F80" },
+  { id: "wild", icon: "leaf-outline", color: "#0E7D6E" },
+  { id: "letterari", icon: "book-outline", color: "#5B3A93" },
+  { id: "storia", icon: "hourglass-outline", color: "#D10F6E" },
+  { id: "arte", icon: "color-palette-outline", color: "#8E2A8C" },
+  { id: "sapori", icon: "wine-outline", color: "#B0510A" },
+  { id: "mare", icon: "boat-outline", color: "#0E7FA0" },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];

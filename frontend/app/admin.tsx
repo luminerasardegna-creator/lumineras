@@ -6,7 +6,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { pickFromGallery } from "@/src/image-picker";
-import { colors, spacing, radius, font, moodColor, INK, LUCE, ON_DARK, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME, HEAD_SOFT } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
@@ -438,7 +438,7 @@ export default function AdminScreen() {
                 )}
               </Pressable>
               {srcMsg && (
-                <View style={[styles.importToast, { backgroundColor: srcMsg.ok ? colors.success + "18" : colors.error + "18" }]}>
+                <View style={[styles.importToast, { backgroundColor: srcMsg.ok ? colors.success + "18" : "#FCE4EF" }]}>
                   <Text style={[styles.importToastText, { color: srcMsg.ok ? colors.success : colors.error }]}>{srcMsg.text}</Text>
                 </View>
               )}
@@ -492,7 +492,7 @@ export default function AdminScreen() {
                 )}
               </Pressable>
               {icalMsg && (
-                <View style={[styles.importToast, { backgroundColor: icalMsg.ok ? colors.success + "18" : colors.error + "18" }]}>
+                <View style={[styles.importToast, { backgroundColor: icalMsg.ok ? colors.success + "18" : "#FCE4EF" }]}>
                   <Text style={[styles.importToastText, { color: icalMsg.ok ? colors.success : colors.error }]}>{icalMsg.text}</Text>
                 </View>
               )}
@@ -598,7 +598,7 @@ export default function AdminScreen() {
                 )}
               </Pressable>
               {posterMsg && (
-                <View style={[styles.importToast, { backgroundColor: posterMsg.ok ? colors.success + "18" : colors.error + "18" }]}>
+                <View style={[styles.importToast, { backgroundColor: posterMsg.ok ? colors.success + "18" : "#FCE4EF" }]}>
                   <Text style={[styles.importToastText, { color: posterMsg.ok ? colors.success : colors.error }]}>{posterMsg.text}</Text>
                 </View>
               )}
@@ -639,7 +639,7 @@ export default function AdminScreen() {
               )}
 
               {importMsg && (
-                <View style={[styles.importToast, { backgroundColor: importMsg.ok ? colors.success + "18" : colors.error + "18" }]}>
+                <View style={[styles.importToast, { backgroundColor: importMsg.ok ? colors.success + "18" : "#FCE4EF" }]}>
                   <Text style={[styles.importToastText, { color: importMsg.ok ? colors.success : colors.error }]}>{importMsg.text}</Text>
                 </View>
               )}
@@ -725,10 +725,10 @@ const styles = StyleSheet.create({
   shotsTitle: { fontFamily: font(600), fontSize: 16, color: "#fff" },
   shotsHint: { fontFamily: font(400), fontSize: 13, color: "#fff" },
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: titleFont(700), fontSize: 18, lineHeight: 24, color: LUCE },
-  subtitle: { fontFamily: font(400), fontSize: 12, color: ON_DARK},
+  title: { fontFamily: titleFont(700), fontSize: 18, lineHeight: 24, color: INK },
+  subtitle: { fontFamily: font(400), fontSize: 12, color: HEAD_SOFT},
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.xxxl },
   importBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.sm },
@@ -750,7 +750,7 @@ const styles = StyleSheet.create({
   pendingLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1 },
   pendingHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.lg },
   approveAllBtn: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 7 },
-  approveAllBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.brandPrimary + "12", borderWidth: 1, borderColor: colors.brandPrimary + "35", borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
+  approveAllBar: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: "#FCE4EF", borderWidth: 1, borderColor: colors.brandPrimary + "35", borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
   approveAllBarText: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },
   approveAllText: { color: "#fff", fontFamily: font(500), fontSize: 12 },
   srcAddBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.moodWild + "55", borderRadius: radius.pill, paddingVertical: 11, marginTop: spacing.sm, backgroundColor: colors.surface },
@@ -759,7 +759,7 @@ const styles = StyleSheet.create({
   posterBtnText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   fieldLabel: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: spacing.sm, marginBottom: 4 },
   fieldInput: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 14, color: colors.onSurface },
-  noLinkBox: { backgroundColor: colors.error + "0D", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.error + "33", padding: spacing.md, marginBottom: spacing.md },
+  noLinkBox: { backgroundColor: "#FCE4EF", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.error + "33", padding: spacing.md, marginBottom: spacing.md },
   noLinkCheckBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.error + "55", borderRadius: radius.pill, paddingVertical: 10, backgroundColor: colors.surface },
   noLinkCheckText: { fontFamily: font(500), fontSize: 13, color: colors.error },
   noLinkDeleteAllBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.error, borderRadius: radius.pill, paddingVertical: 10 },
@@ -767,7 +767,7 @@ const styles = StyleSheet.create({
   noLinkRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   noLinkActBtn: { width: 34, height: 34, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
   brokenProgress: { fontFamily: font(500), fontSize: 12, color: colors.error, marginTop: spacing.sm, textAlign: "center" },
-  brokenBadge: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 3, backgroundColor: colors.error + "18", alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },
+  brokenBadge: { flexDirection: "row", alignItems: "center", gap: 3, marginTop: 3, backgroundColor: "#FCE4EF", alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },
   brokenBadgeText: { fontFamily: font(500), fontSize: 10, color: colors.error },
   siteBox: { backgroundColor: colors.moodWild + "10", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodWild + "33", padding: spacing.md, marginBottom: spacing.md, gap: spacing.sm },
   siteResult: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.sm, gap: 4 },
@@ -776,7 +776,7 @@ const styles = StyleSheet.create({
   siteCount: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
   siteWhen: { fontFamily: font(400), fontSize: 10, color: colors.muted, marginTop: 2 },
   siteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.moodWild, borderRadius: radius.pill, paddingVertical: spacing.md },
-  icalBox: { backgroundColor: colors.moodFood + "10", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodFood + "33", padding: spacing.md, marginBottom: spacing.md },
+  icalBox: { backgroundColor: "#FCE4EF", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodFood + "33", padding: spacing.md, marginBottom: spacing.md },
   icalBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.moodFood, borderRadius: radius.pill, paddingVertical: 12, marginTop: spacing.md },
   icalPickBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: colors.moodFood + "55", borderRadius: radius.pill, paddingVertical: 11, marginTop: spacing.md, backgroundColor: colors.surface },
   icalPickText: { fontFamily: font(500), fontSize: 13, color: colors.moodFood },
@@ -785,7 +785,7 @@ const styles = StyleSheet.create({
   previewWrap: { marginTop: spacing.md, gap: spacing.sm },
   previewLabel: { fontFamily: font(500), fontSize: 11, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1 },
   draftRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  draftRowActive: { borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "30" },
+  draftRowActive: { borderColor: colors.brandPrimary, backgroundColor: "#FFFBD0" },
   draftTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   draftMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   dupBadge: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, backgroundColor: colors.warning + "22", alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill },

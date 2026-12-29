@@ -66,7 +66,7 @@ const dict: Record<Lang, Record<string, string>> = {
     pwd_bad_link: "Link non valido o scaduto: chiedine uno nuovo.",
     pwd_error: "Qualcosa non ha funzionato. Riprova tra poco.",
     itin_where: "Dove vuoi andare?",
-    itin_where_ph: "Es. Bosa (vuoto = tutta la Sardegna)",
+    itin_where_ph: "Es. Bosa, o tutta l'isola",
     itin_like: "Cosa ti piace?",
     itin_like_ph: "Es. musica, vino, archeologia…",
     itin_st_read: "Leggi su Sardegna Turismo",

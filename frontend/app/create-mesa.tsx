@@ -309,7 +309,7 @@ export default function CreateMesaScreen() {
           </Pressable>
 
           <View style={styles.disclaimer} testID="mesa-disclaimer">
-            <Ionicons name="information-circle-outline" size={18} color="#6F1F33" />
+            <Ionicons name="information-circle-outline" size={18} color="#D10F6E" />
             <Text style={styles.disclaimerText}>{t(lang, "mesa_host_commit")}</Text>
           </View>
           {msg && <Text style={styles.errorText}>{msg}</Text>}
@@ -326,8 +326,8 @@ export default function CreateMesaScreen() {
 }
 
 const styles = StyleSheet.create({
-  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "rgba(122,40,18,0.08)", borderRadius: 12, padding: 12, marginVertical: 12 },
-  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#6F1F33" },
+  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FCE4EF", borderRadius: 12, padding: 12, marginVertical: 12 },
+  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#D10F6E" },
   container: { flex: 1, backgroundColor: colors.surface },
   headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: WINE },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
   noResults: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: spacing.sm },
   selectedBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.success + "14", borderWidth: 1, borderColor: colors.success + "40", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm },
   restRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  restRowActive: { backgroundColor: colors.brandTertiary + "40" },
+  restRowActive: { backgroundColor: "#FFFBD0" },
   restName: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   restMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   calBox: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, padding: spacing.md, marginBottom: spacing.md },

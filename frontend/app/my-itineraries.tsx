@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, Refresh
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { placeParams } from "@/src/places";
@@ -156,9 +156,9 @@ export default function MyItinerariesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
   center: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.xxxl },
   emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
   card: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: font(500), fontSize: 15, color: colors.onSurface },
   cardMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   body: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
-  summary: { fontFamily: font(400), fontSize: 13, lineHeight: 19, color: colors.onSurfaceSecondary, backgroundColor: colors.brandTertiary + "33", borderRadius: radius.md, padding: spacing.sm },
+  summary: { fontFamily: font(400), fontSize: 13, lineHeight: 19, color: colors.onSurfaceSecondary, backgroundColor: "#FFFBD0", borderRadius: radius.md, padding: spacing.sm },
   dayHeader: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4, backgroundColor: BRAND_GREEN + "15", alignSelf: "flex-start", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
   dayHeaderText: { fontFamily: font(600), fontSize: 11, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
   step: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },

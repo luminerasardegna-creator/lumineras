@@ -364,7 +364,7 @@ export default function MesaDetail() {
         </View>
 
         <View style={styles.disclaimer} testID="mesa-disclaimer">
-          <Ionicons name="information-circle-outline" size={18} color="#6F1F33" />
+          <Ionicons name="information-circle-outline" size={18} color="#D10F6E" />
           <Text style={styles.disclaimerText}>{t(lang, "mesa_disclaimer")}</Text>
         </View>
         {!!mesa.note && (
@@ -494,8 +494,8 @@ const Row = ({ icon, text, accent }: { icon: any; text: string; accent?: boolean
 );
 
 const styles = StyleSheet.create({
-  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "rgba(122,40,18,0.08)", borderRadius: 12, padding: 12, marginVertical: 12 },
-  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#6F1F33" },
+  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FCE4EF", borderRadius: 12, padding: 12, marginVertical: 12 },
+  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: colors.onSurface },
   container: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: WINE },
@@ -507,7 +507,7 @@ const styles = StyleSheet.create({
   reminderLabel: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg, marginBottom: spacing.sm },
   manageRow: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
   manageBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
-  deleteBtn: { borderColor: colors.error + "55", backgroundColor: colors.error + "10" },
+  deleteBtn: { borderColor: colors.error + "55", backgroundColor: "#FCE4EF" },
   manageText: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   reminderNote: { fontFamily: font(400), fontSize: 13, lineHeight: 19, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
   reminderRow: { flexDirection: "row", gap: spacing.sm },
@@ -516,17 +516,17 @@ const styles = StyleSheet.create({
   remText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
   remTextActive: { color: colors.onBrandPrimary },
   ctaRow: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
-  calBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 13, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: colors.brandTertiary + "22" },
-  calText: { fontFamily: font(500), fontSize: 14, color: colors.brandPrimary },
+  calBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 13, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: "#FFFBD0" },
+  calText: { flexShrink: 1, fontFamily: font(500), fontSize: 13, lineHeight: 17, color: colors.brandPrimary },
   shareBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 13, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   shareText: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
-  heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.moodFood + "18", alignItems: "center", justifyContent: "center" },
+  heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#FCE4EF", alignItems: "center", justifyContent: "center" },
   restName: { fontFamily: oswald(600), fontSize: 24, color: BORDEAUX, textAlign: "center", letterSpacing: 0.3 },
   meta: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, textAlign: "center" },
   infoCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   rowText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, flex: 1, textTransform: "capitalize" },
-  noteBox: { backgroundColor: colors.brandTertiary + "50", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.md },
+  noteBox: { backgroundColor: "#FFFBD0", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.md },
   noteText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, lineHeight: 20 },
   sectionTitle: { fontFamily: titleFont(700), fontSize: 23, lineHeight: 28, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.md },
   attendees: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Refre
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, SAND, INK, LUCE, ON_DARK, titleFont } from "@/src/theme";
+import { colors, spacing, radius, font, SAND, INK, titleFont, LIME, HEAD_SOFT } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 
 const PERIODS = [
@@ -12,7 +12,7 @@ const PERIODS = [
   { days: 30, label: "30 giorni" },
   { days: 90, label: "90 giorni" },
 ];
-const BAR = "#1F5C42";
+const BAR = "#5B3A93";
 const PLOT_H = 140;
 
 type Point = { key: string; visitors: number; views: number };
@@ -261,10 +261,10 @@ export default function AdminVisitsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
-  subtitle: { fontFamily: font(400), fontSize: 12, color: ON_DARK},
+  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
+  subtitle: { fontFamily: font(400), fontSize: 12, color: HEAD_SOFT},
   content: { padding: spacing.lg, paddingBottom: 40, gap: spacing.md, width: "100%", maxWidth: 760, alignSelf: "center" },
   periods: { flexDirection: "row", gap: spacing.sm },
   period: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border },

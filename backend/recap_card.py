@@ -187,7 +187,7 @@ def _cover(data: dict, festive: bool, words: list = None):
         dr.text((mid, y), text, font=font, fill=fill, anchor="mm")
 
     y = SAFE_TOP + 112
-    write(y, "Eventi della settimana", _bold(41), VIOLET)  # short: the icon of the grid is on its right
+    write(y, "Eventi della settimana", _bold(37), VIOLET)  # short: the icon of the grid is on its right
     size = 236
     while size > 60:  # on one line if it stays large, otherwise on two
         lines = _wrap(dr, data["name"], _title_font(size), room, 3)
