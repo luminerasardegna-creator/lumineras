@@ -191,7 +191,7 @@ def _cover(data: dict, festive: bool, words: list = None):
     size = 236
     while size > 60:  # on one line if it stays large, otherwise on two
         lines = _wrap(dr, data["name"], _title_font(size), room, 3)
-        if not any(ln.endswith("…") for ln in lines) and (len(lines) == 1 and size >= 150 or len(lines) == 2 and size <= 110):
+        if not any(ln.endswith("…") for ln in lines) and (len(lines) == 1 and size >= 112 or len(lines) == 2 and size <= 106):
             break
         size -= 4
     f, y = _title_font(size), y + 56 - (6 if len(lines) == 2 else 0)
