@@ -124,6 +124,18 @@ MANUAL_EVENTS = [
         "lat": 40.7150, "lon": 8.5420, "moods": [TRAD], "is_free": True, "price": "Offerta libera", "link": "https://www.theatrenvol.org",
     },
     # Fuori Onda on 31 December is in the card above (its own New Year card would be a double)
+    {
+        "id": "manual-fuori-onda-pomeridiano-6-gennaio-2027",
+        "title": "FUORI ONDA pomeridiano",
+        "description": "Spettacolo di circo teatro contemporaneo di Theatre en vol e Circo Krom, con musica dal vivo e senza animali, "
+                       "nel tendone riscaldato dello Spazio TEV. Ingresso a offerta libera, prenotazioni al 328 2984086. "
+                       "Ingresso da Via Giuseppe De Martini 5.",
+        "start": "2027-01-06T16:00:00+01:00", "end": None,
+        "location_name": "Spazio TEV", "address_complete": "Via Giuseppe De Martini 5, Sassari",
+        "lat": 40.7528611, "lon": 8.5145409, "moods": ["mood-kids"], "is_free": True, "price": "Offerta libera",
+        "link": "https://www.instagram.com/theatrenvol_official/",
+        "image": "https://lumi-backend-w4ic.onrender.com/api/files/lumi-sardegna/uploads/8fc3e424-9352-497c-95f2-fbc8af54787d/9d409c30-4ec2-4d7c-a3a0-8ae62ae62a9e.jpg",
+    },
     # ---- second batch (15 Dec, late evening) ----
     {
         "id": "manual-edoardo-leo-sassari-2027",
@@ -4806,6 +4818,13 @@ async def _fix_fuori_onda(db):
         if d.get("title_it") == "Capodanno al Fuori Onda":  # it read as if Fuori Onda were the place
             upd.update({"title_it": "Capodanno Fuori Onda", "title_en": None, "title_de": None, "title_fr": None, "title_es": None})
         await db.events.update_one({"id": eid, "location_name": "15"}, {"$set": upd})
+    # No 16:00 show on 5 January (confirmed 29/12/2026): the organiser's card keeps 3-4 January, the 6th has its own card
+    d = await db.events.find_one({"id": _FUORI_ONDA[2], "end_datetime": {"$regex": "^2027-01-06"}}, {"_id": 0, "description_it": 1})
+    if d:
+        await db.events.update_one({"id": _FUORI_ONDA[2]}, {"$set": {
+            "end_datetime": "2027-01-04T22:59:00+00:00",
+            "description_it": f"{(d.get('description_it') or '').strip()}\n\nAlle 16:00 il 3, il 4 e il 6 gennaio.".strip(),
+            "description_en": None, "description_de": None, "description_fr": None, "description_es": None}})
 
 
 async def _fix_times(db):
