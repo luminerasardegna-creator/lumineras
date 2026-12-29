@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, StyleSheet, Modal, Pressable, Platform, ScrollView, ActivityIndicator, Dimensions } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
@@ -6,14 +6,40 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { font, spacing, radius, colors, BRAND_GREEN, NIGHT_CARD, TITLE } from "@/src/theme";
 import { t, Lang } from "@/src/i18n";
+import { recapCaption, CaptionRecap } from "@/src/recapCaption";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 const APP = "https://lumineras-frontend.vercel.app";
 type Size = "post" | "story";
 const MAX = 10;
 
+/** Copies from inside a tap. The hidden field is for browsers that refuse the clipboard (some in-app ones). */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.readOnly = true;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    // inside the window: it takes the focus back from anything outside
+    (document.querySelector('[aria-modal="true"]') || document.body).appendChild(box);
+    box.select();
+    box.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { /* not allowed */ }
+    box.remove();
+    return ok;
+  }
+}
+
 /** The pictures of a weekly recap: preview, "post" or "story", and the button that opens the phone's share sheet. */
-export default function RecapShare({ zone, name, lang, onClose }: { zone: string; name: string; lang: Lang; onClose: () => void }) {
+export default function RecapShare({ recap, lang, onClose }: { recap: CaptionRecap; lang: Lang; onClose: () => void }) {
+  const { zone, name } = recap;
+  const caption = useMemo(() => recapCaption(recap), [recap]);
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const [size, setSize] = useState<Size>("post");
   const [urls, setUrls] = useState<string[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -51,6 +77,14 @@ export default function RecapShare({ zone, name, lang, onClose }: { zone: string
     return () => { on = false; made.forEach((u) => URL.revokeObjectURL(u)); };
   }, [zone, size, web]);
 
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(null), 4000);
+    return () => clearTimeout(id);
+  }, [copied]);
+
+  const copy = async () => setCopied((await copyText(caption)) ? "yes" : "no");
+
   const share = async () => {
     if (!web) {
       try {
@@ -62,7 +96,8 @@ export default function RecapShare({ zone, name, lang, onClose }: { zone: string
     const nav: any = navigator;
     const list = files.current;
     // not awaited: the share window must open directly from this tap
-    nav.clipboard?.writeText?.(`${window.location?.origin || APP}/settimana/${zone}`)?.catch?.(() => {});
+    // a post gets its caption, a story the link for its sticker
+    nav.clipboard?.writeText?.(size === "post" ? caption : `${window.location?.origin || APP}/settimana/${zone}`)?.catch?.(() => {});
     if (nav.canShare?.({ files: list })) {
       setMsg(t(lang, size === "post" ? "recap_how_post" : "recap_how_story"));
       try { await nav.share({ files: list }); } catch { /* closed by the person */ }
@@ -79,7 +114,7 @@ export default function RecapShare({ zone, name, lang, onClose }: { zone: string
   };
 
   const win = Dimensions.get("window");
-  const w = Math.min(win.width - 110, size === "post" ? 300 : 230, (win.height - 330) * (size === "post" ? 0.8 : 0.5625));
+  const w = Math.min(win.width - 110, size === "post" ? 300 : 230, (win.height - (size === "post" ? 490 : 330)) * (size === "post" ? 0.8 : 0.5625));
   const h = size === "post" ? w * 1.25 : w * (16 / 9);
 
   return (
@@ -102,6 +137,21 @@ export default function RecapShare({ zone, name, lang, onClose }: { zone: string
           {state === "loading" && <View style={{ width: w, height: h, alignItems: "center", justifyContent: "center" }}><ActivityIndicator color="#fff" /></View>}
         </ScrollView>
         <View style={styles.box}>
+          {size === "post" && (
+            <>
+              <ScrollView style={styles.caption} nestedScrollEnabled testID="recap-caption">
+                <Text style={styles.captionText} selectable>{caption}</Text>
+              </ScrollView>
+              {web && (
+                <Pressable onPress={copy} style={styles.copy} accessibilityRole="button" testID="recap-caption-copy">
+                  <Ionicons name={copied === "yes" ? "checkmark" : "copy-outline"} size={18} color={BRAND_GREEN} />
+                  <Text style={styles.copyText} accessibilityLiveRegion="polite">
+                    {t(lang, copied === "yes" ? "recap_copied" : copied === "no" ? "recap_copy_fail" : "recap_copy")}
+                  </Text>
+                </Pressable>
+              )}
+            </>
+          )}
           <Pressable onPress={share} disabled={state !== "ready"} style={[styles.btn, state !== "ready" && { opacity: 0.6 }]} testID="recap-share-go">
             <Ionicons name="logo-instagram" size={20} color="#fff" />
             <Text style={styles.btnText}>{t(lang, "recap_share")}</Text>
@@ -127,5 +177,9 @@ const styles = StyleSheet.create({
   box: { marginHorizontal: spacing.lg, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md },
   btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: radius.pill, backgroundColor: TITLE },
   btnText: { fontFamily: font(600), fontSize: 15, color: "#fff" },
+  caption: { flexGrow: 0, height: 84, backgroundColor: NIGHT_CARD, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  captionText: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: "#24332C" },
+  copy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: BRAND_GREEN },
+  copyText: { fontFamily: font(600), fontSize: 14, color: BRAND_GREEN },
   how: { fontFamily: font(400), fontSize: 13.5, lineHeight: 19, color: "#24332C", textAlign: "center" },
 });

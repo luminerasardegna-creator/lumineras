@@ -115,7 +115,7 @@ export default function WeekRecap() {
           {chips(t(lang, "recap_areas"), zones.areas)}
         </ScrollView>
       )}
-      {data && share && <RecapShare zone={data.zone} name={data.name} lang={lang} onClose={() => setShare(false)} />}
+      {data && share && <RecapShare recap={data} lang={lang} onClose={() => setShare(false)} />}
     </SafeAreaView>
   );
 }
