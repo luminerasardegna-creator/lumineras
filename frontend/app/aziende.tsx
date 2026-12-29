@@ -7,18 +7,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font } from "@/src/theme";
+import { colors, spacing, radius, font, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
-type Plan = { id: string; name: string; tagline: string; price: number; period: string; popular: boolean; features: string[] };
+type Plan = { id: string; name: string; tagline: string; features: string[] };
 
 export default function AziendeScreen() {
   const router = useRouter();
   const { lang, apiFetch } = useAuth();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedPlan, setSelectedPlan] = useState<string>("premium");
+  const [selectedPlan, setSelectedPlan] = useState<string>("");
   const [company, setCompany] = useState("");
   const [contact, setContact] = useState("");
   const [email, setEmail] = useState("");
@@ -29,14 +29,14 @@ export default function AziendeScreen() {
 
   useEffect(() => {
     (async () => {
-      const r = await apiFetch("/api/plans");
+      const r = await apiFetch(`/api/plans?lang=${lang}`);
       if (r.ok) setPlans(await r.json());
       setLoading(false);
     })();
-  }, [apiFetch]);
+  }, [apiFetch, lang]);
 
   const send = async () => {
-    if (!company || !contact || !email) { setMsg({ ok: false, text: lang === "en" ? "Fill company, contact, email" : lang === "de" ? "Firma, Kontakt, E-Mail ausfüllen" : "Compila azienda, referente, email" }); return; }
+    if (!company || !contact || !email) { setMsg({ ok: false, text: t(lang, "lead_missing") }); return; }
     setSending(true); setMsg(null);
     const r = await apiFetch("/api/partner-leads", { method: "POST", body: JSON.stringify({ company_name: company, contact_name: contact, email, phone, plan: selectedPlan, message }) });
     setSending(false);
@@ -44,8 +44,7 @@ export default function AziendeScreen() {
       setMsg({ ok: true, text: t(lang, "lead_ok") });
       setCompany(""); setContact(""); setEmail(""); setPhone(""); setMessage("");
     } else {
-      const e = await r.json().catch(() => ({}));
-      setMsg({ ok: false, text: (e.detail && typeof e.detail === "string") ? e.detail : "Errore" });
+      setMsg({ ok: false, text: t(lang, "lead_error") });
     }
   };
 
@@ -65,17 +64,21 @@ export default function AziendeScreen() {
             <Text style={styles.heroSub}>{t(lang, "business_sub")}</Text>
           </LinearGradient>
 
+          <View style={styles.soonCard} testID="aziende-soon">
+            <Text style={styles.soonTitle}>{t(lang, "biz_soon")}</Text>
+            <Text style={styles.soonText}>{t(lang, "biz_soon_text")}</Text>
+          </View>
+
           {loading ? (
             <View style={{ paddingVertical: spacing.xxl }}><ActivityIndicator color={colors.brandPrimary} /></View>
           ) : (
             <>
-              <Text style={styles.sectionTitle}>{t(lang, "choose_plan")}</Text>
+              <Text style={styles.sectionTitle}>{t(lang, "biz_preparing")}</Text>
               <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
                 {plans.map((p) => {
                   const active = selectedPlan === p.id;
                   return (
-                    <Pressable key={p.id} onPress={() => setSelectedPlan(p.id)} style={[styles.planCard, active && styles.planCardActive, p.popular && styles.planPopularBorder]} testID={`plan-${p.id}`}>
-                      {p.popular && <View style={styles.popularBadge}><Text style={styles.popularText}>{t(lang, "most_popular")}</Text></View>}
+                    <Pressable key={p.id} onPress={() => setSelectedPlan(active ? "" : p.id)} style={[styles.planCard, active && styles.planCardActive]} testID={`plan-${p.id}`}>
                       <View style={styles.planHead}>
                         <View style={{ flex: 1 }}>
                           <Text style={styles.planName}>{p.name}</Text>
@@ -83,10 +86,7 @@ export default function AziendeScreen() {
                         </View>
                         <Ionicons name={active ? "radio-button-on" : "radio-button-off"} size={22} color={active ? colors.brandPrimary : colors.muted} />
                       </View>
-                      <View style={styles.priceRow}>
-                        <Text style={styles.price}>€{p.price}</Text>
-                        <Text style={styles.period}>{t(lang, "per_month")}</Text>
-                      </View>
+                      <View style={styles.soonBadge}><Text style={styles.soonBadgeText}>{t(lang, "biz_soon")}</Text></View>
                       <View style={styles.features}>
                         {p.features.map((f, i) => (
                           <View key={i} style={styles.featureRow}>
@@ -100,7 +100,7 @@ export default function AziendeScreen() {
                 })}
               </View>
 
-              <Text style={styles.sectionTitle}>{t(lang, "become_partner")}</Text>
+              <Text style={styles.sectionTitle}>{t(lang, "biz_leave_contact")}</Text>
               <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
                 <TextInput value={company} onChangeText={setCompany} style={styles.input} placeholder={t(lang, "lead_company")} placeholderTextColor={colors.muted} testID="lead-company" />
                 <TextInput value={contact} onChangeText={setContact} style={styles.input} placeholder={t(lang, "lead_contact")} placeholderTextColor={colors.muted} testID="lead-contact" />
@@ -128,18 +128,17 @@ const styles = StyleSheet.create({
   hero: { margin: spacing.lg, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, alignItems: "flex-start" },
   heroTitle: { fontFamily: font(500), fontSize: 22, color: "#fff" },
   heroSub: { fontFamily: font(400), fontSize: 14, color: "#fff", opacity: 0.9 },
+  soonCard: { marginHorizontal: spacing.lg, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs },
+  soonTitle: { fontFamily: font(600), fontSize: 18, color: TITLE },
+  soonText: { fontFamily: font(400), fontSize: 14, lineHeight: 21, color: colors.onSurfaceTertiary },
+  soonBadge: { alignSelf: "flex-start", marginTop: spacing.md, backgroundColor: colors.brandTertiary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 4 },
+  soonBadgeText: { fontFamily: font(500), fontSize: 13, color: colors.onBrandTertiary },
   sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md },
   planCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   planCardActive: { borderColor: colors.brandPrimary, borderWidth: 2 },
-  planPopularBorder: {},
-  popularBadge: { position: "absolute", top: -1, right: spacing.lg, backgroundColor: colors.warning, paddingHorizontal: spacing.md, paddingVertical: 4, borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md },
-  popularText: { fontFamily: font(500), fontSize: 10, color: colors.onWarning, textTransform: "uppercase", letterSpacing: 0.5 },
   planHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, marginTop: spacing.sm },
   planName: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
   planTagline: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
-  priceRow: { flexDirection: "row", alignItems: "flex-end", gap: 4, marginTop: spacing.md },
-  price: { fontFamily: font(500), fontSize: 30, color: colors.brandPrimary },
-  period: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, marginBottom: 5 },
   features: { gap: spacing.sm, marginTop: spacing.md },
   featureRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   featureText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface, flex: 1 },
