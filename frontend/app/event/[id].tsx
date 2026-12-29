@@ -110,6 +110,10 @@ export default function EventDetail() {
   const when = timeLabel ? `${dateLabel} · ${timeLabel}` : dateLabel;
 
   const shareEvent = () => setShareOpen(true);
+  const openLink = (url: string) => {
+    apiFetch(`/api/events/${event.id}/click?kind=link`, { method: "POST" }).catch(() => { /* counting must never disturb the visitor */ });
+    Linking.openURL(url);
+  };
 
   return (
     <View style={styles.container} testID="event-detail">
@@ -203,7 +207,7 @@ export default function EventDetail() {
 
           {event.source_name ? (
             <Pressable
-              onPress={() => event.source_url && Linking.openURL(event.source_url)}
+              onPress={() => { if (event.source_url) openLink(event.source_url); }}
               style={styles.sourceRow}
               testID="event-source-link"
             >
@@ -302,7 +306,7 @@ export default function EventDetail() {
             <Text style={styles.stickyTime}>{when}</Text>
           </View>
           <Pressable
-            onPress={() => { const u = event.ticket_link || event.source_url; if (u) Linking.openURL(u); }}
+            onPress={() => { const u = event.ticket_link || event.source_url; if (u) openLink(u); }}
             style={[styles.ctaBtn, !(event.ticket_link || event.source_url) && { opacity: 0.5 }]}
             disabled={!(event.ticket_link || event.source_url)}
             testID="event-cta-btn"
