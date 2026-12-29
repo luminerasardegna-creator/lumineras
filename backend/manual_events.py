@@ -124,6 +124,20 @@ MANUAL_EVENTS = [
         "lat": 40.7150, "lon": 8.5420, "moods": [TRAD], "is_free": True, "price": "Offerta libera", "link": "https://www.theatrenvol.org",
     },
     # Fuori Onda on 31 December is in the card above (its own New Year card would be a double)
+    # The organiser's own cards cover the other shows (see _fix_fuori_onda); "keep": not doubles of those cards
+    *({"id": f"manual-fuori-onda-{key}", "title": title, "keep": True,
+       "description": f"Spettacolo di circo teatro di Theatre en vol e Circo Krom, nel tendone riscaldato dello Spazio TEV: dieci artisti internazionali "
+                      f"tra teatro fisico, acrobatica, equilibrismo, clownerie e musica live. {when} Ingresso a offerta libera e consapevole, "
+                      "prenotazione obbligatoria al 328 2984086. Ingresso da Via Giuseppe De Martini 5, parcheggio gratuito.",
+       "start": start, "end": end, "location_name": "Spazio TEV", "address_complete": "Via Giuseppe De Martini 5, Sassari",
+       "lat": 40.7528611, "lon": 8.5145409, "moods": ["mood-kids"], "is_free": True, "price": "Offerta libera",
+       "link": "https://www.instagram.com/theatrenvol_official/",
+       "image": f"https://lumi-backend-w4ic.onrender.com/api/files/lumi-sardegna/uploads/8fc3e424-9352-497c-95f2-fbc8af54787d/{image}.jpg"}
+      for key, title, start, end, when, image in (
+          ("30-dicembre-ore-21-2026", "FUORI ONDA – replica delle 21", "2026-12-30T21:00:00+01:00", None, "Alle 21:00.", "c5c23ade-0e61-4035-aba4-a738d22557c8"),
+          ("2-gennaio-ore-21-2027", "FUORI ONDA – replica delle 21", "2027-01-02T21:00:00+01:00", None, "Alle 21:00.", "c5c23ade-0e61-4035-aba4-a738d22557c8"),
+          ("gennaio-2027", "FUORI ONDA", "2027-01-02T18:30:00+01:00", "2027-01-06T23:59:00+01:00", "Dal 2 al 6 gennaio alle 18:30.", "c5c23ade-0e61-4035-aba4-a738d22557c8"),
+          ("pomeridiano-6-gennaio-2027", "FUORI ONDA pomeridiano", "2027-01-06T16:00:00+01:00", None, "Alle 16:00.", "9d409c30-4ec2-4d7c-a3a0-8ae62ae62a9e"))),
     # ---- second batch (15 Dec, late evening) ----
     {
         "id": "manual-edoardo-leo-sassari-2027",
@@ -4806,6 +4820,15 @@ async def _fix_fuori_onda(db):
         if d.get("title_it") == "Capodanno al Fuori Onda":  # it read as if Fuori Onda were the place
             upd.update({"title_it": "Capodanno Fuori Onda", "title_en": None, "title_de": None, "title_fr": None, "title_es": None})
         await db.events.update_one({"id": eid, "location_name": "15"}, {"$set": upd})
+    # Programme on the organiser's poster (29/12/2026): the cards of the organiser ran over days without that show.
+    # They keep the first days; the later ones have their own cards (manual-fuori-onda-*)
+    for eid, end, days in ((_FUORI_ONDA[0], "2026-12-30T22:59:00+00:00", "Alle 18:30 il 29 e 30 dicembre e dal 2 al 6 gennaio. Prenotazione obbligatoria."),
+                           (_FUORI_ONDA[2], "2027-01-04T22:59:00+00:00", "Alle 16:00 il 3, il 4 e il 6 gennaio.")):
+        d = await db.events.find_one({"id": eid, "end_datetime": {"$regex": "^2027-01-06"}}, {"_id": 0, "description_it": 1})
+        if d:
+            await db.events.update_one({"id": eid}, {"$set": {
+                "end_datetime": end, "description_it": f"{(d.get('description_it') or '').strip()}\n\n{days}".strip(),
+                "description_en": None, "description_de": None, "description_fr": None, "description_es": None}})
 
 
 async def _fix_times(db):
@@ -4901,6 +4924,8 @@ async def _drop_manual_duplicates(db):
     keep the site's copy, remove the hand-made one and remember not to add it again."""
     removed = 0
     for e in MANUAL_EVENTS:
+        if e.get("keep"):
+            continue  # another show of an event whose card has a similar title
         try:
             day, last = e["start"][:10], (e["end"] or e["start"])[:10]
             others = await db.events.find(
