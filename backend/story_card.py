@@ -1,16 +1,15 @@
 """Vertical image (1080x1920) to share an event in an Instagram story.
 
-Fonts and logo live in static/story so the server always has them. The top 180 px and the bottom
+Colours, fonts and maps are in fluo.py. The top 180 px and the bottom
 340 px stay free of text (Instagram puts its own buttons there), and so does the strip under the
 place: that is where the person puts the "Apri su LUMI" link sticker.
 """
 import io
-from pathlib import Path
+
+from fluo import ASSETS, CENTRE, CYAN, FUCHSIA, GREEN, LAMP, LIME, NIGHT, PAPER, VIOLET, WHITE, bold, island, jpeg, regular, seal, title as title_font
 
 W, H = 1080, 1920
 TOP, TEXT_END, MARGIN = 372, 1440, 80
-BG, TERRA, DARK, GREEN = "#CFE3D8", "#7A2812", "#24332C", "#629983"
-ASSETS = Path(__file__).parent / "static" / "story"
 
 
 def _wrap(dr, text, font, width, max_lines):
@@ -63,59 +62,46 @@ def _dashed_box(dr, box, color, r=36, dash=16, gap=12, width=5):
         dr.arc([cx, cy, cx + 2 * r, cy + 2 * r], a0, a0 + 90, fill=color, width=width)
 
 
-def _spaced(dr, xy, text, font, fill, spacing):
-    x, y = xy
-    for ch in text:
-        dr.text((x, y), ch, font=font, fill=fill)
-        x += dr.textlength(ch, font=font) + spacing
-    return x
-
-
-def _spaced_len(dr, text, font, spacing):
-    return sum(dr.textlength(ch, font=font) for ch in text) + spacing * (len(text) - 1)
+def _stage():
+    """The sea with its lines around the island, as the ground of a story."""
+    return island((W, H), (CENTRE[0], CENTRE[1], 3.1), at=(0.5, 0.5), gap=74)
 
 
 def render_story(title: str, when: str, place: str, photo: bytes = None) -> bytes:
-    """JPEG of the story, in the look of the app's home: sage page, cards with a thin terracotta
-    border, the green logo header, Gelasio italic titles. The poster is shown whole (never cropped).
-    Under the card there is a dashed spot where the person puts the "Apri su LUMI" link sticker."""
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
-    font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
-    PAGE, CARD, LINE, GV, INK, CHIP, CHIP_TXT = "#E3EBE5", "#E9F0EB", "#7A2812", "#238659", "#24332C", "#F6DCCF", "#9A3A22"
-    img = Image.new("RGB", (W, H), PAGE)
+    """JPEG of the story: the sea of the app in bright colours, a lime card with the poster shown whole (never cropped),
+    the title, the date and the place. Under the card there is a dashed spot for the "Apri su LUMI" link sticker."""
+    from PIL import Image, ImageDraw, ImageOps
+    img = _stage()
     dr = ImageDraw.Draw(img)
     X0, X1 = 56, W - 56
 
-    # header card, like the app: logo + spaced "MAPPA DIGITALE" / "DEGLI EVENTI IN SARDEGNA"
-    hy0, hy1 = 196, 392
-    dr.rounded_rectangle([X0, hy0, X1, hy1], radius=40, fill=CARD, outline=LINE, width=3)
-    logo = Image.open(ASSETS / "logo.png").convert("RGBA")
-    logo.thumbnail((150, 150))
-    f_sp, f_b = font("Poppins-Bold.ttf", 34), font("Poppins-Bold.ttf", 34)
-    l1, l2 = "MAPPA DIGITALE", "DEGLI EVENTI IN SARDEGNA"
-    tw = max(_spaced_len(dr, l1, f_sp, 9), dr.textlength(l2, font=f_b))
-    bx = (W - logo.width - 30 - tw) / 2
-    img.paste(logo, (int(bx), int((hy0 + hy1 - logo.height) / 2)), logo)
-    tx = bx + logo.width + 30
-    _spaced(dr, (tx, (hy0 + hy1) / 2 - 46), l1, f_sp, GV, 9)
-    dr.text((tx, (hy0 + hy1) / 2 + 4), l2, font=f_b, fill=GV)
+    # header: logo and what LUMI is
+    hy0, hy1 = 196, 372
+    f_b = bold(36)
+    l1, l2 = "Mappa digitale", "degli eventi in Sardegna"
+    tw = dr.textlength(l2, font=f_b)
+    bx, cy = (W - 156 - tw) / 2, (hy0 + hy1) / 2
+    dr.rounded_rectangle([bx - 22, hy0, bx + 156 + tw + 48, hy1], radius=88, fill=WHITE, outline=VIOLET, width=6)
+    seal(img, bx + 66, cy, 76)
+    dr.text((bx + 156, cy - 24), l1, font=f_b, fill=NIGHT, anchor="lm")
+    dr.text((bx + 156, cy + 24), l2, font=f_b, fill=NIGHT, anchor="lm")
 
     # event card
-    cy0, cy1 = 428, 1392
-    dr.rounded_rectangle([X0, cy0, X1, cy1], radius=44, fill=CARD, outline=LINE, width=3)
+    cy0, cy1 = 408, 1392
+    dr.rounded_rectangle([X0, cy0, X1, cy1], radius=44, fill=LIME, outline=VIOLET, width=6)
     pad = 44
     room = X1 - X0 - 2 * pad
-    f_title = font("Gelasio-SemiBoldItalic.ttf", 72)
+    f_title = title_font(88)
     lines = _balanced(dr, title or "LUMI", f_title, room, 3)
     if len(lines) == 3:
-        f_title = font("Gelasio-SemiBoldItalic.ttf", 60)
+        f_title = title_font(72)
         lines = _balanced(dr, title or "LUMI", f_title, room, 3)
-    lh = int(f_title.size * 1.18)
-    f_chip, f_place = font("Poppins-Bold.ttf", 34), font("Poppins-Regular.ttf", 36)
-    when_lines = _wrap(dr, when, f_chip, room - 70, 2)
+    lh = int(f_title.size * 1.06)
+    f_chip, f_place = bold(36), regular(36)
+    when_lines = _wrap(dr, when, f_chip, room - 80, 2)
     place_lines = _wrap(dr, place, f_place, room - 56, 2)
-    chip_h = 30 + 46 * len(when_lines)
-    text_h = len(lines) * lh + 26 + chip_h + 26 + len(place_lines) * 50
+    chip_h = 34 + 46 * len(when_lines)
+    text_h = len(lines) * lh + 30 + chip_h + 22 + len(place_lines) * 50
 
     y = cy0 + pad
     poster = None
@@ -124,101 +110,90 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
             poster = ImageOps.exif_transpose(Image.open(io.BytesIO(photo))).convert("RGB")
         except Exception:
             poster = None
-    box_h = cy1 - pad - text_h - 36 - y
+    box_h = cy1 - pad - text_h - 30 - y
     if poster:
         k = min(room / poster.width, box_h / poster.height)
         size = (max(1, round(poster.width * k)), max(1, round(poster.height * k)))
         poster = poster.resize(size, Image.LANCZOS)
         mask = Image.new("L", size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius=30, fill=255)
-        img.paste(poster, ((W - size[0]) // 2, int(y + (box_h - size[1]) / 2)), mask)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius=26, fill=255)
+        x0, y0 = (W - size[0]) // 2, int(y + (box_h - size[1]) / 2)
+        dr.rounded_rectangle([x0 - 7, y0 - 7, x0 + size[0] + 6, y0 + size[1] + 6], radius=32, fill=VIOLET)
+        img.paste(poster, (x0, y0), mask)
     else:
-        dr.rounded_rectangle([X0 + pad, y, X1 - pad, y + box_h], radius=30, fill="#D6E6DC")
-        big = Image.open(ASSETS / "logo.png").convert("RGBA")
-        big.thumbnail((min(360, box_h - 60), min(360, box_h - 60)))
-        img.paste(big, ((W - big.width) // 2, int(y + (box_h - big.height) / 2)), big)
+        dr.rounded_rectangle([X0 + pad, y, X1 - pad, y + box_h], radius=30, fill=VIOLET)
+        seal(img, W / 2, y + box_h / 2, int(min(190, box_h / 2 - 30)))
     y = cy1 - pad - text_h
-    tx = X0 + pad
     for ln in lines:  # centred under the poster
-        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=LINE)
+        dr.text((W / 2, y + lh / 2), ln, font=f_title, fill=NIGHT, anchor="mm")
         y += lh
-    y += 26
-    # date chip (like the "eventi questa settimana" chip of the home)
-    cw = max(dr.textlength(ln, font=f_chip) for ln in when_lines) + 70 + 34
-    tx = (W - cw) / 2
-    dr.rounded_rectangle([tx, y, tx + cw, y + chip_h], radius=min(chip_h // 2, 40), fill=CHIP)
-    cx, cyy = tx + 40, y + chip_h / 2
-    dr.rounded_rectangle([cx - 15, cyy - 14, cx + 15, cyy + 16], radius=5, outline=CHIP_TXT, width=4)
-    dr.line([(cx - 15, cyy - 4), (cx + 15, cyy - 4)], fill=CHIP_TXT, width=4)
+    y += 30
+    cw = max(dr.textlength(ln, font=f_chip) for ln in when_lines) + 80 if when_lines else 0
+    if when_lines:
+        dr.rounded_rectangle([(W - cw) / 2, y, (W + cw) / 2, y + chip_h], radius=min(chip_h // 2, 44), fill=FUCHSIA)
     for i, ln in enumerate(when_lines):
-        dr.text((tx + 70, y + 14 + i * 46), ln, font=f_chip, fill=CHIP_TXT)
-    y += chip_h + 26
+        dr.text((W / 2, y + 17 + 23 + i * 46), ln, font=f_chip, fill=WHITE, anchor="mm")
+    y += chip_h + 22
     for i, ln in enumerate(place_lines):  # centred, pin before the first line
         lw = dr.textlength(ln, font=f_place)
         lx = (W - lw + (50 if i == 0 else 0)) / 2
         if i == 0:
             px, py = lx - 34, y + 26
-            dr.ellipse([px - 15, py - 22, px + 15, py + 8], fill=GV)
-            dr.polygon([(px - 13, py - 2), (px + 13, py - 2), (px, py + 20)], fill=GV)
-            dr.ellipse([px - 6, py - 13, px + 6, py - 1], fill=CARD)
-        dr.text((lx, y), ln, font=f_place, fill=INK)
+            dr.ellipse([px - 15, py - 22, px + 15, py + 8], fill=VIOLET)
+            dr.polygon([(px - 13, py - 2), (px + 13, py - 2), (px, py + 20)], fill=VIOLET)
+            dr.ellipse([px - 6, py - 13, px + 6, py - 1], fill=LIME)
+        dr.text((lx, y), ln, font=f_place, fill=NIGHT)
         y += 50
 
-    # spot for the link sticker
-    # spot for the mention sticker
-    _dashed_box(dr, (310, 1414, W - 310, 1494), "#8FB8A3", r=40, width=4)
-    f_m = font("Poppins-Bold.ttf", 28)
-    _spaced(dr, ((W - _spaced_len(dr, "@ MENZIONI", f_m, 5)) / 2, 1436), "@ MENZIONI", f_m, "#8FB8A3", 5)
-    f_cta = font("Poppins-Bold.ttf", 32)
+    # spots for the mention and for the link sticker
+    dr.rounded_rectangle([310, 1414, W - 310, 1494], radius=40, fill=WHITE)
+    _dashed_box(dr, (310, 1414, W - 310, 1494), VIOLET, r=40, width=4)
+    dr.text((W / 2, 1454), "@ MENZIONI", font=bold(28), fill=VIOLET, anchor="mm")
+    f_cta = bold(32)
     cta = "Tocca il link e unisciti al tavolo" if (title or "").startswith("Sa Mesa") else "Tocca il link e apri l'evento su LUMI"
-    dr.text(((W - dr.textlength(cta, font=f_cta)) / 2, 1516), cta, font=f_cta, fill=GV)
-    _dashed_box(dr, (250, 1568, W - 250, 1688), GV)
-    f_in = font("Poppins-Bold.ttf", 28)
-    _spaced(dr, ((W - _spaced_len(dr, "LINK A LUMI", f_in, 6)) / 2, 1610), "LINK A LUMI", f_in, "#8FB8A3", 6)
-    out = io.BytesIO()
-    img.save(out, "JPEG", quality=90)
-    return out.getvalue()
+    half = dr.textlength(cta, font=f_cta) / 2 + 30
+    dr.rounded_rectangle([W / 2 - half, 1506, W / 2 + half, 1558], radius=26, fill=NIGHT)
+    dr.text((W / 2, 1532), cta, font=f_cta, fill=LAMP, anchor="mm")
+    dr.rounded_rectangle([250, 1570, W - 250, 1690], radius=36, fill=WHITE)
+    _dashed_box(dr, (250, 1570, W - 250, 1690), FUCHSIA)
+    dr.text((W / 2, 1630), "LINK A LUMI", font=bold(30), fill=FUCHSIA, anchor="mm")
+    return jpeg(img, 90)
 
 
 def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1) -> bytes:
     """Story (1080x1920) of an itinerary, drawn like the app: a timeline of stops with time and title.
     steps: list of dicts with day, time, title, kind ("event", "place" or "")."""
-    from PIL import Image, ImageDraw, ImageFont
-    font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
-    img = Image.new("RGB", (W, H), BG)
+    from PIL import ImageDraw
+    img = _stage()
     dr = ImageDraw.Draw(img)
-    dr.polygon([(0, 1650), (190, 1540), (340, 1620), (560, 1500), (790, 1640), (920, 1580), (1080, 1660), (1080, H), (0, H)], fill="#A9CDBB")
-    dr.ellipse([-500, 1640, 800, 2500], fill="#7DAF96")
-    dr.ellipse([300, 1690, 1700, 2600], fill=GREEN)
-
-    dr.rectangle([0, 0, W, 336], fill=TERRA)
-    logo = Image.open(ASSETS / "logo.png").convert("RGBA")
-    logo.thumbnail((128, 136))
-    f_brand = font("Poppins-Bold.ttf", 34)
-    brand = ["MAPPA DIGITALE", "DEGLI EVENTI IN SARDEGNA"]
-    bx = (W - logo.width - 28 - dr.textlength(brand[1], font=f_brand)) / 2
-    img.paste(logo, (int(bx), 182), logo)
-    for i, ln in enumerate(brand):
-        dr.text((bx + logo.width + 28, 202 + i * 46), ln, font=f_brand, fill="#8CC7AA")
-
     room = W - 2 * MARGIN
+    f_title = title_font(116)
+    lines = _balanced(dr, city or "Sardegna", f_title, room, 2)
+    head = 356 + 52 + len(lines) * 118 + 96
+    dr.rectangle([0, 0, W, head], fill=LIME)
+    dr.rectangle([0, head - 6, W, head], fill=VIOLET)
+    f_brand = bold(34)
+    brand = ["Mappa digitale", "degli eventi in Sardegna"]
+    bx = (W - 156 - dr.textlength(brand[1], font=f_brand)) / 2
+    seal(img, bx + 62, 256, 66)
+    for i, ln in enumerate(brand):
+        dr.text((bx + 152, 234 + i * 46), ln, font=f_brand, fill=NIGHT, anchor="lm")
     y = 372
-    f_kick = font("Poppins-Bold.ttf", 34)
-    kick = "IL MIO ITINERARIO"
-    dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=GREEN)
-    y += 56
-    f_title = font("Gelasio-SemiBoldItalic.ttf", 84)
-    for ln in _balanced(dr, city or "Sardegna", f_title, room, 2):
-        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=TERRA)
-        y += 96
-    f_sub = font("Poppins-Regular.ttf", 36)
-    dr.text(((W - dr.textlength(subtitle, font=f_sub)) / 2, y), subtitle, font=f_sub, fill=DARK)
-    y += 76
+    dr.text((W / 2, y), "Il mio itinerario", font=bold(38), fill=VIOLET, anchor="mm")
+    y += 32
+    for ln in lines:
+        dr.text((W / 2, y + 59), ln, font=f_title, fill=NIGHT, anchor="mm")
+        y += 118
+    f_sub = bold(34)
+    half = dr.textlength(subtitle, font=f_sub) / 2 + 34
+    dr.rounded_rectangle([W / 2 - half, y + 12, W / 2 + half, y + 78], radius=33, fill=FUCHSIA)
+    dr.text((W / 2, y + 45), subtitle, font=f_sub, fill=WHITE, anchor="mm")
+    y = head + 30
 
     # white card with the timeline
     card_top, card_bottom = y, 1470
-    dr.rounded_rectangle([MARGIN - 20, card_top, W - MARGIN + 20, card_bottom], radius=40, fill="#F4F8F5")
-    f_time, f_step, f_day = font("Poppins-Bold.ttf", 30), font("Poppins-Regular.ttf", 36), font("Poppins-Bold.ttf", 32)
+    dr.rounded_rectangle([MARGIN - 20, card_top, W - MARGIN + 20, card_bottom], radius=40, fill=PAPER, outline=VIOLET, width=6)
+    f_time, f_step, f_day = bold(30), regular(36), title_font(38)
     x_dot, x_text = MARGIN + 34, MARGIN + 90
     text_w = W - MARGIN - x_text
     y = card_top + 40
@@ -230,9 +205,9 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
             break
         if days > 1 and s.get("day") != last_day:
             last_day = s.get("day")
-            dr.text((x_dot - 14, y), f"GIORNO {last_day}", font=f_day, fill=GREEN)
+            dr.text((x_dot - 14, y), f"GIORNO {last_day}", font=f_day, fill=VIOLET)
             y += 54
-        color = TERRA if s.get("kind") == "place" else GREEN
+        color = VIOLET if s.get("kind") == "place" else FUCHSIA
         cy = y + 22
         centers.append((cy, color))
         label = (s.get("time") or "").upper()
@@ -243,107 +218,29 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
         dr.text((x_text, y), label, font=f_time, fill=color)
         y += 46
         for ln in _wrap(dr, s.get("title") or "", f_step, text_w, 2):
-            dr.text((x_text, y), ln, font=f_step, fill=DARK)
+            dr.text((x_text, y), ln, font=f_step, fill=NIGHT)
             y += 46
         y += 26
         shown += 1
     # line and dots of the timeline
     if len(centers) > 1:
-        dr.line([(x_dot, centers[0][0]), (x_dot, centers[-1][0])], fill="#B9D3C5", width=6)
+        dr.line([(x_dot, centers[0][0]), (x_dot, centers[-1][0])], fill=CYAN, width=8)
     for cy, color in centers:
         dr.ellipse([x_dot - 20, cy - 20, x_dot + 20, cy + 20], fill=color)
         dr.ellipse([x_dot - 7, cy - 7, x_dot + 7, cy + 7], fill="#FFFFFF")
     rest = len(steps) - shown
     if rest > 0:
         more = f"+ altre {rest} tappe nell'app" if rest > 1 else "+ un'altra tappa nell'app"
-        f_more = font("Poppins-Bold.ttf", 30)
-        dr.text(((W - dr.textlength(more, font=f_more)) / 2, card_bottom - 62), more, font=f_more, fill=GREEN)
+        f_more = bold(30)
+        dr.text(((W - dr.textlength(more, font=f_more)) / 2, card_bottom - 62), more, font=f_more, fill=FUCHSIA)
     out = io.BytesIO()
     img.save(out, "JPEG", quality=90)
     return out.getvalue()
 
 
-def render_today_story(title: str, subtitle: str, events: list, more: int = 0) -> bytes:
-    """Story (1080x1920) listing today's events of an area: small poster, time, title, town.
-    events: dicts with time, title, town, photo (bytes or None)."""
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
-    font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
-    img = Image.new("RGB", (W, H), BG)
-    dr = ImageDraw.Draw(img)
-    dr.polygon([(0, 1650), (190, 1540), (340, 1620), (560, 1500), (790, 1640), (920, 1580), (1080, 1660), (1080, H), (0, H)], fill="#A9CDBB")
-    dr.ellipse([-500, 1640, 800, 2500], fill="#7DAF96")
-    dr.ellipse([300, 1690, 1700, 2600], fill=GREEN)
-    dr.rectangle([0, 0, W, 300], fill=TERRA)
-    logo = Image.open(ASSETS / "logo.png").convert("RGBA")
-    logo.thumbnail((116, 124))
-    f_brand = font("Poppins-Bold.ttf", 32)
-    brand = ["MAPPA DIGITALE", "DEGLI EVENTI IN SARDEGNA"]
-    bx = (W - logo.width - 26 - dr.textlength(brand[1], font=f_brand)) / 2
-    img.paste(logo, (int(bx), 160), logo)
-    for i, ln in enumerate(brand):
-        dr.text((bx + logo.width + 26, 178 + i * 44), ln, font=f_brand, fill="#8CC7AA")
-
-    y = 330
-    f_kick = font("Poppins-Bold.ttf", 34)
-    kick = "OGGI IN AGENDA"
-    dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=GREEN)
-    y += 52
-    f_title = font("Gelasio-SemiBoldItalic.ttf", 74)
-    for ln in _balanced(dr, title, f_title, W - 2 * MARGIN, 2):
-        dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=TERRA)
-        y += 86
-    f_sub = font("Poppins-Regular.ttf", 34)
-    dr.text(((W - dr.textlength(subtitle, font=f_sub)) / 2, y + 4), subtitle, font=f_sub, fill=DARK)
-    y += 70
-
-    card_top, card_bottom = y, 1480
-    dr.rounded_rectangle([MARGIN - 30, card_top, W - MARGIN + 30, card_bottom], radius=40, fill="#F4F8F5")
-    f_time, f_ev, f_town = font("Poppins-Bold.ttf", 28), font("Poppins-Bold.ttf", 33), font("Poppins-Regular.ttf", 27)
-    thumb = 132
-    x_img, x_txt = MARGIN - 6, MARGIN - 6 + thumb + 28
-    text_w = W - MARGIN + 10 - x_txt
-    ry = card_top + 30
-    row_h = thumb + 26
-    palette = ["#7A2812", "#3F7A62", "#5B4B8A", "#3A6B8C", "#8A5A1F"]
-    shown = 0
-    for i, ev in enumerate(events):
-        if ry + thumb > card_bottom - (60 if more or len(events) - i > 1 else 20):
-            break
-        box = Image.new("RGB", (thumb, thumb), palette[i % len(palette)])
-        if ev.get("photo"):
-            try:
-                ph = Image.open(io.BytesIO(ev["photo"])).convert("RGB")
-                box = ImageOps.fit(ph, (thumb, thumb), method=Image.LANCZOS, centering=(0.5, 0.3))
-            except Exception:
-                pass
-        mask = Image.new("L", (thumb, thumb), 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, thumb, thumb], radius=20, fill=255)
-        img.paste(box, (x_img, ry), mask)
-        ty = ry + 2
-        dr.text((x_txt, ty), (ev.get("time") or "").upper(), font=f_time, fill=GREEN)
-        ty += 38
-        for ln in _wrap(dr, ev.get("title") or "", f_ev, text_w, 2):
-            dr.text((x_txt, ty), ln, font=f_ev, fill=DARK)
-            ty += 40
-        if ev.get("town"):
-            dr.text((x_txt, ty + 2), _wrap(dr, ev["town"], f_town, text_w, 1)[0], font=f_town, fill="#5B6B63")
-        ry += row_h
-        shown += 1
-        if i < len(events) - 1 and ry + thumb <= card_bottom - 60:
-            dr.line([(x_txt, ry - 14), (W - MARGIN, ry - 14)], fill="#D5E2DA", width=2)
-    rest = more + (len(events) - shown)
-    if rest > 0:
-        txt = f"+ altri {rest} eventi nell'app" if rest > 1 else "+ un altro evento nell'app"
-        f_more = font("Poppins-Bold.ttf", 30)
-        dr.text(((W - dr.textlength(txt, font=f_more)) / 2, card_bottom - 52), txt, font=f_more, fill=TERRA)
-    out = io.BytesIO()
-    img.save(out, "JPEG", quality=88)
-    return out.getvalue()
-
-
 TODAY_THEMES = {
-    "classico": {"bg": "#F6EBDD", "pill": TERRA, "pill_txt": "#F6EBDD", "kick": GREEN, "title": TERRA, "date": DARK,
-                 "more": TERRA, "badge": "#F2B33D", "badge_txt": "#3B2600", "dots": None, "box": TERRA, "box_fill": "#FFFFFF"},
+    "classico": {"bg": LIME, "pill": WHITE, "pill_txt": NIGHT, "kick": VIOLET, "title": NIGHT, "date": NIGHT,
+                 "more": NIGHT, "badge": LAMP, "badge_txt": NIGHT, "dots": None, "box": FUCHSIA, "box_fill": WHITE},
     "natale": {"bg": "#B3121F", "pill": "#FFFFFF", "pill_txt": "#B3121F", "kick": "#FFD45C", "title": "#FFFFFF", "date": "#FFE9C7",
                "more": "#FFFFFF", "badge": "#FFD45C", "badge_txt": "#5A0A10", "dots": "#FFFFFF", "box": "#FFD45C", "box_fill": "#8E0D18"},
     "fluo": {"bg": "#1B1036", "pill": "#FFE600", "pill_txt": "#1B1036", "kick": "#39FF88", "title": "#FF3EA5", "date": "#FFFFFF",
@@ -356,8 +253,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
                       theme: str = "classico", sticker: bool = False) -> bytes:
     """Story (1080x1920): today's events of an area as a board of six posters,
     each with its time and title. events: dicts with time, title, town, photo (bytes or None)."""
-    from PIL import Image, ImageDraw, ImageFont, ImageOps
-    font = lambda name, size: ImageFont.truetype(str(ASSETS / name), size)  # noqa: E731
+    from PIL import Image, ImageDraw, ImageOps
     T = TODAY_THEMES.get(theme, TODAY_THEMES["classico"])
     YELLOW = T["badge"]
     img = Image.new("RGB", (W, H), T["bg"])
@@ -373,7 +269,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     # brand pill
     logo = Image.open(ASSETS / "logo.png").convert("RGBA")
     logo.thumbnail((64, 68))
-    f_pill = font("Poppins-Bold.ttf", 26)
+    f_pill = bold(26)
     pill_txt = "LUMI · EVENTI IN SARDEGNA"
     pw = 24 + logo.width + 14 + int(dr.textlength(pill_txt, font=f_pill)) + 30
     px = (W - pw) // 2
@@ -381,29 +277,29 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     img.paste(logo, (px + 22, 128 + 8), logo)
     dr.text((px + 24 + logo.width + 14, 128 + 25), pill_txt, font=f_pill, fill=T["pill_txt"])
     # title
-    f_kick = font("Poppins-Bold.ttf", 40)
-    f_title = font("Gelasio-SemiBoldItalic.ttf", 92)
-    f_date = font("Poppins-Regular.ttf", 34)
+    f_kick = bold(40)
+    f_title = title_font(112)
+    f_date = regular(34)
     y = 252
     kick = kicker
     dr.text(((W - dr.textlength(kick, font=f_kick)) / 2, y), kick, font=f_kick, fill=T["kick"])
-    y += 50
+    y += 58
     lines = _balanced(dr, zone_label, f_title, W - 120, 2)
     for ln in lines:
         dr.text(((W - dr.textlength(ln, font=f_title)) / 2, y), ln, font=f_title, fill=T["title"])
-        y += 100
-    dr.text(((W - dr.textlength(date_label, font=f_date)) / 2, y + 2), date_label, font=f_date, fill=T["date"])
-    y += 66
+        y += 116
+    dr.text(((W - dr.textlength(date_label, font=f_date)) / 2, y + 8), date_label, font=f_date, fill=T["date"])
+    y += 74
     # grid of posters
     gap, side = 26, 60
     cols, rows = 2, 3
     tw = (W - 2 * side - gap) // cols
     avail = (1420 if sticker else 1560) - y
     th = min(360, (avail - gap * (rows - 1)) // rows)
-    palette = ["#7A2812", "#3F7A62", "#5B4B8A", "#3A6B8C", "#8A5A1F", "#8A3B5B"]
-    f_time = font("Poppins-Bold.ttf", 26)
-    f_ev = font("Poppins-Bold.ttf", 30)
-    f_town = font("Poppins-Regular.ttf", 23)
+    palette = [VIOLET, FUCHSIA, GREEN]
+    f_time = bold(26)
+    f_ev = bold(30)
+    f_town = regular(23)
     shown = 0
     for i, ev in enumerate(events[: cols * rows]):
         cx = side + (i % cols) * (tw + gap)
@@ -451,12 +347,12 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     gy = y + ((shown + cols - 1) // cols) * (th + gap)
     rest = more + max(0, len(events) - shown)
     if rest > 0:
-        f_more = font("Poppins-Bold.ttf", 34)
+        f_more = bold(34)
         txt = f"+ altri {rest} eventi {more_suffix}" if rest > 1 else f"+ un altro evento {more_suffix}"
         dr.text(((W - dr.textlength(txt, font=f_more)) / 2, gy + 6), txt, font=f_more, fill=T["more"])
     if sticker:
         # a framed spot for Instagram's link sticker, above the reply bar
-        f_cta = font("Poppins-Bold.ttf", 34)
+        f_cta = bold(34)
         cta = "Tocca qui e scopri tutti gli eventi"
         by = max(gy + 70, 1470)
         dr.text(((W - dr.textlength(cta, font=f_cta)) / 2, by), cta, font=f_cta, fill=T["more"])
@@ -474,7 +370,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
             dr.line([(bx1, yy), (bx1, yy + dash)], fill=T["box"], width=5)
         for cx0, cy0, a0 in ((bx0, by0, 180), (bx1 - 80, by0, 270), (bx1 - 80, by1 - 80, 0), (bx0, by1 - 80, 90)):
             dr.arc([cx0, cy0, cx0 + 80, cy0 + 80], a0, a0 + 90, fill=T["box"], width=5)
-        f_in = font("Poppins-Bold.ttf", 30)
+        f_in = bold(30)
         hint = "LINK A LUMI"
         dr.text(((W - dr.textlength(hint, font=f_in)) / 2, (by0 + by1) / 2 - 20), hint, font=f_in, fill=T["box"])
     out = io.BytesIO()
