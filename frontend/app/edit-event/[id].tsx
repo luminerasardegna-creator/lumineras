@@ -13,6 +13,7 @@ import { t, localizedMood, Lang } from "@/src/i18n";
 import EventWhen from "@/src/components/EventWhen";
 import { isoDay } from "@/src/components/MonthCalendar";
 import { When, startOf, endOf, presetOf } from "@/src/eventTime";
+import { placeName, tidyAddress } from "@/src/places";
 import { pickFromGallery, takePhoto, uploadImage, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
@@ -33,6 +34,7 @@ export default function EditEventScreen() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [addr, setAddr] = useState("");
+  const [place, setPlace] = useState("");
   const [when, setWhen] = useState<When>(() => ({ date: isoDay(new Date()), time: "", allDay: false, endDate: null }));
   const [loadedWhen, setLoadedWhen] = useState<{ start: string; end: string | null; endDate: string | null; preset: string | null; key: string } | null>(null);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
@@ -72,7 +74,8 @@ export default function EditEventScreen() {
         const e = await ev.json();
         setTitle(e.title_it || "");
         setDesc(e.description_it || "");
-        setQuery(e.location_name || "");
+        setPlace(e.location_name || "");
+        setQuery(e.address_complete || "");
         setAddr(e.address_complete || "");
         setCoords({ lat: e.latitude, lon: e.longitude });
         const s = e.start_datetime ? new Date(e.start_datetime) : new Date();
@@ -96,13 +99,13 @@ export default function EditEventScreen() {
   }, [id, apiFetch]);
 
   useEffect(() => {
-    if (!query || query.length < 3) { setSuggestions([]); return; }
+    if (!query || query.length < 3 || query === addr) { setSuggestions([]); return; }
     const tm = setTimeout(async () => {
       const r = await apiFetch(`/api/geo/search?q=${encodeURIComponent(query)}`);
-      if (r.ok) setSuggestions(await r.json());
+      if (r.ok) setSuggestions((await r.json()).map((s: Suggestion) => ({ ...s, display_name: tidyAddress(s.display_name) })));
     }, 400);
     return () => clearTimeout(tm);
-  }, [query, apiFetch]);
+  }, [query, addr, apiFetch]);
 
   const toggleMood = (mid: string) => {
     setSelectedMoods((prev) => {
@@ -127,8 +130,8 @@ export default function EditEventScreen() {
       description_it: desc,
       start_datetime: start.toISOString(),
       end_datetime: end,
-      location_name: query.split(",")[0],
-      address_complete: addr,
+      location_name: place.trim() || placeName(query),
+      address_complete: query.trim(),
       is_free: isFree,
       price: isFree ? null : parseFloat(price) || null,
       ticket_link: ticketLink || null,
@@ -193,6 +196,10 @@ export default function EditEventScreen() {
             <TextInput value={desc} onChangeText={setDesc} style={[styles.input, { height: 80, textAlignVertical: "top" }]} multiline testID="edit-desc" />
           </Field>
 
+          <Field label={t(lang, "field_place_name")}>
+            <TextInput value={place} onChangeText={setPlace} style={styles.input} testID="edit-place-name" />
+          </Field>
+
           <Field label={t(lang, "field_location")}>
             <View style={styles.searchWrap}>
               <Ionicons name="search-outline" size={18} color={colors.muted} />
@@ -201,7 +208,7 @@ export default function EditEventScreen() {
             {suggestions.length > 0 && (
               <View style={styles.suggestions}>
                 {suggestions.slice(0, 5).map((s, i) => (
-                  <Pressable key={i} onPress={() => { setQuery(s.display_name); setAddr(s.display_name); setCoords({ lat: s.lat, lon: s.lon }); setSuggestions([]); }} style={styles.suggestionRow} testID={`edit-loc-suggestion-${i}`}>
+                  <Pressable key={i} onPress={() => { if (!place.trim() || place === placeName(addr)) setPlace(placeName(s.display_name)); setQuery(s.display_name); setAddr(s.display_name); setCoords({ lat: s.lat, lon: s.lon }); setSuggestions([]); }} style={styles.suggestionRow} testID={`edit-loc-suggestion-${i}`}>
                     <Ionicons name="location-outline" size={16} color={colors.muted} />
                     <Text style={styles.suggestionText} numberOfLines={2}>{s.display_name}</Text>
                   </Pressable>
