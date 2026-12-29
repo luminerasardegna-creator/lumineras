@@ -608,10 +608,12 @@ _COMMON_WORDS = set("""alla alle allo agli anche come con dal dalla dalle degli 
 MAX_DATES_PER_TITLE = 2
 _WEAK_WORDS = set("""vivo scena voci voce canto canti coro cori serata notte giornata giornate grande nuovo nuova nuove weekend programma
     storia storie arte cultura natura mare bambini famiglia famiglie amore vita mondo tempo sardo sarda sardi gospel orchestra
-    gratuito gratuita aperto aperte stagione prima seconda terza show tour party befana epifania""".split())
+    gratuito gratuita aperto aperte stagione prima seconda terza show tour party befana epifania
+    presepe presepi mostra mostre mercatini mercatino villaggio""".split())
 
 
 def _key_words(title: str) -> set:
+    title = re.sub(r"\b(?:\w\.){3,}\w?", lambda m: m.group().replace(".", ""), title or "")  # S.I.N.G.O.L.A.R.E.
     return {w for w in re.findall(r"\w+", (title or "").lower()) if len(w) > 2 and w not in _COMMON_WORDS}
 
 
@@ -688,6 +690,35 @@ _VENUE_TOWNS = {"oriana fallaci": "Ozieri", "scolopi": "Sanluri", "s. gavino mon
 _PROVINCES = {"Oristano", "Nuoro", "Sassari", "Cagliari", "Olbia"}
 
 
+def _venue_key(place: Optional[str]) -> str:
+    """"Teatro Massimo, Cagliari" and "TEATRO MASSIMO (Cagliari)" are the same venue. Empty when it is too generic."""
+    t = _no_accents(re.split(r"[,(]", place or "")[0])
+    for name, *_ in _comuni_in(t):
+        t = re.sub(rf"\s*(?:\bdi\s+)?\b{re.escape(_no_accents(name))}\b", " ", t)
+    words = [w for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in {"il", "lo", "la", "i", "gli", "le", "l"}]
+    return " ".join(words) if len(words) >= 2 else ""
+
+
+async def _known_venue(place: str, towns: list) -> Optional[dict]:
+    """Position of this venue on another card of the same town: the map service often doesn't answer."""
+    key = _venue_key(place)
+    if not key or not towns:
+        return None
+    spots: dict = {}
+    async for e in db.events.find({"status": "approved"}, {"_id": 0, "location_name": 1, "address_complete": 1, "latitude": 1, "longitude": 1}):
+        lat, lon = e.get("latitude"), e.get("longitude")
+        if lat is None or lon is None or _venue_key(e.get("location_name")) != key:
+            continue
+        near = [t for t in towns if haversine_km(lat, lon, t[1], t[2]) <= 6]
+        if near and all(haversine_km(lat, lon, t[1], t[2]) > 0.05 for t in near):  # not the town centre
+            spot = spots.setdefault((lat, lon), [0, e.get("address_complete") or place])
+            spot[0] += 1
+    if not spots:
+        return None
+    (lat, lon), (_, addr) = max(spots.items(), key=lambda x: x[1][0])
+    return {"lat": lat, "lon": lon, "display_name": addr}
+
+
 async def _locate(place: str, region_hint: str = "Sardegna") -> Optional[dict]:
     """Position of a place in Sardinia. A result far from the town named with it is wrong (streets with the same
     name): then the centre of that town, or of the source's town, is used."""
@@ -696,6 +727,9 @@ async def _locate(place: str, region_hint: str = "Sardegna") -> Optional[dict]:
         place = f"{place}, {venue}" if venue else place
     towns = _comuni_in(place) or _comuni_in(region_hint)
     query = ", ".join(x for x in [place, "" if _comuni_in(place) or region_hint == "Sardegna" else region_hint, "Sardegna"] if x)
+    known = await _known_venue(place, towns)
+    if known:
+        return known
     geo = await _geocode(query) if place else None
     await asyncio.sleep(1.0)  # respect Nominatim rate limit
     if geo and 38.8 <= geo["lat"] <= 41.4 and 8.0 <= geo["lon"] <= 9.9 and (
@@ -708,7 +742,7 @@ async def _locate(place: str, region_hint: str = "Sardegna") -> Optional[dict]:
     return {"lat": la, "lon": lo, "display_name": f"{name}, Sardegna"}
 
 
-async def _twin_nearby(title: str, start: datetime, lat: float, lon: float) -> Optional[str]:
+async def _twin_nearby(title: str, start: datetime, lat: float, lon: float, end: Optional[datetime] = None) -> Optional[str]:
     """Title of an event already in the app that is the same as this one: similar name, that day, same area.
     Needed between different sites: another title ("Nicola Piovani - Note a Margine"), often without the time."""
     rome = ZoneInfo("Europe/Rome")
@@ -723,14 +757,21 @@ async def _twin_nearby(title: str, start: datetime, lat: float, lon: float) -> O
             t = t.replace(_no_accents(name), " ")
         return t
     mine, name = day(start.isoformat()), plain(title)
+    mine_last = day(end.isoformat()) if end else mine
     async for c in db.events.find({"status": {"$in": ["pending", "approved"]}},
                                   {"_id": 0, "title_it": 1, "start_datetime": 1, "end_datetime": 1, "latitude": 1, "longitude": 1}):
         try:
             first = day(c["start_datetime"])
             last = day(c["end_datetime"]) if c.get("end_datetime") else first
-            if not first <= mine <= last or haversine_km(lat, lon, c["latitude"], c["longitude"]) > 20:
+            run = mine_last > mine and last > first  # both last some days: a run at the theatre, an exhibition
+            if not (first <= mine <= last or run and last == mine_last) or haversine_km(lat, lon, c["latitude"], c["longitude"]) > 20:
                 continue
             other = plain(c.get("title_it") or "")
+            if run and (first == mine or last == mine_last):
+                # same first or last day: "Lisistrata, con Lella Costa" is "Lisistrata - Aristofane"
+                a, b = _key_words(name), _key_words(other)
+                if _same_name(name, other) and (len(a & b) >= 2 or (first, last) == (mine, mine_last) and (a & b) - _WEAK_WORDS):
+                    return c["title_it"]
             if (last - first).days >= 3:
                 # one day inside a long exhibition or festival: a shared word is not enough ("Pinocchio" the show and the exhibition)
                 a, b = _key_words(name), _key_words(other)
@@ -964,7 +1005,7 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
     if await was_deleted(title, start_dt, end_dt, lat, lon, url=url):
         return _skip(url, "deleted in the app")
     if not src.get("daily_pages"):
-        twin = await _twin_nearby(title, start_dt, lat, lon)
+        twin = await _twin_nearby(title, start_dt, lat, lon, end_dt)
         if twin:
             return _skip(url, f"already in the app: {twin}")
     # daily_pages: already checked above, day by day (this check also matches the same title on past days)
@@ -1280,7 +1321,7 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
             if await _enough_dates(src_url, title, start, geo):
                 row["result"] = "already in the app"
                 continue
-            twin = await _twin_nearby(title, start, geo["lat"], geo["lon"]) if geo else None
+            twin = await _twin_nearby(title, start, geo["lat"], geo["lon"], end) if geo else None
             if twin:
                 row["result"] = f"already in the app: {twin}"
                 continue
@@ -1556,6 +1597,7 @@ async def run_site_import(due_only: bool = False) -> dict:
 
 async def _import_scheduler():
     try:
+        await tidy_first_night_once()
         await hide_seulo_once()
         await read_again_once()
         await tidy_theatre_cards_once()
@@ -1772,6 +1814,30 @@ async def hide_seulo_once():
                                        "start_datetime": {"$gte": "2027-04-01", "$lt": "2028-01-01"}, "created_at": {"$gte": "2026-12-28"}},
                                       {"$set": {"status": "rejected", "hidden_reason": "past event saved with next year's date"}})
     await db.app_flags.insert_one({"key": "seulo_year_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
+
+
+async def tidy_first_night_once():
+    """One-off (29 Dec 2026): doubles left by the first night of the new sources (hidden, not deleted), and venues put in the
+    town centre although another card has their position."""
+    if await db.app_flags.find_one({"key": "first_night_v1"}):
+        return
+    hidden = moved = 0
+    for source, title in [("Cagliari Turismo", "^Oltre il confine$"), ("Cagliari Turismo", "S\\.I\\.N\\.G\\.O\\.L"),
+                          ("Cagliari Turismo", "^Mercatini di Natale - Il Grande"), ("Cagliari Turismo", "^Villaggio di Natale - Piazza del Carmine"),
+                          ("mentelocale Cagliari", "^Onora i Padri"), ("mentelocale Cagliari", "^Lisistrata"),
+                          ("mentelocale Cagliari", "^La Cosmicomica"), ("mentelocale Cagliari", "^Come Mandela")]:
+        res = await db.events.update_many({"source": "site_import", "source_name": source, "title_it": {"$regex": title}, "status": "approved"},
+                                          {"$set": {"status": "rejected", "hidden_reason": "double of another card"}})
+        hidden += res.modified_count
+    async for e in db.events.find({"source": "site_import", "status": "approved", "source_name": {"$regex": "^(mentelocale|Cagliari Turismo)"}}, {"_id": 0}):
+        towns = _comuni_in(e.get("address_complete"))
+        if not any(haversine_km(e["latitude"], e["longitude"], t[1], t[2]) <= 0.05 for t in towns):
+            continue
+        spot = await _known_venue(e.get("location_name"), towns)
+        if spot:
+            await db.events.update_one({"id": e["id"]}, {"$set": {"latitude": spot["lat"], "longitude": spot["lon"], "address_complete": spot["display_name"]}})
+            moved += 1
+    await db.app_flags.insert_one({"key": "first_night_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": hidden, "moved": moved})
 
 
 async def read_again_once():

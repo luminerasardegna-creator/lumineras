@@ -73,6 +73,7 @@ def test_date_far_ahead_needs_its_year():
 
 
 def _locate(monkeypatch, found, place, hint):
+    monkeypatch.setattr(importer, "db", FakeDb([]))
     async def geocode(_):
         return found
 
@@ -221,3 +222,26 @@ def test_spring_feast_without_the_year():
     now = datetime(2026, 12, 28, 19, 0, tzinfo=ROME)
     assert importer._year_missing("18 19 APR S'Orrosa 'e Padenti © 2026", datetime(2027, 4, 18, 9, 0, tzinfo=ROME), now)
     assert not importer._year_missing("18 aprile 2027 S'Orrosa", datetime(2027, 4, 18, 9, 0, tzinfo=ROME), now)
+
+
+def test_same_run_with_another_title(monkeypatch):
+    d = lambda m, day, h=20: datetime(2027, m, day, h, tzinfo=ROME)
+    run = _ev("Lisistrata, spettacolo con Lella Costa e la regia di Serena", d(2, 10, 0), 39.224, 9.122, d(2, 14))
+    twin = lambda saved, title, start, end: (monkeypatch.setattr(importer, "db", FakeDb([saved])),
+                                             asyncio.run(importer._twin_nearby(title, start, 39.224, 9.122, end)))[1]
+    assert twin(run, "Lisistrata - Aristofane", d(2, 10), d(2, 14))
+    show = _ev("Oltre il confine – mostra alla Galleria Comunale", datetime(2026, 12, 26, tzinfo=ROME), 39.224, 9.122, d(1, 17))
+    assert twin(show, "Oltre il confine", datetime(2026, 7, 17, 10, tzinfo=ROME), d(1, 17))
+    dotted = _ev("S.I.N.G.O.L.A.R.E. – mostra al Ghetto", datetime(2026, 11, 25, tzinfo=ROME), 39.224, 9.122, d(1, 27))
+    assert twin(dotted, "Mostra S.I.N.G.O.L.A.R.E.", datetime(2026, 11, 25, 10, tzinfo=ROME), d(1, 27))
+    crib = _ev("Presepe di Sant'Efisio", datetime(2026, 12, 8, tzinfo=ROME), 39.224, 9.122, d(1, 6))
+    assert not twin(crib, "Presepe dei Cappuccini", datetime(2026, 12, 8, tzinfo=ROME), d(1, 6))
+
+
+def test_venue_position_from_another_card(monkeypatch):
+    cards = [{"location_name": "Teatro Massimo", "latitude": 39.2189, "longitude": 9.1048, "address_complete": "Viale Trento"},
+             {"location_name": "Auditorium Comunale", "latitude": 39.292, "longitude": 9.002}]
+    monkeypatch.setattr(importer, "db", FakeDb(cards))
+    towns = importer._comuni_in("Cagliari")
+    assert asyncio.run(importer._known_venue("TEATRO MASSIMO, Cagliari", towns))["lat"] == 39.2189
+    assert asyncio.run(importer._known_venue("Auditorium Comunale", towns)) is None  # that one is in Assemini
