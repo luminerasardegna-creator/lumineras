@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, Scroll
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, BRAND_GREEN } from "@/src/theme";
+import { colors, spacing, radius, font, BRAND_GREEN, titleFont, INK } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -50,9 +50,11 @@ export default function ResetPasswordScreen() {
 
   return (
     <SafeAreaView style={styles.container} testID="reset-password-screen">
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/auth"))} style={styles.backBtn} testID="reset-back">
-        <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
-      </Pressable>
+      <View style={styles.header}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/auth"))} style={styles.backBtn} testID="reset-back">
+          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+        </Pressable>
+      </View>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{t(lang, choosing ? "pwd_new_title" : "pwd_forgot")}</Text>
         {done ? (
@@ -92,9 +94,10 @@ export default function ResetPasswordScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  backBtn: { width: 40, height: 40, margin: spacing.lg, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  scroll: { padding: spacing.lg, paddingTop: 0 },
-  title: { fontFamily: font(500), fontSize: 26, color: colors.onSurface, marginBottom: spacing.sm },
+  header: { paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  backBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  scroll: { padding: spacing.lg, paddingTop: spacing.xl },
+  title: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 40, color: colors.onSurface, marginBottom: spacing.sm },
   text: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceTertiary, marginBottom: spacing.lg },
   input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 16, color: colors.onSurface },
   error: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.sm },

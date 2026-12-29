@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE } from "@/src/theme";
 import { t } from "@/src/i18n";
 import { useAuth } from "@/src/auth";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
@@ -150,9 +150,9 @@ export default function PoiScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: titleFont(700), fontSize: 18, color: TITLE, flex: 1, textAlign: "center" },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE, textAlign: "center" },
   scroll: { padding: spacing.lg, paddingBottom: 60 },
   hero: { width: "100%", height: 200, borderRadius: radius.lg, backgroundColor: colors.surfaceTertiary },
   heroPlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: colors.brandPrimary + "18" },

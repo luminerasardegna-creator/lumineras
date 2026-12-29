@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE, ON_DARK } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -172,10 +172,10 @@ function Field({ label, value, onChange, multiline, keyboardType, testID }: any)
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: titleFont(700), fontSize: 20, color: TITLE },
-  subtitle: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
+  subtitle: { fontFamily: font(400), fontSize: 12, color: ON_DARK},
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md },
   metaText: { fontFamily: font(500), fontSize: 15, color: colors.onSurface },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.sm },

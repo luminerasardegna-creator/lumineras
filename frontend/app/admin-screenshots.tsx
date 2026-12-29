@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font } from "@/src/theme";
+import { colors, spacing, radius, font, INK, LUCE, titleFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { ScreenshotReader, ocrSupported, OcrResult } from "@/src/ocr";
 
@@ -418,9 +418,9 @@ function Picker({ label, type, value, onChange }: { label: string; type: "date" 
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: font(500), fontSize: 22, color: colors.onSurface },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
   scroll: { padding: spacing.lg, paddingBottom: 110, gap: spacing.lg, width: "100%", maxWidth: 720, alignSelf: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
   box: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },

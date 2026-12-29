@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndic
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { AVATARS, INTERESTS, Avatar, isPhoto } from "@/src/avatars";
@@ -181,9 +181,9 @@ export default function EditProfile() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: INK },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
   scroll: { paddingHorizontal: spacing.lg, paddingBottom: 80 },
   intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
   preview: { alignItems: "center", gap: spacing.sm, marginVertical: spacing.md },
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   photoHint: { fontFamily: font(400), fontSize: 12.5, lineHeight: 18, color: colors.onSurfaceTertiary, marginTop: spacing.sm },
   avatarGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   avatarCell: { padding: 3, borderRadius: 40, borderWidth: 2, borderColor: "transparent" },
-  avatarCellOn: { borderColor: "#7A2812" },
+  avatarCellOn: { borderColor: "#6F1F33" },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 11, fontFamily: font(400), fontSize: 15, color: colors.onSurface, backgroundColor: colors.surface },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, marginTop: spacing.sm },
   switchText: { flex: 1, fontFamily: font(400), fontSize: 13.5, color: colors.onSurfaceTertiary },

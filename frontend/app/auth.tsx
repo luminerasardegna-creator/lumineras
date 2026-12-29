@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TextInput, Pressable, ActivityIndicator, Scroll
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { colors, spacing, radius, font } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, INK, LUCE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { googleReturn } from "@/src/google-login";
 import { pageBeforeLogin, safePage } from "@/src/after-login";
@@ -185,11 +185,11 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: spacing.lg },
-  closeBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  brand: { fontFamily: font(500), fontSize: 20, color: colors.brandPrimary, letterSpacing: 2 },
+  header: { flexDirection: "row", gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  brand: { fontFamily: titleFont(), fontSize: 28, lineHeight: 34, color: LUCE },
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
-  title: { fontFamily: font(500), fontSize: 26, color: colors.onSurface, marginBottom: spacing.lg },
+  title: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 40, color: colors.onSurface, marginBottom: spacing.lg },
   segRow: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 4, marginBottom: spacing.xl },
   segBtn: { flex: 1, paddingVertical: 10, borderRadius: radius.pill, alignItems: "center" },
   segBtnActive: { backgroundColor: colors.surfaceSecondary },

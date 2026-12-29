@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicat
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, NIGHT, TITLE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, NIGHT, TITLE, INK, LUCE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
 import { Avatar } from "@/src/avatars";
@@ -196,7 +196,7 @@ export default function ProfileScreen() {
             <Avatar avatar={me?.avatar} name={me?.show_real_name ? me?.name : nick} size={56} />
             <View style={{ flex: 1 }}>
               <Text style={styles.rowBtnText}>{me?.show_real_name ? me?.name : nick}</Text>
-              <Text style={styles.pwdMsg} numberOfLines={2}>{me?.bio || t(lang, "prof_intro")}</Text>
+              <Text style={[styles.pwdMsg, { textAlign: "left" }]} numberOfLines={2}>{me?.bio || t(lang, "prof_intro")}</Text>
             </View>
             <Ionicons name="create-outline" size={20} color={colors.muted} />
           </Pressable>
@@ -266,7 +266,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: NIGHT },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
-  headerTitle: { fontFamily: titleFont(700), fontSize: 24, color: TITLE, marginBottom: spacing.lg },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 44, color: LUCE, backgroundColor: INK, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, marginBottom: spacing.lg },
   userCard: {
     flexDirection: "row", alignItems: "center", gap: spacing.md,
     backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,
@@ -274,13 +274,13 @@ const styles = StyleSheet.create({
   },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.brandTertiary, alignItems: "center", justifyContent: "center" },
   avatarText: { fontFamily: font(500), fontSize: 20, color: colors.onBrandTertiary },
-  userName: { fontFamily: font(500), fontSize: 16, color: colors.onSurface },
+  userName: { fontFamily: titleFont(), fontSize: 22, lineHeight: 27, color: colors.onSurface },
   userEmail: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },
   roleBadge: { alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.onSurface },
-  roleText: { color: colors.onSurfaceInverse, fontFamily: font(500), fontSize: 9, letterSpacing: 1 },
+  roleText: { color: colors.onSurfaceInverse, fontFamily: font(500), fontSize: 11, letterSpacing: 0.5 },
   loginBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill },
   loginBtnText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 13 },
-  sectionTitle: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: spacing.xl, marginBottom: spacing.sm, textTransform: "uppercase", letterSpacing: 1 },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 23, lineHeight: 28, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
   langRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   langBtn: { flexGrow: 1, minWidth: 56, paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center" },
   langBtnActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSecondary, borderRadius: radius.md,
     padding: spacing.md, borderWidth: 1, borderColor: colors.border,
   },
-  rowBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
+  rowBtnText: { flex: 1, fontFamily: font(500), fontSize: 15, color: colors.onSurface },
   footer: { textAlign: "center", fontFamily: font(400), fontSize: 11, color: colors.muted, marginTop: spacing.xl },
   deleteBox: { marginTop: spacing.md, backgroundColor: colors.error + "0D", borderWidth: 1, borderColor: colors.error + "33", borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
   deleteWarn: { fontFamily: font(400), fontSize: 13, color: colors.onSurface, lineHeight: 18 },

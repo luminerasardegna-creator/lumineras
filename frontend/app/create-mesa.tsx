@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font } from "@/src/theme";
+import { colors, spacing, radius, font, LUCE, titleFont, WINE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -309,7 +309,7 @@ export default function CreateMesaScreen() {
           </Pressable>
 
           <View style={styles.disclaimer} testID="mesa-disclaimer">
-            <Ionicons name="information-circle-outline" size={18} color="#7A2812" />
+            <Ionicons name="information-circle-outline" size={18} color="#6F1F33" />
             <Text style={styles.disclaimerText}>{t(lang, "mesa_host_commit")}</Text>
           </View>
           {msg && <Text style={styles.errorText}>{msg}</Text>}
@@ -327,11 +327,11 @@ export default function CreateMesaScreen() {
 
 const styles = StyleSheet.create({
   disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "rgba(122,40,18,0.08)", borderRadius: 12, padding: 12, marginVertical: 12 },
-  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#7A2812" },
+  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#6F1F33" },
   container: { flex: 1, backgroundColor: colors.surface },
-  headerBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  closeBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
+  headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: WINE },
+  closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontFamily: titleFont(), fontSize: 26, lineHeight: 30, color: LUCE },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
   restList: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   pillText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
   pillTextActive: { color: colors.onBrandPrimary },
   stepper: { flexDirection: "row", alignItems: "center", gap: spacing.lg, alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, padding: 6 },
-  stepBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
+  stepBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   stepVal: { fontFamily: font(500), fontSize: 18, color: colors.onSurface, minWidth: 28, textAlign: "center" },
   input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
   errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.md },

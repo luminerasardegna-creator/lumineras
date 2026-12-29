@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, heroFont, BRAND_GREEN, NIGHT_CARD, TITLE, TERRA_DEEP } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, heroFont, BRAND_GREEN, NIGHT_CARD, TITLE, TERRA_DEEP, INK, LUCE, monoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { t, Lang } from "@/src/i18n";
@@ -122,11 +122,11 @@ export default function WeekRecap() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  kicker: { flex: 1, fontFamily: font(600), fontSize: 15, color: BRAND_GREEN },
-  scroll: { paddingHorizontal: spacing.lg, paddingBottom: 60 },
-  title: { fontFamily: heroFont(), fontSize: 36, lineHeight: 44, color: TITLE },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  kicker: { flex: 1, fontFamily: monoFont(), fontSize: 14, color: LUCE },
+  scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 60 },
+  title: { fontFamily: heroFont(), fontSize: 42, lineHeight: 48, color: TITLE },
   rule: { width: 72, height: 3, backgroundColor: TERRA_DEEP, marginTop: 4, marginBottom: spacing.sm },
   date: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary },
   shareBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: radius.pill, backgroundColor: TITLE, marginTop: spacing.lg },
@@ -135,11 +135,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   thumb: { width: 72, height: 72, borderRadius: radius.md },
   time: { fontFamily: font(600), fontSize: 13.5, color: BRAND_GREEN },
-  evTitle: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: "#24332C" },
+  evTitle: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: "#0D2A1F" },
   place: { fontFamily: font(400), fontSize: 13.5, color: colors.onSurfaceTertiary, marginTop: 1 },
   chipsTitle: { fontFamily: titleFont(700), fontSize: 18, color: TITLE, marginTop: spacing.md, marginBottom: spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: { minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: NIGHT_CARD },
   chipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
-  chipText: { fontFamily: font(500), fontSize: 13.5, color: "#24332C" },
+  chipText: { fontFamily: font(500), fontSize: 13.5, color: "#0D2A1F" },
 });

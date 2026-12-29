@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, moodColor } from "@/src/theme";
+import { colors, spacing, radius, font, moodColor, LUCE, titleFont, INK, ON_DARK } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
 import EventWhen from "@/src/components/EventWhen";
@@ -137,7 +137,7 @@ export default function CreateEventScreen() {
     <SafeAreaView style={styles.container} testID="create-event-screen">
       <View style={styles.headerBar}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
-        <View style={{ alignItems: "center" }}>
+        <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>{t(lang, "submit_title")}</Text>
           <Text style={styles.headerSubtitle}>{t(lang, "ev_review")}</Text>
         </View>
@@ -266,10 +266,10 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  headerBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
-  closeBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
-  headerSubtitle: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
+  headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontFamily: titleFont(), fontSize: 26, lineHeight: 30, color: LUCE },
+  headerSubtitle: { fontFamily: font(400), fontSize: 13, color: ON_DARK, marginTop: 2 },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
   input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },

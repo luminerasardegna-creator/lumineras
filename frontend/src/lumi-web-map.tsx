@@ -27,7 +27,7 @@ export default function LumiWebMap({ html, onSelect }: Props) {
     <iframe
       ref={ref as any}
       srcDoc={patched}
-      style={{ width: "100%", height: "100%", border: 0, background: "#F0F0EA" }}
+      style={{ width: "100%", height: "100%", border: 0, background: "#CFE3D3" }}
     />
   );
 }

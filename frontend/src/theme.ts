@@ -1,14 +1,19 @@
-// LUMI design tokens - Sardinia-inspired earthy palette
-// Palette "Salvia e corallo" (C), chosen by Chiara: sage green is the main colour,
-// terracotta is the warm accent (titles, pills), backgrounds are a light grey-green.
+// LUMI design tokens: the look of luminerasardegna.it ("lumi accesi").
+// Sea green and light green for the pages, night green for bars and buttons,
+// lamp yellow for what is lit (selected, numbers, titles on dark), wine for Sa Mesa and the holidays.
+export const INK = "#0D2A1F";     // night green: bars, buttons, strong text
+export const LUCE = "#FFF0A6";    // lamp yellow: only on INK or WINE, or as a background under INK
+export const SEA = "#5FA884";     // sea green
+export const WINE = "#6F1F33";    // Sa Mesa, holidays
+export const ON_DARK = "#E6F2E4"; // body text on INK
+
 const PALETTE = {
-  name: "Salvia e corallo", bg: "#E3EBE5", card: "#F1F5F2", raised: "#D6E0D9", text: "#24332C", textSoft: "#44514A",
-  accent: "#C8694E", accentSoft: "#F4DCD2", onAccentSoft: "#8A3E27", border: "#CFDAD2", muted: "#7A867F",
+  name: "Lumi accesi", bg: "#E6F2E4", card: "#F7FBF4", raised: "#CFE3D3", text: INK, textSoft: "#34503F",
+  accent: WINE, accentSoft: LUCE, onAccentSoft: INK, border: "#B5CFBE", muted: "#55705F",
 };
 export { PALETTE };
-export const HERO_ART = require("../assets/images/hero-c-montagne.png");
 
-// Names kept from the earlier "night" theme so the screens did not need rewriting:
+// Names kept from the earlier themes so the screens did not need rewriting:
 // NIGHT = page background, NIGHT_CARD = cards, NIGHT_RAISED = raised areas,
 // SAND = strong text, GOLD = the palette's second colour (accent).
 export const NIGHT = PALETTE.bg;
@@ -16,36 +21,34 @@ export const NIGHT_CARD = PALETTE.card;
 export const NIGHT_RAISED = PALETTE.raised;
 export const GOLD = PALETTE.accent;
 export const SAND = PALETTE.text;
-// Titles use the palette's warm colour (terracotta in C); sage stays the main colour for buttons and text.
-// deep terracotta of the home header band: titles and section lines use it too
-export const TERRA_DEEP = "#7A2812";
-export const TITLE = TERRA_DEEP;
+export const TERRA_DEEP = WINE;
+export const TITLE = INK;
 
 export const colors = {
   surface: PALETTE.bg,
-  onSurface: "#629983",
+  onSurface: INK,
   surfaceSecondary: PALETTE.card,
-  onSurfaceSecondary: "#629983",
+  onSurfaceSecondary: PALETTE.textSoft,
   surfaceTertiary: PALETTE.raised,
   onSurfaceTertiary: PALETTE.textSoft,
-  surfaceInverse: "#1C1C1A",
-  onSurfaceInverse: "#FAFAF7",
-  brand: "#8EBCA4",
-  brandPrimary: "#8EBCA4",
-  onBrandPrimary: "#FFFFFF",
-  brandSecondary: "#7DAF96",
-  brandTertiary: "#BEDCCD",
-  onBrandTertiary: "#2E4D40",
-  success: "#4A7A59",
+  surfaceInverse: INK,
+  onSurfaceInverse: ON_DARK,
+  brand: SEA,
+  brandPrimary: INK,
+  onBrandPrimary: LUCE,
+  brandSecondary: "#1F5C42",
+  brandTertiary: LUCE,
+  onBrandTertiary: INK,
+  success: "#2F6B49",
   onSuccess: "#FFFFFF",
-  warning: "#DDA74F",
-  onWarning: "#1C1C1A",
-  error: "#B03A2E",
+  warning: "#E0A93B",
+  onWarning: INK,
+  error: "#A32A24",
   onError: "#FFFFFF",
-  info: "#4A4A46",
+  info: PALETTE.textSoft,
   onInfo: "#FFFFFF",
   border: PALETTE.border,
-  borderStrong: "#CFCFC9",
+  borderStrong: "#8FB39C",
   divider: PALETTE.border,
   muted: PALETTE.muted,
   moodTradition: "#C65A41",
@@ -81,38 +84,26 @@ export const fonts = {
 export const LOGO = require("../assets/images/lumi-logo.png");
 
 // New brand palette (RGB provided by the client)
-export const BRAND_GREEN = "#629983";       // text / titles / menus
-export const BRAND_GREEN_MED = "#8EBCA4";   // links / buttons
-export const BRAND_GREEN_LIGHT = "#BEDCCD"; // light highlights
+export const BRAND_GREEN = "#1F5C42";       // links, icons, buttons with white text
+export const BRAND_GREEN_MED = SEA;
+export const BRAND_GREEN_LIGHT = PALETTE.raised;
 // Bordeaux / red-wine accent (Sa Mesa)
-export const BORDEAUX = "#8A3A40";
+export const BORDEAUX = WINE;
 
-// ── Global typography: Poppins ONLY (Light 300 / Regular 400 / Bold 700) ──
-// Every helper below maps to Poppins so the whole app uses a single family.
-// Body font.
+// ── Typography: "Lumi Titoli" (Big Shoulders Black, enlarged) for titles, Poppins for text,
+// Spline Sans Mono for small labels ──
 export const font = (weight: 400 | 500 | 600 = 400) =>
   weight >= 600 ? "Poppins_700" : "Poppins_400";
-
-// Small chips / condensed labels (previously Oswald).
-export const oswald = (_weight: 400 | 500 | 600 | 700 = 500) => "Poppins_400";
-
-// Display / branding font (previously Marcellus).
-export const displayFont = () => "Poppins_300";
+export const titleFont = (_weight: 600 | 700 = 600) => "LumiTitoli_900";
+export const monoFont = () => "SplineMono_500";
+export const oswald = (_weight: 400 | 500 | 600 | 700 = 500) => "LumiTitoli_900";
+export const displayFont = () => "LumiTitoli_900";
+export const heroFont = () => "LumiTitoli_900";
+export const brandFont = () => "LumiTitoli_900";
+export const serifFont = () => "Poppins_300";
 
 // Fixed brand claim (kept for backward compat; UI now uses localized i18n key).
 export const BRAND_CLAIM = "Light Up Your Island Days.";
-
-// Titles / headings (previously Raleway).
-// Big title in the home banner ("Eventi in Sardegna"): Gelasio italic.
-export const heroFont = () => "Gelasio_600i";
-
-export const titleFont = (_weight: 600 | 700 = 600) => "Poppins_700";
-
-// Brand name "Lumi" (previously Dosis).
-export const brandFont = () => "Poppins_700";
-
-// Tagline / mission accents (previously Amiri).
-export const serifFont = () => "Poppins_300";
 
 export const moodColor = (moodId: string): string => {
   switch (moodId) {

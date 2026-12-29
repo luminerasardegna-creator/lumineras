@@ -1,29 +1,39 @@
 import { Tabs } from "expo-router";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, font } from "@/src/theme";
+import { font, INK, LUCE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+
+/** The open page is the lamp that is lit. */
+function TabIcon({ name, color, on }: { name: string; color: any; on: boolean }) {
+  return (
+    <View style={on ? styles.lit : undefined}>
+      <Ionicons name={(on ? name : `${name}-outline`) as any} size={25} color={color} />
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   const { lang } = useAuth();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const bottomPad = Math.max(insets.bottom, 8);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: colors.onSurface,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: font(500), fontSize: 10, marginTop: 2 },
+        tabBarActiveTintColor: LUCE,
+        tabBarInactiveTintColor: "#B9D0C1",
+        tabBarLabelStyle: { fontFamily: font(500), fontSize: width < 380 ? 9.3 : 10, lineHeight: 15, marginTop: 1, letterSpacing: width < 380 ? -0.3 : -0.15 },
         tabBarIconStyle: { marginTop: 2 },
         tabBarStyle: [
           styles.tabBar,
-          { height: 62 + bottomPad, paddingBottom: bottomPad },
+          { height: 64 + bottomPad, paddingBottom: bottomPad },
         ],
-        tabBarItemStyle: { paddingTop: 4 },
+        tabBarItemStyle: { paddingTop: 3, paddingHorizontal: 0, minWidth: 0 },
         tabBarBackground: () => (
           <View style={[StyleSheet.absoluteFill, styles.tabBg]} />
         ),
@@ -33,7 +43,7 @@ export default function TabsLayout() {
         name="discover"
         options={{
           title: t(lang, "tab_discover"),
-          tabBarIcon: ({ color }) => <Ionicons name="sparkles-outline" size={26} color={color} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="sparkles" color={color} on={focused} />,
           tabBarButtonTestID: "tab-discover",
         }}
       />
@@ -41,7 +51,7 @@ export default function TabsLayout() {
         name="map"
         options={{
           title: t(lang, "tab_map"),
-          tabBarIcon: ({ color }) => <Ionicons name="map-outline" size={26} color={color} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="map" color={color} on={focused} />,
           tabBarButtonTestID: "tab-map",
         }}
       />
@@ -49,7 +59,7 @@ export default function TabsLayout() {
         name="percorsi"
         options={{
           title: t(lang, "perc_title"),
-          tabBarIcon: ({ color }) => <Ionicons name="trail-sign-outline" size={26} color={color} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="trail-sign" color={color} on={focused} />,
           tabBarButtonTestID: "tab-itinerari",
         }}
       />
@@ -57,7 +67,7 @@ export default function TabsLayout() {
         name="mesa"
         options={{
           title: t(lang, "tab_mesa"),
-          tabBarIcon: ({ color }) => <Ionicons name="restaurant-outline" size={26} color={color} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="restaurant" color={color} on={focused} />,
           tabBarButtonTestID: "tab-mesa",
         }}
       />
@@ -65,7 +75,7 @@ export default function TabsLayout() {
         name="sostenibile"
         options={{
           title: t(lang, "tab_sustain"),
-          tabBarIcon: ({ color }) => <Ionicons name="leaf-outline" size={26} color={color} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="leaf" color={color} on={focused} />,
           tabBarButtonTestID: "tab-sustain",
         }}
       />
@@ -73,7 +83,7 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: t(lang, "tab_profile"),
-          tabBarIcon: ({ color }) => <Ionicons name="person-outline" size={26} color={color} />,
+          tabBarIcon: ({ color, focused }) => <TabIcon name="person" color={color} on={focused} />,
           tabBarButtonTestID: "tab-profile",
         }}
       />
@@ -82,11 +92,12 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabBg: { backgroundColor: colors.surfaceSecondary },
+  tabBg: { backgroundColor: INK },
+  lit: { borderRadius: 14, boxShadow: "0px 0px 14px rgba(255,240,166,0.45)" },
   tabBar: {
     borderTopWidth: 0,
     paddingTop: 4,
-    backgroundColor: colors.surfaceSecondary,
+    backgroundColor: INK,
     position: "absolute",
     left: 0,
     right: 0,

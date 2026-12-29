@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import EventCover from "@/src/components/EventCover";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LUCE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { t, localizedTitle, Lang } from "@/src/i18n";
@@ -65,7 +65,7 @@ export default function CulturaScreen() {
             <Ionicons name="book-outline" size={24} color="#fff" />
             <Text style={styles.quickText}>{t(lang, "perc_letterari")}</Text>
           </Pressable>
-          <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { tema: "storia" } })} style={[styles.quickBtn, { backgroundColor: "#7A2812" }]} testID="cultura-storia">
+          <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { tema: "storia" } })} style={[styles.quickBtn, { backgroundColor: "#6F1F33" }]} testID="cultura-storia">
             <Ionicons name="hourglass-outline" size={24} color="#fff" />
             <Text style={styles.quickText}>{t(lang, "perc_storia")}</Text>
           </Pressable>
@@ -109,9 +109,9 @@ export default function CulturaScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 20, color: TITLE },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: INK },
+  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: LUCE },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
   quick: { flexDirection: "row", gap: spacing.sm },
   quickBtn: { flex: 1, minHeight: 96, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between" },
