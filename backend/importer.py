@@ -1,6 +1,7 @@
 """Automatic event importer: scheduled scraping of Sardinian event sites (JSON-LD, iCal, AI listing, Google CSE)."""
 import os
 import asyncio
+import functools
 import hashlib
 import re
 import uuid
@@ -690,6 +691,7 @@ _VENUE_TOWNS = {"oriana fallaci": "Ozieri", "scolopi": "Sanluri", "s. gavino mon
 _PROVINCES = {"Oristano", "Nuoro", "Sassari", "Cagliari", "Olbia"}
 
 
+@functools.lru_cache(maxsize=5000)  # looking for the towns in a text is slow: once per name
 def _venue_key(place: Optional[str]) -> str:
     """"Teatro Massimo, Cagliari" and "TEATRO MASSIMO (Cagliari)" are the same venue. Empty when it is too generic."""
     t = _no_accents(re.split(r"[,(]", place or "")[0])
