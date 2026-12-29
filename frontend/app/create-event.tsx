@@ -13,6 +13,7 @@ import { t, localizedMood, Lang } from "@/src/i18n";
 import EventWhen from "@/src/components/EventWhen";
 import { isoDay } from "@/src/components/MonthCalendar";
 import { When, startOf, endOf, presetOf } from "@/src/eventTime";
+import { placeName, tidyAddress } from "@/src/places";
 import { pickFromGallery, takePhoto, uploadImage, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
@@ -27,6 +28,7 @@ export default function CreateEventScreen() {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [selectedLoc, setSelectedLoc] = useState<Suggestion | null>(null);
+  const [place, setPlace] = useState("");
   const [when, setWhen] = useState<When>(() => ({ date: isoDay(new Date()), time: "", allDay: false, endDate: null }));
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [isFree, setIsFree] = useState(true);
@@ -46,7 +48,7 @@ export default function CreateEventScreen() {
     if (!query || query.length < 3 || (selectedLoc && selectedLoc.display_name === query)) { setSuggestions([]); return; }
     const tm = setTimeout(async () => {
       const r = await apiFetch(`/api/geo/search?q=${encodeURIComponent(query)}`);
-      if (r.ok) setSuggestions(await r.json());
+      if (r.ok) setSuggestions((await r.json()).map((s: Suggestion) => ({ ...s, display_name: tidyAddress(s.display_name) })));
     }, 400);
     return () => clearTimeout(tm);
   }, [query, selectedLoc, apiFetch]);
@@ -95,7 +97,7 @@ export default function CreateEventScreen() {
       title_it: title.trim(), description_it: desc.trim(),
       start_datetime: start.toISOString(), end_datetime: endOf(when)?.toISOString() ?? null,
       latitude: selectedLoc.lat, longitude: selectedLoc.lon,
-      location_name: selectedLoc.display_name.split(",")[0],
+      location_name: place.trim() || placeName(selectedLoc.display_name),
       address_complete: selectedLoc.display_name,
       is_free: isFree, price: isFree ? null : parseFloat(price.replace(",", ".")) || null,
       ticket_link: ticketLink.trim() || null, image_url: imageUrl || null,
@@ -106,7 +108,7 @@ export default function CreateEventScreen() {
     if (r.ok) {
       setMsg({ ok: true, text: t(lang, "submit_ok") });
       setWhen({ date: isoDay(new Date()), time: "", allDay: false, endDate: null });
-      setTitle(""); setDesc(""); setQuery(""); setSelectedLoc(null); setSelectedMoods([]);
+      setTitle(""); setDesc(""); setQuery(""); setSelectedLoc(null); setPlace(""); setSelectedMoods([]);
       setIsFree(true); setPrice(""); setTicketLink(""); setImageUrl("");
       setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/discover")), 2500);
     } else {
@@ -163,7 +165,7 @@ export default function CreateEventScreen() {
               {suggestions.length > 0 && !selectedLoc && (
                 <View style={styles.suggestions}>
                   {suggestions.slice(0, 5).map((s, i) => (
-                    <Pressable key={i} onPress={() => { setSelectedLoc(s); setQuery(s.display_name); setSuggestions([]); }} style={styles.suggestionRow} testID={`loc-suggestion-${i}`}>
+                    <Pressable key={i} onPress={() => { setSelectedLoc(s); setPlace(placeName(s.display_name)); setQuery(s.display_name); setSuggestions([]); }} style={styles.suggestionRow} testID={`loc-suggestion-${i}`}>
                       <Ionicons name="location-outline" size={16} color={colors.muted} />
                       <Text style={styles.suggestionText} numberOfLines={2}>{s.display_name}</Text>
                     </Pressable>
@@ -178,6 +180,12 @@ export default function CreateEventScreen() {
               )}
             </View>
           </Field>
+
+          {selectedLoc && (
+            <Field label={t(lang, "field_place_name")}>
+              <TextInput value={place} onChangeText={setPlace} style={styles.input} placeholder={placeName(selectedLoc.display_name)} placeholderTextColor={colors.muted} testID="input-place-name" />
+            </Field>
+          )}
 
           <Field label={t(lang, "field_when")}>
             <EventWhen value={when} onChange={setWhen} lang={lang} />
