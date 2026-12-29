@@ -45,6 +45,13 @@ class TestPlans:
             assert isinstance(p.get("features"), list) and len(p["features"]) >= 3
 
 
+    def test_plans_are_translated(self, client):
+        it, de = (client.get(f"{API}/plans?lang={x}").json() for x in ("it", "de"))
+        assert it[0]["features"][0] == "Profilo aziendale completo"
+        assert de[0]["features"][0] == "Vollständiges Firmenprofil"
+        assert client.get(f"{API}/plans?lang=xx").json() == it
+
+
 # ---------------- Partner leads ----------------
 
 class TestPartnerLeads:
@@ -74,6 +81,11 @@ class TestPartnerLeads:
         assert found.get("status") == "new"
         # no ObjectId leaked
         assert "_id" not in found
+
+        # every admin gets a notification
+        r3 = client.get(f"{API}/me/notifications", headers=_auth(client, admin_token))
+        note = next((n for n in r3.json()["notifications"] if payload["company_name"] in n["body"]), None)
+        assert note and note["type"] == "partner_lead" and not note["read"]
 
     def test_admin_endpoint_requires_admin(self, client, tourist_token):
         r = client.get(f"{API}/admin/partner-leads", headers=_auth(client, tourist_token))

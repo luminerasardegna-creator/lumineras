@@ -114,3 +114,18 @@ async def send_mesa_email(to: str, lang: str, user_name: str, mesa: dict, link: 
     if not (MAIL_ENABLED and to):
         return
     await _send(to, *mesa_email(lang, user_name, mesa, link))
+
+
+async def send_lead_email(to: str, lead: dict, plan: str, link: str) -> None:
+    """A company left its contact on the "Per le aziende" page. Does nothing until Brevo is configured."""
+    if not (MAIL_ENABLED and to):
+        return
+    rows = [("Azienda", lead["company_name"]), ("Referente", lead["contact_name"]), ("Email", lead["email"]),
+            ("Telefono", lead["phone"]), ("Interesse", plan), ("Messaggio", lead["message"])]
+    rows = [(k, v) for k, v in rows if v]
+    text = "\n".join(f"{k}: {v}" for k, v in rows) + f"\n\n{link}\n\nLUMI"
+    body = ('<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#2E4D40">'
+            '<h2 style="color:#629983">LUMI</h2>'
+            + "".join(f"<p><b>{html.escape(k)}:</b> {html.escape(v)}</p>" for k, v in rows)
+            + f'<p><a href="{html.escape(link, quote=True)}">Apri le richieste</a></p></div>')
+    await _send(to, f"Nuova richiesta da {' '.join(lead['company_name'].split())}", text, body)

@@ -41,7 +41,7 @@ from importer import (
 )
 from llm import llm_ask
 from google_login import GOOGLE_CLIENT_ID, google_profile
-from mailer import MAIL_ENABLED, send_reset_email, send_mesa_email
+from mailer import MAIL_ENABLED, send_lead_email, send_reset_email, send_mesa_email
 from analytics import router as visits_router, init_visits
 from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from recap import router as recap_router
@@ -3149,12 +3149,12 @@ class PledgeIn(BaseModel):
 
 
 class PartnerLeadIn(BaseModel):
-    company_name: str = Field(min_length=1)
-    contact_name: str = Field(min_length=1)
+    company_name: str = Field(min_length=1, max_length=200)
+    contact_name: str = Field(min_length=1, max_length=200)
     email: EmailStr
-    phone: str = ""
-    plan: str = ""
-    message: str = ""
+    phone: str = Field("", max_length=50)
+    plan: str = Field("", max_length=40)
+    message: str = Field("", max_length=3000)
 
 
 # --------------------- Notifications helper ---------------------
@@ -3506,51 +3506,66 @@ async def leaderboard(lang: str = "it", user: Optional[dict] = Depends(get_curre
 
 # --------------------- Business plans & partner leads ---------------------
 
+# The app shows the plans as "coming soon", without prices: the services are not built yet.
+# tagline and features: it, en, de, fr, es
+_PLANS = [
+    {"id": "base", "name": "Vetrina Base", "price": 49, "popular": False,
+     "tagline": ("Perfetto per iniziare", "Perfect to get started", "Perfekt für den Einstieg", "Parfait pour commencer", "Perfecto para empezar"),
+     "features": [
+         ("Profilo aziendale completo", "Full company profile", "Vollständiges Firmenprofil", "Profil d'entreprise complet", "Perfil de empresa completo"),
+         ("Galleria foto (max 10)", "Photo gallery (up to 10)", "Fotogalerie (max. 10)", "Galerie photo (10 max.)", "Galería de fotos (máx. 10)"),
+         ("Informazioni di contatto", "Contact details", "Kontaktdaten", "Coordonnées", "Datos de contacto"),
+         ("Badge sostenibilità", "Sustainability badge", "Nachhaltigkeits-Abzeichen", "Badge durabilité", "Insignia de sostenibilidad"),
+         ("Supporto via email", "Email support", "Support per E-Mail", "Assistance par e-mail", "Asistencia por correo"),
+     ]},
+    {"id": "premium", "name": "Vetrina Premium", "price": 99, "popular": True,
+     "tagline": ("Per farti notare", "To get noticed", "Um aufzufallen", "Pour se faire remarquer", "Para hacerte notar"),
+     "features": [
+         ("Tutto del piano Base", "Everything in Base", "Alles aus Base", "Tout le contenu de Base", "Todo lo del plan Base"),
+         ("Galleria foto illimitata", "Unlimited photo gallery", "Unbegrenzte Fotogalerie", "Galerie photo illimitée", "Galería de fotos ilimitada"),
+         ("Video promozionale", "Promotional video", "Werbevideo", "Vidéo promotionnelle", "Vídeo promocional"),
+         ("Eventi e promozioni", "Events and offers", "Events und Aktionen", "Événements et promotions", "Eventos y promociones"),
+         ("Analytics dettagliati", "Detailed analytics", "Detaillierte Statistiken", "Statistiques détaillées", "Estadísticas detalladas"),
+         ("Supporto prioritario", "Priority support", "Bevorzugter Support", "Assistance prioritaire", "Asistencia prioritaria"),
+         ("Posizionamento in evidenza", "Featured placement", "Hervorgehobene Platzierung", "Mise en avant", "Posición destacada"),
+     ]},
+    {"id": "partnership", "name": "Partnership Completa", "price": 199, "popular": False,
+     "tagline": ("Massima visibilità", "Maximum visibility", "Maximale Sichtbarkeit", "Visibilité maximale", "Máxima visibilidad"),
+     "features": [
+         ("Tutto del piano Premium", "Everything in Premium", "Alles aus Premium", "Tout le contenu de Premium", "Todo lo del plan Premium"),
+         ("Storytelling personalizzato", "Custom storytelling", "Individuelles Storytelling", "Storytelling personnalisé", "Storytelling personalizado"),
+         ("Campagne marketing dedicate", "Dedicated marketing campaigns", "Eigene Marketingkampagnen", "Campagnes marketing dédiées", "Campañas de marketing dedicadas"),
+         ("Consulenza sostenibilità", "Sustainability advice", "Nachhaltigkeitsberatung", "Conseil en durabilité", "Asesoría en sostenibilidad"),
+         ("Formazione staff", "Staff training", "Mitarbeiterschulung", "Formation du personnel", "Formación del personal"),
+         ("Account manager dedicato", "Dedicated account manager", "Fester Ansprechpartner", "Interlocuteur dédié", "Gestor de cuenta dedicado"),
+         ("Certificazione premium", "Premium certification", "Premium-Zertifizierung", "Certification premium", "Certificación premium"),
+     ]},
+]
+_PLAN_LANGS = ("it", "en", "de", "fr", "es")
+
+
 @api.get("/plans")
-async def plans():
-    return [
-        {
-            "id": "base", "name": "Vetrina Base", "tagline": "Perfetto per iniziare",
-            "price": 49, "period": "mese", "popular": False,
-            "features": [
-                "Profilo aziendale completo",
-                "Galleria foto (max 10)",
-                "Informazioni di contatto",
-                "Badge sostenibilità",
-                "Supporto via email",
-            ],
-        },
-        {
-            "id": "premium", "name": "Vetrina Premium", "tagline": "La scelta più popolare",
-            "price": 99, "period": "mese", "popular": True,
-            "features": [
-                "Tutto del piano Base",
-                "Galleria foto illimitata",
-                "Video promozionale",
-                "Eventi e promozioni",
-                "Analytics dettagliati",
-                "Supporto prioritario",
-                "Posizionamento in evidenza",
-            ],
-        },
-        {
-            "id": "partnership", "name": "Partnership Completa", "tagline": "Massima visibilità",
-            "price": 199, "period": "mese", "popular": False,
-            "features": [
-                "Tutto del piano Premium",
-                "Storytelling personalizzato",
-                "Campagne marketing dedicate",
-                "Consulenza sostenibilità",
-                "Formazione staff",
-                "Account manager dedicato",
-                "Certificazione premium",
-            ],
-        },
-    ]
+async def plans(lang: str = "it"):
+    i = _PLAN_LANGS.index(lang) if lang in _PLAN_LANGS else 0
+    return [{**p, "period": "mese", "tagline": p["tagline"][i], "features": [f[i] for f in p["features"]]} for p in _PLANS]
+
+
+async def _notify_admins_new_lead(lead: dict):
+    """Tell every admin that a company left its contact: in the app, and by email once Brevo is configured."""
+    try:
+        admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1, "email": 1}).to_list(50)
+        plan = next((p["name"] for p in _PLANS if p["id"] == lead["plan"]), "nessun piano scelto")
+        await _notify([a["id"] for a in admins], "partner_lead", "Nuova richiesta da un'azienda",
+                      f'{lead["company_name"]} · {lead["contact_name"]} · {plan}')
+        for a in admins:
+            await send_lead_email(a.get("email", ""), lead, plan, f"{APP_URL}/admin-leads")
+    except Exception as e:
+        log.warning(f"partner lead notification error: {e}")
 
 
 @api.post("/partner-leads")
-async def create_partner_lead(body: PartnerLeadIn):
+async def create_partner_lead(body: PartnerLeadIn, request: Request, background: BackgroundTasks):
+    _rate_limit(f"lead:{_client_ip(request)}", per_min=5, per_day=30)
     doc = {
         "id": str(uuid.uuid4()),
         "company_name": body.company_name,
@@ -3563,6 +3578,7 @@ async def create_partner_lead(body: PartnerLeadIn):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.partner_leads.insert_one(dict(doc))
+    background.add_task(_notify_admins_new_lead, doc)
     return {"ok": True}
 
 
