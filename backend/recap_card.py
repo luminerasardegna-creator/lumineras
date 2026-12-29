@@ -101,7 +101,7 @@ def _event_block(dr, e: dict, kind: str) -> dict:
     if not e.get("day") and e.get("until"):
         d = date.fromisoformat(e["until"])
         until = f"{d.day} {MONTHS[d.month - 1][:3]}"
-    return {"type": "event", "time": e.get("time") or "", "until": until, "lines": lines, "place": place,
+    return {"type": "event", "time": e.get("time") or "", "until": until, "lines": lines, "place": place, "instagram": e.get("instagram") or [],
             "h": len(lines) * LH_EV + (LH_PLACE if place else 0) + GAP}
 
 
@@ -175,6 +175,11 @@ def pages_of(data: dict, size: str) -> list:
         else:
             hi = mid
     return cover + _paginate(dr, data, size, lo)
+
+
+def tags_of(pages: list) -> list:
+    """For each picture, the Instagram profiles of the events drawn on it."""
+    return [list(dict.fromkeys(h for b in page for h in b.get("instagram", []))) for page in pages]
 
 
 # --------------------- landscape ---------------------

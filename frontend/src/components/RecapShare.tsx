@@ -6,7 +6,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { font, spacing, radius, colors, BRAND_GREEN, NIGHT_CARD, TITLE } from "@/src/theme";
 import { t, Lang } from "@/src/i18n";
-import { recapCaption, CaptionRecap } from "@/src/recapCaption";
+import { recapCaption, storyTags, CaptionRecap } from "@/src/recapCaption";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 const APP = "https://lumineras-frontend.vercel.app";
@@ -39,7 +39,9 @@ async function copyText(text: string): Promise<boolean> {
 export default function RecapShare({ recap, lang, onClose }: { recap: CaptionRecap; lang: Lang; onClose: () => void }) {
   const { zone, name } = recap;
   const caption = useMemo(() => recapCaption(recap), [recap]);
+  const tags = useMemo(() => storyTags(recap), [recap]);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
+  const [tagged, setTagged] = useState<number | null>(null); // the story whose tags are in the clipboard
   const [size, setSize] = useState<Size>("post");
   const [urls, setUrls] = useState<string[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -52,7 +54,7 @@ export default function RecapShare({ recap, lang, onClose }: { recap: CaptionRec
     let on = true;
     const made: string[] = [];
     files.current = [];
-    setUrls([]); setMsg(null); setState("loading");
+    setUrls([]); setMsg(null); setTagged(null); setState("loading");
     (async () => {
       try {
         const got: File[] = [];
@@ -85,6 +87,12 @@ export default function RecapShare({ recap, lang, onClose }: { recap: CaptionRec
 
   const copy = async () => setCopied((await copyText(caption)) ? "yes" : "no");
 
+  const copyTags = async (picture: number, text: string) => {
+    const ok = await copyText(text);
+    setTagged(ok ? picture : null);
+    setMsg(ok ? `${t(lang, "recap_story")} ${picture}: ${t(lang, "recap_tags_copied")}` : t(lang, "recap_copy_fail"));
+  };
+
   const share = async () => {
     if (!web) {
       try {
@@ -96,10 +104,11 @@ export default function RecapShare({ recap, lang, onClose }: { recap: CaptionRec
     const nav: any = navigator;
     const list = files.current;
     // not awaited: the share window must open directly from this tap
-    // a post gets its caption, a story the link for its sticker
-    nav.clipboard?.writeText?.(size === "post" ? caption : `${window.location?.origin || APP}/settimana/${zone}`)?.catch?.(() => {});
+    // a post gets its caption, a story the link for its sticker, unless the person has just copied the tags
+    const keepTags = size === "story" && tagged !== null;
+    if (!keepTags) nav.clipboard?.writeText?.(size === "post" ? caption : `${window.location?.origin || APP}/settimana/${zone}`)?.catch?.(() => {});
     if (nav.canShare?.({ files: list })) {
-      setMsg(t(lang, size === "post" ? "recap_how_post" : "recap_how_story"));
+      if (!keepTags) setMsg(t(lang, size === "post" ? "recap_how_post" : "recap_how_story"));
       try { await nav.share({ files: list }); } catch { /* closed by the person */ }
       return;
     }
@@ -114,7 +123,7 @@ export default function RecapShare({ recap, lang, onClose }: { recap: CaptionRec
   };
 
   const win = Dimensions.get("window");
-  const w = Math.min(win.width - 110, size === "post" ? 300 : 230, (win.height - (size === "post" ? 490 : 330)) * (size === "post" ? 0.8 : 0.5625));
+  const w = Math.min(win.width - 110, size === "post" ? 300 : 230, (win.height - (size === "post" ? 490 : tags.length ? 480 : 330)) * (size === "post" ? 0.8 : 0.5625));
   const h = size === "post" ? w * 1.25 : w * (16 / 9);
 
   return (
@@ -152,6 +161,23 @@ export default function RecapShare({ recap, lang, onClose }: { recap: CaptionRec
               )}
             </>
           )}
+          {size === "story" && tags.length > 0 && (
+            <>
+              <Text style={styles.tagsTitle}>{t(lang, "recap_tags")}</Text>
+              <ScrollView style={styles.tags} nestedScrollEnabled testID="recap-tags">
+                {tags.map((x) => (
+                  <Pressable key={x.picture} onPress={() => copyTags(x.picture, x.text)} disabled={!web} style={styles.tagRow}
+                    accessibilityRole="button" testID={`recap-tags-${x.picture}`}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.tagNo}>{t(lang, "recap_story")} {x.picture}</Text>
+                      <Text style={styles.captionText} selectable={!web}>{x.text}</Text>
+                    </View>
+                    {web && <Ionicons name={tagged === x.picture ? "checkmark" : "copy-outline"} size={20} color={BRAND_GREEN} />}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </>
+          )}
           <Pressable onPress={share} disabled={state !== "ready"} style={[styles.btn, state !== "ready" && { opacity: 0.6 }]} testID="recap-share-go">
             <Ionicons name="logo-instagram" size={20} color="#fff" />
             <Text style={styles.btnText}>{t(lang, "recap_share")}</Text>
@@ -181,5 +207,9 @@ const styles = StyleSheet.create({
   captionText: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: "#24332C" },
   copy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: BRAND_GREEN },
   copyText: { fontFamily: font(600), fontSize: 14, color: BRAND_GREEN },
+  tagsTitle: { fontFamily: font(600), fontSize: 14, color: "#24332C" },
+  tags: { flexGrow: 0, height: 120, backgroundColor: NIGHT_CARD, borderRadius: radius.md, paddingHorizontal: spacing.md },
+  tagRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  tagNo: { fontFamily: font(600), fontSize: 12.5, color: BRAND_GREEN },
   how: { fontFamily: font(400), fontSize: 13.5, lineHeight: 19, color: "#24332C", textAlign: "center" },
 });

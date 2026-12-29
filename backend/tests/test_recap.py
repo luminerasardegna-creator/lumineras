@@ -12,7 +12,7 @@ os.environ.setdefault("JWT_SECRET", "test")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from recap import COMUNI_POS, TZ, comune_of, dates_label, in_zone, nice_title, week_of  # noqa: E402
 from recap import AREAS, slug  # noqa: E402
-from recap_card import GRID_X0, GRID_X1, ICON, MAX_PAGES, SAFE_END, SAFE_TOP, SIZES, VIEWS, _cover, _head_h, pages_of, render_page  # noqa: E402
+from recap_card import GRID_X0, GRID_X1, ICON, MAX_PAGES, SAFE_END, SAFE_TOP, SIZES, VIEWS, _cover, _head_h, pages_of, render_page, tags_of  # noqa: E402
 
 NOW = datetime(2026, 12, 25, 19, 40, tzinfo=TZ)
 
@@ -109,3 +109,18 @@ def test_cover_in_the_profile_grid(monkeypatch):
             assert apart(b, VIEWS) and apart(b, ICON), (name, b)
         for i, a in enumerate(boxes):
             assert all(apart(a, b) for b in boxes[i + 1:]), name
+
+
+def test_instagram_tags():
+    ig = "https://www.instagram.com/"
+    got = week_of([
+        ev("Coro a Bosa", "2026-12-26T18:00:00+01:00", ticket_link=ig + "CorodiBosa/", source_url=ig + "corodibosa?igsh=x"),
+        ev("Mercatini", "2026-12-27T18:00:00+01:00", ticket_link=ig + "p/DABC123/", source_url="https://example.com/instagram.com/no"),
+        ev("Tombolata", "2026-12-28T18:00:00+01:00", source_url=ig + "luminerasardegna/"),
+        ev("Tombolata in piazza", "2026-12-28T18:00:00+01:00", source_url=ig + "proloco_x"),
+    ], NOW)
+    assert {e["title"]: e["instagram"] for e in got} == {"Coro a Bosa": ["corodibosa"], "Mercatini": [], "Tombolata in piazza": ["proloco_x"]}
+    data = {"name": "Sassari", "kind": "comune", "zone": "sassari", "first": NOW.date(), "dates": "", "events": got}
+    pages = pages_of(data, "story")
+    tags = tags_of(pages)
+    assert len(tags) == len(pages) and sorted(sum(tags, [])) == ["corodibosa", "proloco_x"]
