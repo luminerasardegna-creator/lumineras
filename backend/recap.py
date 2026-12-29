@@ -128,6 +128,21 @@ def nice_title(title: str, town: str = None) -> str:
     return t
 
 
+_IG_RX = re.compile(r"^https?://(?:www\.|m\.)?instagram\.com/([A-Za-z0-9._]{2,30})/?(?:[?#].*)?$", re.I)
+_IG_PAGES = {"explore", "reels", "stories", "accounts", "direct", "p", "tv", "reel", "luminerasardegna"}  # not profiles, or our own
+
+
+def instagram_of(d: dict) -> list:
+    """Instagram profiles linked by the event card: only the ones written there, never guessed from the names."""
+    out = []
+    for url in (d.get("ticket_link"), d.get("source_url")):
+        m = _IG_RX.match(str(url or "").strip())
+        handle = m[1].lower() if m else None
+        if handle and handle not in _IG_PAGES and handle not in out:
+            out.append(handle)
+    return out
+
+
 def _words(e: dict) -> frozenset:
     town = set(re.findall(r"[a-z0-9]+", fold(e["town"] or "")))
     return frozenset(w for w in re.findall(r"[a-z0-9]+", fold(e["title"])) if len(w) > 2 and w not in _DUP_STOP and w not in town)
@@ -179,6 +194,7 @@ def week_of(docs: list, now: datetime) -> list:
             "image_url": None if is_placeholder_image(img) else img,
             "mood_ids": d.get("mood_ids") or [],
             "is_free": bool(d.get("is_free")),
+            "instagram": instagram_of(d),
         })
     out.sort(key=lambda e: (e["day"] or "9999", e["until"] or "" if not e["day"] else "", e["time"] or "99:99", e["title"]))
     keep = []
@@ -186,7 +202,9 @@ def week_of(docs: list, now: datetime) -> list:
         twin = next((k for k in keep if _same(k, e)), None)
         if twin is None:
             keep.append(e)
-        elif len(e["title"]) > len(twin["title"]) or (e["image_url"] and not twin["image_url"]):
+            continue
+        twin["instagram"] = e["instagram"] = list(dict.fromkeys(twin["instagram"] + e["instagram"]))
+        if len(e["title"]) > len(twin["title"]) or (e["image_url"] and not twin["image_url"]):
             better = {**twin, **{k: v for k, v in e.items() if v}}
             keep[keep.index(twin)] = better
     return keep
@@ -206,7 +224,8 @@ async def _week() -> tuple:
         {"status": "approved", "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
          "start_datetime": {"$lt": hi}, "$or": [{"start_datetime": {"$gte": lo}}, {"end_datetime": {"$gte": lo}}]},
         {"_id": 0, "id": 1, "title_it": 1, "description_it": 1, "start_datetime": 1, "end_datetime": 1, "location_name": 1, "address_complete": 1,
-         "latitude": 1, "longitude": 1, "image_url": 1, "mood_ids": 1, "is_free": 1, "source_name": 1}).to_list(5000)
+         "latitude": 1, "longitude": 1, "image_url": 1, "mood_ids": 1, "is_free": 1, "source_name": 1,
+         "ticket_link": 1, "source_url": 1}).to_list(5000)
     events = await run_in_threadpool(week_of, docs, now)
     _cache.update(at=time.monotonic(), day=now.date(), events=events)
     return now.date(), events
@@ -261,11 +280,13 @@ async def recap_zones():
 
 @router.get("/recap/{zone}")
 async def recap_zone(zone: str):
-    """The week of a zone for the app page, with the number of pictures ready to share."""
-    from recap_card import pages_of
+    """The week of a zone for the app page, with the number of pictures ready to share
+    and, for each story picture, the Instagram profiles to tag (those of the events drawn on it)."""
+    from recap_card import pages_of, tags_of
     data = await _zone(zone)
     n = await run_in_threadpool(lambda: len(pages_of(data, "post"))) if data["events"] else 0
-    return {**data, "first": data["first"].isoformat(), "pictures": n}
+    tags = await run_in_threadpool(lambda: tags_of(pages_of(data, "story")))
+    return {**data, "first": data["first"].isoformat(), "pictures": n, "story_tags": tags}
 
 
 @router.get("/share/recap/{zone}/{kind}-{page}.jpg")
