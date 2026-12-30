@@ -163,7 +163,7 @@ def main():
     FUORI.mkdir()
     for nome in ("data", "fonts", "img"):
         shutil.copytree(QUI / nome, FUORI / nome)
-    for nome in ("sito.js", "pagine.css"):
+    for nome in ("sito.js", "pagine.css", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
         shutil.copy(QUI / nome, FUORI / nome)
     (FUORI / "stile.css").write_text((QUI / "stile.css").read_text(encoding="utf-8") + (QUI / "cerca.css").read_text(encoding="utf-8"), encoding="utf-8")
     foto = QUI / "img" / "anteprima.jpg"
