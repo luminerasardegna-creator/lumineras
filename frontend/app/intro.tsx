@@ -7,6 +7,7 @@ import { Redirect, useRouter } from "expo-router";
 import { colors, spacing, radius, font, oswald, displayFont, titleFont, LOGO, BRAND_GREEN, INK, LUCE, monoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { getIntroSeen, setIntroSeen } from "@/src/intro";
+import TitleText from "@/src/components/TitleText";
 import { t } from "@/src/i18n";
 
 export default function IntroScreen() {
@@ -35,7 +36,7 @@ export default function IntroScreen() {
 
         <View style={styles.divider} />
 
-        <Text style={styles.missionTitle}>{t(lang, "mission_title")}</Text>
+        <TitleText style={styles.missionTitle}>{t(lang, "mission_title")}</TitleText>
         <Text style={styles.missionText}>{t(lang, "mission_body")}</Text>
 
         <Pressable onPress={start} style={styles.cta} testID="intro-start">

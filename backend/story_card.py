@@ -6,7 +6,7 @@ place: that is where the person puts the "Apri su LUMI" link sticker.
 """
 import io
 
-from fluo import ASSETS, CENTRE, AQUA, BLUE, ROSE, TEAL, LAMP, PINK, NIGHT, PAPER, LINE, WHITE, bold, island, jpeg, motto, regular, seal, title as title_font
+from fluo import accent, ASSETS, CENTRE, AQUA, BLUE, ROSE, TEAL, LAMP, PINK, NIGHT, PAPER, LINE, WHITE, bold, island, jpeg, motto, regular, seal, title as title_font
 
 W, H = 1080, 1920
 TOP, TEXT_END, MARGIN = 372, 1440, 80
@@ -179,7 +179,7 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
     for i, ln in enumerate(brand):
         dr.text((bx + 152, 234 + i * 46), ln, font=f_brand, fill=NIGHT, anchor="lm")
     y = 372
-    dr.text((W / 2, y - 8), "Il mio itinerario", font=bold(38), fill=NIGHT, anchor="mm")
+    dr.text((W / 2, y - 8), "Il mio itinerario", font=motto(46), fill=NIGHT, anchor="mm")
     y += 32
     for ln in lines:
         dr.text((W / 2, y + 59), ln, font=f_title, fill=NIGHT, anchor="mm")
@@ -193,7 +193,7 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
     # white card with the timeline
     card_top, card_bottom = y, 1470
     dr.rounded_rectangle([MARGIN - 20, card_top, W - MARGIN + 20, card_bottom], radius=40, fill=PAPER, outline=ROSE, width=3)
-    f_time, f_step, f_day = bold(30), regular(36), title_font(38)
+    f_time, f_step, f_day = bold(30), regular(36), accent(42)
     x_dot, x_text = MARGIN + 34, MARGIN + 90
     text_w = W - MARGIN - x_text
     y = card_top + 40
@@ -205,7 +205,7 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
             break
         if days > 1 and s.get("day") != last_day:
             last_day = s.get("day")
-            dr.text((x_dot - 14, y), f"GIORNO {last_day}", font=f_day, fill=LINE)
+            dr.text((x_dot - 14, y), f"Giorno {last_day}", font=f_day, fill=LINE)
             y += 54
         color = LINE if s.get("kind") == "place" else BLUE
         cy = y + 22
@@ -277,7 +277,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     img.paste(logo, (px + 22, 128 + 8), logo)
     dr.text((px + 24 + logo.width + 14, 128 + 25), pill_txt, font=f_pill, fill=T["pill_txt"])
     # title
-    f_kick = bold(40)
+    f_kick = accent(46) if theme == "classico" else bold(40)
     f_title = title_font(112)
     f_date = regular(34)
     y = 252

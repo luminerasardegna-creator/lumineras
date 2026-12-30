@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linki
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, TERRA_DEEP, INK, LIME, HEAD_SOFT } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, TERRA_DEEP, INK, LIME, HEAD_SOFT, accentFont, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { THEMES, ThemeId, Percorso } from "@/src/percorsi";
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
-  subtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: HEAD_SOFT, marginTop: 2 },
+  subtitle: { fontFamily: mottoFont(), fontSize: 16, lineHeight: 21, color: HEAD_SOFT, marginTop: 2 },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
   intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: -6, marginBottom: spacing.md },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurfaceTertiary },
   hero: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.lg },
   heroTitle: { fontFamily: titleFont(700), fontSize: 19, color: "#fff" },
-  section: { fontFamily: titleFont(700), fontSize: 17, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
+  section: { fontFamily: accentFont(), fontSize: 17, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
   rowTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: colors.onSurfaceTertiary },
   rowText: { fontFamily: font(400), fontSize: 13.5, lineHeight: 19, color: colors.onSurfaceTertiary, marginTop: 2 },

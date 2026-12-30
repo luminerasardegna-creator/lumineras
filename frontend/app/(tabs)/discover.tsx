@@ -9,6 +9,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, mottoFont, monoFont, moodColor, INK, LUCE, SEA, WINE, ON_DARK, BRAND_GREEN, LIME } from "@/src/theme";
 import EventCover from "@/src/components/EventCover";
+import TitleText from "@/src/components/TitleText";
 import LumiIsland from "@/src/components/LumiIsland";
 import TownTile from "@/src/components/TownTile";
 import Sheet from "@/src/components/Sheet";
@@ -432,7 +433,7 @@ export default function DiscoverScreen() {
       </View>
       <View style={styles.bar}>
         <View style={styles.inner}>
-          <Text style={[styles.invite, { fontSize: Math.min(20, (winW < 380 ? 18 : 20) * (lang === "es" ? 0.9 : 1)) }]} numberOfLines={1} testID="hero-title">{t(lang, "hero_events_title").replace(/\n/g, " ")}</Text>
+          <TitleText style={[styles.invite, { fontSize: Math.min(20, (winW < 380 ? 18 : 20) * (lang === "es" ? 0.9 : 1)) }]} numberOfLines={1} testID="hero-title">{t(lang, "hero_events_title").replace(/\n/g, " ")}</TitleText>
           <View style={styles.searchBar} testID="discover-search-bar">
             <Ionicons name="search" size={18} color={INK} />
             <TextInput ref={searchRef} value={search} onChangeText={setSearch} placeholder={t(lang, "search_placeholder")} placeholderTextColor="#5A6C88"
@@ -450,7 +451,7 @@ export default function DiscoverScreen() {
   const placesHeader = debouncedQ && poiResults.length > 0 ? (
     <View style={[styles.section, { backgroundColor: "#E9F4F3" }]} testID="search-places">
       <View style={styles.inner}>
-        <Text style={styles.h2}>{t(lang, "search_places")}</Text>
+        <TitleText style={styles.h2}>{t(lang, "search_places")}</TitleText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {poiResults.map((p) => (
             <Pressable
@@ -472,7 +473,7 @@ export default function DiscoverScreen() {
   const recapHeader = recap && recap.towns.length + recap.areas.length > 0 ? (
     <View style={styles.section} testID="home-recap">
       <View style={styles.inner}>
-        <Text style={styles.h2}>{t(lang, "recap_title")}</Text>
+        <TitleText style={styles.h2}>{t(lang, "recap_title")}</TitleText>
         <Text style={styles.sub}>{t(lang, "recap_sub")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {[...recap.towns.slice(0, 6), ...recap.areas].map((z) => {
@@ -502,7 +503,7 @@ export default function DiscoverScreen() {
   const festiveHeader = festive && nye.length > 0 ? (
     <View style={[styles.section, { backgroundColor: "#EEF3E9" }]} testID="home-feste">
       <View style={styles.inner}>
-        <Text style={styles.h2}>{t(lang, "feste_title")}</Text>
+        <TitleText style={styles.h2}>{t(lang, "feste_title")}</TitleText>
         <Text style={styles.sub}>{t(lang, "feste_sub")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {nye.slice(0, 12).map((ev) => (
@@ -528,7 +529,7 @@ export default function DiscoverScreen() {
   const recoHeader = recos.length > 0 ? (
     <View style={[styles.section, { backgroundColor: "#E9F4F3" }]} testID="ai-recos">
       <View style={styles.inner}>
-        <Text style={styles.h2}>{t(lang, "ai_recommended")}</Text>
+        <TitleText style={styles.h2}>{t(lang, "ai_recommended")}</TitleText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {recos.map((rc) => (
             <Pressable key={rc.event_id} onPress={() => openEvent(rc.event_id)} style={styles.miniCard} testID={`reco-${rc.event_id}`}>
@@ -546,7 +547,7 @@ export default function DiscoverScreen() {
     <View style={[styles.section, { paddingBottom: spacing.md }]}>
       <View style={styles.inner}>
         <View style={styles.listHead}>
-          <Text style={[styles.h2, { flex: 1 }]} testID="featured-title">{t(lang, filtersActive || debouncedQ ? "home_lit" : "featured_events")}</Text>
+          <TitleText style={[styles.h2, { flex: 1 }]} testID="featured-title">{t(lang, filtersActive || debouncedQ ? "home_lit" : "featured_events")}</TitleText>
           <Pressable onPress={() => setViewMode((v) => (v === "grid" ? "list" : "grid"))} style={styles.viewBtn} accessibilityLabel={t(lang, viewMode === "grid" ? "view_list" : "home_island")} testID="view-toggle">
             <Ionicons name={viewMode === "grid" ? "list" : "grid"} size={20} color={INK} />
           </Pressable>
@@ -758,7 +759,7 @@ const styles = StyleSheet.create({
   stuckSearch: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: "#B9C6D6", alignItems: "center", justifyContent: "center" },
   section: { paddingHorizontal: 14, paddingTop: 34, paddingBottom: 36 },
   h2: { fontFamily: titleFont(), fontSize: 26, lineHeight: 33, color: INK },
-  sub: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary, marginTop: 4 },
+  sub: { fontFamily: mottoFont(), fontSize: 16, lineHeight: 21, color: colors.onSurfaceTertiary, marginTop: 4 },
   rowWrap: { marginHorizontal: -14, marginTop: 14 },
   row: { gap: 10, paddingHorizontal: 14 },
   tile: { width: 156, height: 196, borderRadius: 8, overflow: "hidden", backgroundColor: INK },

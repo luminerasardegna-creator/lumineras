@@ -6,7 +6,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { pickFromGallery } from "@/src/image-picker";
-import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME, HEAD_SOFT } from "@/src/theme";
+import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
@@ -728,7 +728,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 24, color: INK },
-  subtitle: { fontFamily: font(400), fontSize: 12, color: HEAD_SOFT},
+  subtitle: { fontFamily: mottoFont(), fontSize: 13, color: HEAD_SOFT},
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.xxxl },
   importBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.sm },

@@ -1,11 +1,12 @@
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 
-// Only two families: "Lumi Elegante" (Playfair Display SemiBold, and its italic for the words beside the logo)
+// Only two families: "Lumi Elegante" (Playfair Display SemiBold, and its italic, see theme.ts)
 // for titles, Libre Franklin for everything else. Both SIL Open Font License, texts in assets/fonts.
 const FONTS = {
   LumiElegante_600: require("../assets/fonts/LumiElegante-SemiBold.ttf"),
   LumiScritta_900: require("../assets/fonts/LumiScritta-Black.ttf"),   // Big Shoulders as on the site, only the letters of LUMI beside the island
+  LumiCorsivo_600: require("../assets/fonts/LumiCorsivo-SemiBold.ttf"),
   LumiMotto_500: require("../assets/fonts/LumiMotto-Italic.ttf"),
   LumiTesto_400: require("../assets/fonts/LumiTesto-Regular.ttf"),
   LumiTesto_600: require("../assets/fonts/LumiTesto-SemiBold.ttf"),

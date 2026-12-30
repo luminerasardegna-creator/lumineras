@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, TITLE, LUCE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, TITLE, LUCE, accentFont, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   heroContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm },
   leafBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.moodWild, alignItems: "center", justifyContent: "center" },
   heroTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: LUCE },
-  heroSubtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: "#fff" },
+  heroSubtitle: { fontFamily: mottoFont(), fontSize: 16, lineHeight: 21, color: "#fff" },
   centerPad: { paddingVertical: 64, alignItems: "center" },
   body: { padding: spacing.lg },
   badgeCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.moodWild + "12", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodWild + "40", padding: spacing.md, marginBottom: spacing.xl },
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   lbBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.xl },
   lbBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   pledgeHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, lineHeight: 24, color: TITLE, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginBottom: spacing.md },
   tipsGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   tipCard: { width: "47%", flexGrow: 1, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
   tipCardPledged: { borderColor: colors.moodWild, backgroundColor: colors.moodWild + "10" },

@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME, HEAD_SOFT } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   headerTitleWrap: { flex: 1 },
   title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
-  subtitle: { fontFamily: font(400), fontSize: 12, color: HEAD_SOFT},
+  subtitle: { fontFamily: mottoFont(), fontSize: 13, color: HEAD_SOFT},
   aiBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
   bubble: { maxWidth: "85%", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg },

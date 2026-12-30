@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as Calendar from "expo-calendar";
-import { colors, spacing, radius, font, oswald, BORDEAUX, BRAND_GREEN, INK, LUCE, TITLE, titleFont, WINE, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, oswald, BORDEAUX, BRAND_GREEN, INK, LUCE, TITLE, titleFont, WINE, LIME, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MesaShareCard from "@/src/components/MesaShareCard";
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   rowText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, flex: 1, textTransform: "capitalize" },
   noteBox: { backgroundColor: "#E9F0E2", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.md },
   noteText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, lineHeight: 20 },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.md },
   attendees: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   attendee: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.border },
   avatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.brandTertiary, alignItems: "center", justifyContent: "center" },

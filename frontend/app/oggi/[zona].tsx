@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, monoFont, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, monoFont, LIME, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import EventCover from "@/src/components/EventCover";
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   scroll: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: 60 },
   title: { fontFamily: titleFont(700), fontSize: 31, lineHeight: 37, color: TITLE },
   date: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, marginTop: 4, marginBottom: spacing.lg },
-  day: { fontFamily: titleFont(700), fontSize: 17, color: TITLE, marginTop: spacing.lg, marginBottom: 2 },
+  day: { fontFamily: accentFont(), fontSize: 17, color: TITLE, marginTop: spacing.lg, marginBottom: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   thumb: { width: 72, height: 72, borderRadius: radius.md },
   time: { fontFamily: font(700), fontSize: 12, color: BRAND_GREEN, textTransform: "uppercase" },

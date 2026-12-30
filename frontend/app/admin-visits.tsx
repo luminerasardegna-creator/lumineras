@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Refre
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, SAND, INK, titleFont, LIME, HEAD_SOFT } from "@/src/theme";
+import { colors, spacing, radius, font, SAND, INK, titleFont, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 
 const PERIODS = [
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
-  subtitle: { fontFamily: font(400), fontSize: 12, color: HEAD_SOFT},
+  subtitle: { fontFamily: mottoFont(), fontSize: 13, color: HEAD_SOFT},
   content: { padding: spacing.lg, paddingBottom: 40, gap: spacing.md, width: "100%", maxWidth: 760, alignSelf: "center" },
   periods: { flexDirection: "row", gap: spacing.sm },
   period: { flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border },

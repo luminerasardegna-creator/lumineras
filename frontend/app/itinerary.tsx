@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MonthCalendar, { isoDay } from "@/src/components/MonthCalendar";
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   stItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12 },
   stItemText: { flex: 1, fontFamily: font(600), fontSize: 14, color: colors.onSurface },
   moreBox: { marginTop: spacing.xl, borderTopWidth: 1, borderTopColor: TITLE, paddingTop: spacing.lg, gap: spacing.md },
-  moreLabel: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
+  moreLabel: { fontFamily: accentFont(), fontSize: 19, color: TITLE, },
   moreRow: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
   moreIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: TITLE, alignItems: "center", justifyContent: "center" },
   moreTitle: { fontFamily: titleFont(700), fontSize: 16, color: colors.onSurface },
