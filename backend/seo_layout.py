@@ -243,7 +243,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
-<link rel="stylesheet" href="/pagine.css?v=1">
+<link rel="stylesheet" href="/pagine.css?v=2">
 {''.join(ld(d) for d in data)}
 </head>
 <body>
@@ -257,6 +257,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 {body}
 </main>
 <footer>
+<p class="grande">Lumineras</p>
 <p>{e(w['foot'])}</p>
 <p class="fila">{themes}</p>
 <p class="fila">{links}<a href="{INSTAGRAM}">Instagram</a><a href="{root(lang)}/privacy.html">Privacy</a></p>
