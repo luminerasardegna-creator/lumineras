@@ -17,7 +17,7 @@ const PLOT_H = 140;
 
 type Point = { key: string; visitors: number; views: number };
 type Row = { key: string; label: string; count: number; onPress?: () => void };
-type Totals = { visitors: number; opens: number; views: number };
+type Totals = { visitors: number; site: number; opens: number; views: number };
 type Stats = {
   days: number; since: string | null; active_now: number; active_minutes: number;
   totals: Totals; previous: Totals | null; new_users: number;
@@ -165,7 +165,7 @@ export default function AdminVisitsScreen() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Affluenza</Text>
-          <Text style={styles.subtitle}>Visite alla webapp</Text>
+          <Text style={styles.subtitle}>Visite al sito e alla webapp</Text>
         </View>
       </View>
 
@@ -211,6 +211,7 @@ export default function AdminVisitsScreen() {
 
               <View style={styles.tiles}>
                 <Tile label="Visitatori" value={stats.totals.visitors} before={stats.previous?.visitors} />
+                <Tile label="Visitatori del sito" value={stats.totals.site} before={stats.previous?.site} />
                 <Tile label="Aperture dell'app" value={stats.totals.opens} before={stats.previous?.opens} />
                 <Tile label="Pagine viste" value={stats.totals.views} before={stats.previous?.views} />
                 <Tile label="Nuovi iscritti" value={stats.new_users} />
@@ -219,7 +220,7 @@ export default function AdminVisitsScreen() {
               {stats.totals.views === 0 ? (
                 <View style={styles.card} testID="visits-empty">
                   <Text style={styles.cardTitle}>Ancora nessuna visita in questo periodo</Text>
-                  <Text style={styles.note}>I grafici compaiono appena qualcuno apre la webapp. Le visite degli admin non vengono contate.</Text>
+                  <Text style={styles.note}>I grafici compaiono appena qualcuno apre il sito o la webapp. Nella webapp le visite degli admin non vengono contate.</Text>
                 </View>
               ) : (
                 <>
@@ -249,7 +250,7 @@ export default function AdminVisitsScreen() {
 
               <Text style={styles.note}>
                 {stats.since ? `Conteggio attivo dal ${new Date(stats.since).toLocaleDateString("it-IT")}. ` : ""}
-                Le visite sono anonime e quelle degli admin non contano. Chi torna in giorni diversi vale un visitatore per ogni giorno.
+                Le visite sono anonime. Quelle degli admin non contano nella webapp, contano invece sul sito, dove non si entra con un account. Chi torna in giorni diversi vale un visitatore per ogni giorno.
               </Text>
             </>
           )}
