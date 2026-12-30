@@ -2403,7 +2403,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
             return ImageFont.load_default()
 
     f_brand = _font("LumiTesto-SemiBold.ttf", 38)
-    f_title = _font("LumiElegante-SemiBold.ttf", 96)
+    f_title = _font("LumiElegante-SemiBold.ttf", 80)
     f_date = _font("LumiTesto-Regular.ttf", 40)
     f_people = _font("LumiTesto-SemiBold.ttf", 44)
     f_link = _font("LumiTesto-Regular.ttf", 30)
@@ -2411,12 +2411,12 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     # logo centered top (white background made transparent)
     try:
         logo = PImage.open(_LOGO_PATH).convert("RGBA")
-        logo.thumbnail((250, 250))
+        logo.thumbnail((200, 200))
         # make the logo's white background transparent so no square shows on the card
         logo.putdata([(r, g, b, 0) if r > 235 and g > 235 and b > 235 else (r, g, b, a) for r, g, b, a in logo.getdata()])
-        img.paste(logo, ((W - logo.width) // 2, 110), logo)
+        img.paste(logo, ((W - logo.width) // 2, 64), logo)
         dr = ImageDraw.Draw(img)
-        y = 110 + logo.height + 34
+        y = 64 + logo.height + 26
     except Exception:
         y = 200
 
@@ -2428,7 +2428,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         dr.text(((W - tw) // 2, yy), text, font=fnt, fill=fill)
         return yy + th
 
-    y = _center(brand, f_brand, GREEN, y) + 70
+    y = _center(brand, f_brand, GREEN, y) + 44
 
     # title wrapped (max 3 lines)
     words, lines_, cur = (title or "LUMI").split(), [], ""
@@ -2440,6 +2440,8 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         else:
             cur = test
     lines_.append(cur)
+    if len(lines_) > 3:
+        lines_[2] += "…"
     for ln in lines_[:3]:
         y = _center(ln, f_title, DARK, y) + 26
     y += 30
@@ -2459,8 +2461,8 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     if photo:
         try:
             ph = PImage.open(io.BytesIO(photo)).convert("RGB")
-            avail = H - 200 - y - (110 if pill_txt else 0)
-            if avail >= 260:
+            avail = H - 190 - y - (236 if pill_txt else 50)  # what follows: the pill and the button
+            if avail >= 200:
                 target_h = min(int(avail), 420)
                 target_w = W - 200
                 ratio = max(target_w / ph.width, target_h / ph.height)
