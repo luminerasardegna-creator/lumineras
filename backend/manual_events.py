@@ -4868,6 +4868,8 @@ _END_FIXES = {
     "43b76d30-d968-47f0-b9cb-0624e7fb7d5b": ("2027-01-1", "2026-12-20T23:59:00+01:00"),
     # La Meraviglia di Babbo Natale, Castelsardo: open on the 20th until 19:30
     "1a3ad638-7c79-4d6b-b33e-6472178fcee2": ("2026-12-(19T23|20T00):00", "2026-12-20T19:30:00+01:00"),
+    # Miles Davis 100, Cagliari: Musei Civici, the museum itself, and ANSA say 2 May; Cagliari Turismo's card said the 22nd
+    "ccdf85be-6f50-4b5e-8ed1-48aaee85b820": ("2027-05-22", "2027-05-02T18:00:00+02:00"),
 }
 
 
