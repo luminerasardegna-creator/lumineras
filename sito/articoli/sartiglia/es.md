@@ -1,5 +1,5 @@
 # Sartiglia de Oristano 2027: fechas, programa y cómo funciona
-> La Sartiglia 2027 se corre en Oristano, Cerdeña, el domingo 7 y el martes 9 de febrero, con la Sartigliedda el lunes 8. Cómo se desarrolla, dónde verla y qué saber sobre las entradas.
+> La Sartiglia 2027 se corre en Oristano, Cerdeña, el 7 y el 9 de febrero, con la Sartigliedda el 8. Cómo se desarrolla, dónde verla y entradas.
 
 La Sartiglia 2027 se corre en Oristano el domingo 7 y el martes 9 de febrero. El lunes 8 es el turno de los más jóvenes, con la Sartigliedda. Es una justa a caballo: jinetes enmascarados, al galope, intentan ensartar con la espada una estrella colgada sobre la calle. Cada estrella es un deseo de buena cosecha.
 

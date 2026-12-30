@@ -1,5 +1,5 @@
 # Saint Anthony’s bonfires in Sardinia 2027: where and when to see them
-> On 16 and 17 January 2027 Sardinia lights its bonfires for Saint Anthony the Abbot. Dates, villages, masks and customs, from Mamoiada to Ottana, Siniscola and Arzachena.
+> On 16 and 17 January 2027 Sardinia lights its bonfires for Saint Anthony the Abbot. Dates, villages, masks and customs, from Mamoiada to Arzachena.
 
 Sardinia lights its bonfires for Saint Anthony the Abbot on the evening of 16 January, the eve of the feast, and many villages carry on into the 17th. In 2027 the 16th is a Saturday and the 17th a Sunday. In several villages it is also the night when the carnival masks come out for the first time.
 

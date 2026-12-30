@@ -1,5 +1,5 @@
 # Sartiglia in Oristano 2027: Termine, Programm und Ablauf
-> Die Sartiglia 2027 findet in Oristano auf Sardinien am Sonntag, 7., und Dienstag, 9. Februar statt, die Sartigliedda am Montag, 8. Ablauf, Orte und was man zu Karten wissen sollte.
+> Die Sartiglia 2027 findet in Oristano auf Sardinien am 7. und 9. Februar statt, die Sartigliedda am 8. Ablauf, Orte und Hinweise zu Karten.
 
 Die Sartiglia 2027 findet in Oristano am Sonntag, 7., und am Dienstag, 9. Februar statt. Der Montag, 8., gehört mit der Sartigliedda den Jüngsten. Es ist ein Reiterspiel: Maskierte Reiter versuchen im Galopp, mit dem Degen einen Stern zu treffen, der über der Straße hängt. Jeder getroffene Stern ist ein Wunsch für eine gute Ernte.
 

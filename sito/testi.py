@@ -8,16 +8,16 @@ FONTE_FESTE = {"it": "https://sardegnaturismo.it/it/identita-e-tradizione-e-fest
                "fr": "https://sardegnaturismo.it/fr/identite-et-passion-par-tradition-cest-la-fete-toute-lannee", "es": "https://www.sardegnaturismo.it/es/identidad-y-pasion-de-costumbre-es-fiesta-todo-el-ano"}
 
 HOME = {
-    "it": {"title": "Lumi, la mappa degli eventi in Sardegna: sagre, serate, mostre", "desc": "Cosa fare in Sardegna oggi, nel weekend e tutto l’anno: sagre, feste, serate, concerti e mostre, paese per paese. Gratis e in cinque lingue.",
+    "it": {"title": "Lumi, la mappa degli eventi in Sardegna: sagre, serate, mostre", "desc": "Con Lumi trovi gli eventi in Sardegna di oggi, del weekend e di tutto l’anno: sagre, serate, concerti e mostre, paese per paese. Gratis, in cinque lingue.",
            "h2": "Eventi in Sardegna: cosa succede", "cerca": "Trova il tuo evento", "app": "Le pagine da cui partire, sempre aggiornate con quello che arriva su Lumi."},
-    "en": {"title": "Lumi, the map of events in Sardinia: festivals, music, exhibitions", "desc": "What’s on in Sardinia today, this weekend and all year: village festivals, concerts, nights out and exhibitions, town by town. Free, in five languages.",
-           "h2": "What’s on in Sardinia", "cerca": "Find your event", "app": "Good places to start, always up to date with what reaches Lumi."},
-    "de": {"title": "Lumi, die Karte der Veranstaltungen auf Sardinien: Feste, Musik, Kunst", "desc": "Was ist los auf Sardinien, heute, am Wochenende und das ganze Jahr: Dorffeste, Konzerte, Abende und Ausstellungen, Ort für Ort. Kostenlos, in fünf Sprachen.",
-           "h2": "Was ist los auf Sardinien", "cerca": "Finde deine Veranstaltung", "app": "Gute Startpunkte, immer aktuell mit allem, was bei Lumi eintrifft."},
-    "fr": {"title": "Lumi, la carte des événements en Sardaigne : fêtes, concerts, expos", "desc": "Que faire en Sardaigne aujourd’hui, ce week-end et toute l’année : fêtes de village, concerts, soirées et expositions, commune par commune. Gratuit, en cinq langues.",
-           "h2": "Que se passe-t-il en Sardaigne", "cerca": "Trouvez votre événement", "app": "De bons points de départ, toujours à jour avec ce qui arrive sur Lumi."},
-    "es": {"title": "Lumi, el mapa de los eventos en Cerdeña: fiestas, música, exposiciones", "desc": "Qué hacer en Cerdeña hoy, el fin de semana y todo el año: fiestas populares, conciertos, noches y exposiciones, pueblo a pueblo. Gratis y en cinco idiomas.",
-           "h2": "Qué pasa en Cerdeña", "cerca": "Encuentra tu evento", "app": "Buenos puntos de partida, siempre al día con lo que llega a Lumi."},
+    "en": {"title": "Lumi, the map of events in Sardinia: festivals, music, exhibitions", "desc": "Find events in Sardinia with Lumi, today, this weekend and all year: village festivals, concerts, nights out and exhibitions. Free, in five languages.",
+           "h2": "Events in Sardinia: what’s on", "cerca": "Find your event", "app": "Good places to start, always up to date with what reaches Lumi."},
+    "de": {"title": "Lumi, die Karte der Veranstaltungen auf Sardinien: Feste, Musik, Kunst", "desc": "Mit Lumi findest du Veranstaltungen auf Sardinien, heute, am Wochenende und das ganze Jahr: Dorffeste, Konzerte, Ausstellungen. Kostenlos, in fünf Sprachen.",
+           "h2": "Veranstaltungen auf Sardinien: was ist los", "cerca": "Finde deine Veranstaltung", "app": "Gute Startpunkte, immer aktuell mit allem, was bei Lumi eintrifft."},
+    "fr": {"title": "Lumi, la carte des événements en Sardaigne : fêtes, concerts, expos", "desc": "Avec Lumi, trouvez les événements en Sardaigne du jour, du week-end et de toute l’année : fêtes de village, concerts, expositions. Gratuit, en cinq langues.",
+           "h2": "Événements en Sardaigne : que se passe-t-il", "cerca": "Trouvez votre événement", "app": "De bons points de départ, toujours à jour avec ce qui arrive sur Lumi."},
+    "es": {"title": "Lumi, el mapa de los eventos en Cerdeña: fiestas, música, exposiciones", "desc": "Con Lumi encuentras los eventos en Cerdeña de hoy, del fin de semana y de todo el año: fiestas, conciertos y exposiciones. Gratis y en cinco idiomas.",
+           "h2": "Eventos en Cerdeña: qué pasa", "cerca": "Encuentra tu evento", "app": "Buenos puntos de partida, siempre al día con lo que llega a Lumi."},
 }
 
 # titolo, descrizione, introduzione, poi blocchi: ("h2", testo) ("h3", testo) ("p", testo) ("ul", [voci]). {turismo} = collegamento alla fonte
@@ -157,19 +157,19 @@ FESTE = [
 ]
 FEASTS = {
  "it": ("Feste e tradizioni in Sardegna: il calendario dell’anno", "Dai fuochi di Sant’Antonio alla Sartiglia, da Sant’Efisio ai Candareri: le grandi feste della Sardegna mese per mese, con luoghi e date.",
-  "In Sardegna c’è una festa in ogni stagione. Queste sono le più conosciute, da gennaio a dicembre, con il luogo e il periodo. Accanto a loro ci sono centinaia di sagre di paese: le trovi giorno per giorno negli eventi.", ("Festa", "Dove", "Quando", "Che cos’è"),
+  "In Sardegna c’è una festa in ogni stagione. Queste sono le più conosciute, da gennaio a dicembre, con il luogo e il periodo. Accanto a loro ci sono centinaia di sagre di paese: su Lumi le trovi giorno per giorno, tra gli eventi in Sardegna.", ("Festa", "Dove", "Quando", "Che cos’è"),
   "Le date 2027 di Carnevale e Settimana Santa sono calcolate sulla Pasqua. I programmi ufficiali possono cambiare: controlla sempre quello del Comune prima di partire.", "Per approfondire: ", "Sagre e feste in programma adesso"),
  "en": ("Sardinia festivals and traditions: a calendar of the year", "From the bonfires of Saint Anthony to the Sartiglia, Sant’Efisio and the Candareri: Sardinia’s great festivals month by month, with places and dates.",
-  "Sardinia has a festival in every season. These are the best known, from January to December, with where and when they happen. Alongside them are hundreds of village feasts: find them day by day in the events.", ("Festival", "Where", "When", "What it is"),
+  "Sardinia has a festival in every season. These are the best known, from January to December, with where and when they happen. Alongside them are hundreds of village feasts: find them day by day on Lumi, among the events in Sardinia.", ("Festival", "Where", "When", "What it is"),
   "The 2027 dates for Carnival and Holy Week are worked out from Easter. Official programmes can change: always check with the local council before you travel.", "Read more: ", "Festivals coming up now"),
  "de": ("Feste und Traditionen auf Sardinien: der Jahreskalender", "Von den Feuern des heiligen Antonius bis zur Sartiglia, von Sant’Efisio bis zu den Candareri: die großen Feste Sardiniens Monat für Monat, mit Ort und Datum.",
-  "Auf Sardinien gibt es zu jeder Jahreszeit ein Fest. Das sind die bekanntesten, von Januar bis Dezember, mit Ort und Zeit. Daneben gibt es Hunderte Dorffeste: Du findest sie Tag für Tag bei den Veranstaltungen.", ("Fest", "Wo", "Wann", "Was es ist"),
+  "Auf Sardinien gibt es zu jeder Jahreszeit ein Fest. Das sind die bekanntesten, von Januar bis Dezember, mit Ort und Zeit. Daneben gibt es Hunderte Dorffeste: Du findest sie Tag für Tag auf Lumi, bei den Veranstaltungen auf Sardinien.", ("Fest", "Wo", "Wann", "Was es ist"),
   "Die Termine 2027 für Karneval und Karwoche sind vom Osterdatum abgeleitet. Offizielle Programme können sich ändern: Frag vor der Reise bei der Gemeinde nach.", "Mehr dazu: ", "Feste, die jetzt anstehen"),
  "fr": ("Fêtes et traditions en Sardaigne : le calendrier de l’année", "Des feux de saint Antoine à la Sartiglia, de Sant’Efisio aux Candareri : les grandes fêtes de Sardaigne mois par mois, avec lieux et dates.",
-  "En Sardaigne, il y a une fête à chaque saison. Voici les plus connues, de janvier à décembre, avec le lieu et la période. À côté d’elles, il y a des centaines de fêtes de village : retrouvez-les jour par jour dans les événements.", ("Fête", "Où", "Quand", "De quoi s’agit-il"),
+  "En Sardaigne, il y a une fête à chaque saison. Voici les plus connues, de janvier à décembre, avec le lieu et la période. À côté d’elles, il y a des centaines de fêtes de village : retrouvez-les jour par jour sur Lumi, parmi les événements en Sardaigne.", ("Fête", "Où", "Quand", "De quoi s’agit-il"),
   "Les dates 2027 du carnaval et de la Semaine sainte sont calculées à partir de Pâques. Les programmes officiels peuvent changer : vérifiez auprès de la commune avant de partir.", "Pour en savoir plus : ", "Les fêtes à venir"),
  "es": ("Fiestas y tradiciones en Cerdeña: el calendario del año", "De las hogueras de San Antonio a la Sartiglia, de Sant’Efisio a los Candareri: las grandes fiestas de Cerdeña mes a mes, con lugares y fechas.",
-  "En Cerdeña hay una fiesta en cada estación. Estas son las más conocidas, de enero a diciembre, con el lugar y la época. Junto a ellas hay cientos de fiestas de pueblo: las encuentras día a día en los eventos.", ("Fiesta", "Dónde", "Cuándo", "Qué es"),
+  "En Cerdeña hay una fiesta en cada estación. Estas son las más conocidas, de enero a diciembre, con el lugar y la época. Junto a ellas hay cientos de fiestas de pueblo: las encuentras día a día en Lumi, entre los eventos en Cerdeña.", ("Fiesta", "Dónde", "Cuándo", "Qué es"),
   "Las fechas de 2027 de Carnaval y Semana Santa se calculan a partir de la Pascua. Los programas oficiales pueden cambiar: consulta al ayuntamiento antes de viajar.", "Para saber más: ", "Fiestas que vienen ahora"),
 }
 
