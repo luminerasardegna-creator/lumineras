@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { monoFont, WINE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -18,6 +18,7 @@ function TabIcon({ name, color, on }: { name: string; color: any; on: boolean })
 export default function TabsLayout() {
   const { lang } = useAuth();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const bottomPad = Math.max(insets.bottom, 8);
   return (
     <Tabs
@@ -26,7 +27,7 @@ export default function TabsLayout() {
         tabBarShowLabel: true,
         tabBarActiveTintColor: WINE,
         tabBarInactiveTintColor: "#5A6C88",
-        tabBarLabelStyle: { fontFamily: monoFont(), fontSize: 10, lineHeight: 15, marginTop: 1, marginHorizontal: -6, letterSpacing: -0.2 },
+        tabBarLabelStyle: { fontFamily: monoFont(), fontSize: width < 380 ? 9 : 10, lineHeight: 15, marginTop: 1, marginHorizontal: width < 768 ? -8 : 6, letterSpacing: -0.2 },
         tabBarIconStyle: { marginTop: 2 },
         tabBarStyle: [
           styles.tabBar,

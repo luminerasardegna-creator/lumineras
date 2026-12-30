@@ -93,11 +93,12 @@ export const BRAND_GREEN_LIGHT = PALETTE.raised;
 // Bordeaux / red-wine accent (Sa Mesa)
 export const BORDEAUX = WINE;
 
-// ── Typography: "Lumi Elegante" (Cormorant SemiBold, enlarged) for titles,
+// ── Typography: "Lumi Elegante" (Playfair Display SemiBold) for titles,
 // Libre Franklin for everything else ──
 export const font = (weight: 400 | 500 | 600 = 400) =>
   weight >= 600 ? "LumiTesto_600" : "LumiTesto_400";
 export const titleFont = (_weight: 600 | 700 = 600) => "LumiElegante_600";
+export const mottoFont = () => "LumiMotto_500";   // only the words beside the logo
 export const monoFont = () => "LumiTesto_500";
 export const oswald = (_weight: 400 | 500 | 600 | 700 = 500) => "LumiElegante_600";
 export const displayFont = () => "LumiElegante_600";

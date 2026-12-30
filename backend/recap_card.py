@@ -1,4 +1,4 @@
-"""Pictures of the weekly recap for Instagram: bright colour blocks, the island with its lights, the events written large.
+"""Pictures of the weekly recap for Instagram: pale pink and aqua, the island with its lights, the events written large.
 
 "post" is 1080x1350: a carousel of at most MAX_PAGES pictures that opens with a cover. Instagram often cuts it to a square
 when it is uploaded, so everything that must be read stays between SAFE_TOP and SAFE_END: above there is only colour, below only
@@ -9,7 +9,7 @@ Colours, fonts and maps are in fluo.py.
 """
 from datetime import date
 
-from fluo import (AQUA, BLUE, TEAL, LAMP, PINK, NIGHT, PAPER, RULE, SOFT, LINE, WHITE, bold as _bold, bulbs, island, jpeg, lights_of,
+from fluo import (BLUE, FOOT, ROSE, LAMP, PINK, NIGHT, PAPER, RULE, SOFT, LINE, WHITE, bold as _bold, bulbs, island, jpeg, lights_of,
                   regular as _regular, seal, title as _title_font, zone_view)
 from story_card import _balanced, _dashed_box, _wrap
 
@@ -21,8 +21,6 @@ VIEWS = (135, 1105, 500, 1215)  # where the grid writes the number of views
 ICON = (785, 175, 905, 290)  # and its icon for a post with more pictures
 W, MARGIN, TIME_W = 1080, 66, 158
 TEXT_W = W - MARGIN * 2 - TIME_W
-
-DAY_COLORS = [BLUE, TEAL, NIGHT]
 
 MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
 WEEKDAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
@@ -156,7 +154,7 @@ PANEL = 762  # where the block with the words ends and the map begins
 
 
 def _cover_scene(data: dict, festive: bool):
-    """The cover without words: a lime block on top, then the map of the zone with a light for every town with events."""
+    """The cover without words: a pale block on top, then the map of the zone with a light for every town with events."""
     from PIL import Image
     w, h = SIZES["post"]
     img = Image.new("RGB", (w, h), PINK)
@@ -167,7 +165,7 @@ def _cover_scene(data: dict, festive: bool):
     m = island((w, h - PANEL), (view[0], view[1], view[2] * (1 if whole else 0.8)), lights_of(data.get("lights") or data["events"]), star,
                at=(0.5, 0.44 if star or whole else 0.5))
     img.paste(m, (0, PANEL))
-    img.paste(LINE, (0, PANEL - 8, w, PANEL))
+    img.paste(ROSE, (0, PANEL - 3, w, PANEL))
     if festive:
         bulbs(img, 8)
     return img
@@ -254,8 +252,8 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
     view, star = zone_view(data)
     x_map = 660 if first else 736
     img.paste(island((width - x_map, band), view, lights_of(data["events"]), star, at=(0.5, 0.6 if story else 0.72 if star else 0.6)), (x_map, 0))
-    dr.rectangle([x_map - 6, 0, x_map, band], fill=LINE)
-    dr.rectangle([0, band - 6, width, band], fill=LINE)
+    dr.rectangle([x_map - 3, 0, x_map, band], fill=ROSE)
+    dr.rectangle([0, band - 3, width, band], fill=ROSE)
 
     # heading
     y = top + (92 if first else 58) if story else SAFE_TOP + 11
@@ -279,8 +277,6 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
     y = _head_h(size, first)
     x_txt = MARGIN + TIME_W
     blocks = pages[index]
-    named = list(dict.fromkeys(b["text"] for p in pages for b in p if b["type"] == "day"))
-    color_of = lambda text: DAY_COLORS[named.index(text) % len(DAY_COLORS)]  # noqa: E731
     # a picture that is not full spreads its events a little, instead of leaving all the space at the end
     free = _bottom(size) - y - sum(b["h"] + b.get("gap", 0) for b in blocks) + GAP
     air = 0 if story else max(0, min(26, free // max(len(blocks) - 1, 1)))
@@ -288,8 +284,8 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
         if b["type"] == "day":
             y += b.get("gap", 0)
             fd = _title_font(F_DAY)
-            dr.rounded_rectangle([MARGIN - 18, y - 2, MARGIN + dr.textlength(b["text"], font=fd) + 22, y + 64], radius=18, fill=color_of(b["text"]))
-            dr.text((MARGIN, y + 31), b["text"], font=fd, fill=WHITE, anchor="lm")
+            dr.text((MARGIN, y + 27), b["text"], font=fd, fill=BLUE, anchor="lm")
+            dr.rectangle([MARGIN, y + 60, W - MARGIN, y + 62], fill=ROSE)
         elif b["type"] == "more":
             dr.text((x_txt, y), b["text"], font=_bold(32), fill=BLUE)
         else:
@@ -322,8 +318,8 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
     n = f"{index + 1}/{len(pages)}" if len(pages) > 1 else ""
     if story:
         fy = height - 392
-        dr.rectangle([0, fy, W, height], fill=AQUA)
-        dr.rectangle([0, fy, W, fy + 6], fill=LINE)
+        dr.rectangle([0, fy, W, height], fill=FOOT)
+        dr.rectangle([0, fy, W, fy + 3], fill=ROSE)
         dr.text((W / 2, fy + 44), "Tutti gli eventi su LUMI", font=_bold(36), fill=NIGHT, anchor="mm")
         dr.rounded_rectangle([270, fy + 76, W - 270, fy + 176], radius=36, fill=WHITE)
         _dashed_box(dr, (270, fy + 76, W - 270, fy + 176), BLUE)
@@ -332,8 +328,8 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
         dr.text((W - MARGIN, fy + 126), n, font=_title_font(46), fill=NIGHT, anchor="rm")
     else:
         fy = height - 114
-        dr.rectangle([0, fy, W, height], fill=AQUA)
-        dr.rectangle([0, fy, W, fy + 6], fill=LINE)
+        dr.rectangle([0, fy, W, height], fill=FOOT)
+        dr.rectangle([0, fy, W, fy + 3], fill=ROSE)
         seal(img, MARGIN + 42, fy + 60, 42)
         dr.text((MARGIN + 104, fy + 42), "Tutti gli eventi su LUMI", font=_bold(30), fill=NIGHT, anchor="lm")
         dr.text((MARGIN + 104, fy + 80), "@luminerasardegna", font=_regular(26), fill=NIGHT, anchor="lm")

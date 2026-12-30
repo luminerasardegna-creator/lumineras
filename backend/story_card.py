@@ -6,7 +6,7 @@ place: that is where the person puts the "Apri su LUMI" link sticker.
 """
 import io
 
-from fluo import ASSETS, CENTRE, AQUA, BLUE, TEAL, LAMP, PINK, NIGHT, PAPER, LINE, WHITE, bold, island, jpeg, regular, seal, title as title_font
+from fluo import ASSETS, CENTRE, AQUA, BLUE, ROSE, TEAL, LAMP, PINK, NIGHT, PAPER, LINE, WHITE, bold, island, jpeg, motto, regular, seal, title as title_font
 
 W, H = 1080, 1920
 TOP, TEXT_END, MARGIN = 372, 1440, 80
@@ -68,7 +68,7 @@ def _stage():
 
 
 def render_story(title: str, when: str, place: str, photo: bytes = None) -> bytes:
-    """JPEG of the story: the sea of the app in bright colours, a lime card with the poster shown whole (never cropped),
+    """JPEG of the story: the sea of the app in soft colours, a pale pink card with the poster shown whole (never cropped),
     the title, the date and the place. Under the card there is a dashed spot for the "Apri su LUMI" link sticker."""
     from PIL import Image, ImageDraw, ImageOps
     img = _stage()
@@ -77,18 +77,18 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
 
     # header: logo and what LUMI is
     hy0, hy1 = 196, 372
-    f_b = bold(36)
+    f_b = motto(42)
     l1, l2 = "Mappa digitale", "degli eventi in Sardegna"
     tw = dr.textlength(l2, font=f_b)
     bx, cy = (W - 156 - tw) / 2, (hy0 + hy1) / 2
-    dr.rounded_rectangle([bx - 22, hy0, bx + 156 + tw + 48, hy1], radius=88, fill=WHITE, outline=LINE, width=6)
+    dr.rounded_rectangle([bx - 22, hy0, bx + 156 + tw + 48, hy1], radius=88, fill=WHITE, outline=ROSE, width=3)
     seal(img, bx + 66, cy, 76)
     dr.text((bx + 156, cy - 24), l1, font=f_b, fill=NIGHT, anchor="lm")
     dr.text((bx + 156, cy + 24), l2, font=f_b, fill=NIGHT, anchor="lm")
 
     # event card
     cy0, cy1 = 408, 1392
-    dr.rounded_rectangle([X0, cy0, X1, cy1], radius=44, fill=PINK, outline=LINE, width=6)
+    dr.rounded_rectangle([X0, cy0, X1, cy1], radius=44, fill=PINK, outline=ROSE, width=3)
     pad = 44
     room = X1 - X0 - 2 * pad
     f_title = title_font(88)
@@ -118,7 +118,7 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
         mask = Image.new("L", size, 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, size[0] - 1, size[1] - 1], radius=26, fill=255)
         x0, y0 = (W - size[0]) // 2, int(y + (box_h - size[1]) / 2)
-        dr.rounded_rectangle([x0 - 7, y0 - 7, x0 + size[0] + 6, y0 + size[1] + 6], radius=32, fill=LINE)
+        dr.rounded_rectangle([x0 - 2, y0 - 2, x0 + size[0] + 1, y0 + size[1] + 1], radius=28, fill=ROSE)
         img.paste(poster, (x0, y0), mask)
     else:
         dr.rounded_rectangle([X0 + pad, y, X1 - pad, y + box_h], radius=30, fill=LINE)
@@ -171,8 +171,8 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
     lines = _balanced(dr, city or "Sardegna", f_title, room, 2)
     head = 356 + 52 + len(lines) * 118 + 96
     dr.rectangle([0, 0, W, head], fill=PINK)
-    dr.rectangle([0, head - 6, W, head], fill=LINE)
-    f_brand = bold(34)
+    dr.rectangle([0, head - 3, W, head], fill=ROSE)
+    f_brand = motto(40)
     brand = ["Mappa digitale", "degli eventi in Sardegna"]
     bx = (W - 156 - dr.textlength(brand[1], font=f_brand)) / 2
     seal(img, bx + 62, 256, 66)
@@ -192,7 +192,7 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
 
     # white card with the timeline
     card_top, card_bottom = y, 1470
-    dr.rounded_rectangle([MARGIN - 20, card_top, W - MARGIN + 20, card_bottom], radius=40, fill=PAPER, outline=LINE, width=6)
+    dr.rounded_rectangle([MARGIN - 20, card_top, W - MARGIN + 20, card_bottom], radius=40, fill=PAPER, outline=ROSE, width=3)
     f_time, f_step, f_day = bold(30), regular(36), title_font(38)
     x_dot, x_text = MARGIN + 34, MARGIN + 90
     text_w = W - MARGIN - x_text
@@ -224,7 +224,7 @@ def render_itinerary_story(city: str, subtitle: str, steps: list, days: int = 1)
         shown += 1
     # line and dots of the timeline
     if len(centers) > 1:
-        dr.line([(x_dot, centers[0][0]), (x_dot, centers[-1][0])], fill=AQUA, width=8)
+        dr.line([(x_dot, centers[0][0]), (x_dot, centers[-1][0])], fill=AQUA, width=4)
     for cy, color in centers:
         dr.ellipse([x_dot - 20, cy - 20, x_dot + 20, cy + 20], fill=color)
         dr.ellipse([x_dot - 7, cy - 7, x_dot + 7, cy + 7], fill="#FFFFFF")
