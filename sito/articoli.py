@@ -1,4 +1,4 @@
-"""Gli articoli del sito. I testi sono in articoli/<articolo>/<lingua>.md; qui ci sono indirizzi, date, fonti e il lettore dei file.
+"""Gli articoli del sito. I testi sono in articoli/<articolo>/<lingua>.md; qui ci sono indirizzi, copertine (titolo, data, una riga), date, fonti e il lettore dei file.
 
 Nei testi: # titolo, > descrizione per i motori di ricerca, ## e ###, elenchi, tabelle, **grassetto**, [parole](collegamento).
 Collegamenti interni, uguali in ogni lingua: lista:<comune>, tema:<genere>, evento:<nome>/<id>, articolo:<articolo>.
@@ -16,10 +16,20 @@ MAMOIADA = ("Sardegna Cultura, Mamoiada", SC + "carnevale-di-mamoiada")
 ARTICOLI = {
     "fuochi": {"slug": {"it": "fuochi-sant-antonio-sardegna-2027", "en": "saint-anthony-bonfires-sardinia-2027", "de": "antoniusfeuer-sardinien-2027",
                         "fr": "feux-saint-antoine-sardaigne-2027", "es": "hogueras-san-antonio-cerdena-2027"},
+               "copertina": {"it": ("Fuochi di Sant’Antonio", "16-17 gennaio 2027", "In Sardegna, paese per paese: dove e quando vederli"),
+                "en": ("St Anthony’s bonfires", "16-17 January 2027", "In Sardinia, village by village: where and when to see them"),
+                "de": ("Antoniusfeuer auf Sardinien", "16.-17. Januar 2027", "Dorf für Dorf: wo und wann man sie sieht"),
+                "fr": ("Feux de Saint-\u2060Antoine", "16-17 janvier 2027", "En Sardaigne, village par village : où et quand les voir"),
+                "es": ("Hogueras de San Antonio", "16-17 de enero de 2027", "En Cerdeña, pueblo a pueblo: dónde y cuándo verlas")},
                "uscito": "2026-12-30", "aggiornato": "2026-12-30",
                "fonti": [("SardegnaTurismo", ST + "scintille-di-fuoco-nelle-notti-di-meta-gennaio"), ("Mamoiada.org", "https://www.mamoiada.org/paese/mamoiada/sagre-feste-riti/"), MAMOIADA,
                          ("L’Unione Sarda", "https://www.unionesarda.it/bella-sardegna/ricorrenze/santantonio-abate-che-rubo-il-fuoco-agli-inferi-il-rito-in-sardegna-e-il-programma-del-2024-rqazad5r")]},
     "sartiglia": {"slug": {"it": "sartiglia-oristano-2027", "en": "sartiglia-oristano-2027", "de": "sartiglia-oristano-2027", "fr": "sartiglia-oristano-2027", "es": "sartiglia-oristano-2027"},
+                  "copertina": {"it": ("Sartiglia di Oristano", "7 e 9 febbraio 2027", "La corsa alla stella: date, programma e come funziona"),
+                   "en": ("Sartiglia in Oristano", "7 and 9 February 2027", "Sardinia’s race for the star: dates, programme and how it works"),
+                   "de": ("Sartiglia in Oristano", "7. und 9. Februar 2027", "Der Ritt zum Stern auf Sardinien: Termine, Programm und Ablauf"),
+                   "fr": ("Sartiglia d’Oristano", "7 et 9 février 2027", "La course à l’étoile en Sardaigne : dates, programme et déroulement"),
+                   "es": ("Sartiglia de Oristano", "7 y 9 de febrero de 2027", "La carrera a la estrella en Cerdeña: fechas, programa y cómo funciona")},
                   "uscito": "2026-12-30", "aggiornato": "2026-12-30",
                   "fonti": [("SardegnaTurismo", "https://www.sardegnaturismo.it/it/sartiglia-emozioni-senza-tempo"),
                             ("Oristanonoi", "https://www.oristanonoi.it/2026/12/tribune-decreto-abodi-e-conti-tutto-quello-che-ce-da-sapere-a-meno-di-due-mesi-dalla-sartiglia"),
@@ -27,6 +37,11 @@ ARTICOLI = {
                             ("L’Unione Sarda", "https://www.unionesarda.it/news-sardegna/oristano-provincia/sartiglia-tore-pau-sara-il-componidori-dei-contadini-bw82pevg"),
                             ("Sa Sartiglia, 2026", "https://www.sartiglia.info/oristano-pronta-a-vivere-unaltra-edizione-da-record-della-sartiglia-tra-tradizione-identita-e-spettacolo/")]},
     "carnevale": {"slug": {"it": "carnevale-sardegna-2027", "en": "carnival-sardinia-2027", "de": "karneval-sardinien-2027", "fr": "carnaval-sardaigne-2027", "es": "carnaval-cerdena-2027"},
+                  "copertina": {"it": ("Carnevale in Sardegna", "4-9 febbraio 2027", "Date, maschere e paesi. In alcuni si festeggia fino al 20"),
+                   "en": ("Carnival in Sardinia", "4-9 February 2027", "Dates, masks and villages. Some celebrate until the 20th"),
+                   "de": ("Karneval auf Sardinien", "4.-9. Februar 2027", "Termine, Masken und Dörfer. Manche feiern bis zum 20."),
+                   "fr": ("Carnaval en Sardaigne", "4-9 février 2027", "Dates, masques et villages. Certains font la fête jusqu’au 20"),
+                   "es": ("Carnaval en Cerdeña", "4-9 de febrero de 2027", "Fechas, máscaras y pueblos. Algunos lo celebran hasta el 20")},
                   "uscito": "2026-12-30", "aggiornato": "2026-12-30",
                   "fonti": [("SardegnaTurismo", "https://www.sardegnaturismo.it/it/il-fascino-misterioso-del-carnevale-sardegna"), MAMOIADA, ("Sardegna Cultura, Ovodda", SC + "carnevale-di-ovodda"),
                             ("Olbia.it, Tempio 2027", "https://www.olbia.it/tempio-pausania-il-comune-sceglie-la-pro-loco-per-il-carnevale-2027")]},
@@ -52,8 +67,25 @@ PAROLE = {
 }
 
 
+SOCIAL = {
+    "it": {"condividi": "Condividi", "copia": "Copia il link", "copiato": "Link copiato", "invito": "Fai girare la voce", "come": "Manda il link a chi verrebbe con te, oppure usa una delle copertine. Nelle storie di Instagram aggiungi l’adesivo Link e incolla l’indirizzo.", "post": "Copertina per un post", "storia": "Copertina per una storia"},
+    "en": {"condividi": "Share", "copia": "Copy the link", "copiato": "Link copied", "invito": "Spread the word", "come": "Send the link to someone who’d come with you, or use one of the covers. In an Instagram story, add the Link sticker and paste the address.", "post": "Cover for a post", "storia": "Cover for a story"},
+    "de": {"condividi": "Teilen", "copia": "Link kopieren", "copiato": "Link kopiert", "invito": "Weitersagen", "come": "Schick den Link an jemanden, der mitkommen würde, oder nimm eines der Titelbilder. In einer Instagram-Story fügst du den Link-Sticker hinzu und setzt die Adresse ein.", "post": "Titelbild für einen Beitrag", "storia": "Titelbild für eine Story"},
+    "fr": {"condividi": "Partager", "copia": "Copier le lien", "copiato": "Lien copié", "invito": "Faites passer le mot", "come": "Envoyez le lien à quelqu’un qui viendrait avec vous, ou utilisez l’une des couvertures. Dans une story Instagram, ajoutez l’autocollant Lien et collez l’adresse.", "post": "Couverture pour une publication", "storia": "Couverture pour une story"},
+    "es": {"condividi": "Compartir", "copia": "Copiar el enlace", "copiato": "Enlace copiado", "invito": "Corre la voz", "come": "Envía el enlace a quien vendría contigo o usa una de las portadas. En una historia de Instagram, añade el sticker Enlace y pega la dirección.", "post": "Portada para una publicación", "storia": "Portada para una historia"},
+}
+
+
 def percorso(lang: str, nome: str) -> str:
     return f"{root(lang)}/{FIXED['articles'][lang]}/{ARTICOLI[nome]['slug'][lang]}"
+
+
+FORMATI = ("link", "post", "storia")
+
+
+def copertina(nome: str, lang: str, formato: str) -> str:
+    """Indirizzo della copertina, disegnata da copertine.py."""
+    return f"/img/copertine/{nome}-{lang}-{formato}.jpg"
 
 
 def percorsi(nome: str) -> dict:
