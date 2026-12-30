@@ -55,7 +55,7 @@ def pulisci(html: str) -> str:
 def testata(html: str, lang: str, title: str, desc: str, path: str, paths: dict, data: list) -> str:
     html = re.sub(r"<title>.*?</title>", lambda _: f"<title>{e(title)}</title>", html)
     html = re.sub(r'<meta name="description" content="[^"]*">', lambda _: f'<meta name="description" content="{e(desc)}">', html)
-    extra = (f'<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">\n<link rel="canonical" href="{SITE}{path}">\n' + alternati(paths)
+    extra = (f'<script src="/visite.js?v=1" defer></script>\n<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">\n<link rel="canonical" href="{SITE}{path}">\n' + alternati(paths)
              + f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="Lumi">\n<meta property="og:locale" content="{LOCALES[lang]}">\n'
              + f'<meta property="og:title" content="{e(title)}">\n<meta property="og:description" content="{e(desc)}">\n<meta property="og:url" content="{SITE}{path}">\n'
              + f'<meta property="og:image" content="{SITE}/img/anteprima.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
@@ -197,7 +197,7 @@ def main():
     FUORI.mkdir()
     for nome in ("data", "fonts", "img"):
         shutil.copytree(QUI / nome, FUORI / nome)
-    for nome in ("sito.js", "condividi.js", "pagine.css", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
+    for nome in ("sito.js", "condividi.js", "visite.js", "pagine.css", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
         shutil.copy(QUI / nome, FUORI / nome)
     (FUORI / "stile.css").write_text((QUI / "stile.css").read_text(encoding="utf-8") + (QUI / "cerca.css").read_text(encoding="utf-8"), encoding="utf-8")
     foto = QUI / "img" / "anteprima.jpg"

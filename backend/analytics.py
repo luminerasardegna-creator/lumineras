@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from pymongo import ReturnDocument
 
+from seo_layout import FIXED, LANGS, LIST, ONE
 from core import db, get_current_user_optional, log, require_admin
 
 router = APIRouter()
@@ -38,6 +39,12 @@ SCREENS = {
     "my-favorites": "I miei preferiti", "my-itineraries": "I miei itinerari", "my-tables": "I miei tavoli",
     "notifications": "Notifiche", "create-event": "Crea evento", "create-mesa": "Crea tavolo",
 }
+# pages of the public site, kept apart from the screens of the app
+SITE_SCREENS = {
+    "site-home": "Sito: home", "site-list": "Sito: elenchi eventi", "site-event": "Sito: scheda evento", "site-article": "Sito: articoli",
+    "site-feasts": "Sito: feste dell'anno", "site-about": "Sito: chi siamo", "site-publish": "Sito: pubblica un evento", "site-privacy": "Sito: privacy",
+}
+_ON_SITE = {"$regex": "^site-"}
 _BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|python|monitor|uptime", re.I)
 _ITEM = re.compile(r"^[\w.-]{1,80}$")
 _SOURCES = [
@@ -52,6 +59,7 @@ _SOURCES = [
 
 class VisitIn(BaseModel):
     path: str = Field(max_length=300)
+    site: bool = False                        # True from luminerasardegna.it, False from the app
     entry: bool = False                       # True for the first screen after opening the app
     referrer: str = Field("", max_length=1000)
     utm_source: str = Field("", max_length=60)
@@ -64,6 +72,23 @@ def parse_path(path: str) -> Optional[tuple]:
         return None
     item = parts[1] if len(parts) > 1 and _ITEM.match(parts[1]) else None
     return parts[0], item
+
+
+def parse_site(path: str) -> Optional[tuple]:
+    """'/en/event/title/abc' -> ('site-event', 'abc'). The same page in five languages counts as one."""
+    parts = [p for p in path.split("?")[0].split("#")[0].split("/") if p]
+    lang = parts.pop(0) if parts and parts[0] in LANGS and parts[0] != "it" else "it"
+    if not parts or parts == ["index.html"]:
+        return "site-home", None
+    first, item = parts[0], parts[-1] if len(parts) > 1 and _ITEM.match(parts[-1]) else None
+    if first == ONE[lang]:
+        return ("site-event", item) if len(parts) == 3 and item else None
+    if first == LIST[lang]:
+        return "site-list", item
+    if first == "privacy.html":
+        return "site-privacy", None
+    page = next((k for k, v in FIXED.items() if v[lang] == first), None)
+    return ("site-article" if page == "articles" else f"site-{page}", item) if page else None
 
 
 def visit_source(referrer: str, utm: str, ua: str, own_host: str = "") -> str:
@@ -125,7 +150,7 @@ def _too_many(visitor: str) -> bool:
 @router.post("/visits", status_code=204)
 async def record_visit(body: VisitIn, request: Request, user: Optional[dict] = Depends(get_current_user_optional)):
     ua = request.headers.get("user-agent", "")
-    screen = parse_path(body.path)
+    screen = parse_site(body.path) if body.site else parse_path(body.path)
     if not screen or not ua or _BOT.search(ua) or (user and user.get("role") == "admin"):
         return
     fwd = request.headers.get("x-forwarded-for", "")
@@ -158,10 +183,11 @@ async def _count_by(match: dict, field: str, limit: int = 10) -> list:
 
 async def _totals(match: dict) -> dict:
     views = await db.visits.count_documents(match)
-    opens = await db.visits.count_documents({**match, "entry": True})
+    opens = await db.visits.count_documents({**match, "entry": True, "screen": {"$not": _ON_SITE}})
+    site = len(await db.visits.distinct("visitor", {**match, "screen": _ON_SITE}))
     # hashes change every day: someone who comes back on 3 days counts 3 times
     visitors = len(await db.visits.distinct("visitor", match))
-    return {"views": views, "opens": opens, "visitors": visitors}
+    return {"views": views, "opens": opens, "visitors": visitors, "site": site}
 
 
 async def _series(match: dict, field: str) -> dict:
@@ -173,7 +199,7 @@ async def _series(match: dict, field: str) -> dict:
     return {r["_id"]: {"visitors": r["visitors"], "views": r["views"]} for r in rows}
 
 
-async def _top_items(match: dict, screen: str, collection, title: str) -> list:
+async def _top_items(match: dict, screen, collection, title: str) -> list:
     rows = await _count_by({**match, "screen": screen, "item": {"$exists": True}}, "item", 30)
     docs = await collection.find({"id": {"$in": [r["key"] for r in rows]}}, {"_id": 0, "id": 1, title: 1, "city": 1, "location_name": 1}).to_list(30)
     by_id = {d["id"]: d for d in docs}
@@ -216,8 +242,8 @@ async def visits_dashboard(days: Literal["1", "7", "30", "90"] = Query("7"), _: 
         "new_users": await db.users.count_documents({"created_at": {"$gte": start.astimezone(timezone.utc).isoformat()}}),
         "series": series,
         "hours": [{"key": str(h), **by_hour.get(h, empty)} for h in range(24)],
-        "screens": [{**r, "label": SCREENS.get(r["key"], r["key"])} for r in await _count_by(match, "screen")],
-        "events": await _top_items(match, "event", db.events, "title_it"),
+        "screens": [{**r, "label": {**SCREENS, **SITE_SCREENS}.get(r["key"], r["key"])} for r in await _count_by(match, "screen")],
+        "events": await _top_items(match, {"$in": ["event", "site-event"]}, db.events, "title_it"),
         "places": await _top_items(match, "poi", db.pois, "name"),
         "sources": await _count_by({**match, "entry": True}, "source", 8),
         "devices": await _count_by({**match, "entry": True}, "device", 3),

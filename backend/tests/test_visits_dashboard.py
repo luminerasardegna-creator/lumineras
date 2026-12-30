@@ -64,3 +64,15 @@ def test_periods(stats):
         d = stats(days)
         assert len(d["series"]) == days
         assert sum(p["views"] for p in d["series"]) == d["totals"]["views"]
+
+
+def test_site_visits_are_kept_apart(api, stats):
+    before = stats()
+    ua = f"{PHONE} {uuid.uuid4()}"
+    _visit(api, "/eventi/alghero", ua, site=True, entry=True, referrer="https://www.google.com/")
+    _visit(api, "/discover", ua, entry=True, referrer="https://luminerasardegna.it/")
+    _visit(api, "/wp-login.php", ua, site=True)
+    after = stats()
+    for key, more in (("site", 1), ("visitors", 1), ("opens", 1), ("views", 2)):
+        assert after["totals"][key] == before["totals"][key] + more
+    assert _count(after["screens"], "site-list") == _count(before["screens"], "site-list") + 1
