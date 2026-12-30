@@ -46,7 +46,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=6")
+    html = html.replace("?v=5", "?v=7")
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"')
     return html

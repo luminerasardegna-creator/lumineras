@@ -3,7 +3,9 @@ const TX=JSON.parse(document.getElementById('testi').textContent), BASE=TX.base,
 const APP='https://lumi.luminerasardegna.it', API='https://lumi-backend-w4ic.onrender.com/api/events';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=(tag,attr={},...figli)=>{const e=document.createElement(tag);for(const k in attr)if(attr[k]!=null)e.setAttribute(k,attr[k]);e.append(...figli.filter(f=>f!=null));return e};
-const fermo=matchMedia('(prefers-reduced-motion: reduce)');
+const poco=matchMedia('(prefers-reduced-motion: reduce)');
+let lento=false;                                             // senza scheda grafica l'animazione blocca la pagina: resta il disegno, fermo
+const fermo={get matches(){return poco.matches||lento}};
 const UMORI=TX.umori;
 
 /* ---------- date, sempre all'ora della Sardegna ---------- */
@@ -204,6 +206,8 @@ void main(){
 }`;
 function preparaMare(){
   gl=mare.getContext('webgl2',{antialias:false,alpha:false});if(!gl)return;
+  const info=gl.getExtension('WEBGL_debug_renderer_info');
+  if(info&&/swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))lento=true;
   const sh=(tp,src)=>{const s=gl.createShader(tp);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};
   try{
     const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);gl.useProgram(p);
@@ -232,9 +236,13 @@ function onde(t){
   gl.drawArrays(gl.TRIANGLES,0,3);
 }
 let visibile=true,corre=false;
-function giro(ms){corre=false;const t=ms/1000;onde(fermo.matches?8:t+8);disegna(t);if(visibile&&!fermo.matches)avanti()}
+let ultimo=0,pesanti=0;
+function giro(ms){
+  corre=false;const t=ms/1000,passo=ms-ultimo;ultimo=ms;
+  if(passo>120&&passo<2000){if(++pesanti>12)lento=true}else pesanti=0;     // dodici scatti di fila: il telefono non ce la fa
+  onde(fermo.matches?8:t+8);disegna(t);if(visibile&&!fermo.matches)avanti()}
 function avanti(){if(!corre){corre=true;requestAnimationFrame(giro)}}
-fermo.addEventListener('change',avanti);
+poco.addEventListener('change',avanti);
 
 /* ---------- menu: sezione corrente ---------- */
 const voci=$$('nav div:first-child a');
