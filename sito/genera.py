@@ -158,9 +158,11 @@ def fai_articoli(lang: str):
                 "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [SITE + copertina(nome, lang, "link")], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]},
                 "about": {"@type": "Place", "name": w["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}, "citation": [u for _, u in a["fonti"]]}
         fonti = ", ".join(f'<a href="{e(u)}">{e(n)}</a>' for n, u in a["fonti"])
+        fonti = f'<p class="nota">{e(p["fonti"])} {fonti}. {e(p["nota"])}</p>\n' if fonti else ""
+        altro = "" if f'href="{list_path(lang)}"' in corpo else f'<p>{riga(p["altro"], lang)}</p>\n'
         html = (f'<p class="briciole"><a href="{home(lang)}">Lumi</a> / <a href="{su}">{e(w["articles"])}</a></p>\n<article>\n<h1>{e(titolo)}</h1>\n'
-                f'<p class="nota">{e(w["updated"].format(d=day_text(date.fromisoformat(a["aggiornato"]), lang, year=True, weekday=False)))}</p>\n<p><button class="tasto" type="button" data-condividi hidden>{e(SOCIAL[lang]["condividi"])}</button></p>\n{corpo}\n<p>{riga(p["altro"], lang)}</p>\n'
-                f'<p class="nota">{e(p["fonti"])} {fonti}. {e(p["nota"])}</p>\n</article>\n{condividi(nome, lang)}\n<h2>{e(p["dopo"])}</h2>\n{elenco(lang, nome)}')
+                f'<p class="nota">{e(w["updated"].format(d=day_text(date.fromisoformat(a["aggiornato"]), lang, year=True, weekday=False)))}</p>\n<p><button class="tasto" type="button" data-condividi hidden>{e(SOCIAL[lang]["condividi"])}</button></p>\n{corpo}\n{altro}'
+                f'{fonti}</article>\n{condividi(nome, lang)}\n<h2>{e(p["dopo"])}</h2>\n{elenco(lang, nome)}')
         scrivi(path, layout(lang, f"{titolo} | Lumi", desc, path, percorsi(nome), html,
                             [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (w["articles"], su), (titolo, path)])], image=SITE + copertina(nome, lang, "link"), og_type="article"))
 

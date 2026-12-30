@@ -67,7 +67,36 @@ def maschera():
     return m.difference(buchi), [(-18, 16), (18, 16), (0, -10), (0, 44), (-26, 48), (26, 48), (-46, -28), (46, -28), (0, 64)]
 
 
-FIGURE = {"fuochi": fuoco, "sartiglia": stella, "carnevale": maschera}
+def quadro():
+    """Una cornice con dentro un'onda, i monti e il sole."""
+    fuori = Polygon([(-88, -78), (88, -78), (88, 84), (-88, 84)]).buffer(7)
+    gancio = LineString([(-34, -82), (0, -118), (34, -82)]).buffer(3.5)
+    dentro = Polygon([(-68, -58), (68, -58), (68, 64), (-68, 64)])
+    monti = Polygon([(-68, 64), (-68, 34), (-34, -14), (-10, 20), (18, -30), (52, 18), (68, 4), (68, 64)])
+    mare = LineString([(x, 46 + 5 * math.sin(x / 9)) for x in range(-60, 61, 3)]).buffer(2.6)
+    sole = Point(-32, -34).buffer(10)
+    return unary_union([fuori.difference(dentro), gancio, monti.difference(mare), sole]), [(-32, -34), (18, -30), (-34, -14), (-78, -68), (78, -68), (-78, 74), (78, 74), (0, -116), (52, 18), (30, 22), (-46, 24)]
+
+
+def segnaposto():
+    """Il punto sulla mappa, con una stella al centro."""
+    goccia = _curva((0, 104), ((-14, 66), (-70, 30), (-70, -30)), ((-70, -70), (-38, -100), (0, -100)), ((38, -100), (70, -70), (70, -30)), ((70, 30), (14, 66), (0, 104)))
+    punti = [((40 if k % 2 == 0 else 17) * math.sin(k * math.pi / 5), -30 - (40 if k % 2 == 0 else 17) * math.cos(k * math.pi / 5)) for k in range(10)]
+    return goccia.difference(Polygon(punti)), [(0, -30)] + [(1.32 * x, -30 + 1.32 * (y + 30)) for x, y in punti[::2]] + [(0, 80), (-30, 30), (30, 30)]
+
+
+def lanterna():
+    """La lampada delle processioni, con la fiamma."""
+    anello = Point(0, -98).buffer(15).difference(Point(0, -98).buffer(8))
+    tetto = Polygon([(-14, -84), (14, -84), (52, -48), (-52, -48)]).buffer(3)
+    corpo = Polygon([(-46, -48), (46, -48), (38, 74), (-38, 74)]).difference(Polygon([(-35, -38), (35, -38), (29, 64), (-29, 64)]))
+    base = Polygon([(-52, 74), (52, 74), (58, 92), (-58, 92)]).buffer(3)
+    candela = Polygon([(-11, 26), (11, 26), (11, 66), (-11, 66)])
+    fiamma = _curva((0, 20), ((-16, 18), (-14, -2), (0, -24)), ((14, -2), (16, 18), (0, 20)))
+    return unary_union([anello, tetto, corpo, base, candela, fiamma]), [(0, 4), (0, -14), (-42, -44), (42, -44), (-50, 84), (50, 84), (0, -70), (0, 84)]
+
+
+FIGURE = {"fuochi": fuoco, "sartiglia": stella, "carnevale": maschera, "mostre": quadro, "lumi": segnaposto, "settimana": lanterna}
 
 
 def _linea(poly, mosso, seme):
@@ -117,8 +146,10 @@ def pagina(nome, lang, formato):
     w, h, cx, cy, s, (su, lato, giu), t1, t2, t3 = MISURE[formato]
     titolo, quando, sotto = ARTICOLI[nome]["copertina"][lang]
     largo = 660 if formato == "link" else w - 2 * lato
-    lunga = max(len(p) for p in titolo.split())
-    t1 = min(t1, int(largo / (lunga * .54)))
+    # sempre due righe, divise nel punto piu' equilibrato: con tre il titolo finisce sulla figura
+    p = titolo.split()
+    righe = min(((" ".join(p[:k]), " ".join(p[k:])) for k in range(1, len(p))), key=lambda r: max(map(len, r)))
+    t1 = min(t1, int(largo / (max(map(len, righe)) * .58)))
     f = (QUI / "fonts").as_uri()
     sito = SITE.split("//")[1] + f"{root(lang)}/{FIXED['articles'][lang]}"
     return f"""<!DOCTYPE html><html lang="{lang}"><meta charset="utf-8"><style>
@@ -128,12 +159,12 @@ def pagina(nome, lang, formato):
 .t{{position:absolute;left:{lato}px;top:{su}px;width:{largo}px;display:flex;flex-direction:column;align-items:flex-start}}
 .b{{position:absolute;left:{lato}px;right:{lato}px;bottom:{giu}px;display:flex;flex-direction:column;align-items:flex-start;gap:{int(t3*.6)}px}}
 .logo{{font:900 {int(t2*1.55)}px/1 B;background:{INK};color:{CHIARO};border-radius:14px;padding:4px 18px}}
-h1{{font:900 {t1}px/1 B;margin:{int(t2*.6)}px 0 {int(t2*.5)}px;text-wrap:balance}}
+h1{{font:900 {t1}px/1 B;margin:{int(t2*.6)}px 0 {int(t2*.5)}px;white-space:nowrap}}
 .d{{background:{LUCE};box-shadow:0 0 0 2.5px {INK};border-radius:14px;padding:{int(t2*.3)}px {int(t2*.55)}px;font-size:{t2}px;line-height:1.15}}
 .c{{background:{CHIARO};border-radius:12px;padding:{int(t3*.35)}px {int(t3*.6)}px;max-width:{560 if formato == 'link' else largo}px}}.u{{background:{INK};color:{CHIARO}}}
 </style><i class="m" style="background:{MARE};width:60%;height:34%;left:-18%;top:8%"></i><i class="m" style="background:#8cc2a0;width:62%;height:40%;right:-16%;top:38%"></i><i class="m" style="background:{MARE};width:56%;height:24%;left:4%;bottom:-6%;opacity:.8"></i>
 {disegno(nome, w, h, cx, cy, s)}
-<div class="t"><span class="logo">LUMI</span><h1>{e(titolo)}</h1><span class="d">{e(quando)}</span></div>
+<div class="t"><span class="logo">LUMI</span><h1>{'<br>'.join(map(e, righe))}</h1><span class="d">{e(quando)}</span></div>
 <div class="b"><span class="c">{e(sotto)}</span><span class="c u">{e(sito)}</span></div></html>"""
 
 

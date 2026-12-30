@@ -1,12 +1,12 @@
 """Gli articoli del sito. I testi sono in articoli/<articolo>/<lingua>.md; qui ci sono indirizzi, copertine (titolo, data, una riga), date, fonti e il lettore dei file.
 
 Nei testi: # titolo, > descrizione per i motori di ricerca, ## e ###, elenchi, tabelle, **grassetto**, [parole](collegamento).
-Collegamenti interni, uguali in ogni lingua: lista:<comune> (lista: da sola per tutti gli eventi), tema:<genere>, evento:<nome>/<id>, articolo:<articolo>.
+Collegamenti interni, uguali in ogni lingua: lista:<comune> (lista: da sola per tutti gli eventi), tema:<genere>, evento:<nome>/<id>, articolo:<articolo>, quando:<today|weekend>, pagina:<feasts|about|publish>.
 Non collegare le pagine dei mesi: spariscono quando il mese finisce."""
 import re
 from pathlib import Path
 
-from seo_layout import FIXED, LANGS, ONE, THEMES, e, list_path, root
+from seo_layout import FIXED, LANGS, ONE, THEMES, WHEN, e, fixed_path, list_path, root
 
 QUI = Path(__file__).parent / "articoli"
 ST = "https://sardegnaturismo.it/it/"
@@ -45,6 +45,39 @@ ARTICOLI = {
                   "uscito": "2026-12-30", "aggiornato": "2026-12-30",
                   "fonti": [("SardegnaTurismo", "https://www.sardegnaturismo.it/it/il-fascino-misterioso-del-carnevale-sardegna"), MAMOIADA, ("Sardegna Cultura, Ovodda", SC + "carnevale-di-ovodda"),
                             ("Olbia.it, Tempio 2027", "https://www.olbia.it/tempio-pausania-il-comune-sceglie-la-pro-loco-per-il-carnevale-2027")]},
+    "settimana": {"slug": {"it": "settimana-santa-sardegna-2027", "en": "holy-week-sardinia-2027", "de": "karwoche-sardinien-2027", "fr": "semaine-sainte-sardaigne-2027", "es": "semana-santa-cerdena-2027"},
+                  "copertina": {"it": ("Settimana Santa in Sardegna", "21-28 marzo 2027", "Riti, giorni e paesi, da Castelsardo a Cagliari"),
+                   "en": ("Holy Week in Sardinia", "21-28 March 2027", "Rites, days and towns, from Castelsardo to Cagliari"),
+                   "de": ("Karwoche auf Sardinien", "21.-28. März 2027", "Bräuche, Tage und Orte, von Castelsardo bis Cagliari"),
+                   "fr": ("Semaine sainte en Sardaigne", "21-28 mars 2027", "Rites, jours et communes, de Castelsardo à Cagliari"),
+                   "es": ("Semana Santa en Cerdeña", "21-28 de marzo de 2027", "Ritos, días y pueblos, de Castelsardo a Cagliari")},
+                  "uscito": "2026-12-30", "aggiornato": "2026-12-30",
+                  "fonti": [("SardegnaTurismo", "https://www.sardegnaturismo.it/it/pasqua-sardegna-tradizione-autentica"), ("Castelsardo", ST + "eventi/settimana-santa-castelsardo"),
+                            ("Alghero", "https://www.sardegnaturismo.it/it/eventi/setmana-santa-lalguer-1"), ("Cagliari", "https://www.sardegnaturismo.it/it/eventi/settimana-santa-cagliari"),
+                            ("Iglesias", ST + "node/283766"), ("Oliena", "https://www.sardegnaturismo.it/it/node/269291"),
+                            ("Sardegna Live, Sassari", "https://www.sardegnalive.net/in-sardegna/sassari/tutto-pronto-a-sassari-per-i-riti-della-settimana-santa-tra-fede-e-identita-dbdwm609"),
+                            ("Sardiniapost", "https://www.sardiniapost.it/culture/misteri-e-devozione-la-sardegna-celebra-la-settimana-santa-con-riti-e-processioni/"),
+                            ("L’Unione Sarda", "https://www.unionesarda.it/bella-sardegna/la-settimana-santa-i-riti-della-sardegna-devota-wudt4eto")]},
+    "mostre": {"slug": {"it": "mostre-sardegna-2027", "en": "exhibitions-sardinia-2027", "de": "ausstellungen-sardinien-2027", "fr": "expositions-sardaigne-2027", "es": "exposiciones-cerdena-2027"},
+               "copertina": {"it": ("Mostre in Sardegna", "Gennaio-giugno 2027", "Sassari, Nuoro, Orani e Cagliari: dove andare e fino a quando"),
+                "en": ("Exhibitions in Sardinia", "January-June 2027", "Sassari, Nuoro, Orani and Cagliari: where to go and until when"),
+                "de": ("Ausstellungen auf Sardinien", "Januar-Juni 2027", "Sassari, Nuoro, Orani und Cagliari: wohin und bis wann"),
+                "fr": ("Expositions en Sardaigne", "Janvier-juin 2027", "Sassari, Nuoro, Orani et Cagliari : où aller et jusqu’à quand"),
+                "es": ("Exposiciones en Cerdeña", "Enero-junio de 2027", "Sassari, Nuoro, Orani y Cagliari: adónde ir y hasta cuándo")},
+               "uscito": "2026-12-30", "aggiornato": "2026-12-30",
+               "fonti": [("Tutankhamon Sassari", "https://tutankhamonsassari.it/"), ("Museo Nivola", "https://museonivola.it/mostra-evento/munari-e-regina-le-affinita-concrete/"),
+                         ("Musei Civici di Cagliari", "https://sistemamuseale.museicivicicagliari.it/"), ("Artribune", "https://www.artribune.com/arti-visive/2026/12/mostre-natale-2026-sicilia-sardegna/"),
+                         ("Jazzitalia", "https://www.jazzitalia.net/miles-davis-100-listen-to-this-al-palazzo-di-citta-di-cagliari-la-mostra-del-centenario-fino-al-2-maggio-2027/"),
+                         ("Sardiniapost", "https://www.sardiniapost.it/culture/nuoro-da-venerdi-al-man-due-nuove-mostre-che-omaggiano-zaza-calzia-e-ugo-la-pietra/"),
+                         ("ISRE", "https://www.cronacheturistiche.it/2026/11/26/sardegna-istituto-superiore-regionale-etnografico-di-nuoro-le-mostre-dellautunno/"),
+                         ("SardegnaTurismo, Edina Altara", "https://www.sardegnaturismo.it/it/node/1956029")]},
+    "lumi": {"slug": {"it": "come-trovare-eventi-sardegna-lumi", "en": "find-events-sardinia-lumi", "de": "veranstaltungen-sardinien-finden-lumi", "fr": "trouver-evenements-sardaigne-lumi", "es": "encontrar-eventos-cerdena-lumi"},
+             "copertina": {"it": ("Trova gli eventi in Sardegna", "Gratis, in 5 lingue", "Oggi, nel weekend o nel paese dove sei: come si usa Lumi"),
+              "en": ("Find events in Sardinia", "Free, in 5 languages", "Today, this weekend or in the town you’re in: how to use Lumi"),
+              "de": ("Was ist los auf Sardinien?", "Gratis, in 5 Sprachen", "Heute, am Wochenende oder in deinem Ort: So nutzt du Lumi"),
+              "fr": ("Que faire en Sardaigne ?", "Gratuit, en 5 langues", "Aujourd’hui, ce week-end, près de vous : comment utiliser Lumi"),
+              "es": ("Encuentra eventos en Cerdeña", "Gratis, en 5 idiomas", "Hoy, el fin de semana o cerca de ti: cómo se usa Lumi")},
+             "uscito": "2026-12-30", "aggiornato": "2026-12-30", "fonti": []},
 }
 
 # titolo, descrizione e introduzione dell'elenco, poi le parole attorno agli articoli
@@ -99,10 +132,11 @@ def percorsi(nome: str) -> dict:
 
 def _indirizzo(dove: str, lang: str) -> str:
     tipo, _, resto = dove.partition(":")
-    if tipo == "https":
+    if tipo in ("https", "mailto"):
         return dove
     return {"lista": lambda: list_path(lang, resto), "tema": lambda: list_path(lang, THEMES[resto][lang]),
-            "evento": lambda: f"{root(lang)}/{ONE[lang]}/{resto}", "articolo": lambda: percorso(lang, resto)}[tipo]()
+            "evento": lambda: f"{root(lang)}/{ONE[lang]}/{resto}", "articolo": lambda: percorso(lang, resto),
+            "quando": lambda: list_path(lang, WHEN[resto][lang]), "pagina": lambda: fixed_path(lang, resto)}[tipo]()
 
 
 def riga(t: str, lang: str) -> str:
