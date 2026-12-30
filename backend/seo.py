@@ -4,23 +4,29 @@ The site (Vercel, folder sito/) forwards its addresses here:
   /eventi, /en/events ...            the whole island, next 30 days
   /eventi/<part>                     oggi, weekend, a month, a genre, a province or a comune
   /evento/<title>/<id>               one event, with schema.org data
+  /copertine/<lang>/<id>/<format>.jpg  pictures to share an event (event_covers.py)
   /sitemap-eventi.xml                every page above that is worth indexing
 Lists with fewer than MIN_INDEX events stay visible but ask not to be indexed: thin pages would harm the whole site."""
+import asyncio
+import hashlib
+import logging
 import os
 import re
-from urllib.parse import urlsplit
 import time
 from datetime import date, datetime, timedelta
+from urllib.parse import urljoin, urlsplit
 
+import httpx
 from fastapi import APIRouter, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 
 from comuni import COMUNI_POS
 from core import db
+from event_covers import FORMATS, render_cover
 from recap import AREAS, SLUGS, TZ, _CINEMA, _NOT_EVENTS, _UNKNOWN, _dt, _same, comune_of, nice_title, slug
-from scraping import is_placeholder_image
-from seo_layout import (LANGS, MONTHS, ORG, SITE, T, THEMES, WHEN, app_link, crumbs, day_text, e, event_path, home, layout,
+from scraping import is_placeholder_image, is_public_url
+from seo_layout import (LANGS, MONTHS, ORG, SITE, T, THEMES, WHEN, app_link, cover_path, crumbs, day_text, e, event_path, home, layout,
                         list_path, slugify)
 
 router = APIRouter()
@@ -222,13 +228,19 @@ def where_text(ev: dict) -> str:
     return place if not town or town.lower() in place.lower() else f"{place}, {town}" if place else town
 
 
+SHARE_ICON = ('<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/>'
+              '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.7 13.6l6.6 3.8M15.3 6.6L8.7 10.4"/></svg>')
+SHARE_JS = '<script src="/condividi.js?v=2" defer></script>'
+
+
 def row(ev: dict, lang: str, today: date) -> str:
     t, mine = title_of(ev, lang)
     when = T[lang]["until"].format(d=day_text(ev["last"], lang, weekday=False)) if ev["first"] < today else when_text(ev, lang)
     # untranslated events have one page only, the Italian one
     href = event_path(lang if mine else "it", t, ev["id"])
     return (f'<li><a href="{e(href)}"><strong{"" if mine else " lang=it"}>{e(t)}</strong>'
-            f'<span><time datetime="{ev["day"]}">{e(when)}</time> · {e(where_text(ev))}</span></a></li>')
+            f'<span><time datetime="{ev["day"]}">{e(when)}</time> · {e(where_text(ev))}</span></a>'
+            f'<button class="gira" type="button" data-condividi="riga" data-copiato="{e(T[lang]["copied"])}" aria-label="{e(T[lang]["share"])}: {e(t)}" hidden>{SHARE_ICON}</button></li>')
 
 
 def rows(evs: list, lang: str, today: date) -> str:
@@ -291,7 +303,7 @@ def list_page(evs: list, kind: str, value, lang: str, today: date) -> str:
                  {"@type": "ListItem", "position": i, "name": title_of(x, lang)[0],
                   "url": SITE + event_path(lang if title_of(x, lang)[1] else "it", title_of(x, lang)[0], x["id"])} for i, x in enumerate((coming + ongoing)[:30], 1)]}}
     body = ('<p class="briciole">' + " / ".join(f'<a href="{e(p)}">{e(n)}</a>' for n, p in trail[:-1]) + f'</p>\n<h1>{e(h)}</h1>\n<p class="intro">{e(intro)}</p>\n'
-            f'<p class="nota">{e(w["updated"].format(d=day_text(today, lang, year=True, weekday=False)))}</p>\n' + "".join(parts) + explore(evs, lang, today))
+            f'<p class="nota">{e(w["updated"].format(d=day_text(today, lang, year=True, weekday=False)))}</p>\n' + "".join(parts) + explore(evs, lang, today) + SHARE_JS)
     return layout(lang, f"{short} | Lumi", w["d_list"].format(h=short, n=count), path, {k: list_path(k, part_for(kind, value, k)) for k in LANGS}, body,
                   [{"@context": "https://schema.org", **ORG}, items, crumbs(trail)], "" if len(mine) >= MIN_INDEX else "noindex,follow")
 
@@ -330,6 +342,23 @@ def event_data(ev: dict, lang: str, path: str, text: str) -> dict:
     return out
 
 
+def cover_version(ev: dict, lang: str) -> str:
+    """Changes with what the covers say, so that a corrected event gets new pictures."""
+    return hashlib.md5(repr(("1", title_of(ev, lang)[0], when_text(ev, lang), where_text(ev), ev["image"], ev["town"])).encode()).hexdigest()[:8]
+
+
+def share_box(ev: dict, lang: str, path: str, over: bool) -> str:
+    w, v = T[lang], cover_version(ev, lang)
+    name = slugify(title_of(ev, lang)[0])[:50].strip("-") or "evento"
+    covers = "" if over else '<div class="copertine">' + "".join(
+        f'<a href="{e(cover_path(lang, ev["id"], k, v))}" download="lumi-{name}-{k}.jpg"><img src="{e(cover_path(lang, ev["id"], k, v))}" width="1080" height="{FORMATS[k][1]}" alt="" loading="lazy">{e(w["cover_" + k])}</a>'
+        for k in ("post", "story")) + "</div>\n"
+    how = "" if over else f'<p>{e(w["share_how"])}</p>\n'
+    return (f'<section class="condividi" data-url="{SITE}{e(path)}" data-copiato="{e(w["copied"])}" data-incolla="{e(w["paste"])}">\n<h2>{e(w["spread"])}</h2>\n{how}'
+            f'<p class="tasti"><button class="tasto" type="button" data-condividi hidden>{e(w["share"])}</button><button class="tasto chiaro" type="button" data-copia hidden>{e(w["copy"])}</button></p>\n'
+            f'<p class="nota" role="status"></p>\n{covers}</section>\n')
+
+
 def event_page(ev: dict, evs: list, lang: str, today: date, twin: dict = None) -> str:
     w = T[lang]
     title, translated = title_of(ev, lang)
@@ -354,6 +383,7 @@ def event_page(ev: dict, evs: list, lang: str, today: date, twin: dict = None) -
         facts.append((w["source"], f'<a href="{e(source)}" rel="noopener">{e(name)}</a>' if source else e(name)))
     over = ev["last"] < today
     buttons = f'<a class="tasto" href="{app_link(lang, "/event/" + ev["id"])}">{e(w["in_app"])}</a>'
+    buttons += f'<button class="tasto luce" type="button" data-condividi hidden>{SHARE_ICON}{e(w["share"])}</button>'
     if source:
         buttons += f'<a class="tasto chiaro" href="{e(source)}" rel="noopener">{e(w["official"])}</a>'
     if ev["pos"]:
@@ -371,7 +401,7 @@ def event_page(ev: dict, evs: list, lang: str, today: date, twin: dict = None) -
             + "<dl>" + "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in facts) + "</dl>\n"
             + f'<div{"" if text_lang == lang else " lang=it"}>{paragraphs}</div>\n<p class="tasti">{buttons}</p>\n<p class="nota">{e(w["check"])}</p></div>\n'
             + (f'<img src="{e(ev["image"])}" alt="{e(title)}" referrerpolicy="no-referrer" onerror="this.remove()">\n' if ev["image"] else "") + "</article>\n"
-            + (f"<h2>{e(more)}</h2>{rows(others, lang, today)}" if others else "") + (f'<h2>{e(w["more_days"])}</h2>{rows(days, lang, today)}' if days else ""))
+            + share_box(ev, lang, path, over) + (f"<h2>{e(more)}</h2>{rows(others, lang, today)}" if others else "") + (f'<h2>{e(w["more_days"])}</h2>{rows(days, lang, today)}' if days else "") + SHARE_JS)
     alternates = {k: event_path(k, title_of(ev, k)[0], ev["id"]) for k in LANGS if title_of(ev, k)[1]}
     main = twin or ev
     canonical = event_path(lang, title_of(main, lang)[0], main["id"]) if title_of(main, lang)[1] else event_path("it", main["title"], main["id"])
@@ -380,7 +410,8 @@ def event_page(ev: dict, evs: list, lang: str, today: date, twin: dict = None) -
     description = _short(f"{when_text(ev, lang, year=True)}, {where}. {text}", 155)
     seo_title = _short(title, 60) + (f", {town}" if town and town.lower() not in title.lower() else "") + f" – {day_text(ev['first'], lang, year=True, weekday=False)} | Lumi"
     return layout(lang, seo_title, description, path, alternates if translated and not twin else {}, body,
-                  [event_data(ev, lang, path, text), crumbs(trail)], "noindex,follow" if old else "", ev["image"], canonical, "article")
+                  [event_data(ev, lang, path, text), crumbs(trail)], "noindex,follow" if old else "",
+                  SITE + cover_path(lang, ev["id"], "link", cover_version(ev, lang)), canonical, "article")
 
 
 def gone_page(lang: str) -> str:
@@ -423,15 +454,62 @@ async def seo_list(lang: str, part: str = ""):
     return HTMLResponse(await run_in_threadpool(list_page, evs, *found, lang, today), headers=CACHE)
 
 
-@router.api_route("/pagine/{lang}/evento/{name}/{event_id}", response_class=HTMLResponse, include_in_schema=False, methods=["GET", "HEAD"])
-async def seo_event(lang: str, name: str, event_id: str):
-    lang = lang if lang in LANGS else "it"
+async def _find(event_id: str) -> tuple:
+    """(today, all the events, this one or None, the card kept in its place when it is a twin)."""
     today, evs, twins = await _events()
     ev = next((x for x in evs if x["id"] == event_id), None)
     if not ev:  # finished, a twin of another card, or left out of the lists
         doc = await db.events.find_one({"id": event_id, "status": "approved"}, _FIELDS)
         ev = tidy(doc) if doc else None
+    return today, evs, ev, next((x for x in evs if x["id"] == twins.get(event_id)), None)
+
+
+@router.api_route("/pagine/{lang}/evento/{name}/{event_id}", response_class=HTMLResponse, include_in_schema=False, methods=["GET", "HEAD"])
+async def seo_event(lang: str, name: str, event_id: str):
+    lang = lang if lang in LANGS else "it"
+    today, evs, ev, twin = await _find(event_id)
     if not ev:
         return HTMLResponse(gone_page(lang), 404, headers=CACHE)
-    twin = next((x for x in evs if x["id"] == twins.get(event_id)), None)
     return HTMLResponse(await run_in_threadpool(event_page, ev, evs, lang, today, twin), headers=CACHE)
+
+
+async def _photo(url: str):
+    """The poster of an event, or None. Every hop is checked: addresses come from other sites."""
+    try:
+        async with httpx.AsyncClient(timeout=8) as cx:
+            for _ in range(4):
+                if not await run_in_threadpool(is_public_url, url):
+                    return None
+                async with cx.stream("GET", url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"}) as r:
+                    if r.is_redirect:
+                        url = urljoin(url, r.headers.get("location", ""))
+                        continue
+                    if r.status_code != 200:
+                        return None
+                    data = b""
+                    async for part in r.aiter_bytes():
+                        data += part
+                        if len(data) > 12_000_000:
+                            return None
+                    return data
+    except Exception as x:
+        logging.getLogger(__name__).info(f"poster not read: {x}")
+    return None
+
+
+_drawing = asyncio.Semaphore(2)     # each picture takes tens of MB while it is drawn
+
+
+@router.api_route("/pagine/{lang}/copertina/{event_id}/{file}", include_in_schema=False, methods=["GET", "HEAD"])
+async def seo_cover(lang: str, event_id: str, file: str):
+    kind = file.removesuffix(".jpg")
+    ev = (await _find(event_id))[2] if lang in LANGS and kind in FORMATS else None
+    if not ev:
+        return Response(status_code=404, headers={"Cache-Control": "public, max-age=0, s-maxage=60"})
+    async with _drawing:
+        photo = await _photo(ev["image"]) if ev["image"] else None
+        spot = COMUNI_POS[ev["town"]][1:3] if ev["town"] else ev["pos"]
+        jpg = await run_in_threadpool(render_cover, kind, title_of(ev, lang)[0], when_text(ev, lang), where_text(ev), photo, spot)
+    # without a poster that should be there, try again soon
+    keep = "public, max-age=86400, s-maxage=604800" if photo or not ev["image"] else "public, max-age=300, s-maxage=600"
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": keep})

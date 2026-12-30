@@ -98,3 +98,27 @@ def test_naive_dates():
 def test_crawlers_may_ask_only_the_headers():
     """HEAD used to answer 405: some crawlers and link checkers read that as a broken page."""
     assert all({"GET", "HEAD"} <= r.methods for r in seo.router.routes)
+
+
+def test_share():
+    page = seo.event_page(BY["a"], EVS, "en", TODAY)
+    v = seo.cover_version(BY["a"], "en")
+    assert f'og:image" content="{SITE}/copertine/en/a/link.jpg?v={v}"' in page
+    assert f'data-url="{SITE}/en/event/christmas-concert/a"' in page and f"/copertine/en/a/story.jpg?v={v}" in page
+    assert v != seo.cover_version({**BY["a"], "place": "Piazza"}, "en")
+    assert "/copertine/it/d/post" not in seo.event_page(seo.tidy(DOCS[3]), EVS, "it", TODAY)      # finished: only the link
+    assert seo.list_page(EVS, "all", None, "it", TODAY).count('data-condividi="riga"') == len(EVS)
+
+
+def test_covers():
+    import io
+
+    from event_covers import FORMATS, render_cover
+    from PIL import Image
+    poster = io.BytesIO()
+    Image.new("RGBA", (300, 500), (200, 30, 30, 120)).save(poster, "PNG")
+    for kind, (w, h, *_) in FORMATS.items():
+        for title, photo in [("Festa 🎉", None), ("Una parola lunghissima " * 12, poster.getvalue()), ("X" * 90, b"not a picture"), ("🎉", None)]:
+            with Image.open(io.BytesIO(render_cover(kind, title, "sabato 2 gennaio", "Teatro comunale, San Nicolò d’Arcidano " * 3, photo, (40.56, 8.32)))) as im:
+                assert im.size == (w, h) and im.format == "JPEG"
+    assert render_cover("post", "Senza luogo", "sabato 2 gennaio", "")

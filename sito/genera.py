@@ -156,7 +156,7 @@ def condividi(nome: str, lang: str) -> str:
                    for f, h in (("post", 1350), ("storia", 1920)))
     return (f'<section class="condividi" data-copiato="{e(s["copiato"])}">\n<h2>{e(s["invito"])}</h2>\n<p>{e(s["come"])}</p>\n'
             f'<p class="tasti"><button class="tasto" type="button" data-condividi hidden>{e(s["condividi"])}</button><button class="tasto chiaro" type="button" data-copia hidden>{e(s["copia"])}</button></p>\n'
-            f'<p class="nota" role="status"></p>\n<div class="copertine">{foto}</div>\n</section>\n<script src="/condividi.js?v=1" defer></script>')
+            f'<p class="nota" role="status"></p>\n<div class="copertine">{foto}</div>\n</section>\n<script src="/condividi.js?v=2" defer></script>')
 
 
 def fai_articoli(lang: str):
@@ -196,6 +196,8 @@ def fai_servizio():
     for k in LANGS:
         regole += [{"source": f"{root(k)}/{LIST[k]}", "destination": f"{API}/{k}/lista"}, {"source": f"{root(k)}/{LIST[k]}/:parte", "destination": f"{API}/{k}/lista/:parte"},
                    {"source": f"{root(k)}/{ONE[k]}/:nome/:id", "destination": f"{API}/{k}/evento/:nome/:id"}]
+    # copertine degli eventi: stesso dominio delle pagine, altrimenti il telefono non le passa a Instagram
+    regole.append({"source": "/copertine/:lingua/:id/:file", "destination": f"{API}/:lingua/copertina/:id/:file"})
     scrivi("vercel.json", json.dumps({
         "$schema": "https://openapi.vercel.sh/vercel.json", "framework": None, "buildCommand": None, "installCommand": None, "outputDirectory": ".",
         "rewrites": regole,

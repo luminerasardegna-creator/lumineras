@@ -6,6 +6,7 @@
 - `articoli.py` e `articoli/`: gli articoli, un file per lingua. Per un articolo nuovo: i cinque file .md, una voce in `ARTICOLI` e poi `python3 sito/copertine.py nome` (serve Chrome).
 - `origine/`: la home e la privacy. `data/`, `img/`, `fonts/`, `sito.js`, `stile.css`: usati dalla home.
 - Le pagine degli eventi (`/eventi`, `/evento/…` e traduzioni) le scrive il backend: `backend/seo.py` e `backend/seo_layout.py`. `vercel.json` le collega al dominio.
+- `condividi.js`: tasti Condividi di articoli ed eventi. Le copertine degli eventi (`/copertine/…`: link, post e storia) le disegna il backend al momento, in `backend/event_covers.py`.
 
 ## Mettere online
 1. Prima il backend (Render) e la web app: senza, `/eventi` non risponde. Prova: `https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista`.

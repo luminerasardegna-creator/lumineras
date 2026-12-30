@@ -68,6 +68,10 @@
     {
       "source": "/es/evento/:nome/:id",
       "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/es/evento/:nome/:id"
+    },
+    {
+      "source": "/copertine/:lingua/:id/:file",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/:lingua/copertina/:id/:file"
     }
   ],
   "headers": [

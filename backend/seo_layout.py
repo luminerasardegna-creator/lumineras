@@ -82,6 +82,11 @@ def event_path(lang: str, title: str, eid: str) -> str:
     return f"{root(lang)}/{ONE[lang]}/{slugify(title)[:70].strip('-') or 'lumi'}/{eid}"
 
 
+def cover_path(lang: str, eid: str, kind: str, version: str) -> str:
+    """Picture to share an event: kind is one of event_covers.FORMATS."""
+    return f"/copertine/{lang}/{eid}/{kind}.jpg?v={version}"
+
+
 def fixed_path(lang: str, page: str) -> str:
     return f"{root(lang)}/{FIXED[page][lang]}"
 
@@ -106,6 +111,9 @@ T = {
         "check": "Orari e programmi possono cambiare: prima di partire controlla la fonte.", "over": "Questo evento è finito.", "more_place": "Altri eventi a {x}", "more_days": "Negli stessi giorni in Sardegna",
         "by_place": "Per paese", "by_area": "Per zona", "by_theme": "Per genere", "by_month": "Per mese", "all": "Tutti gli eventi", "gone": "Questa pagina non c’è", "gone_text": "L’evento o il luogo che cerchi non è su Lumi. Riparti da tutti gli eventi.",
         "foot": "Lumi è la mappa degli eventi in Sardegna. Gratis, in cinque lingue, tutto l’anno.", "more": "Leggi tutto alla fonte", "limit": "Qui trovi i primi {n}. Tutti gli altri sono nell’app.",
+        "share": "Condividi", "copy": "Copia il link", "copied": "Link copiato", "spread": "Fai girare la voce",
+        "share_how": "Manda il link a chi verrebbe con te, oppure tocca una copertina e scegli dove pubblicarla: il link si copia da solo. Nelle storie di Instagram aggiungi l’adesivo Link e incollalo lì.",
+        "cover_post": "Per un post", "cover_story": "Per una storia", "paste": "Link copiato. Nella storia aggiungi l’adesivo Link e incollalo.",
         "d_list": "{h}: {n} con date, luoghi e fonti. Sagre, serate, concerti e mostre su Lumi, la mappa gratuita degli eventi dell’isola.",
     },
     "en": {
@@ -125,6 +133,9 @@ T = {
         "check": "Times and programmes can change: check the source before you set off.", "over": "This event is over.", "more_place": "More events in {x}", "more_days": "Around the same days in Sardinia",
         "by_place": "By town", "by_area": "By area", "by_theme": "By type", "by_month": "By month", "all": "All events", "gone": "This page isn’t here", "gone_text": "The event or place you’re looking for isn’t on Lumi. Start again from all events.",
         "foot": "Lumi is the map of events in Sardinia. Free, in five languages, all year round.", "more": "Read more at the source", "limit": "These are the first {n}. All the others are in the app.",
+        "share": "Share", "copy": "Copy the link", "copied": "Link copied", "spread": "Spread the word",
+        "share_how": "Send the link to someone who’d come with you, or tap a cover and choose where to post it: the link is copied for you. In an Instagram story, add the Link sticker and paste it there.",
+        "cover_post": "For a post", "cover_story": "For a story", "paste": "Link copied. In your story, add the Link sticker and paste it.",
         "d_list": "{h}: {n} with dates, places and sources. Village festivals, concerts, nights out and exhibitions on Lumi, the island’s free event map.",
     },
     "de": {
@@ -144,6 +155,9 @@ T = {
         "check": "Zeiten und Programme können sich ändern: Prüfe vor der Fahrt die Quelle.", "over": "Diese Veranstaltung ist vorbei.", "more_place": "Weitere Veranstaltungen in {x}", "more_days": "An denselben Tagen auf Sardinien",
         "by_place": "Nach Ort", "by_area": "Nach Gebiet", "by_theme": "Nach Art", "by_month": "Nach Monat", "all": "Alle Veranstaltungen", "gone": "Diese Seite gibt es nicht", "gone_text": "Die gesuchte Veranstaltung oder der Ort ist nicht auf Lumi. Hier geht es zu allen Veranstaltungen.",
         "foot": "Lumi ist die Karte der Veranstaltungen auf Sardinien. Kostenlos, in fünf Sprachen, das ganze Jahr.", "more": "Mehr dazu an der Quelle", "limit": "Das sind die ersten {n}. Alle anderen findest du in der App.",
+        "share": "Teilen", "copy": "Link kopieren", "copied": "Link kopiert", "spread": "Weitersagen",
+        "share_how": "Schick den Link an jemanden, der mitkommen würde, oder tippe auf ein Titelbild und wähle, wo du es teilst: Der Link wird automatisch kopiert. In einer Instagram-Story fügst du den Link-Sticker hinzu und setzt ihn dort ein.",
+        "cover_post": "Für einen Beitrag", "cover_story": "Für eine Story", "paste": "Link kopiert. Füge in der Story den Link-Sticker hinzu und setze ihn ein.",
         "d_list": "{h}: {n} mit Datum, Ort und Quelle. Dorffeste, Konzerte, Abende und Ausstellungen auf Lumi, der kostenlosen Veranstaltungskarte der Insel.",
     },
     "fr": {
@@ -163,6 +177,9 @@ T = {
         "check": "Les horaires et les programmes peuvent changer : vérifiez la source avant de partir.", "over": "Cet événement est terminé.", "more_place": "Autres événements à {x}", "more_days": "Aux mêmes dates en Sardaigne",
         "by_place": "Par commune", "by_area": "Par zone", "by_theme": "Par genre", "by_month": "Par mois", "all": "Tous les événements", "gone": "Cette page n’existe pas", "gone_text": "L’événement ou le lieu que vous cherchez n’est pas sur Lumi. Repartez de tous les événements.",
         "foot": "Lumi est la carte des événements en Sardaigne. Gratuite, en cinq langues, toute l’année.", "more": "Lire la suite à la source", "limit": "Voici les {n} premiers. Tous les autres sont dans l’appli.",
+        "share": "Partager", "copy": "Copier le lien", "copied": "Lien copié", "spread": "Faites passer le mot",
+        "share_how": "Envoyez le lien à quelqu’un qui viendrait avec vous, ou touchez une couverture et choisissez où la publier : le lien est copié automatiquement. Dans une story Instagram, ajoutez l’autocollant Lien et collez-le.",
+        "cover_post": "Pour une publication", "cover_story": "Pour une story", "paste": "Lien copié. Dans la story, ajoutez l’autocollant Lien et collez-le.",
         "d_list": "{h} : {n} avec dates, lieux et sources. Fêtes de village, concerts, soirées et expositions sur Lumi, la carte gratuite des événements de l’île.",
     },
     "es": {
@@ -182,6 +199,9 @@ T = {
         "check": "Los horarios y programas pueden cambiar: consulta la fuente antes de salir.", "over": "Este evento ha terminado.", "more_place": "Más eventos en {x}", "more_days": "En los mismos días en Cerdeña",
         "by_place": "Por pueblo", "by_area": "Por zona", "by_theme": "Por tipo", "by_month": "Por mes", "all": "Todos los eventos", "gone": "Esta página no existe", "gone_text": "El evento o lugar que buscas no está en Lumi. Vuelve a empezar desde todos los eventos.",
         "foot": "Lumi es el mapa de los eventos en Cerdeña. Gratis, en cinco idiomas, todo el año.", "more": "Leer más en la fuente", "limit": "Estos son los primeros {n}. Todos los demás están en la app.",
+        "share": "Compartir", "copy": "Copiar el enlace", "copied": "Enlace copiado", "spread": "Corre la voz",
+        "share_how": "Envía el enlace a quien vendría contigo o toca una portada y elige dónde publicarla: el enlace se copia solo. En una historia de Instagram, añade el sticker Enlace y pégalo allí.",
+        "cover_post": "Para una publicación", "cover_story": "Para una historia", "paste": "Enlace copiado. En la historia, añade el sticker Enlace y pégalo.",
         "d_list": "{h}: {n} con fechas, lugares y fuentes. Fiestas populares, conciertos, noches y exposiciones en Lumi, el mapa gratuito de eventos de la isla.",
     },
 }
@@ -245,7 +265,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=2">
+<link rel="stylesheet" href="/pagine.css?v=3">
 {''.join(ld(d) for d in data)}
 </head>
 <body>
