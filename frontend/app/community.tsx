@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   list: { padding: spacing.lg, paddingBottom: 60, width: "100%", maxWidth: 760, alignSelf: "center" },
   guest: { alignItems: "center", gap: spacing.lg, padding: spacing.xl, marginTop: 40 },
   text: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurface },

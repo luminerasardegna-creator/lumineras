@@ -1,18 +1,18 @@
-// LUMI design tokens: bright colour blocks with the lights of the island ("lumi fluo").
+// LUMI design tokens: bright colour blocks with the lights of the island ("rosa e acqua").
 // The same palette is in backend/fluo.py for the Instagram pictures.
-export const INK = "#2A1850";     // night violet: island, bottom bar, strong text
-export const LUCE = "#FFF27A";    // lamp yellow: only on INK, VIOLET or WINE, or as a background under INK
-export const SEA = "#1CC4D8";     // cyan: sea, Map
-export const LIME = "#B9E769";    // lime: page headers, under INK
-export const WINE = "#D10F6E";    // fuchsia: main buttons, Sa Mesa, holidays (white or LUCE text)
-export const VIOLET = "#5B3A93";  // violet: links, icons, Profile
+export const INK = "#143A68";     // dark blue: strong text, bottom bar
+export const LUCE = "#FFF0A6";    // lamp yellow: lights, only on blue or as a background under INK
+export const SEA = "#7DC8C4";     // aqua: sea
+export const LIME = "#E691A8";    // pink: every page header, under INK
+export const WINE = "#1F5697";    // blue: main buttons, holidays (white or LUCE text)
+export const VIOLET = "#0A6875";  // deep teal: links, icons
 export const VERDE = "#0E7D6E";   // sea green: free, success, nature
-export const HEAD_SOFT = "#46306F"; // small text on LIME or SEA
-export const ON_DARK = "#F1FAEF"; // body text on INK
+export const HEAD_SOFT = "#143A68"; // small text on the pink headers
+export const ON_DARK = "#FDF0F3"; // body text on INK
 
 const PALETTE = {
-  name: "Lumi fluo", bg: "#F1FAEF", card: "#FFFFFF", raised: "#DDF1DC", text: INK, textSoft: "#51446F",
-  accent: WINE, accentSoft: LUCE, onAccentSoft: INK, border: "#C6E3CC", muted: "#6D6189",
+  name: "Rosa e acqua", bg: "#FDF0F3", card: "#FFFFFF", raised: "#E3ECDA", text: INK, textSoft: "#3F5578",
+  accent: WINE, accentSoft: LUCE, onAccentSoft: INK, border: "#F0CFD8", muted: "#5A6C88",
 };
 export { PALETTE };
 
@@ -51,14 +51,14 @@ export const colors = {
   info: PALETTE.textSoft,
   onInfo: "#FFFFFF",
   border: PALETTE.border,
-  borderStrong: "#9A86BE",
+  borderStrong: "#7E9CC0",
   divider: PALETTE.border,
   muted: PALETTE.muted,
-  moodTradition: "#D9480F",
+  moodTradition: "#A63A5E",
   moodWild: VERDE,
   moodFood: WINE,
-  moodNightlife: "#7A3FC4",
-  moodNewYear: "#B07700",
+  moodNightlife: "#3E5FA8",
+  moodNewYear: "#8C3F63",
 };
 
 export const spacing = {
@@ -87,7 +87,7 @@ export const fonts = {
 export const LOGO = require("../assets/images/lumi-logo.png");
 
 // New brand palette (RGB provided by the client)
-export const BRAND_GREEN = VIOLET;       // links, icons, buttons with white text
+export const BRAND_GREEN = WINE;         // links, icons, buttons with white text
 export const BRAND_GREEN_MED = SEA;
 export const BRAND_GREEN_LIGHT = PALETTE.raised;
 // Bordeaux / red-wine accent (Sa Mesa)
@@ -121,9 +121,9 @@ export const moodColor = (moodId: string): string => {
     case "mood-newyear":
       return colors.moodNewYear;
     case "mood-culture":
-      return "#0E7FA0";
+      return "#0E7282";
     case "mood-kids":
-      return "#D2620A";
+      return "#2B6FA8";
     case "mood-cinema":
       return INK;
     default:

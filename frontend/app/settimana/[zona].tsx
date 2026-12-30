@@ -135,11 +135,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   thumb: { width: 72, height: 72, borderRadius: radius.md },
   time: { fontFamily: font(600), fontSize: 13.5, color: BRAND_GREEN },
-  evTitle: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: "#2A1850" },
+  evTitle: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: "#143A68" },
   place: { fontFamily: font(400), fontSize: 13.5, color: colors.onSurfaceTertiary, marginTop: 1 },
   chipsTitle: { fontFamily: titleFont(700), fontSize: 18, color: TITLE, marginTop: spacing.md, marginBottom: spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: { minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: NIGHT_CARD },
   chipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
-  chipText: { fontFamily: font(500), fontSize: 13.5, color: "#2A1850" },
+  chipText: { fontFamily: font(500), fontSize: 13.5, color: "#143A68" },
 });

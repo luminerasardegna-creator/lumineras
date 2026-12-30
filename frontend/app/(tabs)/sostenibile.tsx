@@ -53,7 +53,7 @@ export default function SostenibileScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <Image source={{ uri: "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=1200" }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient colors={["rgba(42,24,80,0.25)", "rgba(42,24,80,0.95)"]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(20,58,104,0.25)", "rgba(20,58,104,0.95)"]} style={StyleSheet.absoluteFill} />
           <View style={styles.heroContent}>
             <View style={styles.leafBadge}><Ionicons name="leaf" size={18} color="#fff" /></View>
             <Text style={styles.heroTitle}>{t(lang, "sustain_title")}</Text>
@@ -149,24 +149,24 @@ const styles = StyleSheet.create({
   hero: { height: 180, position: "relative", overflow: "hidden" },
   heroContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm },
   leafBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.moodWild, alignItems: "center", justifyContent: "center" },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 40, lineHeight: 46, color: LUCE },
+  heroTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: LUCE },
   heroSubtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: "#fff" },
   centerPad: { paddingVertical: 64, alignItems: "center" },
   body: { padding: spacing.lg },
   badgeCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.moodWild + "12", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodWild + "40", padding: spacing.md, marginBottom: spacing.xl },
   badgeIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" },
-  badgeLevel: { fontFamily: titleFont(), fontSize: 20, lineHeight: 25, color: colors.onSurface },
+  badgeLevel: { fontFamily: titleFont(), fontSize: 17, lineHeight: 22, color: colors.onSurface },
   badgePoints: { fontFamily: font(500), fontSize: 12, color: colors.moodWild, marginTop: 1 },
   progressTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceTertiary, marginTop: spacing.sm, overflow: "hidden" },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.moodWild },
   badgeNext: { fontFamily: font(400), fontSize: 11, color: colors.onSurfaceTertiary, marginTop: 4 },
-  badgeLogin: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: "#FFFBD0", borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.xl },
+  badgeLogin: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: "#E9F0E2", borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.xl },
   badgeLoginText: { fontFamily: font(500), fontSize: 14, color: colors.brandPrimary, flex: 1 },
   behaviorHead: { marginBottom: spacing.md },
   lbBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.xl },
   lbBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   pledgeHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 23, lineHeight: 28, color: TITLE, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, lineHeight: 24, color: TITLE, marginBottom: spacing.md },
   tipsGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   tipCard: { width: "47%", flexGrow: 1, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
   tipCardPledged: { borderColor: colors.moodWild, backgroundColor: colors.moodWild + "10" },

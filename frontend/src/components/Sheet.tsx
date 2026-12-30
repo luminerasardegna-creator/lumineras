@@ -24,10 +24,10 @@ export default function Sheet({ open, title, onClose, children, testID }: { open
 
 const styles = StyleSheet.create({
   fill: { flex: 1, justifyContent: "flex-end", alignItems: "center" },
-  back: { backgroundColor: "rgba(20,8,44,0.6)" },
+  back: { backgroundColor: "rgba(11,37,71,0.6)" },
   sheet: { width: "100%", maxWidth: 640, backgroundColor: colors.surfaceSecondary, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: "hidden" },
   head: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingRight: 6, paddingTop: 12, paddingBottom: 6 },
-  title: { flex: 1, fontFamily: titleFont(), fontSize: 30, lineHeight: 34, color: INK },
+  title: { flex: 1, fontFamily: titleFont(), fontSize: 26, lineHeight: 30, color: INK },
   x: { width: 46, height: 46, alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
 });

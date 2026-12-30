@@ -359,8 +359,8 @@ export default function DiscoverScreen() {
               const light = past ? 0 : Math.min(1, (dayCounts?.[iso] || 0) / 18);
               return (
                 <Pressable key={iso} disabled={past} onPress={() => { setSelectedDate(sel ? null : iso); setActiveFilter(null); goTop(); }} style={styles.calCell} testID={`cal-day-${iso}`}>
-                  <View style={[styles.calDay, light > 0 && ({ backgroundColor: `rgba(255,242,122,${(0.12 + light * 0.5).toFixed(2)})`, boxShadow: `0px 0px ${Math.round(4 + light * 10)}px rgba(255,242,122,${(light * 0.6).toFixed(2)})` } as any), iso === todayISO && styles.calToday, sel && styles.calSel]}>
-                    <Text style={[styles.calCellText, past && { color: "rgba(241,250,239,0.4)" }, sel && { color: INK }]}>{d.getDate()}</Text>
+                  <View style={[styles.calDay, light > 0 && ({ backgroundColor: `rgba(255,240,166,${(0.12 + light * 0.5).toFixed(2)})`, boxShadow: `0px 0px ${Math.round(4 + light * 10)}px rgba(255,240,166,${(light * 0.6).toFixed(2)})` } as any), iso === todayISO && styles.calToday, sel && styles.calSel]}>
+                    <Text style={[styles.calCellText, past && { color: "rgba(253,240,243,0.4)" }, sel && { color: INK }]}>{d.getDate()}</Text>
                   </View>
                 </Pressable>
               );
@@ -435,7 +435,7 @@ export default function DiscoverScreen() {
           <Text style={[styles.invite, winW < 380 && { fontSize: 18 }]} numberOfLines={1} testID="hero-title">{t(lang, "hero_events_title").replace(/\n/g, " ")}</Text>
           <View style={styles.searchBar} testID="discover-search-bar">
             <Ionicons name="search" size={18} color={INK} />
-            <TextInput ref={searchRef} value={search} onChangeText={setSearch} placeholder={t(lang, "search_placeholder")} placeholderTextColor="#6D6189"
+            <TextInput ref={searchRef} value={search} onChangeText={setSearch} placeholder={t(lang, "search_placeholder")} placeholderTextColor="#5A6C88"
               style={styles.searchInput} returnKeyType="search" autoCorrect={false} testID="discover-search-input" />
             {search.length > 0 && (
               <Pressable onPress={() => setSearch("")} hitSlop={12} testID="discover-search-clear"><Ionicons name="close-circle" size={20} color={INK} /></Pressable>
@@ -526,7 +526,7 @@ export default function DiscoverScreen() {
   ) : null;
 
   const recoHeader = recos.length > 0 ? (
-    <View style={[styles.section, { backgroundColor: "#C4F1F5" }]} testID="ai-recos">
+    <View style={[styles.section, { backgroundColor: "#D4E0C8" }]} testID="ai-recos">
       <View style={styles.inner}>
         <Text style={styles.h2}>{t(lang, "ai_recommended")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
@@ -742,28 +742,28 @@ const styles = StyleSheet.create({
   topBtnText: { fontFamily: monoFont(), fontSize: 14, color: ON_DARK },
   badgeDot: { position: "absolute", top: 8, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK },
   count: { position: "absolute", left: 8, bottom: 8, maxWidth: 114, backgroundColor: INK, borderRadius: 14, paddingHorizontal: 10, paddingTop: 6, paddingBottom: 9 },
-  countN: { fontFamily: titleFont(), fontSize: 36, lineHeight: 40, color: LUCE },
+  countN: { fontFamily: titleFont(), fontSize: 31, lineHeight: 35, color: LUCE },
   countText: { fontFamily: monoFont(), fontSize: 13, lineHeight: 17, color: ON_DARK },
   wholeBtn: { position: "absolute", right: 10, bottom: 12, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 22, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK },
   wholeText: { fontFamily: monoFont(), fontSize: 14, color: INK },
   bar: { backgroundColor: LIME, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12 },
-  invite: { fontFamily: titleFont(), fontSize: 20, lineHeight: 25, color: INK, marginBottom: 8 },
+  invite: { fontFamily: titleFont(), fontSize: 17, lineHeight: 22, color: INK, marginBottom: 8 },
   searchBar: { flexDirection: "row", alignItems: "center", gap: 10, height: 48, borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 14, marginBottom: 8 },
   searchInput: { flex: 1, minWidth: 0, height: 48, fontFamily: font(400), fontSize: 16, color: INK, paddingVertical: 0, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null) },
   filterBar: { flexDirection: "row", gap: 6 },
-  filterBtn: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2, paddingHorizontal: 11, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(42,24,80,0.6)" },
+  filterBtn: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2, paddingHorizontal: 11, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(20,58,104,0.6)" },
   filterBtnOn: { backgroundColor: WINE, borderColor: WINE },
   filterLabel: { flexShrink: 1, fontFamily: monoFont(), fontSize: 14, color: INK },
   stuck: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, backgroundColor: LIME, paddingHorizontal: 14, paddingVertical: 8 },
-  stuckSearch: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(42,24,80,0.6)", alignItems: "center", justifyContent: "center" },
+  stuckSearch: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(20,58,104,0.6)", alignItems: "center", justifyContent: "center" },
   section: { paddingHorizontal: 14, paddingTop: 24, paddingBottom: 26 },
-  h2: { fontFamily: titleFont(), fontSize: 31, lineHeight: 34, color: INK },
+  h2: { fontFamily: titleFont(), fontSize: 27, lineHeight: 30, color: INK },
   sub: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary, marginTop: 4 },
   rowWrap: { marginHorizontal: -14, marginTop: 14 },
   row: { gap: 10, paddingHorizontal: 14 },
   tile: { width: 156, height: 196, borderRadius: 16, overflow: "hidden", backgroundColor: INK },
   tileText: { position: "absolute", left: 12, right: 10, bottom: 10 },
-  tileName: { fontFamily: titleFont(), fontSize: 25, lineHeight: 27, color: LUCE },
+  tileName: { fontFamily: titleFont(), fontSize: 22, lineHeight: 23, color: LUCE },
   tileCount: { fontFamily: monoFont(), fontSize: 13, lineHeight: 18, color: ON_DARK },
   share: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 44 },
   shareText: { fontFamily: monoFont(), fontSize: 13, color: INK, textDecorationLine: "underline" },
@@ -782,7 +782,7 @@ const styles = StyleSheet.create({
   resetRow: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 16, marginTop: 10, borderRadius: 22, borderWidth: 1.5, borderColor: INK },
   resetText: { fontFamily: monoFont(), fontSize: 14, color: INK },
   cards: { flexDirection: "row", gap: 12, paddingHorizontal: spacing.lg, width: "100%", maxWidth: 1240, alignSelf: "center" },
-  cardTitle: { fontFamily: titleFont(), fontSize: 20, lineHeight: 24, color: INK, marginTop: 7 },
+  cardTitle: { fontFamily: titleFont(), fontSize: 17, lineHeight: 21, color: INK, marginTop: 7 },
   meta: { fontFamily: monoFont(), fontSize: 12.5, lineHeight: 17, color: colors.onSurfaceTertiary, marginTop: 3 },
   desc: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 6 },
   tags: { position: "absolute", left: 6, right: 6, top: 6, flexDirection: "row", flexWrap: "wrap", gap: 4 },
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
   optDot: { width: 12, height: 12, borderRadius: 6 },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 16, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
   calArrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  calMonthText: { fontFamily: titleFont(), fontSize: 23, lineHeight: 28, color: INK },
+  calMonthText: { fontFamily: titleFont(), fontSize: 20, lineHeight: 24, color: INK },
   calGrid: { flexDirection: "row", flexWrap: "wrap", backgroundColor: INK, borderRadius: 16, padding: 8 },
   calCell: { width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" },
   calDay: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
@@ -819,5 +819,5 @@ const styles = StyleSheet.create({
   menuBadgeText: { fontFamily: font(600), fontSize: 12, color: LUCE },
   emptyWrap: { alignItems: "center", justifyContent: "center", padding: spacing.xl },
   emptyText: { fontFamily: font(400), fontSize: 16, lineHeight: 24, color: colors.onSurfaceTertiary, textAlign: "center", maxWidth: 420 },
-  fab: { position: "absolute", right: 14, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,242,122,0.7)", elevation: 6 },
+  fab: { position: "absolute", right: 14, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,240,166,0.7)", elevation: 6 },
 });

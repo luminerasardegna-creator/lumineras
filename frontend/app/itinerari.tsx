@@ -84,7 +84,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
                 </Pressable>
               ))}
             </View>
-            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#0E7FA0", marginTop: 12, paddingVertical: 13 }]} testID="itinerari-cultura">
+            <Pressable onPress={() => router.push("/cultura")} style={[styles.create, { backgroundColor: "#0E7282", marginTop: 12, paddingVertical: 13 }]} testID="itinerari-cultura">
               <Ionicons name="library-outline" size={18} color="#fff" />
               <View style={{ flex: 1 }}>
                 <Text style={styles.createTitle}>{t(lang, "cult_title")}</Text>
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
+  title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   subtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: HEAD_SOFT, marginTop: 2 },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
   intro: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: -6, marginBottom: spacing.md },
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: spacing.md, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   chipText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurfaceTertiary },
   hero: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.lg },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 22, color: "#fff" },
+  heroTitle: { fontFamily: titleFont(700), fontSize: 19, color: "#fff" },
   section: { fontFamily: titleFont(700), fontSize: 17, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
   rowTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: colors.onSurfaceTertiary },
