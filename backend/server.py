@@ -2379,19 +2379,19 @@ _LOGO_PATH = Path(__file__).parent.parent / "frontend" / "assets" / "images" / "
 
 
 def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str], link: str, photo: Optional[bytes] = None, extra_lines: Optional[List[str]] = None, cta: str = "Scopri di più su LUMI") -> bytes:
-    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL, "Lumi fluo" style.
+    """Draw a LUMI share card as PNG (1080x1350, IG-friendly) with PIL, elegant style.
     The bottom button shows a call to action (cta); the real link travels in the share message."""
     from PIL import Image as PImage, ImageDraw, ImageFont
     import io
     W, H = 1080, 1350
     GREEN, DARK, GRAY = "#0A6875", "#143A68", "#4A5F80"
-    img = PImage.new("RGB", (W, H), "#FDF0F3")
-    # bright decorative curves (echoing the round logo)
+    img = PImage.new("RGB", (W, H), "#FFFCFB")
+    # soft decorative curves (echoing the round logo)
     overlay = PImage.new("RGBA", (W, H), (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)
-    od.ellipse([W - 320, -260, W + 280, 340], fill=(125, 200, 196, 170))
-    od.ellipse([-300, H - 340, 320, H + 280], fill=(230, 145, 168, 190))
-    od.ellipse([-120, 470, 130, 720], outline=(125, 200, 196, 150), width=26)
+    od.ellipse([W - 320, -260, W + 280, 340], fill=(207, 232, 228, 255))
+    od.ellipse([-300, H - 340, 320, H + 280], fill=(252, 232, 237, 255))
+    od.ellipse([-120, 470, 130, 720], outline=(230, 145, 168, 200), width=4)
     od.ellipse([W - 120, H - 480, W - 70, H - 430], fill=(31, 86, 151, 220))
     img = PImage.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     dr = ImageDraw.Draw(img)
@@ -2402,11 +2402,11 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         except Exception:
             return ImageFont.load_default()
 
-    f_brand = _font("SplineSansMono-Bold.ttf", 38)
-    f_title = _font("LumiTitoli-Black.ttf", 96)
-    f_date = _font("SplineSansMono-Regular.ttf", 40)
-    f_people = _font("SplineSansMono-Bold.ttf", 44)
-    f_link = _font("SplineSansMono-Regular.ttf", 30)
+    f_brand = _font("LumiTesto-SemiBold.ttf", 38)
+    f_title = _font("LumiElegante-SemiBold.ttf", 96)
+    f_date = _font("LumiTesto-Regular.ttf", 40)
+    f_people = _font("LumiTesto-SemiBold.ttf", 44)
+    f_link = _font("LumiTesto-Regular.ttf", 30)
 
     # logo centered top (white background made transparent)
     try:
@@ -2449,7 +2449,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
 
     # optional extra lines (e.g. itinerary steps)
     if extra_lines:
-        f_line = _font("SplineSansMono-Regular.ttf", 34)
+        f_line = _font("LumiTesto-Regular.ttf", 34)
         for el in extra_lines[:6]:
             txt = el if len(el) <= 46 else el[:45] + "…"
             y = _center(txt, f_line, DARK, y) + 22
@@ -2489,7 +2489,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     ltxt = cta or "LUMI"
     lsize = 40
     while lsize > 16:
-        f_link = _font("SplineSansMono-Bold.ttf", lsize)
+        f_link = _font("LumiTesto-SemiBold.ttf", lsize)
         bbox = dr.textbbox((0, 0), ltxt, font=f_link)
         if bbox[2] - bbox[0] <= W - 210:
             break

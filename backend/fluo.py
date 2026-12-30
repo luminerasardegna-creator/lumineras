@@ -1,4 +1,4 @@
-"""Colours, fonts and maps of the Instagram pictures: bright colour blocks and the island with its lights.
+"""Colours, fonts and maps of the Instagram pictures: pale pink and aqua, thin lines, and the island with its lights.
 
 The sea is drawn like in the app and on luminerasardegna.it, with lines that follow the coast; every light is a town with events.
 """
@@ -10,10 +10,10 @@ from pathlib import Path
 
 ASSETS = Path(__file__).parent / "static" / "story"
 
-BLUE, LINE, AQUA, TEAL, PINK = "#1F5697", "#1F5697", "#7DC8C4", "#0E7282", "#E691A8"
-MINT = "#D4E0C8"
-NIGHT, PAPER, LAMP, WHITE = "#143A68", "#FDF0F3", "#FFF0A6", "#FFFFFF"  # strong text, page, lights
-SOFT, RULE = "#4A5F80", "#F0CFD8"
+BLUE, LINE, AQUA, TEAL, PINK = "#1F5697", "#1F5697", "#BCE1DE", "#0E7282", "#FCEFF2"
+ROSE, FOAM, WAVE, FOOT = "#E691A8", "#F8F6F2", "#8FB2CE", "#E4F2F1"  # thin lines, sea near the coast, lines of the sea, foot
+NIGHT, PAPER, LAMP, WHITE = "#143A68", "#FFFCFB", "#FFF0A6", "#FFFFFF"  # strong text, page, lights
+SOFT, RULE = "#4A5F80", "#EADFE2"
 
 K = math.cos(math.radians(40))
 CENTRE = (40.07, 8.98)
@@ -34,15 +34,20 @@ def font(name: str, size: int):
 
 
 def title(size):
-    return font("LumiTitoli-Black.ttf", size)
+    return font("LumiElegante-SemiBold.ttf", size)
 
 
 def bold(size):
-    return font("SplineSansMono-Bold.ttf", size)
+    return font("LumiTesto-SemiBold.ttf", size)
+
+
+def motto(size):
+    """The words beside the logo, as in the app."""
+    return font("LumiMotto-Italic.ttf", size)
 
 
 def regular(size):
-    return font("SplineSansMono-Regular.ttf", size)
+    return font("LumiTesto-Regular.ttf", size)
 
 
 def jpeg(img, quality=92) -> bytes:
@@ -81,7 +86,7 @@ def _field(w, h, px):
     return np.asarray(Image.fromarray(out).resize((w, h), Image.BICUBIC))
 
 
-def island(size, view, lights=(), star=None, sea=AQUA, land=BLUE, line=LINE, at=(0.5, 0.5), gap=None):
+def island(size, view, lights=(), star=None, sea=AQUA, land=BLUE, line=WAVE, at=(0.5, 0.5), gap=None):
     """A map as large as `size`. view: latitude, longitude and height in degrees; `at` is where that point falls in the picture.
     lights: (latitude, longitude, how many events); star: the place the picture talks about, lit more than all."""
     import numpy as np
@@ -99,10 +104,10 @@ def island(size, view, lights=(), star=None, sea=AQUA, land=BLUE, line=LINE, at=
     wave = np.sin(x / 71 + y / 143) * 0.5 + np.sin(y / 53 - x / 97) * 0.35 + np.sin(x / 31 + y / 37) * 0.12
     t = dist / gap + wave * np.clip(dist / gap, 0, 2) * 0.16
     near = np.abs(t - np.round(t)) * gap
-    thick = max(2.2, max(w, h) / 420)
+    thick = max(1.6, max(w, h) / 560)
     ink = np.clip(thick - near + 0.5, 0, 1) * (np.round(t) >= 1)
     depth = np.clip(1 - dist / (gap * 2.3), 0, 1)[..., None]
-    a = np.array(rgb(sea), np.float32) * (1 - depth * 0.75) + np.array(rgb(MINT), np.float32) * depth * 0.75
+    a = np.array(rgb(sea), np.float32) * (1 - depth * 0.75) + np.array(rgb(FOAM), np.float32) * depth * 0.75
     a = a * (1 - ink[..., None]) + np.array(rgb(line), np.float32) * ink[..., None]
     img = Image.fromarray(a.astype(np.uint8), "RGB")
     mask = Image.new("L", (w * 2, h * 2), 0)
@@ -112,7 +117,7 @@ def island(size, view, lights=(), star=None, sea=AQUA, land=BLUE, line=LINE, at=
     img.paste(rgb(land), (0, 0), mask.resize((w, h), Image.LANCZOS))
 
     glow = np.zeros((h, w), np.float32)
-    unit = max(w, h) / 1100
+    unit = max(w, h) / 1100 * (0.62 if len(lights) > 60 else 1)  # many towns: smaller lights, the island stays readable
     spots = [(px(lat, lon), (5 + 2.2 * math.sqrt(n)) * unit * 1.25) for lat, lon, n in lights]
     if star:
         spots.append((px(*star), 26 * unit))
@@ -162,11 +167,11 @@ def bulbs(img, y, k=1.0):
     h = int(110 * k)
     layer = Image.new("RGBA", (w * big, h * big), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    cols, spans, i = [BLUE, LAMP, AQUA, WHITE], 4, 0
+    cols, spans, i = [BLUE, LAMP, ROSE, WHITE], 4, 0
     for s in range(spans):
         x0, x1 = w * s / spans, w * (s + 1) / spans
         pts = [((x0 + (x1 - x0) * t / 24) * big, (4 + 44 * k * math.sin(math.pi * t / 24)) * big) for t in range(25)]
-        d.line(pts, fill=LINE, width=int(3 * k * big), joint="curve")
+        d.line(pts, fill=LINE, width=int(2 * k * big), joint="curve")
         for t in range(3, 24, 6):
             x, yy = pts[t]
             r = 11 * k * big

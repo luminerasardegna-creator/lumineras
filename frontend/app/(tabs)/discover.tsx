@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, monoFont, moodColor, INK, LUCE, SEA, WINE, ON_DARK, BRAND_GREEN, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, mottoFont, monoFont, moodColor, INK, LUCE, SEA, WINE, ON_DARK, BRAND_GREEN, LIME } from "@/src/theme";
 import EventCover from "@/src/components/EventCover";
 import LumiIsland from "@/src/components/LumiIsland";
 import TownTile from "@/src/components/TownTile";
@@ -432,7 +432,7 @@ export default function DiscoverScreen() {
       </View>
       <View style={styles.bar}>
         <View style={styles.inner}>
-          <Text style={[styles.invite, winW < 380 && { fontSize: 18 }]} numberOfLines={1} testID="hero-title">{t(lang, "hero_events_title").replace(/\n/g, " ")}</Text>
+          <Text style={[styles.invite, { fontSize: Math.min(20, (winW < 380 ? 18 : 20) * (lang === "es" ? 0.9 : 1)) }]} numberOfLines={1} testID="hero-title">{t(lang, "hero_events_title").replace(/\n/g, " ")}</Text>
           <View style={styles.searchBar} testID="discover-search-bar">
             <Ionicons name="search" size={18} color={INK} />
             <TextInput ref={searchRef} value={search} onChangeText={setSearch} placeholder={t(lang, "search_placeholder")} placeholderTextColor="#5A6C88"
@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
   inner: { width: "100%", maxWidth: 1240, alignSelf: "center" },
   brand: { position: "absolute", left: 8, top: 8, height: 76, flexDirection: "row", alignItems: "center", gap: 7, paddingLeft: 6, paddingRight: 8, borderRadius: 20, backgroundColor: "#FFFFFF" },
   logo: { width: 62, height: 66 },
-  brandText: { flexShrink: 1, fontFamily: monoFont(), fontSize: 12.5, lineHeight: 16, color: INK },
+  brandText: { flexShrink: 1, fontFamily: mottoFont(), fontSize: 15, lineHeight: 19, color: INK },
   topBtns: { position: "absolute", right: 8, top: 8, flexDirection: "row", gap: 4 },
   topBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
   topBtnText: { fontFamily: monoFont(), fontSize: 14, color: INK },
@@ -757,7 +757,7 @@ const styles = StyleSheet.create({
   stuck: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, backgroundColor: LIME, paddingHorizontal: 14, paddingVertical: 8 },
   stuckSearch: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: "#B9C6D6", alignItems: "center", justifyContent: "center" },
   section: { paddingHorizontal: 14, paddingTop: 34, paddingBottom: 36 },
-  h2: { fontFamily: titleFont(), fontSize: 29, lineHeight: 35, color: INK },
+  h2: { fontFamily: titleFont(), fontSize: 26, lineHeight: 33, color: INK },
   sub: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary, marginTop: 4 },
   rowWrap: { marginHorizontal: -14, marginTop: 14 },
   row: { gap: 10, paddingHorizontal: 14 },

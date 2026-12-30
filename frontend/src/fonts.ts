@@ -1,10 +1,11 @@
 import * as Font from "expo-font";
 import { useEffect, useState } from "react";
 
-// Only two families: "Lumi Elegante" (Cormorant SemiBold) for titles,
-// Libre Franklin for everything else. Both SIL Open Font License, texts in assets/fonts.
+// Only two families: "Lumi Elegante" (Playfair Display SemiBold, and its italic for the words beside the logo)
+// for titles, Libre Franklin for everything else. Both SIL Open Font License, texts in assets/fonts.
 const FONTS = {
   LumiElegante_600: require("../assets/fonts/LumiElegante-SemiBold.ttf"),
+  LumiMotto_500: require("../assets/fonts/LumiMotto-Italic.ttf"),
   LumiTesto_400: require("../assets/fonts/LumiTesto-Regular.ttf"),
   LumiTesto_600: require("../assets/fonts/LumiTesto-SemiBold.ttf"),
   LumiTesto_500: require("../assets/fonts/LumiTesto-Medium.ttf"),

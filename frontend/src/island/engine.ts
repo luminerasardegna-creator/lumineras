@@ -17,8 +17,10 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   const FULL = "position:absolute;inset:0;width:100%;height:100%;display:block;";
   root.style.background = "linear-gradient(150deg,#A6D8D5,#CFE8E4 50%,#F9E9ED)";
   const sea = mk("canvas", FULL), dark = mk("div", FULL + "background:#0B2547;opacity:.86;"), map = mk("canvas", FULL + "touch-action:pan-y;");
-  const word = mk("div", `position:absolute;white-space:nowrap;line-height:1;font-family:${TITLE_FONT},Impact,sans-serif;color:${LUCE};pointer-events:none;user-select:none;-webkit-user-select:none;`);
-  word.textContent = "LUMI"; word.setAttribute("aria-hidden", "true");
+  // LU on the left of the island, MI on the right
+  const word = mk("div", FULL + `overflow:hidden;font-family:${TITLE_FONT},Georgia,serif;color:${LUCE};pointer-events:none;user-select:none;-webkit-user-select:none;`);
+  word.setAttribute("aria-hidden", "true");
+  const [lu, mi] = ["LU", "MI"].map((text) => { const e = document.createElement("span"); e.textContent = text; e.style.cssText = "position:absolute;white-space:nowrap;line-height:1;"; word.append(e); return e; });
   const cx = map.getContext("2d")!, still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let W = 0, H = 0, S = 1, CX = 0, CY = 0, DPR = 1, Z = 1, DX = 0, DY = 0, path: Path2D = new Path2D(), base = { S: 1, CX: 0, CY: 0 };
@@ -30,14 +32,24 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
     W = root.clientWidth; H = root.clientHeight; if (!W || !H) return;
     DPR = Math.min(window.devicePixelRatio || 1, 2); map.width = W * DPR; map.height = H * DPR;
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.font = `100px ${TITLE_FONT}`;
-    const m = cx.measureText("LUMI"), cap = m.actualBoundingBoxAscent / 100, wide = (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 100;
-    const mid = 0.5 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 200;
-    const side = W > 760;   // on a wide screen the word stands beside the island
-    const fs = side ? Math.min((W * 0.42) / wide, (H * 0.5) / cap) : Math.min((W - 28) / wide, (H * 0.19) / cap), line = side ? H / 2 + (fs * cap) / 2 : 92 + fs * cap;
-    word.style.fontSize = `${fs}px`; word.style.top = `${line - mid * fs}px`;
-    word.style.left = `${side ? W * 0.06 : (W - wide * fs) / 2 + (m.actualBoundingBoxLeft / 100) * fs}px`;
-    const top = side ? 20 : line + 12, room = H - top - 10;
-    base = { S: Math.min(room / 2.44, (W - 40) / 1.35), CX: side ? W * 0.72 : W / 2 + 24, CY: top + room / 2 };
+    const a = cx.measureText("LU"), b = cx.measureText("MI");
+    const wa = (a.actualBoundingBoxLeft + a.actualBoundingBoxRight) / 100, wb = (b.actualBoundingBoxLeft + b.actualBoundingBoxRight) / 100;
+    const cap = b.actualBoundingBoxAscent / 100, mid = 0.5 + (b.fontBoundingBoxAscent - b.fontBoundingBoxDescent) / 200;
+    const wide = W > 760, top = wide ? 24 : 94, room = H - top - 12, edge = wide ? W * 0.06 : 10, air = wide ? 34 : 9;
+    const s = Math.min(room / 2.44, (W * 0.5) / 1.35), cy = top + room / 2, line = cy + s * (wide ? 0.16 : 0.1);
+    // the letters are as large as the space between the coast, at their height, and the sides
+    let x = W / 2, fs = 60, west = 0, east = 0;
+    const coast = () => {
+      west = 1e9; east = -1e9;
+      for (const [lon, lat] of COAST[0]) { const py = cy + Y(lat) * s; if (py > line - fs * cap - 6 && py < line + 6) { const px = x + X(lon) * s; west = Math.min(west, px); east = Math.max(east, px); } }
+    };
+    for (let i = 0; i < 6; i++) {
+      coast(); const free = W - (east - west) - 2 * (edge + air); fs = Math.min(free / (wa + wb), (H * (wide ? 0.32 : 0.4)) / cap);
+      x += edge + wa * fs + air - west + (free - fs * (wa + wb)) / 2;
+    }
+    coast(); word.style.fontSize = `${fs}px`; lu.style.top = mi.style.top = `${line - mid * fs}px`;
+    lu.style.left = `${west - air - wa * fs + (a.actualBoundingBoxLeft / 100) * fs}px`; mi.style.left = `${east + air + (b.actualBoundingBoxLeft / 100) * fs}px`;
+    base = { S: s, CX: x, CY: cy };
     frame();
   }
   function frame() {
