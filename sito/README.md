@@ -12,4 +12,12 @@
 2. Poi il sito: su Vercel il progetto `sito-lumineras` va collegato a questo repository con Root Directory `sito/pubblico`, nessun comando di build. In alternativa si trascina la cartella `sito/pubblico`.
 3. Infine Google Search Console e Bing Webmaster Tools: verificare il dominio e inviare `https://luminerasardegna.it/sitemap.xml` e `https://luminerasardegna.it/sitemap-eventi.xml`.
 
+**Il sito si pubblica solo da qui**: modifica in `sito/`, `python3 sito/genera.py`, push su `indipendenza`. Niente `vercel deploy` di altre copie: il push successivo le cancellerebbe.
+
+## Grafica scelta da Lumi, da non cambiare
+- Solo due font: Big Shoulders per titoli e scritta, Spline Sans Mono per tutto il resto. Niente Poppins.
+- `img/app-xx.webp`: la schermata della web app, una per lingua, 780x1400. Quando cambia, aumentare `?v=` in `pulisci()`.
+- `img/ev-….webp`: le miniature degli eventi segnati con `l` in `data/eventi.json`.
+- `origine/lingua.html`: alla prima visita apre la home nella lingua del telefono.
+
 Le date delle feste in `testi.py` vanno riviste ogni anno.

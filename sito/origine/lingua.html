@@ -1,0 +1,3 @@
+<script>/* prima visita: la lingua del telefono. Chi sceglie dal menu resta nella sua; i motori di ricerca restano qui */
+try{var s=localStorage.getItem('lingua'),n=navigator,L=['it','en','de','fr','es'],l=s||(n.languages||[n.language]).map(function(x){x=x.slice(0,2).toLowerCase();return x==='sc'?'it':x}).filter(function(x){return L.indexOf(x)>=0})[0]||'en';
+if(l!=='it'&&L.indexOf(l)>0&&!/bot|crawl|spider|slurp|preview|facebookexternal|whatsapp|lighthouse/i.test(n.userAgent))location.replace('/'+l+'/'+location.search+location.hash)}catch(e){}</script>
