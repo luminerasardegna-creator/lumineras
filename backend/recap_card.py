@@ -9,7 +9,7 @@ Colours, fonts and maps are in fluo.py.
 """
 from datetime import date
 
-from fluo import (BLUE, FOOT, ROSE, LAMP, PINK, NIGHT, PAPER, RULE, SOFT, LINE, WHITE, bold as _bold, bulbs, island, jpeg, lights_of,
+from fluo import (accent, motto, BLUE, FOOT, ROSE, LAMP, PINK, NIGHT, PAPER, RULE, SOFT, LINE, WHITE, bold as _bold, bulbs, island, jpeg, lights_of,
                   regular as _regular, seal, title as _title_font, zone_view)
 from story_card import _balanced, _dashed_box, _wrap
 
@@ -185,7 +185,7 @@ def _cover(data: dict, festive: bool, words: list = None):
         dr.text((mid, y), text, font=font, fill=fill, anchor="mm")
 
     y = SAFE_TOP + 112
-    write(y, "Eventi della settimana", _bold(37), NIGHT)  # short: the icon of the grid is on its right
+    write(y, "Eventi della settimana", motto(46), NIGHT)  # short: the icon of the grid is on its right
     size = 236
     while size > 60:  # on one line if it stays large, otherwise on two
         lines = _wrap(dr, data["name"], _title_font(size), room, 3)
@@ -258,7 +258,7 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
     # heading
     y = top + (92 if first else 58) if story else SAFE_TOP + 11
     if first:
-        dr.text((MARGIN, y), "Gli eventi della settimana", font=_bold(34), fill=NIGHT)
+        dr.text((MARGIN, y), "Gli eventi della settimana", font=motto(39), fill=NIGHT)
         f, lines = _fit_name(dr, data["name"], 560, 150)
         y += 44
         for ln in lines:
@@ -283,7 +283,7 @@ def render_page(data: dict, pages: list, index: int, size: str = "post") -> byte
     for i, b in enumerate(blocks):
         if b["type"] == "day":
             y += b.get("gap", 0)
-            fd = _title_font(F_DAY)
+            fd = accent(F_DAY)
             dr.text((MARGIN, y + 27), b["text"], font=fd, fill=BLUE, anchor="lm")
             dr.rectangle([MARGIN, y + 60, W - MARGIN, y + 62], fill=ROSE)
         elif b["type"] == "more":

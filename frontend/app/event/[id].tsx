@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, moodColor, TITLE, INK, LUCE, ON_DARK, monoFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, moodColor, TITLE, INK, LUCE, ON_DARK, monoFont, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { confirmDeleteEvent } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
   distanceText: { fontFamily: font(500), fontSize: 12, color: colors.onSurface },
   transBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: "#E9F0E2", borderWidth: 1, borderColor: colors.brandTertiary + "55" },
   transBadgeText: { fontFamily: font(500), fontSize: 11, color: colors.brandPrimary, letterSpacing: 0.3 },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
+  sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
   aiDescBtn: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderWidth: 1, borderColor: colors.brandPrimary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 8 },
   aiDescText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   aiTag: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 6, backgroundColor: colors.brandTertiary + "44", paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },

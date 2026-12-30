@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT, INK, LIME, LUCE, ON_DARK, monoFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT, INK, LIME, LUCE, ON_DARK, monoFont, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   mapContainer: { flex: 1, marginHorizontal: spacing.lg, marginBottom: 112, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   cardImg: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
   title: { fontFamily: oswald(700), fontSize: 30, lineHeight: 36, color: INK },
-  subtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: INK },
+  subtitle: { fontFamily: mottoFont(), fontSize: 16, lineHeight: 21, color: INK },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },

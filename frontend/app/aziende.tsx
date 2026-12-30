@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import { colors, spacing, radius, font, TITLE, INK, titleFont, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, TITLE, INK, titleFont, LIME, accentFont, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -128,13 +128,13 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   hero: { margin: spacing.lg, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, alignItems: "flex-start" },
   heroTitle: { fontFamily: font(500), fontSize: 22, color: "#fff" },
-  heroSub: { fontFamily: font(400), fontSize: 14, color: "#fff", opacity: 0.9 },
+  heroSub: { fontFamily: mottoFont(), fontSize: 15, color: "#fff", opacity: 0.9 },
   soonCard: { marginHorizontal: spacing.lg, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs },
   soonTitle: { fontFamily: font(600), fontSize: 18, color: TITLE },
   soonText: { fontFamily: font(400), fontSize: 14, lineHeight: 21, color: colors.onSurfaceTertiary },
   soonBadge: { alignSelf: "flex-start", marginTop: spacing.md, backgroundColor: colors.brandTertiary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 4 },
   soonBadgeText: { fontFamily: font(500), fontSize: 13, color: colors.onBrandTertiary },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, lineHeight: 24, color: TITLE, marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md },
   planCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   planCardActive: { borderColor: colors.brandPrimary, borderWidth: 2 },
   planHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, marginTop: spacing.sm },

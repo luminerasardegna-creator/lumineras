@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing, radius, font, titleFont, heroFont, BRAND_GREEN, NIGHT_CARD, TITLE, TERRA_DEEP, INK, monoFont, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, heroFont, BRAND_GREEN, NIGHT_CARD, TITLE, TERRA_DEEP, INK, monoFont, LIME, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { t, Lang } from "@/src/i18n";
@@ -131,13 +131,13 @@ const styles = StyleSheet.create({
   date: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary },
   shareBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: radius.pill, backgroundColor: TITLE, marginTop: spacing.lg },
   shareText: { fontFamily: font(600), fontSize: 15, color: "#fff" },
-  day: { fontFamily: heroFont(), fontSize: 24, lineHeight: 30, color: TITLE, marginTop: spacing.xl, marginBottom: 2 },
+  day: { fontFamily: accentFont(), fontSize: 24, lineHeight: 30, color: TITLE, marginTop: spacing.xl, marginBottom: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
   thumb: { width: 72, height: 72, borderRadius: radius.md },
   time: { fontFamily: font(600), fontSize: 13.5, color: BRAND_GREEN },
   evTitle: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: "#143A68" },
   place: { fontFamily: font(400), fontSize: 13.5, color: colors.onSurfaceTertiary, marginTop: 1 },
-  chipsTitle: { fontFamily: titleFont(700), fontSize: 18, color: TITLE, marginTop: spacing.md, marginBottom: spacing.sm },
+  chipsTitle: { fontFamily: accentFont(), fontSize: 18, color: TITLE, marginTop: spacing.md, marginBottom: spacing.sm },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: { minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: NIGHT_CARD },
   chipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },

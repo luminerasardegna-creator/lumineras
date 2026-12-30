@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView, Linking, ActivityIndicat
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, NIGHT, TITLE, INK, LUCE, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, NIGHT, TITLE, INK, LUCE, LIME, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
 import { Avatar } from "@/src/avatars";
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   roleText: { color: colors.onSurfaceInverse, fontFamily: font(500), fontSize: 11, letterSpacing: 0.5 },
   loginBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill },
   loginBtnText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 13 },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
+  sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
   langRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   langBtn: { flexGrow: 1, minWidth: 56, paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center" },
   langBtnActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },

@@ -98,7 +98,10 @@ export const BORDEAUX = WINE;
 export const font = (weight: 400 | 500 | 600 = 400) =>
   weight >= 600 ? "LumiTesto_600" : "LumiTesto_400";
 export const titleFont = (_weight: 600 | 700 = 600) => "LumiElegante_600";
-export const mottoFont = () => "LumiMotto_500";   // only the words beside the logo
+// Playfair upright and italic, same rule everywhere: page titles upright; the headings inside a page,
+// the line under a title and the closing words of the home titles in italics.
+export const accentFont = () => "LumiCorsivo_600";
+export const mottoFont = () => "LumiMotto_500";
 export const monoFont = () => "LumiTesto_500";
 export const oswald = (_weight: 400 | 500 | 600 | 700 = 500) => "LumiElegante_600";
 export const displayFont = () => "LumiElegante_600";

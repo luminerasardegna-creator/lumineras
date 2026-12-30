@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import EventCover from "@/src/components/EventCover";
-import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { t, localizedTitle, Lang } from "@/src/i18n";
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   quick: { flexDirection: "row", gap: spacing.sm },
   quickBtn: { flex: 1, minHeight: 96, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between" },
   quickText: { fontFamily: font(600), fontSize: 13.5, lineHeight: 17, color: "#fff" },
-  section: { fontFamily: titleFont(700), fontSize: 18, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
+  section: { fontFamily: accentFont(), fontSize: 18, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
   text: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden", paddingRight: spacing.md, marginBottom: spacing.md },
   img: { width: 96, height: 96, backgroundColor: colors.surfaceTertiary },

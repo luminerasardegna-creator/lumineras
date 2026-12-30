@@ -41,6 +41,11 @@ def bold(size):
     return font("LumiTesto-SemiBold.ttf", size)
 
 
+def accent(size):
+    """Headings inside a picture: italic, while the main title is upright."""
+    return font("LumiCorsivo-SemiBold.ttf", size)
+
+
 def motto(size):
     """The words beside the logo, as in the app."""
     return font("LumiMotto-Italic.ttf", size)
