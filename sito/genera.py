@@ -46,7 +46,8 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=7")
+    html = html.replace("?v=5", "?v=8")
+    html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"')
     return html
@@ -78,6 +79,9 @@ def fai_home(lang: str):
     html = html.replace('<section id="partecipa">', cerca + '<section id="partecipa">', 1)
     html, n = re.subn(r'(<p class="lingue">)', lambda m: '<p>' + " ".join(f'<a href="{fixed_path(lang, k)}">{e(w[k])}</a>' for k in ("about", "feasts", "articles", "publish")) + '</p>\n  ' + m[1], html, count=1)
     assert n == 1
+    if lang == "it":   # prima visita: si apre la lingua del telefono; i motori di ricerca restano qui
+        html = html.replace('<link rel="icon"', (QUI / "origine" / "lingua.html").read_text(encoding="utf-8") + '<link rel="icon"', 1)
+        assert "location.replace" in html
     paths = {k: home(k) for k in LANGS}
     data = [{"@context": "https://schema.org", "@graph": [
         {**ORG, "description": T[lang]["foot"], "slogan": "Stelle luminose sulla Sardegna, tutto l’anno"},

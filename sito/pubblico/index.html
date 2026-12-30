@@ -6,9 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Con Lumi trovi gli eventi in Sardegna di oggi, del weekend e di tutto l’anno: sagre, serate, concerti e mostre, paese per paese. Gratis, in cinque lingue.">
 <meta name="theme-color" content="#5fa884">
+<script>/* prima visita: la lingua del telefono. Chi sceglie dal menu resta nella sua; i motori di ricerca restano qui */
+try{var s=localStorage.getItem('lingua'),n=navigator,L=['it','en','de','fr','es'],l=s||(n.languages||[n.language]).map(function(x){x=x.slice(0,2).toLowerCase();return x==='sc'?'it':x}).filter(function(x){return L.indexOf(x)>=0})[0]||'en';
+if(l!=='it'&&L.indexOf(l)>0&&!/bot|crawl|spider|slurp|preview|facebookexternal|whatsapp|lighthouse/i.test(n.userAgent))location.replace('/'+l+'/'+location.search+location.hash)}catch(e){}</script>
 <link rel="icon" href="/img/icona.png">
 <link rel="preload" href="/data/eventi.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="/stile.css?v=7">
+<link rel="stylesheet" href="/stile.css?v=8">
 <script src="/visite.js?v=1" defer></script>
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <link rel="canonical" href="https://luminerasardegna.it/">
@@ -81,7 +84,7 @@
     </dl>
     <a class="tasto" href="https://lumi.luminerasardegna.it/">Apri Lumi</a>
   </div>
-  <img src="/img/app-it.webp" width="780" height="1400" loading="lazy" alt="La schermata di Lumi con gli eventi">
+  <img src="/img/app-it.webp?v=8" width="780" height="1400" loading="lazy" alt="La schermata di Lumi con gli eventi">
 </section>
 
 <section id="samesa" data-sez>
@@ -122,7 +125,7 @@
   <p class="lingue"><a href="/" data-l="it" hreflang="it" lang="it" aria-current="true">Italiano</a> <a href="/en/" data-l="en" hreflang="en" lang="en">English</a> <a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a> <a href="/fr/" data-l="fr" hreflang="fr" lang="fr">Français</a> <a href="/es/" data-l="es" hreflang="es" lang="es">Español</a></p>
 </footer>
 <script id="testi" type="application/json">{"base": "/", "loc": "it-IT", "umori": {"tradition": "Tradizioni", "culture": "Cultura e storia", "nightlife": "Nightlife", "food": "Enogastronomia", "kids": "Kids e famiglie", "cinema": "Cinema", "wild": "Wild & Active", "newyear": "Capodanno"}, "fino": "fino a ", "oggi": "oggi", "uno": "evento", "piu": "eventi", "fin": {"oggi": "oggi", "weekend": "nel weekend", "mese": "in 30 giorni", "tutto": "in programma"}, "nessuno": "Nessun evento con questi filtri. Prova un periodo più lungo.", "carico": "Carico gli eventi…", "momento": "un momento…", "errore": "Gli eventi non si sono caricati. Li trovi tutti su Lumi.", "chiudi": "Chiudi", "isola": "Sardegna"}</script>
-<script src="/sito.js?v=7"></script>
+<script src="/sito.js?v=8"></script>
 
 </body>
 </html>
