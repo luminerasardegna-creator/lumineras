@@ -1,7 +1,7 @@
 """Gli articoli del sito. I testi sono in articoli/<articolo>/<lingua>.md; qui ci sono indirizzi, copertine (titolo, data, una riga), date, fonti e il lettore dei file.
 
 Nei testi: # titolo, > descrizione per i motori di ricerca, ## e ###, elenchi, tabelle, **grassetto**, [parole](collegamento).
-Collegamenti interni, uguali in ogni lingua: lista:<comune>, tema:<genere>, evento:<nome>/<id>, articolo:<articolo>.
+Collegamenti interni, uguali in ogni lingua: lista:<comune> (lista: da sola per tutti gli eventi), tema:<genere>, evento:<nome>/<id>, articolo:<articolo>.
 Non collegare le pagine dei mesi: spariscono quando il mese finisce."""
 import re
 from pathlib import Path
@@ -51,19 +51,24 @@ ARTICOLI = {
 PAROLE = {
     "it": {"titolo": "Articoli sugli eventi in Sardegna", "desc": "Guide alle feste e agli eventi della Sardegna: date, paesi, usanze e consigli prima di partire, con le fonti.",
            "intro": "Le feste della Sardegna raccontate prima che comincino: quando sono, dove andare e che cosa sapere.", "fonti": "Fonti:", "dopo": "Leggi anche",
-           "nota": "Gli altri appuntamenti hanno la fonte nella loro pagina su Lumi. I programmi possono cambiare."},
+           "nota": "Gli altri appuntamenti hanno la fonte nella loro pagina su Lumi. I programmi possono cambiare.",
+           "altro": "Cerchi altro per gli stessi giorni? Su Lumi trovi gli [eventi in Sardegna](lista:), paese per paese."},
     "en": {"titolo": "Articles on events in Sardinia", "desc": "Guides to Sardinia’s festivals and events: dates, villages, customs and advice before you travel, with sources.",
            "intro": "Sardinia’s festivals, explained before they begin: when they are, where to go and what to know.", "fonti": "Sources:", "dopo": "Read also",
-           "nota": "Other events show their source on their own Lumi page. Programmes can change."},
+           "nota": "Other events show their source on their own Lumi page. Programmes can change.",
+           "altro": "Looking for more on the same days? On Lumi you’ll find [events in Sardinia](lista:), town by town."},
     "de": {"titolo": "Artikel über Veranstaltungen auf Sardinien", "desc": "Wegweiser zu Festen und Veranstaltungen auf Sardinien: Termine, Dörfer, Bräuche und Tipps vor der Fahrt, mit Quellen.",
            "intro": "Sardiniens Feste, erklärt, bevor sie beginnen: wann sie sind, wohin man fährt und was man wissen sollte.", "fonti": "Quellen:", "dopo": "Lies auch",
-           "nota": "Bei den übrigen Terminen steht die Quelle auf ihrer Seite bei Lumi. Programme können sich ändern."},
+           "nota": "Bei den übrigen Terminen steht die Quelle auf ihrer Seite bei Lumi. Programme können sich ändern.",
+           "altro": "Du suchst noch mehr für dieselben Tage? Auf Lumi findest du die [Veranstaltungen auf Sardinien](lista:), Ort für Ort."},
     "fr": {"titolo": "Articles sur les événements en Sardaigne", "desc": "Guides des fêtes et des événements de Sardaigne : dates, villages, usages et conseils avant de partir, avec les sources.",
            "intro": "Les fêtes de Sardaigne racontées avant qu’elles commencent : quand elles ont lieu, où aller et ce qu’il faut savoir.", "fonti": "Sources :", "dopo": "À lire aussi",
-           "nota": "Les autres rendez-vous indiquent leur source sur leur page Lumi. Les programmes peuvent changer."},
+           "nota": "Les autres rendez-vous indiquent leur source sur leur page Lumi. Les programmes peuvent changer.",
+           "altro": "Vous cherchez autre chose aux mêmes dates ? Sur Lumi, vous trouverez les [événements en Sardaigne](lista:), commune par commune."},
     "es": {"titolo": "Artículos sobre eventos en Cerdeña", "desc": "Guías de las fiestas y los eventos de Cerdeña: fechas, pueblos, costumbres y consejos antes de salir, con las fuentes.",
            "intro": "Las fiestas de Cerdeña contadas antes de que empiecen: cuándo son, adónde ir y qué hay que saber.", "fonti": "Fuentes:", "dopo": "Lee también",
-           "nota": "Las demás citas indican su fuente en su página de Lumi. Los programas pueden cambiar."},
+           "nota": "Las demás citas indican su fuente en su página de Lumi. Los programas pueden cambiar.",
+           "altro": "¿Buscas algo más para esos días? En Lumi encuentras los [eventos en Cerdeña](lista:), pueblo a pueblo."},
 }
 
 
@@ -100,7 +105,7 @@ def _indirizzo(dove: str, lang: str) -> str:
             "evento": lambda: f"{root(lang)}/{ONE[lang]}/{resto}", "articolo": lambda: percorso(lang, resto)}[tipo]()
 
 
-def _riga(t: str, lang: str) -> str:
+def riga(t: str, lang: str) -> str:
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", e(t))
     return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", lambda m: f'<a href="{_indirizzo(m[2], lang)}">{m[1]}</a>', t)
 
@@ -114,15 +119,15 @@ def leggi(nome: str, lang: str) -> tuple:
         righe = b.split("\n")
         if b.startswith("#"):
             livello, _, t = b.partition(" ")
-            html.append(f"<h{len(livello)}>{_riga(t, lang)}</h{len(livello)}>")
+            html.append(f"<h{len(livello)}>{riga(t, lang)}</h{len(livello)}>")
         elif b.startswith("|"):
             testa, *corpo = [[c.strip() for c in r.strip("| ").split(" | ")] for r in righe]
             assert all(len(r) == len(testa) for r in corpo), (nome, lang, corpo)
             html.append('<div class="tabella"><table><thead><tr>' + "".join(f"<th>{e(c)}</th>" for c in testa) + "</tr></thead><tbody>\n"
-                        + "".join("<tr>" + "".join(f"<td>{_riga(c, lang)}</td>" for c in r) + "</tr>\n" for r in corpo) + "</tbody></table></div>")
+                        + "".join("<tr>" + "".join(f"<td>{riga(c, lang)}</td>" for c in r) + "</tr>\n" for r in corpo) + "</tbody></table></div>")
         elif re.match(r"- |\d+\. ", b):
             k = "ul" if b.startswith("-") else "ol"
-            html.append(f"<{k}>" + "".join(f"<li>{_riga(re.sub(r'^(- |[0-9]+[.] )', '', r), lang)}</li>" for r in righe) + f"</{k}>")
+            html.append(f"<{k}>" + "".join(f"<li>{riga(re.sub(r'^(- |[0-9]+[.] )', '', r), lang)}</li>" for r in righe) + f"</{k}>")
         else:
-            html.append(f'<p{" class=intro" if i == 0 else ""}>{_riga(b, lang)}</p>')
+            html.append(f'<p{" class=intro" if i == 0 else ""}>{riga(b, lang)}</p>')
     return titolo[2:], desc[2:], "\n".join(html)
