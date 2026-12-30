@@ -1,0 +1,179 @@
+"""Costruisce il sito luminerasardegna.it in sito/pubblico (cartella da pubblicare su Vercel).
+
+    python3 sito/genera.py
+
+- home e privacy: dai file in origine/, con i dati per i motori di ricerca
+- chi siamo, feste, pubblica un evento: da testi.py
+- le pagine degli eventi non sono qui: le scrive il server (backend/seo.py) e vercel.json le collega al sito
+Non serve installare niente: usa solo Python."""
+import json
+import re
+import shutil
+import sys
+from datetime import date
+from pathlib import Path
+
+QUI = Path(__file__).parent
+sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
+from seo_layout import (EMAIL, FIXED, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, app_link, crumbs, e, fixed_path, home, layout,  # noqa: E402
+                        ld, list_path, root)
+from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, L, PUBLISH  # noqa: E402
+
+FUORI = QUI / "pubblico"
+API = "https://lumi-backend-w4ic.onrender.com/api/pagine"
+CITTA = [("Cagliari", "cagliari"), ("Sassari", "sassari"), ("Alghero", "alghero"), ("Olbia", "olbia"), ("Nuoro", "nuoro"), ("Oristano", "oristano"), ("Bosa", "bosa"), ("Carbonia", "carbonia")]
+MINIMO = 30_000  # byte sotto cui l'immagine di anteprima e' sicuramente sbagliata
+
+
+def scrivi(path: str, html: str):
+    f = FUORI / path.strip("/")
+    f = f if f.suffix else f / "index.html"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(html, encoding="utf-8")
+
+
+def alternati(paths: dict) -> str:
+    return "".join(f'<link rel="alternate" hreflang="{k}" href="{SITE}{p}">\n' for k, p in paths.items()) + f'<link rel="alternate" hreflang="x-default" href="{SITE}{paths["en"]}">\n'
+
+
+# --------------------- home e privacy ---------------------
+
+def pulisci(html: str) -> str:
+    """Toglie quello che serviva solo all'anteprima e mette gli indirizzi veri."""
+    html = re.sub(r'<meta name="claude:search"[^>]*>\n', "", html)
+    html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
+    html = html.replace('<script src="foto.js"></script>\n', "")
+    html = re.sub(r'(href|src)="(stile\.css|sito\.js|img/|data/)', r'\1="/\2', html)
+    html = html.replace("?v=5", "?v=6")
+    for k in LANGS:
+        html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"')
+    return html
+
+
+def testata(html: str, lang: str, title: str, desc: str, path: str, paths: dict, data: list) -> str:
+    html = re.sub(r"<title>.*?</title>", lambda _: f"<title>{e(title)}</title>", html)
+    html = re.sub(r'<meta name="description" content="[^"]*">', lambda _: f'<meta name="description" content="{e(desc)}">', html)
+    extra = (f'<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">\n<link rel="canonical" href="{SITE}{path}">\n' + alternati(paths)
+             + f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="Lumi">\n<meta property="og:locale" content="{LOCALES[lang]}">\n'
+             + f'<meta property="og:title" content="{e(title)}">\n<meta property="og:description" content="{e(desc)}">\n<meta property="og:url" content="{SITE}{path}">\n'
+             + f'<meta property="og:image" content="{SITE}/img/anteprima.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+             + '<meta name="twitter:card" content="summary_large_image">\n' + "".join(ld(d) + "\n" for d in data))
+    return html.replace("</head>", extra + "</head>", 1)
+
+
+def fai_home(lang: str):
+    w, h = T[lang], HOME[lang]
+    html = pulisci((QUI / "origine" / f'{"index" if lang == "it" else lang}.html').read_text(encoding="utf-8"))
+    html = html.replace('"base": ""', '"base": "/"', 1)
+    assert '"base": "/"' in html
+    html, n = re.subn(r'(<div class="testa">\s*<h2>).*?(</h2>)', lambda m: m[1] + e(h["h2"]) + m[2], html, count=1)
+    assert n == 1
+    voci = [(w["today"], list_path(lang, WHEN["today"][lang])), (w["weekend"], list_path(lang, WHEN["weekend"][lang])), (w["all"], list_path(lang))]
+    voci += [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()] + [(n, list_path(lang, s)) for n, s in CITTA]
+    voci += [(w["feasts"], fixed_path(lang, "feasts"))]
+    cerca = (f'<section id="cerca">\n  <h2>{e(h["cerca"])}</h2>\n  <p>{e(h["app"])}</p>\n  <ul>' + "".join(f'<li><a href="{p}">{e(n)}</a></li>' for n, p in voci) + "</ul>\n</section>\n\n")
+    assert '<section id="partecipa">' in html
+    html = html.replace('<section id="partecipa">', cerca + '<section id="partecipa">', 1)
+    html, n = re.subn(r'(<p class="lingue">)', lambda m: '<p>' + " ".join(f'<a href="{fixed_path(lang, k)}">{e(w[k])}</a>' for k in ("about", "feasts", "publish")) + '</p>\n  ' + m[1], html, count=1)
+    assert n == 1
+    paths = {k: home(k) for k in LANGS}
+    data = [{"@context": "https://schema.org", "@graph": [
+        {**ORG, "description": T[lang]["foot"], "slogan": "Stelle luminose sulla Sardegna, tutto l’anno"},
+        {"@type": "WebSite", "@id": f"{SITE}/#sito", "name": "Lumi", "alternateName": ["LUMI", "Lumineras", "Lumi Sardegna"], "url": f"{SITE}/", "inLanguage": LANGS, "publisher": {"@id": ORG["@id"]}},
+        {"@type": "WebApplication", "name": "Lumi", "url": "https://lumi.luminerasardegna.it/", "applicationCategory": "TravelApplication", "operatingSystem": "Web", "inLanguage": LANGS,
+         "description": h["desc"], "offers": {"@type": "Offer", "price": 0, "priceCurrency": "EUR"}, "publisher": {"@id": ORG["@id"]}}]}]
+    scrivi(home(lang), testata(html, lang, h["title"], h["desc"], home(lang), paths, data))
+
+
+def fai_privacy(lang: str):
+    html = pulisci((QUI / "origine" / f"privacy-{lang}.html").read_text(encoding="utf-8"))
+    title = re.search(r"<title>(.*?)</title>", html)[1]
+    desc = re.search(r'<meta name="description" content="([^"]*)"', html)[1]
+    from html import unescape
+    scrivi(f"{root(lang)}/privacy.html", testata(html, lang, unescape(title), unescape(desc), f"{root(lang)}/privacy.html", {k: f"{root(k)}/privacy.html" for k in LANGS}, []))
+
+
+# --------------------- pagine fisse ---------------------
+
+def testo(t: str) -> str:
+    return e(t).replace("{turismo}", f'<a href="{FONTE_TURISMO}">Centro studi Confindustria Sardegna, Sardegnagol</a>').replace("{email}", f'<a href="mailto:{EMAIL}">{EMAIL}</a>')
+
+
+def blocchi(bs: list) -> str:
+    return "\n".join(f"<{k}>" + "".join(f"<li>{testo(v)}</li>" for v in x) + f"</{k}>" if k in ("ul", "ol") else f"<{k}>{testo(x)}</{k}>" for k, x in bs)
+
+
+def fissa(lang: str, page: str, titolo: str, desc: str, corpo: str, tipo: str = "WebPage"):
+    path = fixed_path(lang, page)
+    dati = {"@context": "https://schema.org", "@type": tipo, "name": titolo, "description": desc, "url": SITE + path, "inLanguage": lang,
+            "publisher": {"@id": ORG["@id"]}, "about": {"@type": "Place", "name": T[lang]["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}}
+    briciole = f'<p class="briciole"><a href="{home(lang)}">Lumi</a></p>\n'
+    scrivi(path, layout(lang, f"{titolo} | Lumi" if "Lumi" not in titolo else titolo, desc, path, {k: fixed_path(k, page) for k in LANGS}, briciole + corpo,
+                        [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (titolo, path)])]))
+
+
+def fai_fisse(lang: str):
+    w = T[lang]
+    titolo, desc, intro, bs = ABOUT[lang]
+    fissa(lang, "about", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{testo(intro)}</p>\n{blocchi(bs)}\n<p class="tasti"><a class="tasto" href="{list_path(lang)}">{e(w["all"])}</a>'
+          f'<a class="tasto chiaro" href="{fixed_path(lang, "publish")}">{e(w["publish"])}</a></p>', "AboutPage")
+
+    titolo, desc, intro, bottone, bs = PUBLISH[lang]
+    tasto = f'<p><a class="tasto" href="{app_link(lang, "/create-event")}">{e(bottone)}</a></p>'
+    fissa(lang, "publish", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{testo(intro)}</p>\n{tasto}\n{blocchi(bs)}\n{tasto}')
+
+    i = L.index(lang)
+    titolo, desc, intro, teste, avviso, fonte, ora = FEASTS[lang]
+    righe = "".join(f'<tr><td lang="it"><strong>{e(nome)}</strong></td><td><a href="{list_path(lang, slug)}">{e(luogo)}</a></td><td>{e(quando[i])}</td><td class="cosa">{e(cosa[i])}</td></tr>\n'
+                    for nome, luogo, slug, quando, cosa in FESTE)
+    fissa(lang, "feasts", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{e(intro)}</p>\n<p><a class="tasto" href="{list_path(lang, THEMES["tradition"][lang])}">{e(ora)}</a></p>\n'
+          f'<div class="tabella"><table><thead><tr>{"".join(f"<th>{e(t)}</th>" for t in teste)}</tr></thead><tbody>\n{righe}</tbody></table></div>\n'
+          f'<p class="nota">{e(avviso)} {e(fonte)}<a href="{FONTE_FESTE[lang]}">SardegnaTurismo</a>.</p>', "CollectionPage")
+
+
+# --------------------- file per i motori di ricerca e per Vercel ---------------------
+
+def fai_servizio():
+    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED]
+    urls = "".join(f"<url><loc>{SITE}{p}</loc><lastmod>{date.today()}</lastmod>" + "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{SITE}{q}"/>' for k, q in g.items()) + "</url>\n"
+                   for g in gruppi for p in g.values())
+    scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + "</urlset>\n")
+    scrivi("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\nSitemap: {SITE}/sitemap-eventi.xml\n")
+    voci = [("Eventi in Sardegna, prossimi 30 giorni", list_path("it")), ("Eventi di oggi", list_path("it", "oggi")), ("Eventi del weekend", list_path("it", "weekend")),
+            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
+            ("Events in Sardinia (English)", list_path("en")), ("Veranstaltungen auf Sardinien (Deutsch)", list_path("de")), ("Événements en Sardaigne (Français)", list_path("fr")), ("Eventos en Cerdeña (Español)", list_path("es"))]
+    scrivi("llms.txt", "# Lumi\n\n> Lumi è la mappa gratuita degli eventi in Sardegna: sagre, serate, concerti, mostre e feste, paese per paese, in cinque lingue. Fa parte della rete Lumineras.\n\n"
+           "Ogni evento ha una pagina con data, luogo e fonte. Ogni comune ha una pagina all'indirizzo /eventi/nome-del-comune.\n\n## Pagine\n\n"
+           + "".join(f"- [{n}]({SITE}{p})\n" for n, p in voci) + f"\n## Contatti\n\n- {EMAIL}\n- {INSTAGRAM}\n")
+    regole = [{"source": "/sitemap-eventi.xml", "destination": f"{API}/sitemap.xml"}]
+    for k in LANGS:
+        regole += [{"source": f"{root(k)}/{LIST[k]}", "destination": f"{API}/{k}/lista"}, {"source": f"{root(k)}/{LIST[k]}/:parte", "destination": f"{API}/{k}/lista/:parte"},
+                   {"source": f"{root(k)}/{ONE[k]}/:nome/:id", "destination": f"{API}/{k}/evento/:nome/:id"}]
+    scrivi("vercel.json", json.dumps({
+        "$schema": "https://openapi.vercel.sh/vercel.json", "framework": None, "buildCommand": None, "installCommand": None, "outputDirectory": ".",
+        "rewrites": regole,
+        "headers": [{"source": "/fonts/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]}],
+    }, indent=2) + "\n")
+
+
+def main():
+    if FUORI.exists():
+        shutil.rmtree(FUORI)
+    FUORI.mkdir()
+    for nome in ("data", "fonts", "img"):
+        shutil.copytree(QUI / nome, FUORI / nome)
+    for nome in ("sito.js", "pagine.css"):
+        shutil.copy(QUI / nome, FUORI / nome)
+    (FUORI / "stile.css").write_text((QUI / "stile.css").read_text(encoding="utf-8") + (QUI / "cerca.css").read_text(encoding="utf-8"), encoding="utf-8")
+    foto = QUI / "img" / "anteprima.jpg"
+    assert foto.exists() and foto.stat().st_size > MINIMO, "manca img/anteprima.jpg (1200x630)"
+    for k in LANGS:
+        fai_home(k)
+        fai_privacy(k)
+        fai_fisse(k)
+    fai_servizio()
+    print(sum(1 for f in FUORI.rglob("*") if f.is_file()), "file in", FUORI)
+
+
+if __name__ == "__main__":
+    main()
