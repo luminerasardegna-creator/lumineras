@@ -37,3 +37,6 @@ footer{background:var(--ink);color:var(--chiaro);padding:64px var(--g);overflow:
 thead{display:none}.tabella table,.tabella tbody{display:block}.tabella tr{display:block;border-top:1.5px solid var(--ink);padding:16px 0}.tabella td{display:block;border:0;padding:3px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(min-width:761px){.cima{flex-wrap:nowrap}.logo,.apri{flex:none;white-space:nowrap}}
+button.tasto{border:0;cursor:pointer}[hidden]{display:none!important}
+.copertine{display:flex;flex-wrap:wrap;align-items:flex-end;gap:24px;margin:32px 0 20px}.copertine a{flex:0 1 240px;font:500 14px/1.4 var(--mono)}.copertine img{width:100%;border-radius:12px;margin-bottom:10px;box-shadow:0 0 0 1.5px var(--ink)}
+@media(max-width:760px){.copertine{gap:14px}.copertine a{flex:1 1 0}}

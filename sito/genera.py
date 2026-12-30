@@ -18,7 +18,7 @@ QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
 from seo_layout import (EMAIL, FIXED, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, app_link, crumbs, day_text, e, fixed_path, home, layout,  # noqa: E402
                         ld, list_path, root)
-from articoli import ARTICOLI, PAROLE, leggi, percorsi, percorso  # noqa: E402
+from articoli import ARTICOLI, PAROLE, SOCIAL, copertina, leggi, percorsi, percorso  # noqa: E402
 from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, L, PUBLISH  # noqa: E402
 
 FUORI = QUI / "pubblico"
@@ -139,6 +139,15 @@ def elenco(lang: str, tranne: str = "") -> str:
     return '<ul class="righe">' + "".join(f'<li><a href="{percorso(lang, n)}"><strong>{e(leggi(n, lang)[0])}</strong><span>{e(leggi(n, lang)[1])}</span></a></li>' for n in ARTICOLI if n != tranne) + "</ul>"
 
 
+def condividi(nome: str, lang: str) -> str:
+    s = SOCIAL[lang]
+    foto = "".join(f'<a href="{copertina(nome, lang, f)}" download="lumi-{ARTICOLI[nome]["slug"][lang]}-{f}.jpg"><img src="{copertina(nome, lang, f)}" width="1080" height="{h}" alt="" loading="lazy">{e(s[f])}</a>'
+                   for f, h in (("post", 1350), ("storia", 1920)))
+    return (f'<section class="condividi" data-copiato="{e(s["copiato"])}">\n<h2>{e(s["invito"])}</h2>\n<p>{e(s["come"])}</p>\n'
+            f'<p class="tasti"><button class="tasto" type="button" data-condividi hidden>{e(s["condividi"])}</button><button class="tasto chiaro" type="button" data-copia hidden>{e(s["copia"])}</button></p>\n'
+            f'<p class="nota" role="status"></p>\n<div class="copertine">{foto}</div>\n</section>\n<script src="/condividi.js?v=1" defer></script>')
+
+
 def fai_articoli(lang: str):
     w, p = T[lang], PAROLE[lang]
     fissa(lang, "articles", p["titolo"], p["desc"], f'<h1>{e(p["titolo"])}</h1>\n<p class="intro">{e(p["intro"])}</p>\n{elenco(lang)}', "CollectionPage")
@@ -146,14 +155,14 @@ def fai_articoli(lang: str):
         titolo, desc, corpo = leggi(nome, lang)
         path, su = percorso(lang, nome), fixed_path(lang, "articles")
         dati = {"@context": "https://schema.org", "@type": "Article", "headline": titolo, "description": desc, "url": SITE + path, "mainEntityOfPage": SITE + path, "inLanguage": lang,
-                "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [f"{SITE}/img/anteprima.jpg"], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]},
+                "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [SITE + copertina(nome, lang, "link")], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]},
                 "about": {"@type": "Place", "name": w["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}, "citation": [u for _, u in a["fonti"]]}
         fonti = ", ".join(f'<a href="{e(u)}">{e(n)}</a>' for n, u in a["fonti"])
         html = (f'<p class="briciole"><a href="{home(lang)}">Lumi</a> / <a href="{su}">{e(w["articles"])}</a></p>\n<article>\n<h1>{e(titolo)}</h1>\n'
-                f'<p class="nota">{e(w["updated"].format(d=day_text(date.fromisoformat(a["aggiornato"]), lang, year=True, weekday=False)))}</p>\n{corpo}\n'
-                f'<p class="nota">{e(p["fonti"])} {fonti}. {e(p["nota"])}</p>\n</article>\n<h2>{e(p["dopo"])}</h2>\n{elenco(lang, nome)}')
+                f'<p class="nota">{e(w["updated"].format(d=day_text(date.fromisoformat(a["aggiornato"]), lang, year=True, weekday=False)))}</p>\n<p><button class="tasto" type="button" data-condividi hidden>{e(SOCIAL[lang]["condividi"])}</button></p>\n{corpo}\n'
+                f'<p class="nota">{e(p["fonti"])} {fonti}. {e(p["nota"])}</p>\n</article>\n{condividi(nome, lang)}\n<h2>{e(p["dopo"])}</h2>\n{elenco(lang, nome)}')
         scrivi(path, layout(lang, f"{titolo} | Lumi", desc, path, percorsi(nome), html,
-                            [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (w["articles"], su), (titolo, path)])], og_type="article"))
+                            [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (w["articles"], su), (titolo, path)])], image=SITE + copertina(nome, lang, "link"), og_type="article"))
 
 
 # --------------------- file per i motori di ricerca e per Vercel ---------------------
@@ -188,11 +197,14 @@ def main():
     FUORI.mkdir()
     for nome in ("data", "fonts", "img"):
         shutil.copytree(QUI / nome, FUORI / nome)
-    for nome in ("sito.js", "pagine.css", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
+    for nome in ("sito.js", "condividi.js", "pagine.css", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
         shutil.copy(QUI / nome, FUORI / nome)
     (FUORI / "stile.css").write_text((QUI / "stile.css").read_text(encoding="utf-8") + (QUI / "cerca.css").read_text(encoding="utf-8"), encoding="utf-8")
     foto = QUI / "img" / "anteprima.jpg"
     assert foto.exists() and foto.stat().st_size > MINIMO, "manca img/anteprima.jpg (1200x630)"
+    for n in ARTICOLI:
+        for k in LANGS:
+            assert (QUI / copertina(n, k, "link").lstrip("/")).exists(), f"manca la copertina di {n}: python3 sito/copertine.py {n}"
     for k in LANGS:
         fai_home(k)
         fai_privacy(k)
