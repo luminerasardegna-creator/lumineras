@@ -1,5 +1,5 @@
 # Antoniusfeuer auf Sardinien 2027: wo und wann man sie sieht
-> Am 16. und 17. Januar 2027 brennen auf Sardinien die Feuer des heiligen Antonius. Termine, Dörfer, Masken und Bräuche, von Mamoiada bis Ottana, Siniscola und Arzachena.
+> Am 16. und 17. Januar 2027 brennen auf Sardinien die Feuer des heiligen Antonius. Termine, Dörfer, Masken und Bräuche, von Mamoiada bis Arzachena.
 
 Die Feuer des heiligen Antonius Abt werden auf Sardinien am Abend des 16. Januar entzündet, am Vorabend des Festes, und viele Dörfer feiern am 17. weiter. 2027 ist der 16. ein Samstag und der 17. ein Sonntag. In mehreren Dörfern treten in dieser Nacht auch die Karnevalsmasken zum ersten Mal auf.
 
