@@ -4,6 +4,7 @@
 
 - home e privacy: dai file in origine/, con i dati per i motori di ricerca
 - chi siamo, feste, pubblica un evento: da testi.py
+- articoli: da articoli.py e dalla cartella articoli/
 - le pagine degli eventi non sono qui: le scrive il server (backend/seo.py) e vercel.json le collega al sito
 Non serve installare niente: usa solo Python."""
 import json
@@ -15,8 +16,9 @@ from pathlib import Path
 
 QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
-from seo_layout import (EMAIL, FIXED, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, app_link, crumbs, e, fixed_path, home, layout,  # noqa: E402
+from seo_layout import (EMAIL, FIXED, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, app_link, crumbs, day_text, e, fixed_path, home, layout,  # noqa: E402
                         ld, list_path, root)
+from articoli import ARTICOLI, PAROLE, leggi, percorsi, percorso  # noqa: E402
 from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, L, PUBLISH  # noqa: E402
 
 FUORI = QUI / "pubblico"
@@ -70,11 +72,11 @@ def fai_home(lang: str):
     assert n == 1
     voci = [(w["today"], list_path(lang, WHEN["today"][lang])), (w["weekend"], list_path(lang, WHEN["weekend"][lang])), (w["all"], list_path(lang))]
     voci += [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()] + [(n, list_path(lang, s)) for n, s in CITTA]
-    voci += [(w["feasts"], fixed_path(lang, "feasts"))]
+    voci += [(w["feasts"], fixed_path(lang, "feasts")), (w["articles"], fixed_path(lang, "articles"))]
     cerca = (f'<section id="cerca">\n  <h2>{e(h["cerca"])}</h2>\n  <p>{e(h["app"])}</p>\n  <ul>' + "".join(f'<li><a href="{p}">{e(n)}</a></li>' for n, p in voci) + "</ul>\n</section>\n\n")
     assert '<section id="partecipa">' in html
     html = html.replace('<section id="partecipa">', cerca + '<section id="partecipa">', 1)
-    html, n = re.subn(r'(<p class="lingue">)', lambda m: '<p>' + " ".join(f'<a href="{fixed_path(lang, k)}">{e(w[k])}</a>' for k in ("about", "feasts", "publish")) + '</p>\n  ' + m[1], html, count=1)
+    html, n = re.subn(r'(<p class="lingue">)', lambda m: '<p>' + " ".join(f'<a href="{fixed_path(lang, k)}">{e(w[k])}</a>' for k in ("about", "feasts", "articles", "publish")) + '</p>\n  ' + m[1], html, count=1)
     assert n == 1
     paths = {k: home(k) for k in LANGS}
     data = [{"@context": "https://schema.org", "@graph": [
@@ -127,20 +129,43 @@ def fai_fisse(lang: str):
     righe = "".join(f'<tr><td lang="it"><strong>{e(nome)}</strong></td><td><a href="{list_path(lang, slug)}">{e(luogo)}</a></td><td>{e(quando[i])}</td><td class="cosa">{e(cosa[i])}</td></tr>\n'
                     for nome, luogo, slug, quando, cosa in FESTE)
     fissa(lang, "feasts", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{e(intro)}</p>\n<p><a class="tasto" href="{list_path(lang, THEMES["tradition"][lang])}">{e(ora)}</a></p>\n'
-          f'<div class="tabella"><table><thead><tr>{"".join(f"<th>{e(t)}</th>" for t in teste)}</tr></thead><tbody>\n{righe}</tbody></table></div>\n'
+          f'<div class="tabella"><table><thead><tr>{"".join(f"<th>{e(t)}</th>" for t in teste)}</tr></thead><tbody>\n{righe}</tbody></table></div>\n<h2>{e(w["articles"])}</h2>\n{elenco(lang)}\n'
           f'<p class="nota">{e(avviso)} {e(fonte)}<a href="{FONTE_FESTE[lang]}">SardegnaTurismo</a>.</p>', "CollectionPage")
+
+
+# --------------------- articoli ---------------------
+
+def elenco(lang: str, tranne: str = "") -> str:
+    return '<ul class="righe">' + "".join(f'<li><a href="{percorso(lang, n)}"><strong>{e(leggi(n, lang)[0])}</strong><span>{e(leggi(n, lang)[1])}</span></a></li>' for n in ARTICOLI if n != tranne) + "</ul>"
+
+
+def fai_articoli(lang: str):
+    w, p = T[lang], PAROLE[lang]
+    fissa(lang, "articles", p["titolo"], p["desc"], f'<h1>{e(p["titolo"])}</h1>\n<p class="intro">{e(p["intro"])}</p>\n{elenco(lang)}', "CollectionPage")
+    for nome, a in ARTICOLI.items():
+        titolo, desc, corpo = leggi(nome, lang)
+        path, su = percorso(lang, nome), fixed_path(lang, "articles")
+        dati = {"@context": "https://schema.org", "@type": "Article", "headline": titolo, "description": desc, "url": SITE + path, "mainEntityOfPage": SITE + path, "inLanguage": lang,
+                "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [f"{SITE}/img/anteprima.jpg"], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]},
+                "about": {"@type": "Place", "name": w["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}, "citation": [u for _, u in a["fonti"]]}
+        fonti = ", ".join(f'<a href="{e(u)}">{e(n)}</a>' for n, u in a["fonti"])
+        html = (f'<p class="briciole"><a href="{home(lang)}">Lumi</a> / <a href="{su}">{e(w["articles"])}</a></p>\n<article>\n<h1>{e(titolo)}</h1>\n'
+                f'<p class="nota">{e(w["updated"].format(d=day_text(date.fromisoformat(a["aggiornato"]), lang, year=True, weekday=False)))}</p>\n{corpo}\n'
+                f'<p class="nota">{e(p["fonti"])} {fonti}. {e(p["nota"])}</p>\n</article>\n<h2>{e(p["dopo"])}</h2>\n{elenco(lang, nome)}')
+        scrivi(path, layout(lang, f"{titolo} | Lumi", desc, path, percorsi(nome), html,
+                            [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (w["articles"], su), (titolo, path)])], og_type="article"))
 
 
 # --------------------- file per i motori di ricerca e per Vercel ---------------------
 
 def fai_servizio():
-    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED]
+    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED] + [percorsi(n) for n in ARTICOLI]
     urls = "".join(f"<url><loc>{SITE}{p}</loc><lastmod>{date.today()}</lastmod>" + "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{SITE}{q}"/>' for k, q in g.items()) + "</url>\n"
                    for g in gruppi for p in g.values())
     scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + "</urlset>\n")
     scrivi("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\nSitemap: {SITE}/sitemap-eventi.xml\n")
     voci = [("Eventi in Sardegna, prossimi 30 giorni", list_path("it")), ("Eventi di oggi", list_path("it", "oggi")), ("Eventi del weekend", list_path("it", "weekend")),
-            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
+            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), *[(leggi(n, "it")[0], percorso("it", n)) for n in ARTICOLI], ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
             ("Events in Sardinia (English)", list_path("en")), ("Veranstaltungen auf Sardinien (Deutsch)", list_path("de")), ("Événements en Sardaigne (Français)", list_path("fr")), ("Eventos en Cerdeña (Español)", list_path("es"))]
     scrivi("llms.txt", "# Lumi\n\n> Lumi è la mappa gratuita degli eventi in Sardegna: sagre, serate, concerti, mostre e feste, paese per paese, in cinque lingue. Fa parte della rete Lumineras.\n\n"
            "Ogni evento ha una pagina con data, luogo e fonte. Ogni comune ha una pagina all'indirizzo /eventi/nome-del-comune.\n\n## Pagine\n\n"
@@ -172,6 +197,7 @@ def main():
         fai_home(k)
         fai_privacy(k)
         fai_fisse(k)
+        fai_articoli(k)
     fai_servizio()
     print(sum(1 for f in FUORI.rglob("*") if f.is_file()), "file in", FUORI)
 
