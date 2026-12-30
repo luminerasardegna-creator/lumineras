@@ -7,6 +7,7 @@
 - articoli: da articoli.py e dalla cartella articoli/
 - le pagine degli eventi non sono qui: le scrive il server (backend/seo.py) e vercel.json le collega al sito
 Non serve installare niente: usa solo Python."""
+import hashlib
 import json
 import re
 import shutil
@@ -25,6 +26,12 @@ FUORI = QUI / "pubblico"
 API = "https://lumi-backend-w4ic.onrender.com/api/pagine"
 CITTA = [("Cagliari", "cagliari"), ("Sassari", "sassari"), ("Alghero", "alghero"), ("Olbia", "olbia"), ("Nuoro", "nuoro"), ("Oristano", "oristano"), ("Bosa", "bosa"), ("Carbonia", "carbonia")]
 MINIMO = 30_000  # byte sotto cui l'immagine di anteprima e' sicuramente sbagliata
+
+
+def foto_di(nome, lang, formato):
+    """Copertina con la versione nell'indirizzo: chi aveva salvato la vecchia (WhatsApp, browser) riprende la nuova."""
+    su = copertina(nome, lang, formato)
+    return su + "?v=" + hashlib.md5((QUI / su.lstrip("/")).read_bytes()).hexdigest()[:8]
 
 
 def scrivi(path: str, html: str):
@@ -145,7 +152,7 @@ def elenco(lang: str, tranne: str = "") -> str:
 
 def condividi(nome: str, lang: str) -> str:
     s = SOCIAL[lang]
-    foto = "".join(f'<a href="{copertina(nome, lang, f)}" download="lumi-{ARTICOLI[nome]["slug"][lang]}-{f}.jpg"><img src="{copertina(nome, lang, f)}" width="1080" height="{h}" alt="" loading="lazy">{e(s[f])}</a>'
+    foto = "".join(f'<a href="{foto_di(nome, lang, f)}" download="lumi-{ARTICOLI[nome]["slug"][lang]}-{f}.jpg"><img src="{foto_di(nome, lang, f)}" width="1080" height="{h}" alt="" loading="lazy">{e(s[f])}</a>'
                    for f, h in (("post", 1350), ("storia", 1920)))
     return (f'<section class="condividi" data-copiato="{e(s["copiato"])}">\n<h2>{e(s["invito"])}</h2>\n<p>{e(s["come"])}</p>\n'
             f'<p class="tasti"><button class="tasto" type="button" data-condividi hidden>{e(s["condividi"])}</button><button class="tasto chiaro" type="button" data-copia hidden>{e(s["copia"])}</button></p>\n'
@@ -159,7 +166,7 @@ def fai_articoli(lang: str):
         titolo, desc, corpo = leggi(nome, lang)
         path, su = percorso(lang, nome), fixed_path(lang, "articles")
         dati = {"@context": "https://schema.org", "@type": "Article", "headline": titolo, "description": desc, "url": SITE + path, "mainEntityOfPage": SITE + path, "inLanguage": lang,
-                "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [SITE + copertina(nome, lang, "link")], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]},
+                "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [SITE + foto_di(nome, lang, "link")], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]},
                 "about": {"@type": "Place", "name": w["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}, "citation": [u for _, u in a["fonti"]]}
         fonti = ", ".join(f'<a href="{e(u)}">{e(n)}</a>' for n, u in a["fonti"])
         fonti = f'<p class="nota">{e(p["fonti"])} {fonti}. {e(p["nota"])}</p>\n' if fonti else ""
@@ -168,7 +175,7 @@ def fai_articoli(lang: str):
                 f'<p class="nota">{e(w["updated"].format(d=day_text(date.fromisoformat(a["aggiornato"]), lang, year=True, weekday=False)))}</p>\n<p><button class="tasto" type="button" data-condividi hidden>{e(SOCIAL[lang]["condividi"])}</button></p>\n{corpo}\n{altro}'
                 f'{fonti}</article>\n{condividi(nome, lang)}\n<h2>{e(p["dopo"])}</h2>\n{elenco(lang, nome)}')
         scrivi(path, layout(lang, f"{titolo} | Lumi", desc, path, percorsi(nome), html,
-                            [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (w["articles"], su), (titolo, path)])], image=SITE + copertina(nome, lang, "link"), og_type="article"))
+                            [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (w["articles"], su), (titolo, path)])], image=SITE + foto_di(nome, lang, "link"), og_type="article"))
 
 
 # --------------------- file per i motori di ricerca e per Vercel ---------------------
