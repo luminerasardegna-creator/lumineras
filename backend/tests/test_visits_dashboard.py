@@ -76,3 +76,21 @@ def test_site_visits_are_kept_apart(api, stats):
     for key, more in (("site", 1), ("visitors", 1), ("opens", 1), ("views", 2)):
         assert after["totals"][key] == before["totals"][key] + more
     assert _count(after["screens"], "site-list") == _count(before["screens"], "site-list") + 1
+
+
+def test_reading_time_and_links(api, stats):
+    before = stats()
+    ua = f"{PHONE} {uuid.uuid4()}"
+
+    def signal(data):
+        assert requests.post(f"{api}/visits/signal", data=data, headers={"User-Agent": ua}).status_code == 204
+
+    _visit(api, "/map", ua, entry=True)
+    signal('{"path": "/map", "seconds": 40}')
+    signal('{"path": "/map", "seconds": 42, "action": "link", "target": "wa.me"}')
+    signal('{"path": "/discover", "seconds": 9, "action": "share"}')      # never opened: ignored
+    signal("not json")
+    after = stats()
+    assert _count(after["actions"], "WhatsApp") == _count(before["actions"], "WhatsApp") + 1
+    assert _count(after["actions"], "Condivisione") == _count(before["actions"], "Condivisione")
+    assert _count(after["stays"], "Da 10 secondi a 1 minuto") == _count(before["stays"], "Da 10 secondi a 1 minuto") + 1
