@@ -244,7 +244,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
-<script src="/visite.js?v=1" defer></script>
+<script src="/visite.js?v=2" defer></script>
 <link rel="stylesheet" href="/pagine.css?v=2">
 {''.join(ld(d) for d in data)}
 </head>
