@@ -1,0 +1,267 @@
+"""Words, addresses and page frame of the public pages of luminerasardegna.it (no database here).
+
+Used by seo.py (event pages, written by this server) and by sito/genera.py (fixed pages of the site)."""
+import json
+import re
+import unicodedata
+from html import escape
+
+SITE = "https://luminerasardegna.it"
+APP = "https://lumi.luminerasardegna.it"
+INSTAGRAM = "https://www.instagram.com/luminerasardegna/"
+EMAIL = "luminerasardegna@gmail.com"
+LANGS = ["it", "en", "de", "fr", "es"]
+NAMES = {"it": "Italiano", "en": "English", "de": "Deutsch", "fr": "Français", "es": "Español"}
+LOCALES = {"it": "it_IT", "en": "en_GB", "de": "de_DE", "fr": "fr_FR", "es": "es_ES"}
+
+MONTHS = {
+    "it": "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split(),
+    "en": "January February March April May June July August September October November December".split(),
+    "de": "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split(),
+    "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(),
+    "es": "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(),
+}
+DAYS = {
+    "it": "lunedì martedì mercoledì giovedì venerdì sabato domenica".split(),
+    "en": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(),
+    "de": "Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag".split(),
+    "fr": "lundi mardi mercredi jeudi vendredi samedi dimanche".split(),
+    "es": "lunes martes miércoles jueves viernes sábado domingo".split(),
+}
+
+
+def slugify(text: str) -> str:
+    t = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
+def day_text(d, lang: str, year: bool = False, weekday: bool = True) -> str:
+    m = MONTHS[lang][d.month - 1]
+    core = {"de": f"{d.day}. {m}", "es": f"{d.day} de {m}"}.get(lang, f"{d.day} {m}")
+    if year:
+        core += f" de {d.year}" if lang == "es" else f" {d.year}"
+    return f"{DAYS[lang][d.weekday()]}{',' if lang == 'de' else ''} {core}" if weekday else core
+
+
+# --------------------- addresses ---------------------
+
+LIST = {"it": "eventi", "en": "events", "de": "veranstaltungen", "fr": "evenements", "es": "eventos"}
+ONE = {"it": "evento", "en": "event", "de": "veranstaltung", "fr": "evenement", "es": "evento"}
+WHEN = {
+    "today": {"it": "oggi", "en": "today", "de": "heute", "fr": "aujourd-hui", "es": "hoy"},
+    "weekend": {"it": "weekend", "en": "weekend", "de": "wochenende", "fr": "week-end", "es": "fin-de-semana"},
+}
+THEMES = {
+    "tradition": {"it": "sagre-e-tradizioni", "en": "festivals-and-traditions", "de": "feste-und-traditionen", "fr": "fetes-et-traditions", "es": "fiestas-y-tradiciones"},
+    "culture": {"it": "mostre-e-cultura", "en": "exhibitions-and-culture", "de": "ausstellungen-und-kultur", "fr": "expositions-et-culture", "es": "exposiciones-y-cultura"},
+    "nightlife": {"it": "serate-e-concerti", "en": "nightlife-and-concerts", "de": "nachtleben-und-konzerte", "fr": "soirees-et-concerts", "es": "noches-y-conciertos"},
+    "food": {"it": "cibo-e-vino", "en": "food-and-wine", "de": "essen-und-wein", "fr": "gastronomie-et-vin", "es": "comida-y-vino"},
+    "kids": {"it": "bambini-e-famiglie", "en": "kids-and-families", "de": "kinder-und-familien", "fr": "enfants-et-familles", "es": "ninos-y-familias"},
+}
+FIXED = {
+    "about": {"it": "chi-siamo", "en": "about", "de": "ueber-uns", "fr": "a-propos", "es": "quienes-somos"},
+    "feasts": {"it": "feste-in-sardegna", "en": "sardinia-festivals", "de": "feste-auf-sardinien", "fr": "fetes-en-sardaigne", "es": "fiestas-en-cerdena"},
+    "publish": {"it": "pubblica-evento", "en": "publish-event", "de": "veranstaltung-eintragen", "fr": "publier-un-evenement", "es": "publicar-evento"},
+}
+
+
+def root(lang: str) -> str:
+    return "" if lang == "it" else f"/{lang}"
+
+
+def home(lang: str) -> str:
+    return "/" if lang == "it" else f"/{lang}/"
+
+
+def list_path(lang: str, part: str = "") -> str:
+    return f"{root(lang)}/{LIST[lang]}" + (f"/{part}" if part else "")
+
+
+def event_path(lang: str, title: str, eid: str) -> str:
+    return f"{root(lang)}/{ONE[lang]}/{slugify(title)[:70].strip('-') or 'lumi'}/{eid}"
+
+
+def fixed_path(lang: str, page: str) -> str:
+    return f"{root(lang)}/{FIXED[page][lang]}"
+
+
+# --------------------- words ---------------------
+
+T = {
+    "it": {
+        "events": "Eventi", "today": "Oggi", "weekend": "Weekend", "feasts": "Feste dell’anno", "about": "Chi siamo", "publish": "Pubblica un evento",
+        "open": "Apri Lumi", "home": "Lumi", "menu": "Menu principale", "language": "Lingua", "skip": "Vai al contenuto",
+        "in_sardinia": "in Sardegna", "island": "Sardegna", "at": "a {x}", "in_area": "in {x}",
+        "h_all": "Eventi in Sardegna", "h_today": "Eventi in Sardegna oggi, {d}", "h_weekend": "Eventi in Sardegna nel weekend, {d}",
+        "h_month": "Eventi in Sardegna a {x}", "h_place": "Eventi a {x}", "h_area": "Eventi in {x}",
+        "t_today": "Eventi in Sardegna oggi", "t_weekend": "Eventi in Sardegna questo weekend",
+        "th_tradition": "Sagre, feste e tradizioni in Sardegna", "th_culture": "Mostre, musei e cultura in Sardegna", "th_nightlife": "Serate, concerti e musica in Sardegna",
+        "th_food": "Eventi di cibo e vino in Sardegna", "th_kids": "Eventi per bambini e famiglie in Sardegna",
+        "s_tradition": "Sagre e tradizioni", "s_culture": "Mostre e cultura", "s_nightlife": "Serate e concerti", "s_food": "Cibo e vino", "s_kids": "Bambini e famiglie",
+        "n1": "1 evento", "n": "{n} eventi", "summary": "{n} in programma, con data, luogo e fonte.", "next": "Il primo in arrivo è «{t}», {d}{p}.",
+        "none": "Per ora non c’è nessun evento in programma qui. Guarda tutta l’isola oppure segnalane uno: è gratis.",
+        "ongoing": "In corso", "until": "fino al {d}", "from_to": "dal {a} al {b}", "updated": "Aggiornato il {d}",
+        "where": "Dove", "when": "Quando", "price": "Prezzo", "source": "Fonte", "by_lumi": "redazione di Lumi", "in_app": "Apri nell’app", "official": "Vai alla fonte", "map": "Vedi sulla mappa",
+        "check": "Orari e programmi possono cambiare: prima di partire controlla la fonte.", "over": "Questo evento è finito.", "more_place": "Altri eventi a {x}", "more_days": "Negli stessi giorni in Sardegna",
+        "by_place": "Per paese", "by_area": "Per zona", "by_theme": "Per genere", "by_month": "Per mese", "all": "Tutti gli eventi", "gone": "Questa pagina non c’è", "gone_text": "L’evento o il luogo che cerchi non è su Lumi. Riparti da tutti gli eventi.",
+        "foot": "Lumi è la mappa degli eventi in Sardegna. Gratis, in cinque lingue, tutto l’anno.", "more": "Leggi tutto alla fonte", "limit": "Qui trovi i primi {n}. Tutti gli altri sono nell’app.",
+        "d_list": "{h}: {n} con date, luoghi e fonti. Sagre, serate, concerti e mostre su Lumi, la mappa gratuita degli eventi dell’isola.",
+    },
+    "en": {
+        "events": "Events", "today": "Today", "weekend": "Weekend", "feasts": "Festivals of the year", "about": "About", "publish": "Publish an event",
+        "open": "Open Lumi", "home": "Lumi", "menu": "Main menu", "language": "Language", "skip": "Skip to content",
+        "in_sardinia": "in Sardinia", "island": "Sardinia", "at": "in {x}", "in_area": "in {x}",
+        "h_all": "Events in Sardinia", "h_today": "Events in Sardinia today, {d}", "h_weekend": "Events in Sardinia this weekend, {d}",
+        "h_month": "Events in Sardinia in {x}", "h_place": "Events in {x}, Sardinia", "h_area": "Events in {x}, Sardinia",
+        "t_today": "Events in Sardinia today", "t_weekend": "Events in Sardinia this weekend",
+        "th_tradition": "Village festivals and traditions in Sardinia", "th_culture": "Exhibitions, museums and culture in Sardinia", "th_nightlife": "Nightlife, concerts and music in Sardinia",
+        "th_food": "Food and wine events in Sardinia", "th_kids": "Events for kids and families in Sardinia",
+        "s_tradition": "Festivals and traditions", "s_culture": "Exhibitions and culture", "s_nightlife": "Nightlife and concerts", "s_food": "Food and wine", "s_kids": "Kids and families",
+        "n1": "1 event", "n": "{n} events", "summary": "{n} coming up, with date, place and source.", "next": "Next up is “{t}”, {d}{p}.",
+        "none": "Nothing is scheduled here at the moment. Browse the whole island, or tell us about an event: it’s free.",
+        "ongoing": "On now", "until": "until {d}", "from_to": "from {a} to {b}", "updated": "Updated on {d}",
+        "where": "Where", "when": "When", "price": "Price", "source": "Source", "by_lumi": "the Lumi team", "in_app": "Open in the app", "official": "Go to the source", "map": "See on the map",
+        "check": "Times and programmes can change: check the source before you set off.", "over": "This event is over.", "more_place": "More events in {x}", "more_days": "Around the same days in Sardinia",
+        "by_place": "By town", "by_area": "By area", "by_theme": "By type", "by_month": "By month", "all": "All events", "gone": "This page isn’t here", "gone_text": "The event or place you’re looking for isn’t on Lumi. Start again from all events.",
+        "foot": "Lumi is the map of events in Sardinia. Free, in five languages, all year round.", "more": "Read more at the source", "limit": "These are the first {n}. All the others are in the app.",
+        "d_list": "{h}: {n} with dates, places and sources. Village festivals, concerts, nights out and exhibitions on Lumi, the island’s free event map.",
+    },
+    "de": {
+        "events": "Veranstaltungen", "today": "Heute", "weekend": "Wochenende", "feasts": "Feste im Jahr", "about": "Über uns", "publish": "Veranstaltung eintragen",
+        "open": "Lumi öffnen", "home": "Lumi", "menu": "Hauptmenü", "language": "Sprache", "skip": "Zum Inhalt",
+        "in_sardinia": "auf Sardinien", "island": "Sardinien", "at": "in {x}", "in_area": "in {x}",
+        "h_all": "Veranstaltungen auf Sardinien", "h_today": "Veranstaltungen auf Sardinien heute, {d}", "h_weekend": "Veranstaltungen auf Sardinien am Wochenende, {d}",
+        "h_month": "Veranstaltungen auf Sardinien im {x}", "h_place": "Veranstaltungen in {x}, Sardinien", "h_area": "Veranstaltungen in {x}, Sardinien",
+        "t_today": "Veranstaltungen auf Sardinien heute", "t_weekend": "Veranstaltungen auf Sardinien am Wochenende",
+        "th_tradition": "Dorffeste und Traditionen auf Sardinien", "th_culture": "Ausstellungen, Museen und Kultur auf Sardinien", "th_nightlife": "Nachtleben, Konzerte und Musik auf Sardinien",
+        "th_food": "Veranstaltungen rund um Essen und Wein auf Sardinien", "th_kids": "Veranstaltungen für Kinder und Familien auf Sardinien",
+        "s_tradition": "Feste und Traditionen", "s_culture": "Ausstellungen und Kultur", "s_nightlife": "Nachtleben und Konzerte", "s_food": "Essen und Wein", "s_kids": "Kinder und Familien",
+        "n1": "1 Veranstaltung", "n": "{n} Veranstaltungen", "summary": "{n} im Programm, mit Datum, Ort und Quelle.", "next": "Als Nächstes: „{t}“, {d}{p}.",
+        "none": "Zurzeit ist hier nichts geplant. Sieh dir die ganze Insel an oder melde eine Veranstaltung: Das ist kostenlos.",
+        "ongoing": "Läuft gerade", "until": "bis {d}", "from_to": "{a} bis {b}", "updated": "Aktualisiert am {d}",
+        "where": "Wo", "when": "Wann", "price": "Preis", "source": "Quelle", "by_lumi": "Lumi-Redaktion", "in_app": "In der App öffnen", "official": "Zur Quelle", "map": "Auf der Karte ansehen",
+        "check": "Zeiten und Programme können sich ändern: Prüfe vor der Fahrt die Quelle.", "over": "Diese Veranstaltung ist vorbei.", "more_place": "Weitere Veranstaltungen in {x}", "more_days": "An denselben Tagen auf Sardinien",
+        "by_place": "Nach Ort", "by_area": "Nach Gebiet", "by_theme": "Nach Art", "by_month": "Nach Monat", "all": "Alle Veranstaltungen", "gone": "Diese Seite gibt es nicht", "gone_text": "Die gesuchte Veranstaltung oder der Ort ist nicht auf Lumi. Hier geht es zu allen Veranstaltungen.",
+        "foot": "Lumi ist die Karte der Veranstaltungen auf Sardinien. Kostenlos, in fünf Sprachen, das ganze Jahr.", "more": "Mehr dazu an der Quelle", "limit": "Das sind die ersten {n}. Alle anderen findest du in der App.",
+        "d_list": "{h}: {n} mit Datum, Ort und Quelle. Dorffeste, Konzerte, Abende und Ausstellungen auf Lumi, der kostenlosen Veranstaltungskarte der Insel.",
+    },
+    "fr": {
+        "events": "Événements", "today": "Aujourd’hui", "weekend": "Week-end", "feasts": "Fêtes de l’année", "about": "Qui sommes-nous", "publish": "Publier un événement",
+        "open": "Ouvrir Lumi", "home": "Lumi", "menu": "Menu principal", "language": "Langue", "skip": "Aller au contenu",
+        "in_sardinia": "en Sardaigne", "island": "Sardaigne", "at": "à {x}", "in_area": "– {x}",
+        "h_all": "Événements en Sardaigne", "h_today": "Événements en Sardaigne aujourd’hui, {d}", "h_weekend": "Événements en Sardaigne ce week-end, {d}",
+        "h_month": "Événements en Sardaigne en {x}", "h_place": "Événements à {x}, Sardaigne", "h_area": "Événements en Sardaigne : {x}",
+        "t_today": "Événements en Sardaigne aujourd’hui", "t_weekend": "Événements en Sardaigne ce week-end",
+        "th_tradition": "Fêtes de village et traditions en Sardaigne", "th_culture": "Expositions, musées et culture en Sardaigne", "th_nightlife": "Soirées, concerts et musique en Sardaigne",
+        "th_food": "Événements autour de la cuisine et du vin en Sardaigne", "th_kids": "Événements pour enfants et familles en Sardaigne",
+        "s_tradition": "Fêtes et traditions", "s_culture": "Expositions et culture", "s_nightlife": "Soirées et concerts", "s_food": "Cuisine et vin", "s_kids": "Enfants et familles",
+        "n1": "1 événement", "n": "{n} événements", "summary": "{n} au programme, avec date, lieu et source.", "next": "Le prochain : « {t} », {d}{p}.",
+        "none": "Rien n’est prévu ici pour l’instant. Parcourez toute l’île ou signalez un événement : c’est gratuit.",
+        "ongoing": "En ce moment", "until": "jusqu’au {d}", "from_to": "du {a} au {b}", "updated": "Mis à jour le {d}",
+        "where": "Où", "when": "Quand", "price": "Prix", "source": "Source", "by_lumi": "rédaction de Lumi", "in_app": "Ouvrir dans l’appli", "official": "Voir la source", "map": "Voir sur la carte",
+        "check": "Les horaires et les programmes peuvent changer : vérifiez la source avant de partir.", "over": "Cet événement est terminé.", "more_place": "Autres événements à {x}", "more_days": "Aux mêmes dates en Sardaigne",
+        "by_place": "Par commune", "by_area": "Par zone", "by_theme": "Par genre", "by_month": "Par mois", "all": "Tous les événements", "gone": "Cette page n’existe pas", "gone_text": "L’événement ou le lieu que vous cherchez n’est pas sur Lumi. Repartez de tous les événements.",
+        "foot": "Lumi est la carte des événements en Sardaigne. Gratuite, en cinq langues, toute l’année.", "more": "Lire la suite à la source", "limit": "Voici les {n} premiers. Tous les autres sont dans l’appli.",
+        "d_list": "{h} : {n} avec dates, lieux et sources. Fêtes de village, concerts, soirées et expositions sur Lumi, la carte gratuite des événements de l’île.",
+    },
+    "es": {
+        "events": "Eventos", "today": "Hoy", "weekend": "Fin de semana", "feasts": "Fiestas del año", "about": "Quiénes somos", "publish": "Publica un evento",
+        "open": "Abrir Lumi", "home": "Lumi", "menu": "Menú principal", "language": "Idioma", "skip": "Ir al contenido",
+        "in_sardinia": "en Cerdeña", "island": "Cerdeña", "at": "en {x}", "in_area": "en {x}",
+        "h_all": "Eventos en Cerdeña", "h_today": "Eventos en Cerdeña hoy, {d}", "h_weekend": "Eventos en Cerdeña este fin de semana, {d}",
+        "h_month": "Eventos en Cerdeña en {x}", "h_place": "Eventos en {x}, Cerdeña", "h_area": "Eventos en {x}, Cerdeña",
+        "t_today": "Eventos en Cerdeña hoy", "t_weekend": "Eventos en Cerdeña este fin de semana",
+        "th_tradition": "Fiestas populares y tradiciones en Cerdeña", "th_culture": "Exposiciones, museos y cultura en Cerdeña", "th_nightlife": "Noches, conciertos y música en Cerdeña",
+        "th_food": "Eventos de comida y vino en Cerdeña", "th_kids": "Eventos para niños y familias en Cerdeña",
+        "s_tradition": "Fiestas y tradiciones", "s_culture": "Exposiciones y cultura", "s_nightlife": "Noches y conciertos", "s_food": "Comida y vino", "s_kids": "Niños y familias",
+        "n1": "1 evento", "n": "{n} eventos", "summary": "{n} en programa, con fecha, lugar y fuente.", "next": "El próximo es «{t}», {d}{p}.",
+        "none": "Por ahora no hay nada programado aquí. Mira toda la isla o avísanos de un evento: es gratis.",
+        "ongoing": "Ahora", "until": "hasta el {d}", "from_to": "del {a} al {b}", "updated": "Actualizado el {d}",
+        "where": "Dónde", "when": "Cuándo", "price": "Precio", "source": "Fuente", "by_lumi": "redacción de Lumi", "in_app": "Abrir en la app", "official": "Ir a la fuente", "map": "Ver en el mapa",
+        "check": "Los horarios y programas pueden cambiar: consulta la fuente antes de salir.", "over": "Este evento ha terminado.", "more_place": "Más eventos en {x}", "more_days": "En los mismos días en Cerdeña",
+        "by_place": "Por pueblo", "by_area": "Por zona", "by_theme": "Por tipo", "by_month": "Por mes", "all": "Todos los eventos", "gone": "Esta página no existe", "gone_text": "El evento o lugar que buscas no está en Lumi. Vuelve a empezar desde todos los eventos.",
+        "foot": "Lumi es el mapa de los eventos en Cerdeña. Gratis, en cinco idiomas, todo el año.", "more": "Leer más en la fuente", "limit": "Estos son los primeros {n}. Todos los demás están en la app.",
+        "d_list": "{h}: {n} con fechas, lugares y fuentes. Fiestas populares, conciertos, noches y exposiciones en Lumi, el mapa gratuito de eventos de la isla.",
+    },
+}
+
+
+# --------------------- page frame ---------------------
+
+def e(text) -> str:
+    return escape(str(text or ""), quote=True)
+
+
+def ld(data) -> str:
+    """JSON-LD that cannot close its own script tag, whatever an event title contains."""
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return '<script type="application/ld+json">' + raw.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026") + "</script>"
+
+
+ORG = {"@type": "Organization", "@id": f"{SITE}/#lumineras", "name": "Lumineras", "alternateName": ["Lumi", "LUMI", "Luminera Sardegna"], "url": f"{SITE}/",
+       "logo": f"{SITE}/img/icona.png", "email": EMAIL, "sameAs": [INSTAGRAM], "areaServed": {"@type": "AdministrativeArea", "name": "Sardegna"}}
+
+
+def crumbs(items: list) -> dict:
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": SITE + p} for i, (n, p) in enumerate(items, 1)]}
+
+
+def app_link(lang: str, path: str = "/") -> str:
+    return e(f"{APP}{path}" + ("" if lang == "it" else f"?lang={lang}"))
+
+
+def layout(lang: str, title: str, description: str, path: str, alternates: dict, body: str, data: list = (), robots: str = "",
+           image: str = None, canonical: str = None, og_type: str = "website") -> str:
+    """alternates: language -> path of the same page; the Italian one is the default for everybody else."""
+    w = T[lang]
+    alt = "".join(f'<link rel="alternate" hreflang="{k}" href="{SITE}{e(p)}">\n' for k, p in alternates.items())
+    if alternates:
+        # someone who reads none of the five languages gets English when there is one
+        alt += f'<link rel="alternate" hreflang="x-default" href="{SITE}{e(alternates.get("en") or alternates.get("it") or path)}">\n'
+    langs = "".join(f'<a href="{e(alternates.get(k) or list_path(k))}" hreflang="{k}" lang="{k}"{" aria-current=true" if k == lang else ""}>{NAMES[k]}</a>' for k in LANGS)
+    menu = [(w["events"], list_path(lang)), (w["today"], list_path(lang, WHEN["today"][lang])), (w["weekend"], list_path(lang, WHEN["weekend"][lang])),
+            (w["feasts"], fixed_path(lang, "feasts")), (w["about"], fixed_path(lang, "about")), (w["publish"], fixed_path(lang, "publish"))]
+    links = "".join(f'<a href="{p}"{" aria-current=page" if p == path else ""}>{e(n)}</a>' for n, p in menu)
+    themes = "".join(f'<a href="{list_path(lang, s[lang])}">{e(w["s_" + k])}</a>' for k, s in THEMES.items())
+    return f"""<!DOCTYPE html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<title>{e(title)}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{e(description)}">
+<meta name="robots" content="{robots or 'index,follow,max-image-preview:large,max-snippet:-1'}">
+<link rel="canonical" href="{SITE}{e(canonical or path)}">
+{alt}<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="Lumi">
+<meta property="og:locale" content="{LOCALES[lang]}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(description)}">
+<meta property="og:url" content="{SITE}{e(canonical or path)}">
+<meta property="og:image" content="{e(image or SITE + '/img/anteprima.jpg')}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5fa884">
+<link rel="icon" href="/img/icona.png">
+<link rel="stylesheet" href="/pagine.css?v=1">
+{''.join(ld(d) for d in data)}
+</head>
+<body>
+<a class="salta" href="#testo">{e(w['skip'])}</a>
+<div class="cima" role="banner">
+<a class="logo" href="{home(lang)}">LUMI</a>
+<nav aria-label="{e(w['menu'])}">{links}</nav>
+<a class="apri" href="{app_link(lang)}">{e(w['open'])}</a>
+</div>
+<main id="testo">
+{body}
+</main>
+<footer>
+<p>{e(w['foot'])}</p>
+<p class="fila">{themes}</p>
+<p class="fila">{links}<a href="{INSTAGRAM}">Instagram</a><a href="{root(lang)}/privacy.html">Privacy</a></p>
+<p class="fila" aria-label="{e(w['language'])}">{langs}</p>
+</footer>
+</body>
+</html>
+"""
