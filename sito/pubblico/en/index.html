@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lumi, the map of events in Sardinia: festivals, music, exhibitions</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="What’s on in Sardinia today, this weekend and all year: village festivals, concerts, nights out and exhibitions, town by town. Free, in five languages.">
+<meta name="theme-color" content="#5fa884">
+<link rel="icon" href="/img/icona.png">
+<link rel="preload" href="/data/eventi.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="/stile.css?v=6">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<link rel="canonical" href="https://luminerasardegna.it/en/">
+<link rel="alternate" hreflang="it" href="https://luminerasardegna.it/">
+<link rel="alternate" hreflang="en" href="https://luminerasardegna.it/en/">
+<link rel="alternate" hreflang="de" href="https://luminerasardegna.it/de/">
+<link rel="alternate" hreflang="fr" href="https://luminerasardegna.it/fr/">
+<link rel="alternate" hreflang="es" href="https://luminerasardegna.it/es/">
+<link rel="alternate" hreflang="x-default" href="https://luminerasardegna.it/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lumi">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Lumi, the map of events in Sardinia: festivals, music, exhibitions">
+<meta property="og:description" content="What’s on in Sardinia today, this weekend and all year: village festivals, concerts, nights out and exhibitions, town by town. Free, in five languages.">
+<meta property="og:url" content="https://luminerasardegna.it/en/">
+<meta property="og:image" content="https://luminerasardegna.it/img/anteprima.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://luminerasardegna.it/#lumineras","name":"Lumineras","alternateName":["Lumi","LUMI","Luminera Sardegna"],"url":"https://luminerasardegna.it/","logo":"https://luminerasardegna.it/img/icona.png","email":"luminerasardegna@gmail.com","sameAs":["https://www.instagram.com/luminerasardegna/"],"areaServed":{"@type":"AdministrativeArea","name":"Sardegna"},"description":"Lumi is the map of events in Sardinia. Free, in five languages, all year round.","slogan":"Stelle luminose sulla Sardegna, tutto l’anno"},{"@type":"WebSite","@id":"https://luminerasardegna.it/#sito","name":"Lumi","alternateName":["LUMI","Lumineras","Lumi Sardegna"],"url":"https://luminerasardegna.it/","inLanguage":["it","en","de","fr","es"],"publisher":{"@id":"https://luminerasardegna.it/#lumineras"}},{"@type":"WebApplication","name":"Lumi","url":"https://lumi.luminerasardegna.it/","applicationCategory":"TravelApplication","operatingSystem":"Web","inLanguage":["it","en","de","fr","es"],"description":"What’s on in Sardinia today, this weekend and all year: village festivals, concerts, nights out and exhibitions, town by town. Free, in five languages.","offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"},"publisher":{"@id":"https://luminerasardegna.it/#lumineras"}}]}</script>
+</head>
+<body>
+<a class="salta" href="#eventi">Skip to events</a>
+
+<header id="mappa" data-sez>
+  <canvas id="mare" aria-hidden="true"></canvas>
+  <h1 aria-label="Lumi"><span aria-hidden="true">LU</span><span aria-hidden="true">MI</span></h1>
+  <canvas id="isola" role="img" aria-label="Map of Sardinia: each light is a place with upcoming events. The same events are in the list below."></canvas>
+  <p class="marca">Lumineras<br>Bright Stars</p>
+  <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
+  <details class="lingua"><summary aria-label="Language: English">EN</summary><ul><li><a href="/" data-l="it" hreflang="it" lang="it">Italiano</a></li><li><a href="/en/" data-l="en" hreflang="en" lang="en" aria-current="true">English</a></li><li><a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a></li><li><a href="/fr/" data-l="fr" hreflang="fr" lang="fr">Français</a></li><li><a href="/es/" data-l="es" hreflang="es" lang="es">Español</a></li></ul></details>
+  <p class="lead">Every light on the island is an event. Tap one to see what’s on, village by village.</p>
+  <div class="quando" role="group" aria-label="When">
+    <button data-q="oggi">Today</button><button data-q="weekend">Weekend</button><button data-q="mese">30 days</button><button data-q="tutto">All</button>
+  </div>
+  <div class="zoom" role="group" aria-label="Map zoom"><button id="intera" hidden>Full view</button><button id="meno" aria-label="Zoom out" disabled>−</button><button id="piuz" aria-label="Zoom in">+</button></div>
+  <div id="scheda" hidden></div>
+</header>
+
+<nav aria-label="Main menu">
+  <div><a href="#mappa">Map</a><a href="#eventi">Events</a><a href="#samesa">Sa Mesa</a><a href="#manifesto">Manifesto</a></div>
+  <div><a class="ig" href="https://www.instagram.com/luminerasardegna/" aria-label="Lumineras on Instagram">IG</a><a class="apri" href="https://lumi.luminerasardegna.it/?lang=en">Open Lumi</a></div>
+</nav>
+
+<main>
+<section id="eventi" data-sez>
+  <div class="testa">
+    <h2>What’s on in Sardinia</h2>
+    <div class="vista" role="group" aria-label="View"><button data-v="elenco">List</button><button data-v="griglia">Grid</button></div>
+  </div>
+  <div class="filtri">
+    <div class="quando" role="group" aria-label="When">
+      <button data-q="oggi">Today</button><button data-q="weekend">Weekend</button><button data-q="mese">30 days</button><button data-q="tutto">All</button>
+    </div>
+    <label for="umore">Type <select id="umore"><option value="">All</option></select></label>
+  </div>
+  <div id="lista" class="elenco" aria-live="polite"></div>
+  <p class="nota">Titles stay in Italian until their translation is ready.</p>
+  <p class="altri"><button id="piu">Show more events</button> <a href="https://lumi.luminerasardegna.it/?lang=en">See everything on Lumi</a></p>
+</section>
+
+<section id="app">
+  <div>
+    <h2>The whole island in your pocket</h2>
+    <p>Lumi opens in your browser, with nothing to download. If you like it, add it to your phone’s home screen.</p>
+    <dl>
+      <div><dt>What, where, when</dt><dd>Search by type, by village and by day.</dd></div>
+      <div><dt>Map and museums</dt><dd>See what’s around you, museums included.</dd></div>
+      <div><dt>Itineraries</dt><dd>Put events together and plan your day.</dd></div>
+      <div><dt>Five languages</dt><dd>Italian, English, German, French and Spanish.</dd></div>
+    </dl>
+    <a class="tasto" href="https://lumi.luminerasardegna.it/?lang=en">Open Lumi</a>
+  </div>
+  <img src="/img/app-en.webp" width="780" height="1400" loading="lazy" alt="The Lumi screen with its events">
+</section>
+
+<section id="samesa" data-sez>
+  <div>
+    <h2>Sa Mesa means the table</h2>
+    <p>The moment when people gather to share the food and wine of the land. With Lumi you open a table at a place you like and sit down with people who share your values.</p>
+    <a class="tasto" href="https://lumi.luminerasardegna.it/mesa?lang=en">Find a table</a>
+  </div>
+  <svg id="tavola" viewBox="0 0 800 800" role="img" aria-label="A round table seen from above, laid for eight, with carasau bread in the middle"></svg>
+</section>
+
+<section id="manifesto" data-sez>
+  <h2>A network that lights up the people who help the island grow</h2>
+  <p>Every event, project or partner in the Lumineras network supports at least one of these three pillars and never works against the other two.</p>
+  <ul>
+    <li><h3>Environment</h3><p>Less waste, fewer needless journeys, more care for the landscape and its resources.</p></li>
+    <li><h3>Community</h3><p>Small villages and inland areas, traditions, the Sardinian language, crafts. Events open to everyone.</p></li>
+    <li><h3>Economy</h3><p>Short supply chains, fair work and events beyond summer too, so that value stays here.</p></li>
+  </ul>
+</section>
+
+<section id="cerca">
+  <h2>Find your event</h2>
+  <p>Good places to start, always up to date with what reaches Lumi.</p>
+  <ul><li><a href="/en/events/today">Today</a></li><li><a href="/en/events/weekend">Weekend</a></li><li><a href="/en/events">All events</a></li><li><a href="/en/events/festivals-and-traditions">Festivals and traditions</a></li><li><a href="/en/events/exhibitions-and-culture">Exhibitions and culture</a></li><li><a href="/en/events/nightlife-and-concerts">Nightlife and concerts</a></li><li><a href="/en/events/food-and-wine">Food and wine</a></li><li><a href="/en/events/kids-and-families">Kids and families</a></li><li><a href="/en/events/cagliari">Cagliari</a></li><li><a href="/en/events/sassari">Sassari</a></li><li><a href="/en/events/alghero">Alghero</a></li><li><a href="/en/events/olbia">Olbia</a></li><li><a href="/en/events/nuoro">Nuoro</a></li><li><a href="/en/events/oristano">Oristano</a></li><li><a href="/en/events/bosa">Bosa</a></li><li><a href="/en/events/carbonia">Carbonia</a></li><li><a href="/en/sardinia-festivals">Festivals of the year</a></li></ul>
+</section>
+
+<section id="partecipa">
+  <a href="https://lumi.luminerasardegna.it/create-event?lang=en"><h2>Organising an event?</h2><p>Tell us about it and we’ll light it up on the map.</p><span>Submit an event</span></a>
+  <a href="https://lumi.luminerasardegna.it/aziende?lang=en"><h2>Run a business?</h2><p>Join the network of people and places that share our values.</p><span>Become a partner</span></a>
+</section>
+</main>
+
+<footer>
+  <p class="grande">Lumineras</p>
+  <p>Bright stars over Sardinia, all year round. <a href="https://www.instagram.com/luminerasardegna/">Instagram</a> <a href="https://lumi.luminerasardegna.it/?lang=en">Lumi</a> <a href="/en/privacy.html">Privacy</a></p>
+  <p><a href="/en/about">About</a> <a href="/en/sardinia-festivals">Festivals of the year</a> <a href="/en/publish-event">Publish an event</a></p>
+  <p class="lingue"><a href="/" data-l="it" hreflang="it" lang="it">Italiano</a> <a href="/en/" data-l="en" hreflang="en" lang="en" aria-current="true">English</a> <a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a> <a href="/fr/" data-l="fr" hreflang="fr" lang="fr">Français</a> <a href="/es/" data-l="es" hreflang="es" lang="es">Español</a></p>
+</footer>
+<script id="testi" type="application/json">{"base": "/", "loc": "en-GB", "umori": {"tradition": "Traditions", "culture": "Culture & history", "nightlife": "Nightlife", "food": "Food & wine", "kids": "Kids & families", "cinema": "Cinema", "wild": "Wild & active", "newyear": "New Year’s Eve"}, "fino": "until ", "oggi": "today", "uno": "event", "piu": "events", "fin": {"oggi": "today", "weekend": "this weekend", "mese": "in 30 days", "tutto": "coming up"}, "nessuno": "No events match these filters. Try a longer period.", "carico": "Loading events…", "momento": "one moment…", "errore": "The events didn’t load. You’ll find them all on Lumi.", "chiudi": "Close", "isola": "Sardinia"}</script>
+<script src="/sito.js?v=6"></script>
+
+</body>
+</html>

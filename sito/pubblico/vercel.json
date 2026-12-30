@@ -1,0 +1,84 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": null,
+  "installCommand": null,
+  "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/sitemap-eventi.xml",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/sitemap.xml"
+    },
+    {
+      "source": "/eventi",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista"
+    },
+    {
+      "source": "/eventi/:parte",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/:parte"
+    },
+    {
+      "source": "/evento/:nome/:id",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/evento/:nome/:id"
+    },
+    {
+      "source": "/en/events",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/en/lista"
+    },
+    {
+      "source": "/en/events/:parte",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/en/lista/:parte"
+    },
+    {
+      "source": "/en/event/:nome/:id",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/en/evento/:nome/:id"
+    },
+    {
+      "source": "/de/veranstaltungen",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/de/lista"
+    },
+    {
+      "source": "/de/veranstaltungen/:parte",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/de/lista/:parte"
+    },
+    {
+      "source": "/de/veranstaltung/:nome/:id",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/de/evento/:nome/:id"
+    },
+    {
+      "source": "/fr/evenements",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/fr/lista"
+    },
+    {
+      "source": "/fr/evenements/:parte",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/fr/lista/:parte"
+    },
+    {
+      "source": "/fr/evenement/:nome/:id",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/fr/evento/:nome/:id"
+    },
+    {
+      "source": "/es/eventos",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/es/lista"
+    },
+    {
+      "source": "/es/eventos/:parte",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/es/lista/:parte"
+    },
+    {
+      "source": "/es/evento/:nome/:id",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/es/evento/:nome/:id"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
+}

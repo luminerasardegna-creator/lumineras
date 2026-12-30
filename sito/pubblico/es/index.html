@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lumi, el mapa de los eventos en Cerdeña: fiestas, música, exposiciones</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Qué hacer en Cerdeña hoy, el fin de semana y todo el año: fiestas populares, conciertos, noches y exposiciones, pueblo a pueblo. Gratis y en cinco idiomas.">
+<meta name="theme-color" content="#5fa884">
+<link rel="icon" href="/img/icona.png">
+<link rel="preload" href="/data/eventi.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="/stile.css?v=6">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<link rel="canonical" href="https://luminerasardegna.it/es/">
+<link rel="alternate" hreflang="it" href="https://luminerasardegna.it/">
+<link rel="alternate" hreflang="en" href="https://luminerasardegna.it/en/">
+<link rel="alternate" hreflang="de" href="https://luminerasardegna.it/de/">
+<link rel="alternate" hreflang="fr" href="https://luminerasardegna.it/fr/">
+<link rel="alternate" hreflang="es" href="https://luminerasardegna.it/es/">
+<link rel="alternate" hreflang="x-default" href="https://luminerasardegna.it/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lumi">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Lumi, el mapa de los eventos en Cerdeña: fiestas, música, exposiciones">
+<meta property="og:description" content="Qué hacer en Cerdeña hoy, el fin de semana y todo el año: fiestas populares, conciertos, noches y exposiciones, pueblo a pueblo. Gratis y en cinco idiomas.">
+<meta property="og:url" content="https://luminerasardegna.it/es/">
+<meta property="og:image" content="https://luminerasardegna.it/img/anteprima.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://luminerasardegna.it/#lumineras","name":"Lumineras","alternateName":["Lumi","LUMI","Luminera Sardegna"],"url":"https://luminerasardegna.it/","logo":"https://luminerasardegna.it/img/icona.png","email":"luminerasardegna@gmail.com","sameAs":["https://www.instagram.com/luminerasardegna/"],"areaServed":{"@type":"AdministrativeArea","name":"Sardegna"},"description":"Lumi es el mapa de los eventos en Cerdeña. Gratis, en cinco idiomas, todo el año.","slogan":"Stelle luminose sulla Sardegna, tutto l’anno"},{"@type":"WebSite","@id":"https://luminerasardegna.it/#sito","name":"Lumi","alternateName":["LUMI","Lumineras","Lumi Sardegna"],"url":"https://luminerasardegna.it/","inLanguage":["it","en","de","fr","es"],"publisher":{"@id":"https://luminerasardegna.it/#lumineras"}},{"@type":"WebApplication","name":"Lumi","url":"https://lumi.luminerasardegna.it/","applicationCategory":"TravelApplication","operatingSystem":"Web","inLanguage":["it","en","de","fr","es"],"description":"Qué hacer en Cerdeña hoy, el fin de semana y todo el año: fiestas populares, conciertos, noches y exposiciones, pueblo a pueblo. Gratis y en cinco idiomas.","offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"},"publisher":{"@id":"https://luminerasardegna.it/#lumineras"}}]}</script>
+</head>
+<body>
+<a class="salta" href="#eventi">Ir a los eventos</a>
+
+<header id="mappa" data-sez>
+  <canvas id="mare" aria-hidden="true"></canvas>
+  <h1 aria-label="Lumi"><span aria-hidden="true">LU</span><span aria-hidden="true">MI</span></h1>
+  <canvas id="isola" role="img" aria-label="Mapa de Cerdeña: cada luz es un lugar con eventos programados. Los mismos eventos están en la lista de abajo."></canvas>
+  <p class="marca">Lumineras<br>Estrellas luminosas</p>
+  <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
+  <details class="lingua"><summary aria-label="Idioma: Español">ES</summary><ul><li><a href="/" data-l="it" hreflang="it" lang="it">Italiano</a></li><li><a href="/en/" data-l="en" hreflang="en" lang="en">English</a></li><li><a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a></li><li><a href="/fr/" data-l="fr" hreflang="fr" lang="fr">Français</a></li><li><a href="/es/" data-l="es" hreflang="es" lang="es" aria-current="true">Español</a></li></ul></details>
+  <p class="lead">Cada luz de la isla es un evento. Toca una y descubre qué pasa, pueblo a pueblo.</p>
+  <div class="quando" role="group" aria-label="Cuándo">
+    <button data-q="oggi">Hoy</button><button data-q="weekend">Finde</button><button data-q="mese">30 días</button><button data-q="tutto">Todo</button>
+  </div>
+  <div class="zoom" role="group" aria-label="Zoom del mapa"><button id="intera" hidden>Vista completa</button><button id="meno" aria-label="Reducir el mapa" disabled>−</button><button id="piuz" aria-label="Ampliar el mapa">+</button></div>
+  <div id="scheda" hidden></div>
+</header>
+
+<nav aria-label="Menú principal">
+  <div><a href="#mappa">Mapa</a><a href="#eventi">Eventos</a><a href="#samesa">Sa Mesa</a><a href="#manifesto">Manifiesto</a></div>
+  <div><a class="ig" href="https://www.instagram.com/luminerasardegna/" aria-label="Lumineras en Instagram">IG</a><a class="apri" href="https://lumi.luminerasardegna.it/?lang=es">Abrir Lumi</a></div>
+</nav>
+
+<main>
+<section id="eventi" data-sez>
+  <div class="testa">
+    <h2>Qué pasa en Cerdeña</h2>
+    <div class="vista" role="group" aria-label="Vista"><button data-v="elenco">Lista</button><button data-v="griglia">Cuadrícula</button></div>
+  </div>
+  <div class="filtri">
+    <div class="quando" role="group" aria-label="Cuándo">
+      <button data-q="oggi">Hoy</button><button data-q="weekend">Finde</button><button data-q="mese">30 días</button><button data-q="tutto">Todo</button>
+    </div>
+    <label for="umore">Tipo <select id="umore"><option value="">Todos</option></select></label>
+  </div>
+  <div id="lista" class="elenco" aria-live="polite"></div>
+  <p class="nota">Los títulos siguen en italiano hasta que su traducción esté lista.</p>
+  <p class="altri"><button id="piu">Mostrar más eventos</button> <a href="https://lumi.luminerasardegna.it/?lang=es">Ver todo en Lumi</a></p>
+</section>
+
+<section id="app">
+  <div>
+    <h2>Toda la isla en tu bolsillo</h2>
+    <p>Lumi se abre en el navegador, sin descargar nada. Si te gusta, añádela a la pantalla de inicio de tu móvil.</p>
+    <dl>
+      <div><dt>Qué, dónde, cuándo</dt><dd>Busca por tipo, por pueblo y por día.</dd></div>
+      <div><dt>Mapa y museos</dt><dd>Mira qué hay a tu alrededor, museos incluidos.</dd></div>
+      <div><dt>Itinerarios</dt><dd>Combina los eventos y prepara tu día.</dd></div>
+      <div><dt>Cinco idiomas</dt><dd>Italiano, inglés, alemán, francés y español.</dd></div>
+    </dl>
+    <a class="tasto" href="https://lumi.luminerasardegna.it/?lang=es">Abrir Lumi</a>
+  </div>
+  <img src="/img/app-es.webp" width="780" height="1400" loading="lazy" alt="La pantalla de Lumi con los eventos">
+</section>
+
+<section id="samesa" data-sez>
+  <div>
+    <h2>Sa Mesa es la mesa</h2>
+    <p>El momento de reunirse y compartir la comida y el vino de la tierra. Con Lumi abres una mesa en un local que te gusta y te sientas con personas que comparten tus valores.</p>
+    <a class="tasto" href="https://lumi.luminerasardegna.it/mesa?lang=es">Encontrar una mesa</a>
+  </div>
+  <svg id="tavola" viewBox="0 0 800 800" role="img" aria-label="Una mesa redonda vista desde arriba, puesta para ocho, con pan carasau en el centro"></svg>
+</section>
+
+<section id="manifesto" data-sez>
+  <h2>Una red que da luz a quienes hacen crecer la isla</h2>
+  <p>Cada evento, proyecto o socio de la red Lumineras contribuye al menos a uno de estos tres pilares y no va en contra de los otros dos.</p>
+  <ul>
+    <li><h3>Medio ambiente</h3><p>Menos residuos, menos desplazamientos inútiles, más cuidado del paisaje y los recursos.</p></li>
+    <li><h3>Comunidad</h3><p>Pueblos pequeños y zonas del interior, tradiciones, lengua sarda, oficios. Eventos abiertos a todos.</p></li>
+    <li><h3>Economía</h3><p>Cadena corta, trabajo justo y eventos también fuera del verano, para que el valor se quede aquí.</p></li>
+  </ul>
+</section>
+
+<section id="cerca">
+  <h2>Encuentra tu evento</h2>
+  <p>Buenos puntos de partida, siempre al día con lo que llega a Lumi.</p>
+  <ul><li><a href="/es/eventos/hoy">Hoy</a></li><li><a href="/es/eventos/fin-de-semana">Fin de semana</a></li><li><a href="/es/eventos">Todos los eventos</a></li><li><a href="/es/eventos/fiestas-y-tradiciones">Fiestas y tradiciones</a></li><li><a href="/es/eventos/exposiciones-y-cultura">Exposiciones y cultura</a></li><li><a href="/es/eventos/noches-y-conciertos">Noches y conciertos</a></li><li><a href="/es/eventos/comida-y-vino">Comida y vino</a></li><li><a href="/es/eventos/ninos-y-familias">Niños y familias</a></li><li><a href="/es/eventos/cagliari">Cagliari</a></li><li><a href="/es/eventos/sassari">Sassari</a></li><li><a href="/es/eventos/alghero">Alghero</a></li><li><a href="/es/eventos/olbia">Olbia</a></li><li><a href="/es/eventos/nuoro">Nuoro</a></li><li><a href="/es/eventos/oristano">Oristano</a></li><li><a href="/es/eventos/bosa">Bosa</a></li><li><a href="/es/eventos/carbonia">Carbonia</a></li><li><a href="/es/fiestas-en-cerdena">Fiestas del año</a></li></ul>
+</section>
+
+<section id="partecipa">
+  <a href="https://lumi.luminerasardegna.it/create-event?lang=es"><h2>¿Organizas un evento?</h2><p>Cuéntanoslo y lo encendemos en el mapa.</p><span>Proponer un evento</span></a>
+  <a href="https://lumi.luminerasardegna.it/aziende?lang=es"><h2>¿Tienes un negocio?</h2><p>Únete a la red de quienes comparten nuestros valores.</p><span>Hazte socio</span></a>
+</section>
+</main>
+
+<footer>
+  <p class="grande">Lumineras</p>
+  <p>Estrellas luminosas sobre Cerdeña, todo el año. <a href="https://www.instagram.com/luminerasardegna/">Instagram</a> <a href="https://lumi.luminerasardegna.it/?lang=es">Lumi</a> <a href="/es/privacy.html">Privacidad</a></p>
+  <p><a href="/es/quienes-somos">Quiénes somos</a> <a href="/es/fiestas-en-cerdena">Fiestas del año</a> <a href="/es/publicar-evento">Publica un evento</a></p>
+  <p class="lingue"><a href="/" data-l="it" hreflang="it" lang="it">Italiano</a> <a href="/en/" data-l="en" hreflang="en" lang="en">English</a> <a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a> <a href="/fr/" data-l="fr" hreflang="fr" lang="fr">Français</a> <a href="/es/" data-l="es" hreflang="es" lang="es" aria-current="true">Español</a></p>
+</footer>
+<script id="testi" type="application/json">{"base": "/", "loc": "es-ES", "umori": {"tradition": "Tradiciones", "culture": "Cultura e historia", "nightlife": "Vida nocturna", "food": "Gastronomía y vino", "kids": "Niños y familias", "cinema": "Cine", "wild": "Naturaleza activa", "newyear": "Nochevieja"}, "fino": "hasta el ", "oggi": "hoy", "uno": "evento", "piu": "eventos", "fin": {"oggi": "hoy", "weekend": "este finde", "mese": "en 30 días", "tutto": "próximos"}, "nessuno": "No hay eventos con estos filtros. Prueba un periodo más largo.", "carico": "Cargando los eventos…", "momento": "un momento…", "errore": "Los eventos no se han cargado. Los encuentras todos en Lumi.", "chiudi": "Cerrar", "isola": "Cerdeña"}</script>
+<script src="/sito.js?v=6"></script>
+
+</body>
+</html>

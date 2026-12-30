@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lumi, la carte des événements en Sardaigne : fêtes, concerts, expos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Que faire en Sardaigne aujourd’hui, ce week-end et toute l’année : fêtes de village, concerts, soirées et expositions, commune par commune. Gratuit, en cinq langues.">
+<meta name="theme-color" content="#5fa884">
+<link rel="icon" href="/img/icona.png">
+<link rel="preload" href="/data/eventi.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="/stile.css?v=6">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<link rel="canonical" href="https://luminerasardegna.it/fr/">
+<link rel="alternate" hreflang="it" href="https://luminerasardegna.it/">
+<link rel="alternate" hreflang="en" href="https://luminerasardegna.it/en/">
+<link rel="alternate" hreflang="de" href="https://luminerasardegna.it/de/">
+<link rel="alternate" hreflang="fr" href="https://luminerasardegna.it/fr/">
+<link rel="alternate" hreflang="es" href="https://luminerasardegna.it/es/">
+<link rel="alternate" hreflang="x-default" href="https://luminerasardegna.it/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lumi">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Lumi, la carte des événements en Sardaigne : fêtes, concerts, expos">
+<meta property="og:description" content="Que faire en Sardaigne aujourd’hui, ce week-end et toute l’année : fêtes de village, concerts, soirées et expositions, commune par commune. Gratuit, en cinq langues.">
+<meta property="og:url" content="https://luminerasardegna.it/fr/">
+<meta property="og:image" content="https://luminerasardegna.it/img/anteprima.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://luminerasardegna.it/#lumineras","name":"Lumineras","alternateName":["Lumi","LUMI","Luminera Sardegna"],"url":"https://luminerasardegna.it/","logo":"https://luminerasardegna.it/img/icona.png","email":"luminerasardegna@gmail.com","sameAs":["https://www.instagram.com/luminerasardegna/"],"areaServed":{"@type":"AdministrativeArea","name":"Sardegna"},"description":"Lumi est la carte des événements en Sardaigne. Gratuite, en cinq langues, toute l’année.","slogan":"Stelle luminose sulla Sardegna, tutto l’anno"},{"@type":"WebSite","@id":"https://luminerasardegna.it/#sito","name":"Lumi","alternateName":["LUMI","Lumineras","Lumi Sardegna"],"url":"https://luminerasardegna.it/","inLanguage":["it","en","de","fr","es"],"publisher":{"@id":"https://luminerasardegna.it/#lumineras"}},{"@type":"WebApplication","name":"Lumi","url":"https://lumi.luminerasardegna.it/","applicationCategory":"TravelApplication","operatingSystem":"Web","inLanguage":["it","en","de","fr","es"],"description":"Que faire en Sardaigne aujourd’hui, ce week-end et toute l’année : fêtes de village, concerts, soirées et expositions, commune par commune. Gratuit, en cinq langues.","offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"},"publisher":{"@id":"https://luminerasardegna.it/#lumineras"}}]}</script>
+</head>
+<body>
+<a class="salta" href="#eventi">Aller aux événements</a>
+
+<header id="mappa" data-sez>
+  <canvas id="mare" aria-hidden="true"></canvas>
+  <h1 aria-label="Lumi"><span aria-hidden="true">LU</span><span aria-hidden="true">MI</span></h1>
+  <canvas id="isola" role="img" aria-label="Carte de la Sardaigne : chaque lumière est un lieu avec des événements à venir. Les mêmes événements figurent dans la liste ci-dessous."></canvas>
+  <p class="marca">Lumineras<br>Étoiles lumineuses</p>
+  <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
+  <details class="lingua"><summary aria-label="Langue: Français">FR</summary><ul><li><a href="/" data-l="it" hreflang="it" lang="it">Italiano</a></li><li><a href="/en/" data-l="en" hreflang="en" lang="en">English</a></li><li><a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a></li><li><a href="/fr/" data-l="fr" hreflang="fr" lang="fr" aria-current="true">Français</a></li><li><a href="/es/" data-l="es" hreflang="es" lang="es">Español</a></li></ul></details>
+  <p class="lead">Chaque lumière est un événement. Touches-en une et découvre l’île, village par village.</p>
+  <div class="quando" role="group" aria-label="Quand">
+    <button data-q="oggi">Aujourd’hui</button><button data-q="weekend">Week-end</button><button data-q="mese">30 jours</button><button data-q="tutto">Tout</button>
+  </div>
+  <div class="zoom" role="group" aria-label="Zoom de la carte"><button id="intera" hidden>Vue entière</button><button id="meno" aria-label="Réduire la carte" disabled>−</button><button id="piuz" aria-label="Agrandir la carte">+</button></div>
+  <div id="scheda" hidden></div>
+</header>
+
+<nav aria-label="Menu principal">
+  <div><a href="#mappa">Carte</a><a href="#eventi">Agenda</a><a href="#samesa">Sa Mesa</a><a href="#manifesto">Manifeste</a></div>
+  <div><a class="ig" href="https://www.instagram.com/luminerasardegna/" aria-label="Lumineras sur Instagram">IG</a><a class="apri" href="https://lumi.luminerasardegna.it/?lang=fr">Ouvrir Lumi</a></div>
+</nav>
+
+<main>
+<section id="eventi" data-sez>
+  <div class="testa">
+    <h2>Que se passe-t-il en Sardaigne</h2>
+    <div class="vista" role="group" aria-label="Vue"><button data-v="elenco">Liste</button><button data-v="griglia">Grille</button></div>
+  </div>
+  <div class="filtri">
+    <div class="quando" role="group" aria-label="Quand">
+      <button data-q="oggi">Aujourd’hui</button><button data-q="weekend">Week-end</button><button data-q="mese">30 jours</button><button data-q="tutto">Tout</button>
+    </div>
+    <label for="umore">Genre <select id="umore"><option value="">Tous</option></select></label>
+  </div>
+  <div id="lista" class="elenco" aria-live="polite"></div>
+  <p class="nota">Les titres restent en italien tant que leur traduction n’est pas prête.</p>
+  <p class="altri"><button id="piu">Afficher plus d’événements</button> <a href="https://lumi.luminerasardegna.it/?lang=fr">Tout voir sur Lumi</a></p>
+</section>
+
+<section id="app">
+  <div>
+    <h2>Toute l’île dans ta poche</h2>
+    <p>Lumi s’ouvre dans le navigateur, sans rien télécharger. Si ça te plaît, ajoute-la à l’écran d’accueil de ton téléphone.</p>
+    <dl>
+      <div><dt>Quoi, où, quand</dt><dd>Cherche par genre, par village et par jour.</dd></div>
+      <div><dt>Carte et musées</dt><dd>Vois ce qu’il y a autour de toi, musées compris.</dd></div>
+      <div><dt>Itinéraires</dt><dd>Rassemble les événements et prépare ta journée.</dd></div>
+      <div><dt>Cinq langues</dt><dd>Italien, anglais, allemand, français et espagnol.</dd></div>
+    </dl>
+    <a class="tasto" href="https://lumi.luminerasardegna.it/?lang=fr">Ouvrir Lumi</a>
+  </div>
+  <img src="/img/app-fr.webp" width="780" height="1400" loading="lazy" alt="L’écran de Lumi avec les événements">
+</section>
+
+<section id="samesa" data-sez>
+  <div>
+    <h2>Sa Mesa, c’est la table</h2>
+    <p>Le moment où l’on se réunit pour partager la cuisine et le vin du territoire. Avec Lumi, tu ouvres une tablée dans un lieu qui te plaît et tu t’assieds avec des personnes qui partagent tes valeurs.</p>
+    <a class="tasto" href="https://lumi.luminerasardegna.it/mesa?lang=fr">Trouver une tablée</a>
+  </div>
+  <svg id="tavola" viewBox="0 0 800 800" role="img" aria-label="Une table ronde vue d’en haut, dressée pour huit, avec du pain carasau au centre"></svg>
+</section>
+
+<section id="manifesto" data-sez>
+  <h2>Un réseau qui met en lumière ceux qui font grandir l’île</h2>
+  <p>Chaque événement, projet ou partenaire du réseau Lumineras contribue à au moins un de ces trois piliers et ne va pas à l’encontre des deux autres.</p>
+  <ul>
+    <li><h3>Environnement</h3><p>Moins de déchets, moins de trajets inutiles, plus d’attention au paysage et aux ressources.</p></li>
+    <li><h3>Communauté</h3><p>Petits villages et arrière-pays, traditions, langue sarde, métiers. Des événements ouverts à tous.</p></li>
+    <li><h3>Économie</h3><p>Circuits courts, travail juste, événements même hors de l’été, pour que la valeur reste ici.</p></li>
+  </ul>
+</section>
+
+<section id="cerca">
+  <h2>Trouvez votre événement</h2>
+  <p>De bons points de départ, toujours à jour avec ce qui arrive sur Lumi.</p>
+  <ul><li><a href="/fr/evenements/aujourd-hui">Aujourd’hui</a></li><li><a href="/fr/evenements/week-end">Week-end</a></li><li><a href="/fr/evenements">Tous les événements</a></li><li><a href="/fr/evenements/fetes-et-traditions">Fêtes et traditions</a></li><li><a href="/fr/evenements/expositions-et-culture">Expositions et culture</a></li><li><a href="/fr/evenements/soirees-et-concerts">Soirées et concerts</a></li><li><a href="/fr/evenements/gastronomie-et-vin">Cuisine et vin</a></li><li><a href="/fr/evenements/enfants-et-familles">Enfants et familles</a></li><li><a href="/fr/evenements/cagliari">Cagliari</a></li><li><a href="/fr/evenements/sassari">Sassari</a></li><li><a href="/fr/evenements/alghero">Alghero</a></li><li><a href="/fr/evenements/olbia">Olbia</a></li><li><a href="/fr/evenements/nuoro">Nuoro</a></li><li><a href="/fr/evenements/oristano">Oristano</a></li><li><a href="/fr/evenements/bosa">Bosa</a></li><li><a href="/fr/evenements/carbonia">Carbonia</a></li><li><a href="/fr/fetes-en-sardaigne">Fêtes de l’année</a></li></ul>
+</section>
+
+<section id="partecipa">
+  <a href="https://lumi.luminerasardegna.it/create-event?lang=fr"><h2>Tu organises un événement ?</h2><p>Signale-le et nous l’allumons sur la carte.</p><span>Signaler un événement</span></a>
+  <a href="https://lumi.luminerasardegna.it/aziende?lang=fr"><h2>Tu as une activité ?</h2><p>Rejoins le réseau de celles et ceux qui partagent nos valeurs.</p><span>Devenir partenaire</span></a>
+</section>
+</main>
+
+<footer>
+  <p class="grande">Lumineras</p>
+  <p>Étoiles lumineuses sur la Sardaigne, toute l’année. <a href="https://www.instagram.com/luminerasardegna/">Instagram</a> <a href="https://lumi.luminerasardegna.it/?lang=fr">Lumi</a> <a href="/fr/privacy.html">Confidentialité</a></p>
+  <p><a href="/fr/a-propos">Qui sommes-nous</a> <a href="/fr/fetes-en-sardaigne">Fêtes de l’année</a> <a href="/fr/publier-un-evenement">Publier un événement</a></p>
+  <p class="lingue"><a href="/" data-l="it" hreflang="it" lang="it">Italiano</a> <a href="/en/" data-l="en" hreflang="en" lang="en">English</a> <a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a> <a href="/fr/" data-l="fr" hreflang="fr" lang="fr" aria-current="true">Français</a> <a href="/es/" data-l="es" hreflang="es" lang="es">Español</a></p>
+</footer>
+<script id="testi" type="application/json">{"base": "/", "loc": "fr-FR", "umori": {"tradition": "Traditions", "culture": "Culture et histoire", "nightlife": "Vie nocturne", "food": "Gastronomie et vin", "kids": "Enfants et familles", "cinema": "Cinéma", "wild": "Nature et sport", "newyear": "Réveillon"}, "fino": "jusqu’au ", "oggi": "aujourd’hui", "uno": "date", "piu": "dates", "fin": {"oggi": "aujourd’hui", "weekend": "ce week-end", "mese": "en 30 jours", "tutto": "à venir"}, "nessuno": "Aucun événement avec ces filtres. Essaie une période plus longue.", "carico": "Chargement des événements…", "momento": "un instant…", "errore": "Les événements ne se sont pas chargés. Tu les trouves tous sur Lumi.", "chiudi": "Fermer", "isola": "Sardaigne"}</script>
+<script src="/sito.js?v=6"></script>
+
+</body>
+</html>
