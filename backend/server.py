@@ -1,3 +1,5 @@
+from memory import share_heaps
+share_heaps()     # before the other imports, which may start threads
 import random
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query, BackgroundTasks, UploadFile, File, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials

@@ -24,6 +24,7 @@ from fastapi.responses import HTMLResponse
 from comuni import COMUNI_POS
 from core import db
 from event_covers import FORMATS, render_cover
+from memory import release
 from recap import AREAS, SLUGS, TZ, _CINEMA, _NOT_EVENTS, _UNKNOWN, _dt, _same, comune_of, nice_title, slug
 from scraping import is_placeholder_image, is_public_url
 from seo_layout import (LANGS, MONTHS, ORG, SITE, T, THEMES, WHEN, app_link, cover_path, crumbs, day_text, e, event_path, home, layout,
@@ -497,7 +498,15 @@ async def _photo(url: str):
     return None
 
 
-_drawing = asyncio.Semaphore(2)     # each picture takes tens of MB while it is drawn
+_covers = asyncio.Semaphore(2)     # a poster can be 12 MB: at most two are kept while they wait
+_drawing = asyncio.Lock()          # a picture takes over 100 MB while it is drawn: one at a time
+
+
+def _draw(*what) -> bytes:
+    try:
+        return render_cover(*what)
+    finally:
+        release()
 
 
 @router.api_route("/pagine/{lang}/copertina/{event_id}/{file}", include_in_schema=False, methods=["GET", "HEAD"])
@@ -506,10 +515,11 @@ async def seo_cover(lang: str, event_id: str, file: str):
     ev = (await _find(event_id))[2] if lang in LANGS and kind in FORMATS else None
     if not ev:
         return Response(status_code=404, headers={"Cache-Control": "public, max-age=0, s-maxage=60"})
-    async with _drawing:
+    async with _covers:
         photo = await _photo(ev["image"]) if ev["image"] else None
         spot = COMUNI_POS[ev["town"]][1:3] if ev["town"] else ev["pos"]
-        jpg = await run_in_threadpool(render_cover, kind, title_of(ev, lang)[0], when_text(ev, lang), where_text(ev), photo, spot)
+        async with _drawing:
+            jpg = await run_in_threadpool(_draw, kind, title_of(ev, lang)[0], when_text(ev, lang), where_text(ev), photo, spot)
     # without a poster that should be there, try again soon
     keep = "public, max-age=86400, s-maxage=604800" if photo or not ev["image"] else "public, max-age=300, s-maxage=600"
     return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": keep})

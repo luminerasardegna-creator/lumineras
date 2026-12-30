@@ -122,3 +122,30 @@ def test_covers():
             with Image.open(io.BytesIO(render_cover(kind, title, "sabato 2 gennaio", "Teatro comunale, San Nicolò d’Arcidano " * 3, photo, (40.56, 8.32)))) as im:
                 assert im.size == (w, h) and im.format == "JPEG"
     assert render_cover("post", "Senza luogo", "sabato 2 gennaio", "")
+
+
+def test_covers_are_drawn_one_at_a_time(monkeypatch):
+    import asyncio
+    import threading
+    import time
+    busy, most, lock = [0], [0], threading.Lock()
+
+    def draw(*_):
+        with lock:
+            busy[0] += 1
+            most[0] = max(most[0], busy[0])
+        time.sleep(0.02)
+        with lock:
+            busy[0] -= 1
+        return b"jpg"
+
+    async def find(_):
+        return TODAY, EVS, {**BY["a"], "image": ""}, None
+
+    monkeypatch.setattr(seo, "render_cover", draw)
+    monkeypatch.setattr(seo, "_find", find)
+
+    async def many():
+        return await asyncio.gather(*(seo.seo_cover("it", "a", "post.jpg") for _ in range(6)))
+    assert [r.body for r in asyncio.run(many())] == [b"jpg"] * 6
+    assert most[0] == 1
