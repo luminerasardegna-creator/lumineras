@@ -804,8 +804,8 @@ MANUAL_EVENTS = [
     {
         "id": "manual-ogulone-ottana-2027",
         "title": "S'Ogulone de Sant'Antoni – Ottana",
-        "description": "Il grande falò di Sant'Antonio Abate a Ottana: benedizione del fuoco, pane votivo e prima uscita delle maschere di Boes, Merdules e Filonzana, con balli e cena in piazza.",
-        "start": "2027-01-16T16:00:00+01:00", "end": "2027-01-16T23:59:00+01:00",
+        "description": "Il grande falò di Sant'Antonio Abate a Ottana: benedizione del fuoco, pane votivo e prima uscita delle maschere di Boes, Merdules e Filonzana, con balli e cena in piazza. Orario del 2027 non ancora annunciato: verifica con gli organizzatori.",
+        "start": "2027-01-16T00:00:00+01:00", "end": "2027-01-16T23:59:00+01:00",
         "location_name": "Ottana", "address_complete": "Ottana (NU)",
         "lat": 40.2348, "lon": 9.0447, "moods": [TRAD], "is_free": True, "price": None,
         "link": "https://www.sardegnaturismo.it/it/eventi/sogulone-de-santantoni",
@@ -4127,6 +4127,17 @@ MANUAL_EVENTS += [
      "start": '2027-01-24T09:00:00+01:00', "end": None, "location_name": 'Mia Cross Park', "address_complete": 'Mia Cross Park, Ottana',
      "lat": 40.2348, "lon": 9.0447, "moods": [WILD], "is_free": None, "price": None,
      "link": 'https://www.instagram.com/comitato_sannicola2027/'},
+    # The Sartiglia itself: dates from the Comune's notice (algheronotizie.com, 29/12/2026) and oristanonoi.it; 2027 times not out yet
+    *[{"id": f"manual-sartiglia-oristano-{key}-2027", "title": title, "description": text + " Orari del 2027 non ancora annunciati: verifica sul programma ufficiale.",
+       "start": f"2027-02-{day}T00:00:00+01:00", "end": f"2027-02-{day}T23:59:00+01:00", "location_name": "Via Duomo e via Mazzini", "address_complete": "Via Duomo, Oristano",
+       "lat": 39.9036, "lon": 8.5917, "moods": [TRAD, CULTURE], "is_free": None, "price": None, "link": "https://www.sartiglia.info/"}
+      for key, day, title, text in [
+          ("contadini", "07", "Sartiglia di Oristano – la corsa del Gremio dei Contadini",
+           "La corsa alla stella della domenica di carnevale: cavalieri in maschera al galoppo in via Duomo, poi le pariglie in via Mazzini. Su Componidori è Salvatore Pau."),
+          ("sartigliedda", "08", "Sartigliedda di Oristano – la corsa dei più giovani",
+           "Il lunedì di carnevale la corsa alla stella dei bambini e dei ragazzi, a cura della Pro Loco. Guida la corsa Laura Firinu."),
+          ("falegnami", "09", "Sartiglia di Oristano – la corsa del Gremio dei Falegnami",
+           "La corsa alla stella del martedì di carnevale: cavalieri in maschera al galoppo in via Duomo, poi le pariglie in via Mazzini. Su Componidori è Fabio Chessa.")]],
     {"id": 'manual-sartiglia-giganti-wiigoo-2027', "title": "Sartiglia e Giganti di Mont'e Prama – weekend in gita",
      "description": 'Due giorni e una notte, il 6 e 7 febbraio, con partenza da Alghero e Sassari. Prenotazioni Wiigoo: 351 356 5140, info@wiigoo.it. Orario non indicato: verifica con gli organizzatori.',
      "start": '2027-02-06T00:00:00+01:00', "end": '2027-02-07T23:59:00+01:00', "location_name": 'Oristano', "address_complete": 'Oristano',
@@ -4932,6 +4943,11 @@ async def _fix_times(db):
     # Romeu e Gjuliedda, Tempio (Il Tacco di Bacco): came in without the time, the poster says 21:00
     await db.events.update_one({"id": "876e3dfa-9147-434d-8915-7c84bc6d52f4", "start_datetime": {"$regex": "^2027-01-05T00:00"}},
                                {"$set": {"start_datetime": "2027-01-05T21:00:00+01:00", "end_datetime": None}})
+    # Carnival 2027: Shrove Tuesday is 9 February, sagritaly.com gave the 12th for Mamoiada; Ottana's 16:00 was the time of 2025
+    await db.events.update_one({"id": "578c1baa-496a-463a-97db-f8a7b766c949", "end_datetime": {"$gte": "2027-02-10"}},
+                               {"$set": {"end_datetime": "2027-02-09T23:59:00+01:00"}})
+    await db.events.update_one({"id": "manual-ogulone-ottana-2027", "start_datetime": {"$regex": "^2027-01-16T16:00"}},
+                               {"$set": {"start_datetime": "2027-01-16T00:00:00+01:00"}})
     for eid, new in _CHANGES.items():
         names = {"link": "ticket_link", "title": "title_it", "start": "start_datetime", "end": "end_datetime", "lat": "latitude", "lon": "longitude", "is_free": "is_free"}
         await db.events.update_one({"id": eid, "start_datetime": _OLD_STARTS[eid]},

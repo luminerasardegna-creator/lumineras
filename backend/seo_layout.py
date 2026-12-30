@@ -62,6 +62,7 @@ FIXED = {
     "about": {"it": "chi-siamo", "en": "about", "de": "ueber-uns", "fr": "a-propos", "es": "quienes-somos"},
     "feasts": {"it": "feste-in-sardegna", "en": "sardinia-festivals", "de": "feste-auf-sardinien", "fr": "fetes-en-sardaigne", "es": "fiestas-en-cerdena"},
     "publish": {"it": "pubblica-evento", "en": "publish-event", "de": "veranstaltung-eintragen", "fr": "publier-un-evenement", "es": "publicar-evento"},
+    "articles": {"it": "articoli", "en": "articles", "de": "artikel", "fr": "articles", "es": "articulos"},
 }
 
 
@@ -89,7 +90,7 @@ def fixed_path(lang: str, page: str) -> str:
 
 T = {
     "it": {
-        "events": "Eventi", "today": "Oggi", "weekend": "Weekend", "feasts": "Feste dell’anno", "about": "Chi siamo", "publish": "Pubblica un evento",
+        "events": "Eventi", "today": "Oggi", "weekend": "Weekend", "feasts": "Feste dell’anno", "articles": "Articoli", "about": "Chi siamo", "publish": "Pubblica un evento",
         "open": "Apri Lumi", "home": "Lumi", "menu": "Menu principale", "language": "Lingua", "skip": "Vai al contenuto",
         "in_sardinia": "in Sardegna", "island": "Sardegna", "at": "a {x}", "in_area": "in {x}",
         "h_all": "Eventi in Sardegna", "h_today": "Eventi in Sardegna oggi, {d}", "h_weekend": "Eventi in Sardegna nel weekend, {d}",
@@ -108,7 +109,7 @@ T = {
         "d_list": "{h}: {n} con date, luoghi e fonti. Sagre, serate, concerti e mostre su Lumi, la mappa gratuita degli eventi dell’isola.",
     },
     "en": {
-        "events": "Events", "today": "Today", "weekend": "Weekend", "feasts": "Festivals of the year", "about": "About", "publish": "Publish an event",
+        "events": "Events", "today": "Today", "weekend": "Weekend", "feasts": "Festivals of the year", "articles": "Articles", "about": "About", "publish": "Publish an event",
         "open": "Open Lumi", "home": "Lumi", "menu": "Main menu", "language": "Language", "skip": "Skip to content",
         "in_sardinia": "in Sardinia", "island": "Sardinia", "at": "in {x}", "in_area": "in {x}",
         "h_all": "Events in Sardinia", "h_today": "Events in Sardinia today, {d}", "h_weekend": "Events in Sardinia this weekend, {d}",
@@ -127,7 +128,7 @@ T = {
         "d_list": "{h}: {n} with dates, places and sources. Village festivals, concerts, nights out and exhibitions on Lumi, the island’s free event map.",
     },
     "de": {
-        "events": "Veranstaltungen", "today": "Heute", "weekend": "Wochenende", "feasts": "Feste im Jahr", "about": "Über uns", "publish": "Veranstaltung eintragen",
+        "events": "Veranstaltungen", "today": "Heute", "weekend": "Wochenende", "feasts": "Feste im Jahr", "articles": "Artikel", "about": "Über uns", "publish": "Veranstaltung eintragen",
         "open": "Lumi öffnen", "home": "Lumi", "menu": "Hauptmenü", "language": "Sprache", "skip": "Zum Inhalt",
         "in_sardinia": "auf Sardinien", "island": "Sardinien", "at": "in {x}", "in_area": "in {x}",
         "h_all": "Veranstaltungen auf Sardinien", "h_today": "Veranstaltungen auf Sardinien heute, {d}", "h_weekend": "Veranstaltungen auf Sardinien am Wochenende, {d}",
@@ -146,7 +147,7 @@ T = {
         "d_list": "{h}: {n} mit Datum, Ort und Quelle. Dorffeste, Konzerte, Abende und Ausstellungen auf Lumi, der kostenlosen Veranstaltungskarte der Insel.",
     },
     "fr": {
-        "events": "Événements", "today": "Aujourd’hui", "weekend": "Week-end", "feasts": "Fêtes de l’année", "about": "Qui sommes-nous", "publish": "Publier un événement",
+        "events": "Événements", "today": "Aujourd’hui", "weekend": "Week-end", "feasts": "Fêtes de l’année", "articles": "Articles", "about": "Qui sommes-nous", "publish": "Publier un événement",
         "open": "Ouvrir Lumi", "home": "Lumi", "menu": "Menu principal", "language": "Langue", "skip": "Aller au contenu",
         "in_sardinia": "en Sardaigne", "island": "Sardaigne", "at": "à {x}", "in_area": "– {x}",
         "h_all": "Événements en Sardaigne", "h_today": "Événements en Sardaigne aujourd’hui, {d}", "h_weekend": "Événements en Sardaigne ce week-end, {d}",
@@ -165,7 +166,7 @@ T = {
         "d_list": "{h} : {n} avec dates, lieux et sources. Fêtes de village, concerts, soirées et expositions sur Lumi, la carte gratuite des événements de l’île.",
     },
     "es": {
-        "events": "Eventos", "today": "Hoy", "weekend": "Fin de semana", "feasts": "Fiestas del año", "about": "Quiénes somos", "publish": "Publica un evento",
+        "events": "Eventos", "today": "Hoy", "weekend": "Fin de semana", "feasts": "Fiestas del año", "articles": "Artículos", "about": "Quiénes somos", "publish": "Publica un evento",
         "open": "Abrir Lumi", "home": "Lumi", "menu": "Menú principal", "language": "Idioma", "skip": "Ir al contenido",
         "in_sardinia": "en Cerdeña", "island": "Cerdeña", "at": "en {x}", "in_area": "en {x}",
         "h_all": "Eventos en Cerdeña", "h_today": "Eventos en Cerdeña hoy, {d}", "h_weekend": "Eventos en Cerdeña este fin de semana, {d}",
@@ -260,7 +261,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <p class="grande">Lumineras</p>
 <p>{e(w['foot'])}</p>
 <p class="fila">{themes}</p>
-<p class="fila">{links}<a href="{INSTAGRAM}">Instagram</a><a href="{root(lang)}/privacy.html">Privacy</a></p>
+<p class="fila">{links}<a href="{fixed_path(lang, "articles")}"{" aria-current=page" if fixed_path(lang, "articles") == path else ""}>{e(w["articles"])}</a><a href="{INSTAGRAM}">Instagram</a><a href="{root(lang)}/privacy.html">Privacy</a></p>
 <p class="fila" aria-label="{e(w['language'])}">{langs}</p>
 </footer>
 </body>
