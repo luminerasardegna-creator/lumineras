@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FBE1E8", borderRadius: 12, padding: 12, marginVertical: 12 },
   disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#1F5697" },
   container: { flex: 1, backgroundColor: colors.surface },
-  headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
+  headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontFamily: titleFont(), fontSize: 23, lineHeight: 26, color: INK },
   scroll: { padding: spacing.lg, paddingBottom: 120 },

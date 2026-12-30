@@ -6,7 +6,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 
 // Colours of the cover drawn when an event has no picture of its own:
 // each event gets one from its id, so cards next to each other look different.
-const PALETTE = ["#1F5697", "#143A68", "#0A6875", "#0E7282", "#3E5FA8", "#A63A5E", "#0E7D6E", "#A63A5E"];
+const PALETTE = ["#DCE6F1", "#F7DEE5", "#E3ECDA", "#D8EDEB"];
 
 const MOOD_ICON: Record<string, string> = {
   "mood-newyear": "sparkles",
@@ -49,7 +49,7 @@ export default function EventCover({ uri, seed, label, moodId, style, transition
       <View style={[styles.dot, { top: "12%", left: `${10 + (h % 50)}%` }]} />
       <View style={[styles.dot, styles.dotSmall, { top: "30%", left: `${55 + (h % 30)}%` }]} />
       <View style={[styles.dot, styles.dotSmall, { top: "8%", left: `${70 - (h % 40)}%` }]} />
-      <Ionicons name={icon as any} size={small ? 26 : 40} color="#FFF0A6" />
+      <Ionicons name={icon as any} size={small ? 26 : 40} color="#1F5697" />
       {!!label && (
         <Text style={[styles.label, small && { fontSize: 11 }]} numberOfLines={2}>{label}</Text>
       )}
@@ -59,7 +59,7 @@ export default function EventCover({ uri, seed, label, moodId, style, transition
 
 const styles = StyleSheet.create({
   box: { alignItems: "center", justifyContent: "center", overflow: "hidden", paddingHorizontal: 8 },
-  label: { marginTop: 6, color: "#FAFAF7", fontFamily: font(600), fontSize: 14, textAlign: "center", letterSpacing: 0.3 },
-  dot: { position: "absolute", width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(250,250,247,0.35)" },
+  label: { marginTop: 6, color: "#143A68", fontFamily: font(600), fontSize: 14, textAlign: "center", letterSpacing: 0.3 },
+  dot: { position: "absolute", width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(230,145,168,0.7)" },
   dotSmall: { width: 4, height: 4, borderRadius: 2 },
 });

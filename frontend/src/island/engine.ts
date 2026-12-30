@@ -7,7 +7,7 @@ import type { Light } from "./lights";
 
 type Lamp = { key: string; name: string; lat: number; lon: number; n: number; x: number; y: number; r: number; rm: number; level: number; goal: number; from: number; phase: number; w?: number };
 
-const TITLE_FONT = "LumiTitoli_900", LABEL_FONT = "SplineMono_500";
+const TITLE_FONT = "LumiElegante_600", LABEL_FONT = "LumiTesto_500";
 const NIGHT_INK = "#1F5697", LUCE = "#FFF0A6";
 
 export type Island = { setLights: (l: Light[]) => void; focus: (p: { lat: number; lon: number } | null) => void; replay: () => void; resetView: () => void; destroy: () => void };
@@ -15,7 +15,7 @@ export type Island = { setLights: (l: Light[]) => void; focus: (p: { lat: number
 export function mountIsland(root: HTMLElement, on: { select: (key: string) => void; zoomed: (z: boolean) => void }): Island {
   const mk = <T extends keyof HTMLElementTagNameMap>(tag: T, css: string) => { const e = document.createElement(tag); e.style.cssText = css; root.append(e); return e; };
   const FULL = "position:absolute;inset:0;width:100%;height:100%;display:block;";
-  root.style.background = "linear-gradient(150deg,#7DC8C4,#A9D4C6 50%,#D4E0C8)";
+  root.style.background = "linear-gradient(150deg,#A6D8D5,#CFE8E4 50%,#F9E9ED)";
   const sea = mk("canvas", FULL), dark = mk("div", FULL + "background:#0B2547;opacity:.86;"), map = mk("canvas", FULL + "touch-action:pan-y;");
   const word = mk("div", `position:absolute;white-space:nowrap;line-height:1;font-family:${TITLE_FONT},Impact,sans-serif;color:${LUCE};pointer-events:none;user-select:none;-webkit-user-select:none;`);
   word.textContent = "LUMI"; word.setAttribute("aria-hidden", "true");

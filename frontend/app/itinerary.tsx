@@ -316,7 +316,7 @@ export default function ItineraryScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   aiBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xxxl },
   emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
   resultWrap: { marginTop: spacing.xl },
-  saveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1.5, borderColor: BRAND_GREEN, borderRadius: radius.pill, paddingVertical: 12, marginBottom: spacing.lg, backgroundColor: BRAND_GREEN + "10" },
+  saveBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderWidth: 1, borderColor: BRAND_GREEN, borderRadius: radius.pill, paddingVertical: 12, marginBottom: spacing.lg, backgroundColor: BRAND_GREEN + "10" },
   saveText: { fontFamily: font(600), fontSize: 14, color: BRAND_GREEN },
   shareItinBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: spacing.lg, marginBottom: spacing.lg, backgroundColor: BRAND_GREEN },
   shareItinText: { fontFamily: font(600), fontSize: 14, color: "#fff" },
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
   stNearTitle: { fontFamily: font(600), fontSize: 13, color: colors.onSurfaceTertiary },
   stItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12 },
   stItemText: { flex: 1, fontFamily: font(600), fontSize: 14, color: colors.onSurface },
-  moreBox: { marginTop: spacing.xl, borderTopWidth: 1.5, borderTopColor: TITLE, paddingTop: spacing.lg, gap: spacing.md },
+  moreBox: { marginTop: spacing.xl, borderTopWidth: 1, borderTopColor: TITLE, paddingTop: spacing.lg, gap: spacing.md },
   moreLabel: { fontFamily: titleFont(700), fontSize: 15, color: TITLE, textTransform: "uppercase", letterSpacing: 0.3 },
   moreRow: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
   moreIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: TITLE, alignItems: "center", justifyContent: "center" },

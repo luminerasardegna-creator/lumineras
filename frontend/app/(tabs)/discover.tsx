@@ -405,10 +405,10 @@ export default function DiscoverScreen() {
             <Text style={styles.topBtnText}>{lang.toUpperCase()}</Text>
           </Pressable>
           <Pressable onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")} style={styles.topBtn} accessibilityLabel="Instagram" testID="header-instagram-btn">
-            <Ionicons name="logo-instagram" size={20} color={ON_DARK} />
+            <Ionicons name="logo-instagram" size={20} color={INK} />
           </Pressable>
           <Pressable onPress={() => { refreshNotifications(); setMenuOpen(true); }} style={styles.topBtn} accessibilityLabel="Menu" testID="header-menu-btn">
-            <Ionicons name="ellipsis-vertical" size={20} color={ON_DARK} />
+            <Ionicons name="ellipsis-vertical" size={20} color={INK} />
             {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
           </Pressable>
         </View>
@@ -448,7 +448,7 @@ export default function DiscoverScreen() {
   );
 
   const placesHeader = debouncedQ && poiResults.length > 0 ? (
-    <View style={[styles.section, { backgroundColor: SEA }]} testID="search-places">
+    <View style={[styles.section, { backgroundColor: "#E9F4F3" }]} testID="search-places">
       <View style={styles.inner}>
         <Text style={styles.h2}>{t(lang, "search_places")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
@@ -500,16 +500,16 @@ export default function DiscoverScreen() {
   ) : null;
 
   const festiveHeader = festive && nye.length > 0 ? (
-    <View style={[styles.section, { backgroundColor: WINE }]} testID="home-feste">
+    <View style={[styles.section, { backgroundColor: "#EEF3E9" }]} testID="home-feste">
       <View style={styles.inner}>
-        <Text style={[styles.h2, { color: "#FFFFFF" }]}>{t(lang, "feste_title")}</Text>
-        <Text style={[styles.sub, { color: "#FFFFFF" }]}>{t(lang, "feste_sub")}</Text>
+        <Text style={styles.h2}>{t(lang, "feste_title")}</Text>
+        <Text style={styles.sub}>{t(lang, "feste_sub")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {nye.slice(0, 12).map((ev) => (
             <Pressable key={ev.id} onPress={() => openEvent(ev.id)} style={styles.miniCard} testID={`feste-${ev.id}`}>
               <EventCover uri={ev.image_url} seed={ev.id} label={ev.location_name} moodId={NEW_YEAR} style={styles.poster} small />
-              <Text style={[styles.cardTitle, { color: "#FFFFFF" }]} numberOfLines={3}>{localizedTitle(lang as Lang, ev)}</Text>
-              <Text style={[styles.meta, { color: "#FFFFFF" }]} numberOfLines={2}>{ev.location_name}</Text>
+              <Text style={styles.cardTitle} numberOfLines={3}>{localizedTitle(lang as Lang, ev)}</Text>
+              <Text style={styles.meta} numberOfLines={2}>{ev.location_name}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -526,7 +526,7 @@ export default function DiscoverScreen() {
   ) : null;
 
   const recoHeader = recos.length > 0 ? (
-    <View style={[styles.section, { backgroundColor: "#D4E0C8" }]} testID="ai-recos">
+    <View style={[styles.section, { backgroundColor: "#E9F4F3" }]} testID="ai-recos">
       <View style={styles.inner}>
         <Text style={styles.h2}>{t(lang, "ai_recommended")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
@@ -548,7 +548,7 @@ export default function DiscoverScreen() {
         <View style={styles.listHead}>
           <Text style={[styles.h2, { flex: 1 }]} testID="featured-title">{t(lang, filtersActive || debouncedQ ? "home_lit" : "featured_events")}</Text>
           <Pressable onPress={() => setViewMode((v) => (v === "grid" ? "list" : "grid"))} style={styles.viewBtn} accessibilityLabel={t(lang, viewMode === "grid" ? "view_list" : "home_island")} testID="view-toggle">
-            <Ionicons name={viewMode === "grid" ? "list" : "grid"} size={20} color={LUCE} />
+            <Ionicons name={viewMode === "grid" ? "list" : "grid"} size={20} color={INK} />
           </Pressable>
         </View>
         {nearRule && (
@@ -683,7 +683,7 @@ function Tags({ event, moods, lang }: { event: EventT; moods: Mood[]; lang: Lang
   const mood = moods.find((m) => m.id === event.mood_ids?.[0]);
   return (
     <View style={styles.tags} pointerEvents="none">
-      {mood && <View style={[styles.tag, { backgroundColor: moodColor(mood.id) }]}><Text style={styles.tagText}>{localizedMood(lang, mood)}</Text></View>}
+      {mood && <View style={[styles.tag, { backgroundColor: "#FFFFFF" }]}><Text style={[styles.tagText, { color: moodColor(mood.id) }]}>{localizedMood(lang, mood)}</Text></View>}
       {event.is_free ? <View style={[styles.tag, { backgroundColor: LUCE }]}><Text style={[styles.tagText, { color: INK }]}>{t(lang, "free")}</Text></View>
         : event.price ? <View style={[styles.tag, { backgroundColor: LUCE }]}><Text style={[styles.tagText, { color: INK }]}>€ {event.price}</Text></View> : null}
     </View>
@@ -738,51 +738,51 @@ const styles = StyleSheet.create({
   logo: { width: 62, height: 66 },
   brandText: { flexShrink: 1, fontFamily: monoFont(), fontSize: 12.5, lineHeight: 16, color: INK },
   topBtns: { position: "absolute", right: 8, top: 8, flexDirection: "row", gap: 4 },
-  topBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
-  topBtnText: { fontFamily: monoFont(), fontSize: 14, color: ON_DARK },
-  badgeDot: { position: "absolute", top: 8, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK },
-  count: { position: "absolute", left: 8, bottom: 8, maxWidth: 114, backgroundColor: INK, borderRadius: 14, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 9 },
-  countN: { fontFamily: titleFont(), fontSize: 30, lineHeight: 38, color: LUCE },
-  countText: { fontFamily: monoFont(), fontSize: 13, lineHeight: 17, color: ON_DARK },
-  wholeBtn: { position: "absolute", right: 10, bottom: 12, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 22, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK },
+  topBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  topBtnText: { fontFamily: monoFont(), fontSize: 14, color: INK },
+  badgeDot: { position: "absolute", top: 8, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: LUCE, borderWidth: 1, borderColor: INK },
+  count: { position: "absolute", left: 8, bottom: 8, maxWidth: 114, backgroundColor: "#FFFFFF", borderRadius: 14, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 9 },
+  countN: { fontFamily: titleFont(), fontSize: 30, lineHeight: 38, color: INK },
+  countText: { fontFamily: monoFont(), fontSize: 13, lineHeight: 17, color: INK },
+  wholeBtn: { position: "absolute", right: 10, bottom: 12, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 22, backgroundColor: LUCE, borderWidth: 1, borderColor: INK },
   wholeText: { fontFamily: monoFont(), fontSize: 14, color: INK },
-  bar: { backgroundColor: LIME, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12 },
-  invite: { fontFamily: titleFont(), fontSize: 17, lineHeight: 22, color: INK, marginBottom: 8 },
-  searchBar: { flexDirection: "row", alignItems: "center", gap: 10, height: 48, borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 14, marginBottom: 8 },
+  bar: { backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8", paddingHorizontal: 14, paddingTop: 16, paddingBottom: 18 },
+  invite: { fontFamily: titleFont(), fontSize: 21, lineHeight: 27, color: INK, marginBottom: 10 },
+  searchBar: { flexDirection: "row", alignItems: "center", gap: 10, height: 48, borderRadius: 24, borderWidth: 1, borderColor: "#E9D3DA", backgroundColor: "#FFFFFF", paddingHorizontal: 14, marginBottom: 8 },
   searchInput: { flex: 1, minWidth: 0, height: 48, fontFamily: font(400), fontSize: 16, color: INK, paddingVertical: 0, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null) },
   filterBar: { flexDirection: "row", gap: 6 },
-  filterBtn: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2, paddingHorizontal: 11, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(20,58,104,0.6)" },
+  filterBtn: { flex: 1, minWidth: 0, height: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 2, paddingHorizontal: 11, borderRadius: 22, borderWidth: 1, borderColor: "#B9C6D6" },
   filterBtnOn: { backgroundColor: WINE, borderColor: WINE },
   filterLabel: { flexShrink: 1, fontFamily: monoFont(), fontSize: 14, color: INK },
   stuck: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, backgroundColor: LIME, paddingHorizontal: 14, paddingVertical: 8 },
-  stuckSearch: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: "rgba(20,58,104,0.6)", alignItems: "center", justifyContent: "center" },
-  section: { paddingHorizontal: 14, paddingTop: 24, paddingBottom: 26 },
-  h2: { fontFamily: titleFont(), fontSize: 27, lineHeight: 30, color: INK },
+  stuckSearch: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: "#B9C6D6", alignItems: "center", justifyContent: "center" },
+  section: { paddingHorizontal: 14, paddingTop: 34, paddingBottom: 36 },
+  h2: { fontFamily: titleFont(), fontSize: 29, lineHeight: 35, color: INK },
   sub: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary, marginTop: 4 },
   rowWrap: { marginHorizontal: -14, marginTop: 14 },
   row: { gap: 10, paddingHorizontal: 14 },
-  tile: { width: 156, height: 196, borderRadius: 16, overflow: "hidden", backgroundColor: INK },
+  tile: { width: 156, height: 196, borderRadius: 8, overflow: "hidden", backgroundColor: INK },
   tileText: { position: "absolute", left: 12, right: 10, bottom: 10 },
   tileName: { fontFamily: titleFont(), fontSize: 22, lineHeight: 28, color: LUCE },
   tileCount: { fontFamily: monoFont(), fontSize: 13, lineHeight: 18, color: ON_DARK },
   share: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 44 },
   shareText: { fontFamily: monoFont(), fontSize: 13, color: INK, textDecorationLine: "underline" },
   miniCard: { width: 164 },
-  poster: { width: 164, height: 205, borderRadius: 14, overflow: "hidden" },
+  poster: { width: 164, height: 205, borderRadius: 6, overflow: "hidden" },
   placeImg: { width: 164, height: 110, borderRadius: 14, overflow: "hidden" },
   reason: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: BRAND_GREEN, marginTop: 4 },
   festeBtns: { flexDirection: "row", gap: 8, marginTop: 18 },
-  festeBtn: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: "#FFFFFF", paddingHorizontal: 8 },
+  festeBtn: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 24, borderWidth: 1, borderColor: WINE, paddingHorizontal: 8 },
   festeBtnText: { fontFamily: monoFont(), fontSize: 14, color: WINE, textAlign: "center" },
   listHead: { flexDirection: "row", alignItems: "center", gap: 12 },
-  viewBtn: { width: 46, height: 46, borderRadius: 23, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
+  viewBtn: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: "#C9D3E0", alignItems: "center", justifyContent: "center" },
   nearRow: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, minHeight: 44, alignItems: "center" },
   nearText: { fontFamily: monoFont(), fontSize: 13.5, lineHeight: 20, color: INK },
   nearLink: { textDecorationLine: "underline" },
-  resetRow: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 16, marginTop: 10, borderRadius: 22, borderWidth: 1.5, borderColor: INK },
+  resetRow: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 16, marginTop: 10, borderRadius: 22, borderWidth: 1, borderColor: INK },
   resetText: { fontFamily: monoFont(), fontSize: 14, color: INK },
-  cards: { flexDirection: "row", gap: 12, paddingHorizontal: spacing.lg, width: "100%", maxWidth: 1240, alignSelf: "center" },
-  cardTitle: { fontFamily: titleFont(), fontSize: 17, lineHeight: 21, color: INK, marginTop: 7 },
+  cards: { flexDirection: "row", gap: 14, paddingHorizontal: spacing.lg, width: "100%", maxWidth: 1240, alignSelf: "center" },
+  cardTitle: { fontFamily: titleFont(), fontSize: 19, lineHeight: 24, color: INK, marginTop: 9 },
   meta: { fontFamily: monoFont(), fontSize: 12.5, lineHeight: 17, color: colors.onSurfaceTertiary, marginTop: 3 },
   desc: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 6 },
   tags: { position: "absolute", left: 6, right: 6, top: 6, flexDirection: "row", flexWrap: "wrap", gap: 4 },
@@ -790,14 +790,14 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: font(500), fontSize: 11.5, lineHeight: 15, color: "#fff" },
   translated: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
   translatedText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
-  eventRow: { flex: 1, flexDirection: "row", gap: 10, paddingVertical: 14, borderTopWidth: 1.5, borderTopColor: INK },
+  eventRow: { flex: 1, flexDirection: "row", gap: 10, paddingVertical: 14, borderTopWidth: 1, borderTopColor: "#C9D3E0" },
   rowImgBox: { width: 104 },
-  rowImg: { width: 104, height: 132, borderRadius: 12, overflow: "hidden" },
+  rowImg: { width: 104, height: 132, borderRadius: 6, overflow: "hidden" },
   lightRow: { flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   lightImg: { width: 56, height: 70, borderRadius: 8, overflow: "hidden" },
   lightTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: INK },
   opts: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
-  opt: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, paddingHorizontal: 16, borderRadius: 23, borderWidth: 1.5, borderColor: INK },
+  opt: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, paddingHorizontal: 16, borderRadius: 23, borderWidth: 1, borderColor: INK },
   optOn: { backgroundColor: WINE, borderColor: WINE },
   optText: { fontFamily: monoFont(), fontSize: 15, color: INK },
   optN: { fontFamily: monoFont(), fontSize: 13, color: colors.onSurfaceTertiary },
@@ -808,7 +808,7 @@ const styles = StyleSheet.create({
   calGrid: { flexDirection: "row", flexWrap: "wrap", backgroundColor: INK, borderRadius: 16, padding: 8 },
   calCell: { width: `${100 / 7}%`, height: 44, alignItems: "center", justifyContent: "center" },
   calDay: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  calToday: { borderWidth: 1.5, borderColor: LUCE },
+  calToday: { borderWidth: 1, borderColor: LUCE },
   calSel: { backgroundColor: LUCE },
   calCellText: { fontFamily: monoFont(), fontSize: 15, color: "#fff" },
   calWeekDay: { fontFamily: monoFont(), fontSize: 13, color: ON_DARK },
@@ -819,5 +819,5 @@ const styles = StyleSheet.create({
   menuBadgeText: { fontFamily: font(600), fontSize: 12, color: LUCE },
   emptyWrap: { alignItems: "center", justifyContent: "center", padding: spacing.xl },
   emptyText: { fontFamily: font(400), fontSize: 16, lineHeight: 24, color: colors.onSurfaceTertiary, textAlign: "center", maxWidth: 420 },
-  fab: { position: "absolute", right: 14, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,240,166,0.7)", elevation: 6 },
+  fab: { position: "absolute", right: 14, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: "#E691A8", alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 16px rgba(20,58,104,0.22)", elevation: 6 },
 });

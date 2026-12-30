@@ -266,7 +266,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: NIGHT },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
-  headerTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: INK, backgroundColor: LIME, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, marginBottom: spacing.lg },
+  headerTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: INK, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8", marginHorizontal: -spacing.lg, marginTop: -spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, marginBottom: spacing.lg },
   userCard: {
     flexDirection: "row", alignItems: "center", gap: spacing.md,
     backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg,

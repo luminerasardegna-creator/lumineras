@@ -70,7 +70,7 @@ export function Avatar({ avatar, name, size = 40 }: { avatar?: string | null; na
   }
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: "#629983", alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ color: "#fff", fontFamily: "SplineMono_700", fontSize: size * 0.42 }}>{(name || "?").charAt(0).toUpperCase()}</Text>
+      <Text style={{ color: "#fff", fontFamily: "LumiTesto_600", fontSize: size * 0.42 }}>{(name || "?").charAt(0).toUpperCase()}</Text>
     </View>
   );
 }

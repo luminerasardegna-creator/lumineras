@@ -8,9 +8,9 @@ export default function TownTile({ name, lat, lon, scale = 215, lights }: TownTi
   useEffect(() => {
     const k = ref.current?.getContext("2d"); if (!k) return;
     const s = scale * 2, f = (lo: number, la: number): [number, number] => [156 + (mapX(lo) - mapX(lon)) * s, 150 + (mapY(la) - mapY(lat)) * s];
-    k.fillStyle = "#7DC8C4"; k.fillRect(0, 0, 312, 392);
+    k.fillStyle = "#C4E4E1"; k.fillRect(0, 0, 312, 392);
     const p = islandPath(f); k.lineJoin = "round";
-    for (const [w, o] of [[92, "22"], [60, "33"], [30, "44"]] as const) { k.strokeStyle = "#143A68" + o; k.lineWidth = w; k.stroke(p); }
+    for (const [w, o] of [[92, "22"], [60, "33"], [30, "44"]] as const) { k.strokeStyle = "#FFFFFF" + o; k.lineWidth = w; k.stroke(p); }
     k.fillStyle = "#1F5697"; k.fill(p);
     for (const l of lights) {
       const [x, y] = f(l.lon, l.lat), me = l.name === name, r = (me ? 7 : 3) + Math.sqrt(l.events.length) * (me ? 1.9 : 1.2), R = r * 5;

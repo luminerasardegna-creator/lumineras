@@ -3,7 +3,7 @@
 export const INK = "#143A68";     // dark blue: strong text, bottom bar
 export const LUCE = "#FFF0A6";    // lamp yellow: lights, only on blue or as a background under INK
 export const SEA = "#7DC8C4";     // aqua: sea
-export const LIME = "#E691A8";    // pink: every page header, under INK
+export const LIME = "#FCEFF2";    // very pale pink: every page header, under INK
 export const WINE = "#1F5697";    // blue: main buttons, holidays (white or LUCE text)
 export const VIOLET = "#0A6875";  // deep teal: links, icons
 export const VERDE = "#0E7D6E";   // sea green: free, success, nature
@@ -11,8 +11,8 @@ export const HEAD_SOFT = "#143A68"; // small text on the pink headers
 export const ON_DARK = "#FDF0F3"; // body text on INK
 
 const PALETTE = {
-  name: "Rosa e acqua", bg: "#FDF0F3", card: "#FFFFFF", raised: "#E3ECDA", text: INK, textSoft: "#3F5578",
-  accent: WINE, accentSoft: LUCE, onAccentSoft: INK, border: "#F0CFD8", muted: "#5A6C88",
+  name: "Elegante", bg: "#FFFCFB", card: "#FFFFFF", raised: "#EEF3E9", text: INK, textSoft: "#3F5578",
+  accent: WINE, accentSoft: LUCE, onAccentSoft: INK, border: "#EADFE2", muted: "#5A6C88",
 };
 export { PALETTE };
 
@@ -73,14 +73,14 @@ export const spacing = {
 
 export const radius = {
   sm: 6,
-  md: 12,
-  lg: 20,
+  md: 8,
+  lg: 12,
   pill: 999,
 };
 
 export const fonts = {
-  regular: "SplineMono_400",
-  medium: "SplineMono_400",
+  regular: "LumiTesto_400",
+  medium: "LumiTesto_400",
 };
 
 // Official LUMI logo (brand asset) — local file
@@ -93,17 +93,17 @@ export const BRAND_GREEN_LIGHT = PALETTE.raised;
 // Bordeaux / red-wine accent (Sa Mesa)
 export const BORDEAUX = WINE;
 
-// ── Typography: "Lumi Titoli" (Big Shoulders Black, enlarged) for titles,
-// Spline Sans Mono for everything else ──
+// ── Typography: "Lumi Elegante" (Cormorant SemiBold, enlarged) for titles,
+// Libre Franklin for everything else ──
 export const font = (weight: 400 | 500 | 600 = 400) =>
-  weight >= 600 ? "SplineMono_700" : "SplineMono_400";
-export const titleFont = (_weight: 600 | 700 = 600) => "LumiTitoli_900";
-export const monoFont = () => "SplineMono_500";
-export const oswald = (_weight: 400 | 500 | 600 | 700 = 500) => "LumiTitoli_900";
-export const displayFont = () => "LumiTitoli_900";
-export const heroFont = () => "LumiTitoli_900";
-export const brandFont = () => "LumiTitoli_900";
-export const serifFont = () => "SplineMono_400";
+  weight >= 600 ? "LumiTesto_600" : "LumiTesto_400";
+export const titleFont = (_weight: 600 | 700 = 600) => "LumiElegante_600";
+export const monoFont = () => "LumiTesto_500";
+export const oswald = (_weight: 400 | 500 | 600 | 700 = 500) => "LumiElegante_600";
+export const displayFont = () => "LumiElegante_600";
+export const heroFont = () => "LumiElegante_600";
+export const brandFont = () => "LumiElegante_600";
+export const serifFont = () => "LumiTesto_400";
 
 // Fixed brand claim (kept for backward compat; UI now uses localized i18n key).
 export const BRAND_CLAIM = "Light Up Your Island Days.";
