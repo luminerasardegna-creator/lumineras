@@ -3,7 +3,7 @@
 `python3 sito/genera.py` ricrea la cartella `sito/pubblico`, che è quella da pubblicare. Non si modifica a mano.
 
 - `testi.py`: i testi delle pagine Chi siamo, Feste, Pubblica, nelle cinque lingue.
-- `articoli.py` e `articoli/`: gli articoli, un file per lingua. Per un articolo nuovo: i cinque file .md, una voce in `ARTICOLI`, una figura in `copertine.py` e poi `python3 sito/copertine.py nome` (serve Chrome).
+- `articoli.py` e `articoli/`: gli articoli, un file per lingua. Per un articolo nuovo: i cinque file .md, una voce in `ARTICOLI` e poi `python3 sito/copertine.py nome` (serve Chrome).
 - `origine/`: la home e la privacy. `data/`, `img/`, `fonts/`, `sito.js`, `stile.css`: usati dalla home.
 - Le pagine degli eventi (`/eventi`, `/evento/…` e traduzioni) le scrive il backend: `backend/seo.py` e `backend/seo_layout.py`. `vercel.json` le collega al dominio.
 
