@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { SEA, INK, titleFont } from "@/src/theme";
+import { SEA, INK } from "@/src/theme";
 import type { Light } from "@/src/island/lights";
 
 export type LumiIslandProps = {
@@ -17,7 +17,7 @@ export type LumiIslandProps = {
 export default function LumiIsland({ label }: LumiIslandProps) {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: SEA, alignItems: "center", justifyContent: "center" }]} accessibilityLabel={label}>
-      <Text style={{ fontFamily: titleFont(), fontSize: 122, lineHeight: 139, color: INK }}>LUMI</Text>
+      <Text style={{ fontFamily: "LumiScritta_900", fontSize: 122, lineHeight: 139, color: INK }}>LUMI</Text>
     </View>
   );
 }
