@@ -7,7 +7,7 @@ import type { Light } from "./lights";
 
 type Lamp = { key: string; name: string; lat: number; lon: number; n: number; x: number; y: number; r: number; rm: number; level: number; goal: number; from: number; phase: number; w?: number };
 
-const TITLE_FONT = "LumiElegante_600", LABEL_FONT = "LumiTesto_500";
+const TITLE_FONT = "LumiScritta_900", LABEL_FONT = "LumiTesto_500";
 const NIGHT_INK = "#1F5697", LUCE = "#FFF0A6";
 
 export type Island = { setLights: (l: Light[]) => void; focus: (p: { lat: number; lon: number } | null) => void; replay: () => void; resetView: () => void; destroy: () => void };
@@ -18,7 +18,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   root.style.background = "linear-gradient(150deg,#A6D8D5,#CFE8E4 50%,#F9E9ED)";
   const sea = mk("canvas", FULL), dark = mk("div", FULL + "background:#0B2547;opacity:.86;"), map = mk("canvas", FULL + "touch-action:pan-y;");
   // LU on the left of the island, MI on the right
-  const word = mk("div", FULL + `overflow:hidden;font-family:${TITLE_FONT},Georgia,serif;color:${LUCE};pointer-events:none;user-select:none;-webkit-user-select:none;`);
+  const word = mk("div", FULL + `overflow:hidden;font-family:${TITLE_FONT},Impact,sans-serif;color:${LUCE};pointer-events:none;user-select:none;-webkit-user-select:none;`);
   word.setAttribute("aria-hidden", "true");
   const [lu, mi] = ["LU", "MI"].map((text) => { const e = document.createElement("span"); e.textContent = text; e.style.cssText = "position:absolute;white-space:nowrap;line-height:1;"; word.append(e); return e; });
   const cx = map.getContext("2d")!, still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -38,15 +38,14 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
     const wide = W > 760, top = wide ? 24 : 94, room = H - top - 12, edge = wide ? W * 0.06 : 10, air = wide ? 34 : 9;
     const s = Math.min(room / 2.44, (W * 0.5) / 1.35), cy = top + room / 2, line = cy + s * (wide ? 0.16 : 0.1);
     // the letters are as large as the space between the coast, at their height, and the sides
-    let x = W / 2, fs = 60, west = 0, east = 0;
+    let x = W / 2, fs = (H * (wide ? 0.32 : 0.4)) / cap, west = 0, east = 0;
     const coast = () => {
       west = 1e9; east = -1e9;
       for (const [lon, lat] of COAST[0]) { const py = cy + Y(lat) * s; if (py > line - fs * cap - 6 && py < line + 6) { const px = x + X(lon) * s; west = Math.min(west, px); east = Math.max(east, px); } }
     };
-    for (let i = 0; i < 6; i++) {
-      coast(); const free = W - (east - west) - 2 * (edge + air); fs = Math.min(free / (wa + wb), (H * (wide ? 0.32 : 0.4)) / cap);
-      x += edge + wa * fs + air - west + (free - fs * (wa + wb)) / 2;
-    }
+    const free = () => { coast(); return W - (east - west) - 2 * (edge + air) - fs * (wa + wb); };
+    while (free() < 0 && fs > 20) fs -= 1;
+    x += edge + wa * fs + air - west + free() / 2;
     coast(); word.style.fontSize = `${fs}px`; lu.style.top = mi.style.top = `${line - mid * fs}px`;
     lu.style.left = `${west - air - wa * fs + (a.actualBoundingBoxLeft / 100) * fs}px`; mi.style.left = `${east + air + (b.actualBoundingBoxLeft / 100) * fs}px`;
     base = { S: s, CX: x, CY: cy };

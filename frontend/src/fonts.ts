@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 // for titles, Libre Franklin for everything else. Both SIL Open Font License, texts in assets/fonts.
 const FONTS = {
   LumiElegante_600: require("../assets/fonts/LumiElegante-SemiBold.ttf"),
+  LumiScritta_900: require("../assets/fonts/LumiScritta-Black.ttf"),   // Big Shoulders as on the site, only the letters of LUMI beside the island
   LumiMotto_500: require("../assets/fonts/LumiMotto-Italic.ttf"),
   LumiTesto_400: require("../assets/fonts/LumiTesto-Regular.ttf"),
   LumiTesto_600: require("../assets/fonts/LumiTesto-SemiBold.ttf"),
