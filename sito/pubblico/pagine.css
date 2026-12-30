@@ -36,3 +36,4 @@ footer{background:var(--ink);color:var(--chiaro);padding:64px var(--g);overflow:
 .righe a,.scheda{grid-template-columns:minmax(0,1fr)}.scheda{gap:28px}main{padding-top:28px}h2{margin-top:56px}
 thead{display:none}.tabella table,.tabella tbody{display:block}.tabella tr{display:block;border-top:1.5px solid var(--ink);padding:16px 0}.tabella td{display:block;border:0;padding:3px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:761px){.cima{flex-wrap:nowrap}.logo,.apri{flex:none;white-space:nowrap}}
