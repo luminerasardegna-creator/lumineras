@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   btnText: { fontFamily: font(600), fontSize: 15, color: "#fff" },
   caption: { flexGrow: 0, height: 84, backgroundColor: NIGHT_CARD, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   captionText: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: "#143A68" },
-  copy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: BRAND_GREEN },
+  copy: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: BRAND_GREEN },
   copyText: { fontFamily: font(600), fontSize: 14, color: BRAND_GREEN },
   tagsTitle: { fontFamily: font(600), fontSize: 14, color: "#143A68" },
   tags: { flexGrow: 0, height: 120, backgroundColor: NIGHT_CARD, borderRadius: radius.md, paddingHorizontal: spacing.md },

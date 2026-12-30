@@ -725,7 +725,7 @@ const styles = StyleSheet.create({
   shotsTitle: { fontFamily: font(600), fontSize: 16, color: "#fff" },
   shotsHint: { fontFamily: font(400), fontSize: 13, color: "#fff" },
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
+  header: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { fontFamily: titleFont(700), fontSize: 18, lineHeight: 24, color: INK },
   subtitle: { fontFamily: font(400), fontSize: 12, color: HEAD_SOFT},

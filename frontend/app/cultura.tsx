@@ -109,7 +109,7 @@ export default function CulturaScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   date: { fontFamily: font(600), fontSize: 12.5, color: BRAND_GREEN },
   name: { fontFamily: font(600), fontSize: 14.5, lineHeight: 19, color: colors.onSurfaceTertiary, marginTop: 1 },
   place: { fontFamily: font(400), fontSize: 12.5, color: colors.onSurfaceTertiary, marginTop: 2 },
-  more: { alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1.5, borderColor: TITLE },
+  more: { alignSelf: "center", paddingHorizontal: spacing.lg, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: TITLE },
   moreText: { fontFamily: font(600), fontSize: 13.5, color: TITLE },
   topics: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   topic: { flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: spacing.md, paddingVertical: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },

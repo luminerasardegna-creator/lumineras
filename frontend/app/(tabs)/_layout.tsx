@@ -2,7 +2,7 @@ import { Tabs } from "expo-router";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { titleFont, INK, LUCE } from "@/src/theme";
+import { monoFont, WINE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -24,9 +24,9 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: LUCE,
-        tabBarInactiveTintColor: "#B7CBE3",
-        tabBarLabelStyle: { fontFamily: titleFont(), fontSize: 10, lineHeight: 15, marginTop: 1, marginHorizontal: -6, letterSpacing: -0.2 },
+        tabBarActiveTintColor: WINE,
+        tabBarInactiveTintColor: "#5A6C88",
+        tabBarLabelStyle: { fontFamily: monoFont(), fontSize: 10, lineHeight: 15, marginTop: 1, marginHorizontal: -6, letterSpacing: -0.2 },
         tabBarIconStyle: { marginTop: 2 },
         tabBarStyle: [
           styles.tabBar,
@@ -91,12 +91,13 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabBg: { backgroundColor: INK },
-  lit: { borderRadius: 14, boxShadow: "0px 0px 14px rgba(255,240,166,0.45)" },
+  tabBg: { backgroundColor: "#FFFFFF" },
+  lit: { borderRadius: 14, boxShadow: "0px 0px 0px 7px rgba(230,145,168,0.24)", backgroundColor: "rgba(230,145,168,0.24)" },
   tabBar: {
-    borderTopWidth: 0,
+    borderTopWidth: 1,
+    borderTopColor: "#EADFE2",
     paddingTop: 4,
-    backgroundColor: INK,
+    backgroundColor: "#FFFFFF",
     position: "absolute",
     left: 0,
     right: 0,

@@ -144,7 +144,7 @@ export default function UserCard() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
+  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg },
   card: { alignItems: "center", gap: spacing.sm, borderWidth: 1, borderColor: "#1F5697", borderRadius: radius.lg, padding: spacing.xl },

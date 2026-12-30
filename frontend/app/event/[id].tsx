@@ -153,8 +153,8 @@ export default function EventDetail() {
                 const m = moods.find(x => x.id === mid);
                 if (!m) return null;
                 return (
-                  <View key={mid} style={[styles.moodBadge, { backgroundColor: moodColor(mid) }]}>
-                    <Text style={styles.moodBadgeText}>{localizedMood(lang as Lang, m)}</Text>
+                  <View key={mid} style={styles.moodBadge}>
+                    <Text style={[styles.moodBadgeText, { color: moodColor(mid) }]}>{localizedMood(lang as Lang, m)}</Text>
                   </View>
                 );
               })}
@@ -351,9 +351,9 @@ const styles = StyleSheet.create({
   backBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
   heroBottom: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.md },
   moodBadgeRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
-  moodBadge: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
+  moodBadge: { backgroundColor: "#FFFFFF", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   moodBadgeText: { color: "#fff", fontFamily: font(500), fontSize: 11 },
-  heroTitle: { color: LUCE, fontFamily: titleFont(700), fontSize: 30, lineHeight: 34 },
+  heroTitle: { color: "#FFFFFF", fontFamily: titleFont(700), fontSize: 32, lineHeight: 38 },
   body: { padding: spacing.lg, gap: spacing.md },
   infoRow: { gap: spacing.md },
   infoItem: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start", backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border },
@@ -396,10 +396,10 @@ const styles = StyleSheet.create({
   threadSend: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
   threadLoginBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: "#E9F0E2" },
   threadLoginText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
-  stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: INK },
+  stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: colors.border },
   stickyContent: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  stickyLabel: { fontFamily: titleFont(), fontSize: 19, lineHeight: 23, color: LUCE },
-  stickyTime: { fontFamily: monoFont(), fontSize: 12.5, color: ON_DARK, marginTop: 2 },
-  ctaBtn: { backgroundColor: LUCE, paddingHorizontal: spacing.xl, paddingVertical: 14, borderRadius: radius.pill },
-  ctaText: { color: INK, fontFamily: font(600), fontSize: 15 },
+  stickyLabel: { fontFamily: titleFont(), fontSize: 19, lineHeight: 24, color: INK },
+  stickyTime: { fontFamily: monoFont(), fontSize: 13, color: INK, marginTop: 2 },
+  ctaBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.xl, paddingVertical: 14, borderRadius: radius.pill },
+  ctaText: { color: "#FFFFFF", fontFamily: font(600), fontSize: 15 },
 });
