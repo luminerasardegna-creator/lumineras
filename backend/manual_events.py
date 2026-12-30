@@ -4387,6 +4387,59 @@ MANUAL_EVENTS += [
      "link": 'https://www.instagram.com/labobosa_/'},
 ]
 
+# 30 December 2026: nine screenshots
+MANUAL_EVENTS += [
+    {"id": "manual-legarti-visita-ulassai-2026", "title": "LEGARTI – visita guidata con il direttore Marco Peri",
+     "description": "Visita alla mostra LEGARTI. Tracce, opere, relazioni: le opere e i processi creativi nati dall'incontro tra tredici artisti e la comunità di Ulassai. Alle 14:30 al CaMuC, Casa Museo Cannas. Alle 16:00, nello stesso museo, lo spettacolo Giai fiat ora.",
+     "start": "2026-12-30T14:30:00+01:00", "end": None, "location_name": "CaMuC – Casa Museo Cannas", "address_complete": "Via Garibaldi 49, Ulassai",
+     "lat": 39.811, "lon": 9.499, "moods": [CULTURE], "is_free": None, "price": None, "keep": True,
+     "link": "https://www.instagram.com/stazionedellarte/"},
+    {"id": "manual-giai-fiat-ora-ulassai-2026", "title": "Giai fiat ora – teatro di strada in sardo con Ado Sanna",
+     "description": "Spetàculu de teatru de arruga in sardu: acrobazie, giocoleria e comicità con Ado Sanna. Per adulti e bambini, durata 45 minuti. Alle 16:00 al CaMuC, ingresso gratuito.",
+     "start": "2026-12-30T16:00:00+01:00", "end": "2026-12-30T16:45:00+01:00", "location_name": "CaMuC – Casa Museo Cannas", "address_complete": "Via Garibaldi 49, Ulassai",
+     "lat": 39.811, "lon": 9.499, "moods": [TRAD, CULTURE], "is_free": True, "price": None,
+     "link": "https://www.instagram.com/stazionedellarte/"},
+    {"id": "manual-confini-sardegna-jazz-piscinas-2026", "title": "Ai Confini tra Sardegna e Jazz – Time After Time a Piscinas",
+     "description": "La 41ª edizione del festival jazz, il 29, 30 e 31 dicembre a Piscinas. Luogo, orari e programma non indicati sulla locandina: verifica con gli organizzatori.",
+     "start": "2026-12-29T00:00:00+01:00", "end": "2026-12-31T23:59:00+01:00", "location_name": "Piscinas", "address_complete": "Piscinas",
+     "lat": 39.074, "lon": 8.666, "moods": [NIGHT, CULTURE], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/aiconfinitrasardegnaejazz/"},
+    {"id": "manual-musici-guccini-cagliari-2027", "title": "I Musici di Francesco Guccini – Libera nos Domine a Cagliari",
+     "description": "Biondini, Tempera, Marangolo e Bandini in concerto con le canzoni di Francesco Guccini, alle 21:00 all'Auditorium del Conservatorio. Biglietti su BoxOfficeSardegna.it, info su formaepoesianeljazz.com.",
+     "start": "2027-04-08T21:00:00+02:00", "end": None, "location_name": "Auditorium del Conservatorio", "address_complete": "Piazza Porrino 1, Cagliari",
+     "lat": 39.2283, "lon": 9.1236, "moods": [NIGHT, CULTURE], "is_free": False, "price": None,
+     "link": "https://www.instagram.com/formaepoesianeljazz/"},
+]
+# Carhiba, January programme: no poster for the single evenings yet, so every date shows the programme
+MANUAL_EVENTS += [
+    {"id": f"manual-carhiba-gennaio-sassari-{day:02d}-2027", "title": f"{title} al Carhiba",
+     "description": f"{desc} Fa parte della programmazione di gennaio del Carhiba. Orario non indicato: verifica con gli organizzatori.",
+     "start": f"2027-01-{day:02d}T00:00:00+01:00", "end": None, "location_name": "Carhiba Ristobar", "address_complete": "Piazza Caduti del Lavoro, Sassari",
+     "lat": 40.7217, "lon": 8.556, "moods": [NIGHT, FOOD], "is_free": None, "price": None,
+     "link": "https://www.instagram.com/carhiba_ristobar/"}
+    for day, title, desc in [
+        (2, "90's Hits e dj Gianluca Venerdini", "A pranzo 90's Hits, all'aperitivo dj Gianluca Venerdini."),
+        (3, "Winter in Jazz", "Domenica con Winter in Jazz."),
+        (5, "The Serial Chillers", "Serata con The Serial Chillers."),
+        (7, "Carlo Pieraccini", "Giovedì con Carlo Pieraccini."),
+        (8, "Sheila e Cugino Gabry", "Venerdì con Sheila e Cugino Gabry."),
+        (9, "Funny Groove e 8.08 live", "Sabato con Funny Groove e, all'aperitivo, 8.08 live."),
+        (10, "Nun me scoccià", "Domenica con Nun me scoccià."),
+        (14, "Bottega Affaretti", "Giovedì con Bottega Affaretti."),
+        (15, "Doc Sound 2.0", "Venerdì con Doc Sound 2.0."),
+        (16, "Senza Base e K2 acoustic live", "Sabato con Senza Base e, all'aperitivo, K2 acoustic live."),
+        (17, "Winter in Jazz", "Domenica con Winter in Jazz."),
+        (21, "Andrea e Ilaria", "Giovedì con Andrea e Ilaria."),
+        (22, "Bandaccia", "Venerdì con Bandaccia."),
+        (23, "Trione e dj Fizzolu Modestia", "Sabato con Trione e, all'aperitivo, dj Fizzolu Modestia."),
+        (24, "Jouet Mama", "Domenica con Jouet Mama."),
+        (28, "Leo e Maltagliati", "Giovedì con Leo e Maltagliati."),
+        (29, "Puro Malto", "Venerdì con Puro Malto."),
+        (30, "Dep Band e Spotyfois", "A pranzo Dep Band, all'aperitivo Spotyfois."),
+        (31, "Winter in Jazz", "Domenica con Winter in Jazz."),
+    ]
+]
+
 # From the Instagram post of 28 December 2026 ("Sassari nella mia agenda"), checked on turismosassari.it and oazis.app
 _TS = "https://www.turismosassari.it/calendario-eventi/evento-culturale/"
 _TS_IMG = "https://www.turismosassari.it/images/com_eventbooking/galleries/"
@@ -4532,7 +4585,7 @@ _OLD_STARTS = {e["id"]: e["start"] for e in MANUAL_EVENTS if e["id"] in _CHANGES
 for _e in MANUAL_EVENTS:
     _e.update(_CHANGES.get(_e["id"], {}))
 
-_POSTER_GROUPS = ("manual-accademia-arte-cagliari-gennaio", "manual-una-cenerentola-sassari", "manual-radici-barbagia", "manual-domenica-dallarmadio-cagliari", "manual-sinnai-in-scena", "manual-natale-bulzi", "manual-passeggiata-culturale-cagliari", "manual-fabrik-gennaio-cagliari", "manual-luci-natale-sassari-circo", "manual-santo-stefano-in-sardegna", "manual-lenjoy-nights-sassari", "manual-natale-isola-carloforte", "manual-magia-natale-marrubiu", "manual-bosa-incantata", "manual-budoni-christmas-welcome", "manual-natale-quartu-teatro-tenda", "manual-natale-fedales-bono", "manual-cinema-alkestis-cagliari", "manual-natale-daisy-bosa", "manual-gennaio-daisy-bosa", "manual-carhiba-sassari", "manual-cagliari-lindy-circus", "manual-natale-guspinese", "manual-natalisola", "manual-natale-porta-nuova-oristano", "manual-anghelos", "manual-fuori-traccia-tempio", "manual-andreoli-mente-in-scena", "manual-sa-sala-e-natale-ovodda", "manual-abetendi-paschixedda-arcidano", "manual-cinema-palau-notte-fragole", "manual-piccoli-esploratori-quartu", "manual-ricamerenda-fonni", "manual-paska-e-nadale-bolotana", "manual-trenino-arcidano", "manual-regno-incantato", "manual-natale-orune", "manual-domu-mereu-san-gavino", "manual-comic-weekend-golfo-aranci", "manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
+_POSTER_GROUPS = ("manual-accademia-arte-cagliari-gennaio", "manual-una-cenerentola-sassari", "manual-radici-barbagia", "manual-domenica-dallarmadio-cagliari", "manual-sinnai-in-scena", "manual-natale-bulzi", "manual-passeggiata-culturale-cagliari", "manual-fabrik-gennaio-cagliari", "manual-luci-natale-sassari-circo", "manual-santo-stefano-in-sardegna", "manual-lenjoy-nights-sassari", "manual-natale-isola-carloforte", "manual-magia-natale-marrubiu", "manual-bosa-incantata", "manual-budoni-christmas-welcome", "manual-natale-quartu-teatro-tenda", "manual-natale-fedales-bono", "manual-cinema-alkestis-cagliari", "manual-natale-daisy-bosa", "manual-gennaio-daisy-bosa", "manual-carhiba-sassari", "manual-carhiba-gennaio-sassari", "manual-cagliari-lindy-circus", "manual-natale-guspinese", "manual-natalisola", "manual-natale-porta-nuova-oristano", "manual-anghelos", "manual-fuori-traccia-tempio", "manual-andreoli-mente-in-scena", "manual-sa-sala-e-natale-ovodda", "manual-abetendi-paschixedda-arcidano", "manual-cinema-palau-notte-fragole", "manual-piccoli-esploratori-quartu", "manual-ricamerenda-fonni", "manual-paska-e-nadale-bolotana", "manual-trenino-arcidano", "manual-regno-incantato", "manual-natale-orune", "manual-domu-mereu-san-gavino", "manual-comic-weekend-golfo-aranci", "manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
 
 
 def _poster(e: dict):
@@ -4693,6 +4746,12 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     # Leo Gassmann in Carbonia, 30 December: hidden at Chiara's request until the town confirms it (it is not in
     # Carbonia Turismo's programme). Once confirmed, set "approved" here and take the line out of EXCLUDED_EVENTS
     await db.events.update_one({"id": "manual-leo-gassmann-carbonia-2026"}, {"$set": {"status": "rejected"}})
+    # Su Hobbit, Sassari, 30 December (uploaded from a screenshot): the poster was read with the address cut and the text mixed up
+    await db.events.update_one({"id": "shot-my8snu1m-w8v7acbb", "location_name": "Piazza Monsignor"}, {"$set": {
+        "title_it": "Su Hobbit di Tolkien in sardo – incontro con Stefania Carta",
+        "description_it": "Incontro con la traduttrice Stefania Carta e firmacopie di Su Hobbit, la traduzione in sardo del libro di J.R.R. Tolkien (edizioni Archivi del Sud). Alle 17:00, ingresso libero; il volume sarà in vendita durante la presentazione. Fa parte di Fino a leggermi matto, festival di musica e parole, 7ª edizione.",
+        "location_name": "Emporio della Solidarietà \"Braccia Tese\"", "address_complete": "Piazza Monsignor Arcangelo Mazzotti 9, Sassari", "latitude": 40.7272, "longitude": 8.5588,  # old town, approximate (it was 1.5 km east)
+        "mood_ids": [CULTURE]}})
     # Vogue opening in Carbonia: also uploaded from a screenshot, with a cut title
     if await db.events.find_one({"id": "manual-vogue-opening-carbonia-2027"}, {"_id": 0, "id": 1}):
         await db.events.update_one({"id": "shot-mxzeeoo4-c232fz1j"}, {"$set": {"status": "rejected"}})
