@@ -406,14 +406,14 @@ def sitemap(evs: list, today: date) -> str:
 
 # --------------------- addresses ---------------------
 
-@router.get("/pagine/sitemap.xml", include_in_schema=False)
+@router.api_route("/pagine/sitemap.xml", include_in_schema=False, methods=["GET", "HEAD"])
 async def seo_sitemap():
     today, evs, _ = await _events()
     return Response(await run_in_threadpool(sitemap, evs, today), media_type="application/xml", headers=CACHE)
 
 
-@router.get("/pagine/{lang}/lista", response_class=HTMLResponse, include_in_schema=False)
-@router.get("/pagine/{lang}/lista/{part}", response_class=HTMLResponse, include_in_schema=False)
+@router.api_route("/pagine/{lang}/lista", response_class=HTMLResponse, include_in_schema=False, methods=["GET", "HEAD"])
+@router.api_route("/pagine/{lang}/lista/{part}", response_class=HTMLResponse, include_in_schema=False, methods=["GET", "HEAD"])
 async def seo_list(lang: str, part: str = ""):
     lang = lang if lang in LANGS else "it"
     today, evs, _ = await _events()
@@ -423,7 +423,7 @@ async def seo_list(lang: str, part: str = ""):
     return HTMLResponse(await run_in_threadpool(list_page, evs, *found, lang, today), headers=CACHE)
 
 
-@router.get("/pagine/{lang}/evento/{name}/{event_id}", response_class=HTMLResponse, include_in_schema=False)
+@router.api_route("/pagine/{lang}/evento/{name}/{event_id}", response_class=HTMLResponse, include_in_schema=False, methods=["GET", "HEAD"])
 async def seo_event(lang: str, name: str, event_id: str):
     lang = lang if lang in LANGS else "it"
     today, evs, twins = await _events()
