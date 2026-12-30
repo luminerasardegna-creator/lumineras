@@ -93,3 +93,8 @@ def test_sitemap():
 
 def test_naive_dates():
     assert seo.tidy(ev("n", "Senza fuso", "2027-01-05T18:00:00"))["start"] == datetime(2027, 1, 5, 18, tzinfo=seo.TZ)
+
+
+def test_crawlers_may_ask_only_the_headers():
+    """HEAD used to answer 405: some crawlers and link checkers read that as a broken page."""
+    assert all({"GET", "HEAD"} <= r.methods for r in seo.router.routes)
