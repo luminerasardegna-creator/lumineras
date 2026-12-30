@@ -64,7 +64,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
           </Pressable>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{t(lang, "perc_title")}</Text>
+          <Text style={[styles.title, asTab && { fontSize: 30, lineHeight: 36 }]}>{t(lang, "perc_title")}</Text>
           {!meta ? <Text style={styles.subtitle}>{t(lang, "perc_intro")}</Text> : null}
         </View>
       </View>
