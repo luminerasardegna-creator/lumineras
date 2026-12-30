@@ -1,0 +1,33 @@
+/* Pagine leggibili anche dai motori di ricerca: elenchi, eventi, chi siamo, feste. Colori e caratteri della home. */
+@font-face{font-family:Poppins;src:url(/fonts/poppins-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Poppins;src:url(/fonts/poppins-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Poppins;src:url(/fonts/poppins-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:light;--ink:#0d2a1f;--mare:#5fa884;--chiaro:#e6f2e4;--luce:#fff0a6;--g:max(20px,calc(50vw - 520px))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--chiaro);color:var(--ink);font:17px/1.6 Poppins,system-ui,sans-serif}
+a{color:inherit;text-underline-offset:3px}img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.salta{position:absolute;left:-999px;background:var(--ink);color:#fff;padding:12px;z-index:2}.salta:focus{left:8px;top:8px}
+.cima{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;padding:14px var(--g);background:var(--ink);color:#fff}
+.cima a{text-decoration:none}.logo{font-weight:600;font-size:24px;letter-spacing:.08em;padding:6px 0}
+.cima nav{display:flex;flex-wrap:wrap;gap:0 18px;flex:1}.cima nav a{padding:10px 0;font-size:15px}.cima nav a:hover,.cima nav a[aria-current]{text-decoration:underline}
+.apri,.tasto{display:inline-block;background:var(--luce);color:var(--ink);border-radius:12px;padding:12px 20px;font-weight:500;text-decoration:none}
+main{padding:28px var(--g) 72px}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.12;margin:10px 0 18px;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,29px);line-height:1.25;margin:48px 0 14px}h3{font-size:19px;margin:28px 0 6px}
+p,main li,dd{max-width:68ch}.intro{font-size:19px}.briciole,.nota{font-size:14px}.nota{opacity:.85}
+.righe{list-style:none;margin:0;padding:0}.righe li{max-width:none;border-top:1.5px solid var(--ink)}.righe li:last-child{border-bottom:1.5px solid var(--ink)}
+.righe a{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:4px 24px;padding:13px 0;text-decoration:none;overflow-wrap:anywhere}
+.righe strong{font-weight:600}.righe a:hover strong{text-decoration:underline}.righe span{font-size:15px}
+h2.giorno{font-size:20px;margin:36px 0 10px}h2.giorno::first-letter{text-transform:uppercase}
+.scelte h2{font-size:20px;margin:40px 0 10px}.scelte p{display:flex;flex-wrap:wrap;gap:8px;max-width:none;margin:0}
+.scelte a{border:1.5px solid var(--ink);border-radius:22px;padding:9px 16px;font-size:15px;text-decoration:none}.scelte a:hover{background:var(--ink);color:var(--luce)}
+.scheda{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:start}.scheda img{border-radius:14px;width:100%}.scheda>div:only-child{grid-column:1/-1}
+dl{margin:0 0 24px}dl>div{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1.5px solid #0d2a1f33}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}
+.tasti{display:flex;flex-wrap:wrap;gap:10px}.tasto{background:var(--ink);color:#fff}.tasto.chiaro{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.finito{background:var(--luce);padding:12px 16px;border-radius:10px;font-weight:500}
+.tabella{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;vertical-align:top;padding:12px 16px 12px 0;border-top:1.5px solid var(--ink)}
+footer{background:var(--mare);padding:40px var(--g);font-size:15px}.fila{display:flex;flex-wrap:wrap;gap:6px 20px;max-width:none}.fila a{padding:4px 0}
+@media(max-width:760px){.righe a,.scheda{grid-template-columns:minmax(0,1fr)}.scheda{gap:24px}.cima nav{order:3;flex-basis:100%}.logo{flex:1}}
+
+@media(max-width:760px){thead{display:none}.tabella table,.tabella tbody{display:block}.tabella tr{display:block;border-top:1.5px solid var(--ink);padding:14px 0}.tabella td{display:block;border:0;padding:2px 0}}

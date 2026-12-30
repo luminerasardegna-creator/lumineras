@@ -1,0 +1,4 @@
+
+#cerca{background:#fbfdf7}#cerca>p{max-width:56ch;font-size:18px;margin:24px 0 32px}
+#cerca ul{display:flex;flex-wrap:wrap;gap:10px}#cerca li a{display:flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid var(--ink);border-radius:22px;font:500 15px/1 var(--mono);text-decoration:none}
+#cerca li a:hover{background:var(--ink);color:var(--luce)}
