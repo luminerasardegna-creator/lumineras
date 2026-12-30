@@ -45,6 +45,7 @@ from mailer import MAIL_ENABLED, send_lead_email, send_reset_email, send_mesa_em
 from analytics import router as visits_router, init_visits, _BOT, KEEP_DAYS
 from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from recap import router as recap_router
+from seo import router as seo_router
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -4431,6 +4432,7 @@ async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
 api.include_router(visits_router)
 api.include_router(screenshots_router)
 api.include_router(recap_router)
+api.include_router(seo_router)
 app.include_router(api)
 
 # Posters of the events Chiara typed in by hand (cut from her screenshots): /api/posters/<event-id>.jpg

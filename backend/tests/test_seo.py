@@ -1,0 +1,95 @@
+"""Public event pages (no backend needed): pytest tests/test_seo.py"""
+import json
+import os
+import re
+import sys
+from datetime import date, datetime
+
+os.environ.setdefault("MONGO_URL", "mongodb://localhost")
+os.environ.setdefault("DB_NAME", "test")
+os.environ.setdefault("JWT_SECRET", "test")
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import seo  # noqa: E402
+from seo_layout import LANGS, SITE, T, list_path  # noqa: E402
+
+TODAY = date(2026, 12, 30)
+
+
+def ev(eid, title, start, end=None, address="Alghero", **more):
+    return {"id": eid, "title_it": title, "start_datetime": start, "end_datetime": end, "location_name": "Teatro", "address_complete": address,
+            "latitude": 40.56, "longitude": 8.32, "source_name": "Sito", "source_url": "https://example.org/a", **more}
+
+
+def ld(html):
+    return [json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
+
+
+DOCS = [
+    ev("a", "Concerto di Natale", "2026-12-30T21:00:00+01:00", title_en="Christmas concert", price=10),
+    ev("b", "Concerto di Natale", "2026-12-30T21:00:00+01:00"),
+    ev("c", "Mostra di foto", "2026-12-01T10:17:00+01:00", "2027-01-20T19:00:00+01:00", mood_ids=["mood-culture"]),
+    ev("d", "Finito", "2026-12-20T21:00:00+01:00"),
+    ev("e", "Fuochi </script><img src=x>", "2027-01-16T00:00:00+01:00", address="Mamoiada", description_it="parola " * 200),
+    ev("f", "Film", "2026-12-31T21:00:00+01:00", source_name="Cinema Miramare"),
+]
+EVS, TWINS = seo.catalogue(DOCS, TODAY)
+BY = {x["id"]: x for x in EVS}
+
+
+def test_catalogue():
+    assert set(BY) == {"a", "c", "e"} and TWINS == {"b": "a"}
+
+
+def test_every_language_word_is_there():
+    assert all(set(T[k]) == set(T["it"]) for k in LANGS)
+
+
+def test_addresses_go_back_to_the_same_list():
+    for k in LANGS:
+        for kind, value in [("all", None), ("today", None), ("weekend", None), ("theme", "food"), ("month", (2027, 3)), ("area", "gallura"), ("town", "Alghero")]:
+            assert seo.resolve(seo.part_for(kind, value, k), k, TODAY) == (kind, value)
+    assert seo.resolve("pippo", "it", TODAY) is None
+
+
+def test_weekend():
+    assert seo.weekend_of(date(2027, 1, 3)) == (date(2027, 1, 3),) * 2     # Sunday
+    assert seo.weekend_of(TODAY) == (date(2027, 1, 2), date(2027, 1, 3))
+
+
+def test_list():
+    html = seo.list_page(EVS, "town", "Alghero", "it", TODAY)
+    assert "<h1>Eventi ad Alghero</h1>" in html and "noindex" in html            # two events only
+    assert "noindex" not in seo.list_page(EVS, "all", None, "it", TODAY)
+    en = seo.list_page(EVS, "all", None, "en", TODAY)
+    assert "/en/event/christmas-concert/a" in en and 'href="/evento/mostra-di-foto/c"' in en  # not translated: the Italian page
+    assert f'hreflang="de" href="{SITE}{list_path("de")}"' in en
+
+
+def test_event_data():
+    a = ld(seo.event_page(BY["a"], EVS, "it", TODAY))[0]
+    assert a["startDate"] == "2026-12-30T21:00:00+01:00" and a["offers"]["price"] == 10 and a["location"]["address"]["addressLocality"] == "Alghero"
+    c = ld(seo.event_page(BY["c"], EVS, "it", TODAY))[0]
+    assert (c["startDate"], c["endDate"]) == ("2026-12-01", "2027-01-20")        # the minute of the import is not a time
+    page = seo.event_page(BY["e"], EVS, "it", TODAY)
+    e = ld(page)[0]
+    assert e["startDate"] == "2027-01-16" and "offers" not in e and "<img src=x>" not in page and "</script><img" not in page
+    assert page.count("parola") < 120                                            # texts of other sites are only quoted
+
+
+def test_languages_twins_and_old_events():
+    assert 'hreflang="en"' in seo.event_page(BY["a"], EVS, "it", TODAY).split("</head>")[0]
+    german = seo.event_page(BY["a"], EVS, "de", TODAY).split("</head>")[0]
+    assert "hreflang" not in german and f'canonical" href="{SITE}/evento/concerto-di-natale/a"' in german
+    twin = seo.event_page(seo.tidy(DOCS[1]), EVS, "it", TODAY, BY["a"])
+    assert f'canonical" href="{SITE}/evento/concerto-di-natale/a"' in twin
+    old = seo.tidy(DOCS[3])
+    assert T["it"]["over"] in seo.event_page(old, EVS, "it", TODAY) and "noindex" in seo.event_page(old, EVS, "it", date(2027, 3, 1))
+
+
+def test_sitemap():
+    xml = seo.sitemap(EVS, TODAY)
+    assert f"<loc>{SITE}/eventi</loc>" in xml and "/b<" not in xml and "/eventi/alghero<" not in xml
+
+
+def test_naive_dates():
+    assert seo.tidy(ev("n", "Senza fuso", "2027-01-05T18:00:00"))["start"] == datetime(2027, 1, 5, 18, tzinfo=seo.TZ)
