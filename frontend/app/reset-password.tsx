@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   backBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg, paddingTop: spacing.xl },
-  title: { fontFamily: titleFont(700), fontSize: 36, lineHeight: 40, color: colors.onSurface, marginBottom: spacing.sm },
+  title: { fontFamily: titleFont(700), fontSize: 31, lineHeight: 35, color: colors.onSurface, marginBottom: spacing.sm },
   text: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceTertiary, marginBottom: spacing.lg },
   input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 16, color: colors.onSurface },
   error: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.sm },

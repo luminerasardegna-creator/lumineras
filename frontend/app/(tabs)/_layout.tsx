@@ -25,7 +25,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarShowLabel: true,
         tabBarActiveTintColor: LUCE,
-        tabBarInactiveTintColor: "#C9BCE3",
+        tabBarInactiveTintColor: "#B7CBE3",
         tabBarLabelStyle: { fontFamily: titleFont(), fontSize: 10, lineHeight: 15, marginTop: 1, marginHorizontal: -6, letterSpacing: -0.2 },
         tabBarIconStyle: { marginTop: 2 },
         tabBarStyle: [
@@ -92,7 +92,7 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   tabBg: { backgroundColor: INK },
-  lit: { borderRadius: 14, boxShadow: "0px 0px 14px rgba(255,242,122,0.45)" },
+  lit: { borderRadius: 14, boxShadow: "0px 0px 14px rgba(255,240,166,0.45)" },
   tabBar: {
     borderTopWidth: 0,
     paddingTop: 4,

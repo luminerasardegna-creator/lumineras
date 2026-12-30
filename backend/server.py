@@ -2384,15 +2384,15 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     from PIL import Image as PImage, ImageDraw, ImageFont
     import io
     W, H = 1080, 1350
-    GREEN, DARK, GRAY = "#5B3A93", "#2A1850", "#5A4C78"
-    img = PImage.new("RGB", (W, H), "#F1FAEF")
+    GREEN, DARK, GRAY = "#0A6875", "#143A68", "#4A5F80"
+    img = PImage.new("RGB", (W, H), "#FDF0F3")
     # bright decorative curves (echoing the round logo)
     overlay = PImage.new("RGBA", (W, H), (0, 0, 0, 0))
     od = ImageDraw.Draw(overlay)
-    od.ellipse([W - 320, -260, W + 280, 340], fill=(28, 196, 216, 150))
-    od.ellipse([-300, H - 340, 320, H + 280], fill=(185, 231, 105, 190))
-    od.ellipse([-120, 470, 130, 720], outline=(28, 196, 216, 120), width=26)
-    od.ellipse([W - 120, H - 480, W - 70, H - 430], fill=(240, 18, 127, 200))
+    od.ellipse([W - 320, -260, W + 280, 340], fill=(125, 200, 196, 170))
+    od.ellipse([-300, H - 340, 320, H + 280], fill=(230, 145, 168, 190))
+    od.ellipse([-120, 470, 130, 720], outline=(125, 200, 196, 150), width=26)
+    od.ellipse([W - 120, H - 480, W - 70, H - 430], fill=(31, 86, 151, 220))
     img = PImage.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     dr = ImageDraw.Draw(img)
 
@@ -2480,7 +2480,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
         bbox = dr.textbbox((0, 0), pill_txt, font=f_people)
         pw = bbox[2] - bbox[0] + 130
         px, ph_ = (W - pw) // 2, 96
-        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#DDF1DC")
+        dr.rounded_rectangle([px, y, px + pw, y + ph_], radius=ph_ // 2, fill="#E3ECDA")
         dr.text((px + 90, y + (ph_ - (bbox[3] - bbox[1])) // 2 - bbox[1]), pill_txt, font=f_people, fill=GREEN)
         dr.ellipse([px + 40, y + ph_ // 2 - 14, px + 68, y + ph_ // 2 + 14], fill=GREEN)
         y += ph_ + 90
@@ -2497,7 +2497,7 @@ def _render_share_card(brand: str, title: str, sub1: str, pill_txt: Optional[str
     lw = min(bbox[2] - bbox[0] + 140, W - 120)
     lx, lh = (W - lw) // 2, 96
     ly = max(y, H - 190)
-    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill="#D10F6E")
+    dr.rounded_rectangle([lx, ly, lx + lw, ly + lh], radius=lh // 2, fill="#1F5697")
     dr.text((lx + 70, ly + (lh - (bbox[3] - bbox[1])) // 2 - bbox[1]), ltxt, font=f_link, fill="#FFFFFF")
 
     buf = io.BytesIO()

@@ -10,9 +10,10 @@ from pathlib import Path
 
 ASSETS = Path(__file__).parent / "static" / "story"
 
-FUCHSIA, VIOLET, CYAN, GREEN, LIME = "#F0127F", "#5B3A93", "#1CC4D8", "#12907F", "#B9E769"
-NIGHT, PAPER, LAMP, WHITE = "#2A1850", "#F1FAEF", "#FFF27A", "#FFFFFF"  # strong text, page, lights
-SOFT, RULE = "#5A4C78", "#C9E3D3"
+BLUE, LINE, AQUA, TEAL, PINK = "#1F5697", "#1F5697", "#7DC8C4", "#0E7282", "#E691A8"
+MINT = "#D4E0C8"
+NIGHT, PAPER, LAMP, WHITE = "#143A68", "#FDF0F3", "#FFF0A6", "#FFFFFF"  # strong text, page, lights
+SOFT, RULE = "#4A5F80", "#F0CFD8"
 
 K = math.cos(math.radians(40))
 CENTRE = (40.07, 8.98)
@@ -46,7 +47,7 @@ def regular(size):
 
 def jpeg(img, quality=92) -> bytes:
     out = io.BytesIO()
-    img.save(out, "JPEG", quality=quality, subsampling=0)  # full colour: fuchsia letters blur otherwise
+    img.save(out, "JPEG", quality=quality, subsampling=0)  # full colour: coloured letters blur otherwise
     return out.getvalue()
 
 
@@ -80,7 +81,7 @@ def _field(w, h, px):
     return np.asarray(Image.fromarray(out).resize((w, h), Image.BICUBIC))
 
 
-def island(size, view, lights=(), star=None, sea=CYAN, land=NIGHT, line=VIOLET, at=(0.5, 0.5), gap=None):
+def island(size, view, lights=(), star=None, sea=AQUA, land=BLUE, line=LINE, at=(0.5, 0.5), gap=None):
     """A map as large as `size`. view: latitude, longitude and height in degrees; `at` is where that point falls in the picture.
     lights: (latitude, longitude, how many events); star: the place the picture talks about, lit more than all."""
     import numpy as np
@@ -101,7 +102,7 @@ def island(size, view, lights=(), star=None, sea=CYAN, land=NIGHT, line=VIOLET, 
     thick = max(2.2, max(w, h) / 420)
     ink = np.clip(thick - near + 0.5, 0, 1) * (np.round(t) >= 1)
     depth = np.clip(1 - dist / (gap * 2.3), 0, 1)[..., None]
-    a = np.array(rgb(sea), np.float32) * (1 - depth * 0.75) + np.array(rgb(LIME), np.float32) * depth * 0.75
+    a = np.array(rgb(sea), np.float32) * (1 - depth * 0.75) + np.array(rgb(MINT), np.float32) * depth * 0.75
     a = a * (1 - ink[..., None]) + np.array(rgb(line), np.float32) * ink[..., None]
     img = Image.fromarray(a.astype(np.uint8), "RGB")
     mask = Image.new("L", (w * 2, h * 2), 0)
@@ -161,16 +162,16 @@ def bulbs(img, y, k=1.0):
     h = int(110 * k)
     layer = Image.new("RGBA", (w * big, h * big), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    cols, spans, i = [FUCHSIA, LAMP, CYAN, WHITE], 4, 0
+    cols, spans, i = [BLUE, LAMP, AQUA, WHITE], 4, 0
     for s in range(spans):
         x0, x1 = w * s / spans, w * (s + 1) / spans
         pts = [((x0 + (x1 - x0) * t / 24) * big, (4 + 44 * k * math.sin(math.pi * t / 24)) * big) for t in range(25)]
-        d.line(pts, fill=VIOLET, width=int(3 * k * big), joint="curve")
+        d.line(pts, fill=LINE, width=int(3 * k * big), joint="curve")
         for t in range(3, 24, 6):
             x, yy = pts[t]
             r = 11 * k * big
-            d.rectangle([x - r * 0.4, yy, x + r * 0.4, yy + r * 0.8], fill=VIOLET)
-            d.ellipse([x - r, yy + r * 0.6, x + r, yy + r * 2.9], fill=cols[i % 4], outline=VIOLET, width=int(2 * big))
+            d.rectangle([x - r * 0.4, yy, x + r * 0.4, yy + r * 0.8], fill=LINE)
+            d.ellipse([x - r, yy + r * 0.6, x + r, yy + r * 2.9], fill=cols[i % 4], outline=LINE, width=int(2 * big))
             i += 1
     layer = layer.resize((w, h), Image.LANCZOS)
     img.paste(layer, (0, int(y)), layer)

@@ -19,7 +19,7 @@ export function glow(): HTMLCanvasElement {
   if (halo) return halo;
   halo = document.createElement("canvas"); halo.width = halo.height = 128;
   const c = halo.getContext("2d")!, g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(255,242,122,.75)"); g.addColorStop(0.25, "rgba(255,232,140,.28)"); g.addColorStop(1, "rgba(255,232,140,0)");
+  g.addColorStop(0, "rgba(255,240,166,.75)"); g.addColorStop(0.25, "rgba(255,232,140,.28)"); g.addColorStop(1, "rgba(255,232,140,0)");
   c.fillStyle = g; c.fillRect(0, 0, 128, 128);
   return halo;
 }

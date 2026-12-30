@@ -120,7 +120,7 @@ export default function EventDetail() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <EventCover uri={event.image_url} seed={event.id} moodId={event.mood_ids?.[0]} style={styles.heroImage} />
-          <LinearGradient colors={["rgba(42,24,80,0.35)", "rgba(42,24,80,0)", "rgba(42,24,80,0.82)", "rgba(42,24,80,0.97)"]} locations={[0, 0.3, 0.66, 1]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(20,58,104,0.35)", "rgba(20,58,104,0)", "rgba(20,58,104,0.82)", "rgba(20,58,104,0.97)"]} locations={[0, 0.3, 0.66, 1]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={["top"]} style={styles.heroTop}>
             <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn} testID="event-back-btn">
               <Ionicons name="chevron-back" size={22} color="#fff" />
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   moodBadgeRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
   moodBadge: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   moodBadgeText: { color: "#fff", fontFamily: font(500), fontSize: 11 },
-  heroTitle: { color: LUCE, fontFamily: titleFont(700), fontSize: 34, lineHeight: 39 },
+  heroTitle: { color: LUCE, fontFamily: titleFont(700), fontSize: 30, lineHeight: 34 },
   body: { padding: spacing.lg, gap: spacing.md },
   infoRow: { gap: spacing.md },
   infoItem: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start", backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border },
@@ -361,19 +361,19 @@ const styles = StyleSheet.create({
   infoSecondary: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, marginTop: 2 },
   distancePill: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary },
   distanceText: { fontFamily: font(500), fontSize: 12, color: colors.onSurface },
-  transBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: "#FFFBD0", borderWidth: 1, borderColor: colors.brandTertiary + "55" },
+  transBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: "#E9F0E2", borderWidth: 1, borderColor: colors.brandTertiary + "55" },
   transBadgeText: { fontFamily: font(500), fontSize: 11, color: colors.brandPrimary, letterSpacing: 0.3 },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 23, lineHeight: 28, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
   aiDescBtn: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderWidth: 1, borderColor: colors.brandPrimary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 8 },
   aiDescText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   aiTag: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 6, backgroundColor: colors.brandTertiary + "44", paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },
   aiTagText: { fontFamily: font(500), fontSize: 10, color: colors.brandPrimary, letterSpacing: 0.5 },
   desc: { fontFamily: font(400), fontSize: 16, lineHeight: 25, color: colors.onSurface },
-  sourceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, backgroundColor: "#FFFBD0", borderRadius: radius.md },
+  sourceRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, padding: spacing.md, backgroundColor: "#E9F0E2", borderRadius: radius.md },
   sourceText: { flex: 1, fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   poiCard: { width: 160, gap: 4 },
   poiImage: { width: 160, height: 100, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
-  poiImagePlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: "#FCE4EF" },
+  poiImagePlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: "#FBE1E8" },
   poiKindBadge: { position: "absolute", top: 8, left: 8, backgroundColor: "rgba(255,255,255,0.9)", paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
   poiKindText: { fontFamily: font(500), fontSize: 11, color: colors.onSurface },
   poiName: { fontFamily: font(500), fontSize: 13, color: colors.onSurface, marginTop: spacing.sm },
@@ -394,11 +394,11 @@ const styles = StyleSheet.create({
   threadInputRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, marginTop: spacing.sm },
   threadInput: { flex: 1, minHeight: 44, maxHeight: 120, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 14, color: colors.onSurface },
   threadSend: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
-  threadLoginBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: "#FFFBD0" },
+  threadLoginBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: "#E9F0E2" },
   threadLoginText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: INK },
   stickyContent: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  stickyLabel: { fontFamily: titleFont(), fontSize: 22, lineHeight: 27, color: LUCE },
+  stickyLabel: { fontFamily: titleFont(), fontSize: 19, lineHeight: 23, color: LUCE },
   stickyTime: { fontFamily: monoFont(), fontSize: 12.5, color: ON_DARK, marginTop: 2 },
   ctaBtn: { backgroundColor: LUCE, paddingHorizontal: spacing.xl, paddingVertical: 14, borderRadius: radius.pill },
   ctaText: { color: INK, fontFamily: font(600), fontSize: 15 },

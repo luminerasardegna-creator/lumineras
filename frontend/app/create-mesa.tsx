@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, LUCE, titleFont, WINE } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, WINE, LIME, INK } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -309,7 +309,7 @@ export default function CreateMesaScreen() {
           </Pressable>
 
           <View style={styles.disclaimer} testID="mesa-disclaimer">
-            <Ionicons name="information-circle-outline" size={18} color="#D10F6E" />
+            <Ionicons name="information-circle-outline" size={18} color="#1F5697" />
             <Text style={styles.disclaimerText}>{t(lang, "mesa_host_commit")}</Text>
           </View>
           {msg && <Text style={styles.errorText}>{msg}</Text>}
@@ -326,12 +326,12 @@ export default function CreateMesaScreen() {
 }
 
 const styles = StyleSheet.create({
-  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FCE4EF", borderRadius: 12, padding: 12, marginVertical: 12 },
-  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#D10F6E" },
+  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FBE1E8", borderRadius: 12, padding: 12, marginVertical: 12 },
+  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#1F5697" },
   container: { flex: 1, backgroundColor: colors.surface },
-  headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: WINE },
+  headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: titleFont(), fontSize: 26, lineHeight: 30, color: LUCE },
+  headerTitle: { fontFamily: titleFont(), fontSize: 23, lineHeight: 26, color: INK },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
   restList: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
   noResults: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: spacing.sm },
   selectedBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.success + "14", borderWidth: 1, borderColor: colors.success + "40", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm },
   restRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  restRowActive: { backgroundColor: "#FFFBD0" },
+  restRowActive: { backgroundColor: "#E9F0E2" },
   restName: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   restMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   calBox: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, padding: spacing.md, marginBottom: spacing.md },

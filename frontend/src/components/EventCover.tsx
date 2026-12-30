@@ -6,7 +6,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 
 // Colours of the cover drawn when an event has no picture of its own:
 // each event gets one from its id, so cards next to each other look different.
-const PALETTE = ["#D10F6E", "#2A1850", "#5B3A93", "#0E7FA0", "#7A3FC4", "#8E2A8C", "#0E7D6E", "#C2410C"];
+const PALETTE = ["#1F5697", "#143A68", "#0A6875", "#0E7282", "#3E5FA8", "#A63A5E", "#0E7D6E", "#A63A5E"];
 
 const MOOD_ICON: Record<string, string> = {
   "mood-newyear": "sparkles",
@@ -49,7 +49,7 @@ export default function EventCover({ uri, seed, label, moodId, style, transition
       <View style={[styles.dot, { top: "12%", left: `${10 + (h % 50)}%` }]} />
       <View style={[styles.dot, styles.dotSmall, { top: "30%", left: `${55 + (h % 30)}%` }]} />
       <View style={[styles.dot, styles.dotSmall, { top: "8%", left: `${70 - (h % 40)}%` }]} />
-      <Ionicons name={icon as any} size={small ? 26 : 40} color="#FFF27A" />
+      <Ionicons name={icon as any} size={small ? 26 : 40} color="#FFF0A6" />
       {!!label && (
         <Text style={[styles.label, small && { fontSize: 11 }]} numberOfLines={2}>{label}</Text>
       )}

@@ -58,7 +58,7 @@ export default function AziendeScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-          <LinearGradient colors={[colors.brandPrimary, "#5B3A93"]} style={styles.hero}>
+          <LinearGradient colors={[colors.brandPrimary, "#0A6875"]} style={styles.hero}>
             <Ionicons name="business-outline" size={26} color="#fff" />
             <Text style={styles.heroTitle}>{t(lang, "business_title")}</Text>
             <Text style={styles.heroSub}>{t(lang, "business_sub")}</Text>
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 26, lineHeight: 30, color: INK },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   hero: { margin: spacing.lg, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, alignItems: "flex-start" },
   heroTitle: { fontFamily: font(500), fontSize: 22, color: "#fff" },
   heroSub: { fontFamily: font(400), fontSize: 14, color: "#fff", opacity: 0.9 },
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   soonText: { fontFamily: font(400), fontSize: 14, lineHeight: 21, color: colors.onSurfaceTertiary },
   soonBadge: { alignSelf: "flex-start", marginTop: spacing.md, backgroundColor: colors.brandTertiary, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 4 },
   soonBadgeText: { fontFamily: font(500), fontSize: 13, color: colors.onBrandTertiary },
-  sectionTitle: { fontFamily: titleFont(700), fontSize: 23, lineHeight: 28, color: TITLE, marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md },
+  sectionTitle: { fontFamily: titleFont(700), fontSize: 20, lineHeight: 24, color: TITLE, marginHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.md },
   planCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   planCardActive: { borderColor: colors.brandPrimary, borderWidth: 2 },
   planHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, marginTop: spacing.sm },

@@ -17,7 +17,7 @@ export type LumiIslandProps = {
 export default function LumiIsland({ label }: LumiIslandProps) {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: SEA, alignItems: "center", justifyContent: "center" }]} accessibilityLabel={label}>
-      <Text style={{ fontFamily: titleFont(), fontSize: 140, lineHeight: 160, color: INK }}>LUMI</Text>
+      <Text style={{ fontFamily: titleFont(), fontSize: 122, lineHeight: 139, color: INK }}>LUMI</Text>
     </View>
   );
 }

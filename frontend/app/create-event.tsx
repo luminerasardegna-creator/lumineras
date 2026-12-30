@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 10, backgroundColor: LIME },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: titleFont(), fontSize: 26, lineHeight: 30, color: INK },
+  headerTitle: { fontFamily: titleFont(), fontSize: 23, lineHeight: 26, color: INK },
   headerSubtitle: { fontFamily: font(400), fontSize: 13, color: HEAD_SOFT, marginTop: 2 },
   scroll: { padding: spacing.lg, paddingBottom: 120 },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },

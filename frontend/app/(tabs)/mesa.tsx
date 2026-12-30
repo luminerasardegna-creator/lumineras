@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT, INK, LUCE, ON_DARK, monoFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT, INK, LIME, LUCE, ON_DARK, monoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
@@ -31,13 +31,13 @@ function buildMesaMapHtml(lat: number, lon: number, radiusKm: number, tables: Me
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
 <style>
-html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#DDF1DC;}
+html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 .leaflet-tile-pane{filter:saturate(.6)}
-.marker-cluster div{background:#2A1850!important;color:#FFF27A!important;font:700 12px/30px LumiMono,monospace!important}
+.marker-cluster div{background:#143A68!important;color:#FFF0A6!important;font:700 12px/30px LumiMono,monospace!important}
 .leaflet-container{font-family:LumiMono,monospace}
-.marker-cluster{background:rgba(255,242,122,.6)!important}
-.pin{background:#D10F6E;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:22px;height:22px;}
-.you{background:#2A1850;width:16px;height:16px;border-radius:50%;border:3px solid #FFF27A;box-shadow:0 0 0 2px #2A1850,0 0 16px 8px rgba(255,242,122,.7);}
+.marker-cluster{background:rgba(255,240,166,.6)!important}
+.pin{background:#1F5697;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:22px;height:22px;}
+.you{background:#143A68;width:16px;height:16px;border-radius:50%;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 16px 8px rgba(255,240,166,.7);}
 </style></head><body>
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -98,11 +98,11 @@ export default function MesaScreen() {
       <View style={styles.header}>
         <View style={styles.toggle} testID="mesa-view-toggle">
           <Pressable onPress={() => setView("list")} style={[styles.toggleBtn, view === "list" && styles.toggleActive]} testID="mesa-toggle-list">
-            <Ionicons name="list-outline" size={15} color={view === "list" ? INK : ON_DARK} />
+            <Ionicons name="list-outline" size={15} color={view === "list" ? ON_DARK : INK} />
             <Text style={[styles.toggleText, view === "list" && styles.toggleTextActive]}>{t(lang, "view_list")}</Text>
           </Pressable>
           <Pressable onPress={() => setView("map")} style={[styles.toggleBtn, view === "map" && styles.toggleActive]} testID="mesa-toggle-map">
-            <Ionicons name="map-outline" size={15} color={view === "map" ? INK : ON_DARK} />
+            <Ionicons name="map-outline" size={15} color={view === "map" ? ON_DARK : INK} />
             <Text style={[styles.toggleText, view === "map" && styles.toggleTextActive]}>{t(lang, "view_map")}</Text>
           </Pressable>
         </View>
@@ -239,30 +239,30 @@ export default function MesaScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: NIGHT },
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: BORDEAUX },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: LIME },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   titleBlock: { marginTop: spacing.md },
-  toggle: { flexDirection: "row", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.6)", borderRadius: radius.pill, padding: 3, alignSelf: "flex-start" },
+  toggle: { flexDirection: "row", borderWidth: 1.5, borderColor: INK, borderRadius: radius.pill, padding: 3, alignSelf: "flex-start" },
   toggleBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 14, minHeight: 38, borderRadius: radius.pill },
-  toggleActive: { backgroundColor: LUCE },
-  toggleText: { fontFamily: monoFont(), fontSize: 13, color: ON_DARK },
-  toggleTextActive: { color: INK },
+  toggleActive: { backgroundColor: INK },
+  toggleText: { fontFamily: monoFont(), fontSize: 13, color: INK },
+  toggleTextActive: { color: ON_DARK },
   mapContainer: { flex: 1, marginHorizontal: spacing.lg, marginBottom: 112, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   cardImg: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
-  title: { fontFamily: oswald(700), fontSize: 46, lineHeight: 52, color: LUCE },
-  subtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: "#FFFFFF" },
+  title: { fontFamily: oswald(700), fontSize: 30, lineHeight: 36, color: INK },
+  subtitle: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: INK },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-  cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: "#FCE4EF", alignItems: "center", justifyContent: "center" },
+  cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },
   cardMap: { width: 56 },
   stepperRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.md },
   stepBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: BORDEAUX, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary },
   stepBtnDisabled: { borderColor: colors.border, backgroundColor: colors.surfaceTertiary },
-  stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 40, paddingHorizontal: spacing.lg, borderRadius: 20, backgroundColor: "#FCE4EF", borderWidth: 1, borderColor: BORDEAUX + "40", justifyContent: "center" },
+  stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 40, paddingHorizontal: spacing.lg, borderRadius: 20, backgroundColor: "#FBE1E8", borderWidth: 1, borderColor: BORDEAUX + "40", justifyContent: "center" },
   stepValueText: { fontFamily: oswald(600), fontSize: 17, color: BORDEAUX, letterSpacing: 0.5 },
-  cardTitle: { fontFamily: oswald(600), fontSize: 20, lineHeight: 25, color: BORDEAUX },
+  cardTitle: { fontFamily: oswald(600), fontSize: 17, lineHeight: 22, color: BORDEAUX },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, flex: 1 },
   seatsRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
@@ -271,9 +271,9 @@ const styles = StyleSheet.create({
   leafBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
   leafText: { fontFamily: font(500), fontSize: 11, color: colors.success },
   ratingBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#E0A93B22", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
-  ratingText: { fontFamily: font(500), fontSize: 11, color: "#B0510A" },
-  fab: { position: "absolute", right: spacing.lg, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,242,122,0.7)", elevation: 6 },
-  shareIconBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#FCE4EF", alignItems: "center", justifyContent: "center" },
+  ratingText: { fontFamily: font(500), fontSize: 11, color: "#A63A5E" },
+  fab: { position: "absolute", right: spacing.lg, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: LUCE, borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,240,166,0.7)", elevation: 6 },
+  shareIconBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },
   introBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: BORDEAUX + "22", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.xs },
   communityBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, marginTop: spacing.xs, paddingVertical: 6, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: BORDEAUX + "55" },
   introText: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurface },
