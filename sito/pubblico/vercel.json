@@ -93,5 +93,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "copertine-nostre": false
+    }
+  }
 }
