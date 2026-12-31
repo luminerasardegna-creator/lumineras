@@ -74,6 +74,8 @@ class UserPublic(BaseModel):
     show_real_name: bool = False
     show_in_community: bool = False
     profile_done: bool = False
+    rules_ok: bool = False    # accepted the rules in force and said to be at least 14
+    adult_ok: bool = False    # said to be at least 18: needed by the assistant, see require_adult
 
 
 class RegisterIn(BaseModel):
@@ -81,6 +83,7 @@ class RegisterIn(BaseModel):
     password: str = Field(min_length=6)
     name: str = Field(min_length=1)
     role: Role = "tourist"
+    accept_rules: bool = False   # the box of the registration form: at least 14 years old, rules accepted
 
 
 class LoginIn(BaseModel):
@@ -305,8 +308,45 @@ def _client_ip(request: Request) -> str:
     return (fwd.split(",")[0].strip() if fwd else "") or (request.client.host if request.client else "?")
 
 
+RULES_VERSION = "2026-12-31"   # change it when the rules page (sito/origine/regole-*.html) changes: everybody is asked again
+
+
+def _public(user: dict, **more) -> UserPublic:
+    return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"),
+                      rules_ok=user.get("rules_version") == RULES_VERSION, adult_ok=bool(user.get("adult_at")), **more)
+
+
+def _rules_accepted() -> dict:
+    return {"rules_version": RULES_VERSION, "rules_at": datetime.now(timezone.utc).isoformat()}
+
+
+class ConsentIn(BaseModel):
+    rules: bool = False
+    adult: bool = False
+
+
+@api.post("/auth/me/consent", response_model=UserPublic)
+async def give_consent(body: ConsentIn, user: dict = Depends(get_current_user)):
+    """Google accounts and accounts older than the rules accept them here; the assistant asks here if the person is an adult."""
+    new = _rules_accepted() if body.rules else {}
+    if body.adult:
+        new["adult_at"] = datetime.now(timezone.utc).isoformat()
+    if new:
+        await db.users.update_one({"id": user["id"]}, {"$set": new})
+    return _public({**user, **new})
+
+
+async def require_adult(user: dict = Depends(get_current_user)) -> dict:
+    """Google does not allow Gemini in services for people under 18: who has not said to be an adult never reaches it."""
+    if not user.get("adult_at"):
+        raise HTTPException(403, "adult_required")
+    return user
+
+
 @api.post("/auth/register", response_model=AuthOut)
 async def register(body: RegisterIn, request: Request):
+    if not body.accept_rules:
+        raise HTTPException(400, "Per iscriverti devi avere almeno 14 anni e accettare le regole di LUMI")
     _rate_limit(f"register:{_client_ip(request)}", per_min=5, per_day=50)
     existing = await db.users.find_one({"email": body.email.lower()})
     if existing:
@@ -320,9 +360,10 @@ async def register(body: RegisterIn, request: Request):
         "password_hash": hash_password(body.password),
         "language": "it",
         "created_at": datetime.now(timezone.utc).isoformat(),
+        **_rules_accepted(),
     }
     await db.users.insert_one(user_doc)
-    public = UserPublic(id=uid, email=user_doc["email"], name=user_doc["name"], role=user_doc["role"], language="it")
+    public = _public(user_doc)
     return AuthOut(token=create_token(uid, user_doc["role"]), user=public)
 
 
@@ -332,14 +373,13 @@ async def login(body: LoginIn, request: Request):
     user = await db.users.find_one({"email": body.email.lower()})
     if not user or not verify_password(body.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    public = UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"))
+    public = _public(user)
     return AuthOut(token=create_token(user["id"], user["role"]), user=public)
 
 
 @api.get("/auth/me", response_model=UserPublic)
 async def me(user: dict = Depends(get_current_user)):
-    return UserPublic(id=user["id"], email=user["email"], name=user["name"], role=user["role"], language=user.get("language", "it"),
-                      nickname=await nickname_of(user["id"]), avatar=user.get("avatar"), bio=user.get("bio") or "",
+    return _public(user, nickname=await nickname_of(user["id"]), avatar=user.get("avatar"), bio=user.get("bio") or "",
                       interests=user.get("interests") or [], show_real_name=bool(user.get("show_real_name")),
                       show_in_community=bool(user.get("show_in_community")),
                       profile_done=bool(user.get("profile_done")))
@@ -675,6 +715,7 @@ async def delete_account(user: dict = Depends(get_current_user)):
     await db.notifications.delete_many({"user_id": uid})
     await db.push_phones.delete_many({"user_id": uid})
     await db.password_resets.delete_many({"user_id": uid})
+    await db.content_reports.update_many({"reporter_id": uid}, {"$set": {"reporter_id": None}})
     await db.users.delete_one({"id": uid})
     return {"deleted": True}
 
@@ -736,7 +777,7 @@ async def _login_with_profile(data: dict) -> AuthOut:
             "language": "it", "picture": picture, "auth_provider": "google",
             "created_at": now_iso,
         })
-    public = UserPublic(id=uid, email=email, name=final_name, role=role, language=language)
+    public = _public({**(existing or {}), "id": uid, "email": email, "name": final_name, "role": role, "language": language})
     return AuthOut(token=create_token(uid, role), user=public)
 
 
@@ -3361,6 +3402,11 @@ async def event_messages(event_id: str):
     if not ev:
         raise HTTPException(404, "Evento non trovato")
     msgs = await db.event_messages.find({"event_id": event_id}, {"_id": 0}).sort("created_at", 1).to_list(500)
+    ids = list({m["user_id"] for m in msgs})
+    alive = {u["id"] for u in await db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1}).to_list(len(ids))} if ids else set()
+    names = {i: (await display_of(i))["name"] if i in alive else "Account eliminato" for i in ids}
+    for m in msgs:  # anybody can read this thread, and older messages were saved with real names
+        m["user_name"] = names[m["user_id"]]
     return msgs
 
 
@@ -3373,7 +3419,7 @@ async def post_event_message(event_id: str, body: MesaMessageIn, user: dict = De
         "id": str(uuid.uuid4()),
         "event_id": event_id,
         "user_id": user["id"],
-        "user_name": user["name"],
+        "user_name": (await display_of(user["id"]))["name"],
         "text": body.text.strip(),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -3383,8 +3429,99 @@ async def post_event_message(event_id: str, body: MesaMessageIn, user: dict = De
     prior = await db.event_messages.find({"event_id": event_id}, {"_id": 0, "user_id": 1}).to_list(500)
     others = [p["user_id"] for p in prior if p["user_id"] != user["id"]]
     title = ev.get("title_it") or ev.get("title_en") or "Evento"
-    await _notify(others, "event_thread", f'Nuovo messaggio · {title}', f'{user["name"]}: {doc["text"][:60]}', target_id=event_id)
+    await _notify(others, "event_thread", f'Nuovo messaggio · {title}', f'{doc["user_name"]}: {doc["text"][:60]}', target_id=event_id)
     return doc
+
+
+# --------------------- Reports of events and messages (Digital Services Act, art. 16 and 17) ---------------------
+
+class ContentReportIn(BaseModel):
+    kind: Literal["event", "event_message", "mesa_message"]
+    target_id: str = Field(min_length=1, max_length=120)
+    reason: Literal["wrong", "rights", "offensive", "illegal", "other"]
+    note: str = Field(default="", max_length=1000)
+    email: Optional[EmailStr] = None    # who has no account may leave it to get an answer
+
+
+CONTENT_REASONS = {"wrong": "informazioni sbagliate", "rights": "foto o testo usati senza permesso", "offensive": "contenuto offensivo",
+                   "illegal": "contenuto illegale", "other": "altro motivo"}
+_REPORTED = {"event": "Evento", "event_message": "Messaggio sotto un evento", "mesa_message": "Messaggio in una tavolata"}
+
+
+async def _reported_thing(kind: str, target_id: str) -> Optional[dict]:
+    """What is reported: the text to show to the admin, who wrote it and the page where it is."""
+    if kind == "event":
+        d = await db.events.find_one({"id": target_id}, {"_id": 0})
+        return d and {"text": d.get("title_it") or "", "author_id": d.get("created_by"), "page": f"/event/{target_id}"}
+    d = await (db.event_messages if kind == "event_message" else db.mesa_messages).find_one({"id": target_id}, {"_id": 0})
+    if not d:
+        return None
+    return {"text": d["text"], "author_id": d["user_id"], "mesa_id": d.get("mesa_id"),
+            "page": f"/event/{d['event_id']}" if kind == "event_message" else f"/mesa/{d['mesa_id']}"}
+
+
+@api.post("/reports")
+async def report_content(body: ContentReportIn, request: Request, user: Optional[dict] = Depends(get_current_user_optional)):
+    """Events and the messages under them are public, so anybody can report them; messages of a table, only who sits there."""
+    _rate_limit(f"content-report:{user['id'] if user else _client_ip(request)}", per_min=5, per_day=30)
+    thing = await _reported_thing(body.kind, body.target_id)
+    if thing and body.kind == "mesa_message":
+        mesa = await db.mesa.find_one({"id": thing["mesa_id"]})
+        if not user or not mesa or not await _is_attendee(mesa, user["id"]):
+            thing = None
+    if not thing:
+        raise HTTPException(404, "Contenuto non trovato")
+    doc = {"id": str(uuid.uuid4()), "kind": body.kind, "target_id": body.target_id, "reason": body.reason, "note": body.note.strip(),
+           "reporter_id": user["id"] if user else None, "email": None if user else body.email,
+           "text": thing["text"][:500], "author_id": thing["author_id"], "page": thing["page"],
+           "status": "open", "created_at": datetime.now(timezone.utc).isoformat()}
+    if user and await db.content_reports.find_one({"kind": body.kind, "target_id": body.target_id, "reporter_id": user["id"], "status": "open"}):
+        return {"ok": True}
+    await db.content_reports.insert_one(dict(doc))
+    admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1}).to_list(50)
+    await _notify([a["id"] for a in admins], "content_report", f"{_REPORTED[body.kind]} da controllare",
+                  f'{CONTENT_REASONS[body.reason]}: "{doc["text"][:80]}"')
+    return {"ok": True}
+
+
+@api.get("/admin/reports")
+async def list_content_reports(_: dict = Depends(require_admin)):
+    rows = await db.content_reports.find({"status": "open"}, {"_id": 0}).sort("created_at", 1).to_list(200)
+    for r in rows:
+        r["what"], r["why"] = _REPORTED[r["kind"]], CONTENT_REASONS[r["reason"]]
+        r["still_there"] = bool(await _reported_thing(r["kind"], r["target_id"]))
+    return rows
+
+
+class ReportDecisionIn(BaseModel):
+    remove: bool
+
+
+@api.post("/admin/reports/{report_id}/decide")
+async def decide_content_report(report_id: str, body: ReportDecisionIn, _: dict = Depends(require_admin)):
+    """Close all the open reports about one thing: take it off, telling its author why, or leave it. Who reported it is told."""
+    first = await db.content_reports.find_one({"id": report_id, "status": "open"}, {"_id": 0})
+    if not first:
+        raise HTTPException(404, "Segnalazione già chiusa")
+    same = {"kind": first["kind"], "target_id": first["target_id"], "status": "open"}
+    rows = await db.content_reports.find(same, {"_id": 0}).to_list(500)
+    what, short = _REPORTED[first["kind"]], first["text"][:60]
+    if body.remove:
+        if first["kind"] == "event":
+            if await db.events.find_one({"id": first["target_id"]}, {"_id": 0, "id": 1}):
+                await admin_delete_event(first["target_id"], _)   # not only refused: imports must never bring it back
+        else:
+            await (db.event_messages if first["kind"] == "event_message" else db.mesa_messages).delete_one({"id": first["target_id"]})
+        author = await db.users.find_one({"id": first["author_id"]}, {"_id": 0, "id": 1, "role": 1})
+        if author and author.get("role") != "admin":
+            await _notify([author["id"]], "content_removed", f"{what} rimosso",
+                          f'"{short}" è stato rimosso dopo una segnalazione. Motivo: {CONTENT_REASONS[first["reason"]]}. '
+                          "Se pensi che sia un errore, scrivici: il contatto è in Profilo > Regole di LUMI.")
+    await db.content_reports.update_many(same, {"$set": {"status": "removed" if body.remove else "kept",
+                                                         "decided_at": datetime.now(timezone.utc).isoformat()}})
+    await _notify([r["reporter_id"] for r in rows if r.get("reporter_id")], "report_closed", "Abbiamo controllato la tua segnalazione",
+                  f'"{short}": ' + ("l'abbiamo rimosso. Grazie." if body.remove else "resta online perché rispetta le regole di LUMI."))
+    return {"ok": True, "emails": sorted({r["email"] for r in rows if r.get("email")})}
 
 
 # --------------------- Photo contest ---------------------
@@ -3657,18 +3794,21 @@ async def leaderboard(lang: str = "it", user: Optional[dict] = Depends(get_curre
         for l in BADGE_LEVELS:
             if points >= l["threshold"]:
                 lv = l
-        rows.append({"user_id": uid, "name": u.get("name", "?"), "points": points, "level": lv.get(lang_key) or lv["name_it"], "icon": lv["icon"]})
+        rows.append({"user_id": uid, "points": points, "level": lv.get(lang_key) or lv["name_it"], "icon": lv["icon"]})
     rows.sort(key=lambda x: x["points"], reverse=True)
     top = rows[:20]
     for i, r in enumerate(top):
         r["rank"] = i + 1
         r["is_me"] = bool(user and r["user_id"] == user["id"])
+        r["name"] = (await display_of(r["user_id"]))["name"]
     my_rank = None
     if user:
         for i, r in enumerate(rows):
             if r["user_id"] == user["id"]:
                 my_rank = {"rank": i + 1, "points": r["points"]}
                 break
+    if not user:
+        top = [{**r, "user_id": f"anon-{r['rank']}"} for r in top]
     return {"month": month_start.strftime("%Y-%m"), "leaderboard": top, "my_rank": my_rank}
 
 
@@ -4153,7 +4293,7 @@ def _places_brief(places: list) -> str:
 
 
 @api.post("/ai/itinerary")
-async def ai_itinerary(body: ItineraryIn, user: dict = Depends(get_current_user)):
+async def ai_itinerary(body: ItineraryIn, user: dict = Depends(require_adult)):
     """Generate a 1-3 day Sardinia itinerary from real upcoming events and places to discover."""
     import json
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
@@ -4257,6 +4397,8 @@ async def delete_itinerary(itinerary_id: str, user: dict = Depends(get_current_u
 @api.get("/ai/recommendations")
 async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] = None, lang: str = "it", city: Optional[str] = None, user: dict = Depends(get_current_user)):
     """AI-picked 'recommended for you' events near the user, personalized on favorites."""
+    if not user.get("adult_at"):
+        return {"items": []}
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
     if not AI_ENABLED:
         return {"items": []}
@@ -4316,7 +4458,7 @@ class DescribeIn(BaseModel):
 
 
 @api.post("/ai/describe")
-async def ai_describe(body: DescribeIn, user: dict = Depends(get_current_user)):
+async def ai_describe(body: DescribeIn, user: dict = Depends(require_adult)):
     """Generate a short tourism description for an event or place."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
     if not AI_ENABLED:
@@ -4452,7 +4594,7 @@ async def health_source_test(name: str):
 
 
 @api.post("/ai/chat")
-async def ai_chat(body: ChatIn, user: dict = Depends(get_current_user)):
+async def ai_chat(body: ChatIn, user: dict = Depends(require_adult)):
     """Travel-assistant chatbot that recommends events/places from the app."""
     _rate_limit(f"ai:{user['id']}", per_min=10, per_day=150)
     if not AI_ENABLED:

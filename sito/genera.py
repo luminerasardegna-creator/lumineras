@@ -2,7 +2,7 @@
 
     python3 sito/genera.py
 
-- home e privacy: dai file in origine/, con i dati per i motori di ricerca
+- home, privacy e regole: dai file in origine/, con i dati per i motori di ricerca
 - chi siamo, feste, pubblica un evento: da testi.py
 - articoli: da articoli.py e dalla cartella articoli/
 - le pagine degli eventi non sono qui: le scrive il server (backend/seo.py) e vercel.json le collega al sito
@@ -56,7 +56,7 @@ def pulisci(html: str) -> str:
     html = html.replace("?v=5", "?v=9")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
-        html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"')
+        html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
     return html
 
 
@@ -98,12 +98,13 @@ def fai_home(lang: str):
     scrivi(home(lang), testata(html, lang, h["title"], h["desc"], home(lang), paths, data))
 
 
-def fai_privacy(lang: str):
-    html = pulisci((QUI / "origine" / f"privacy-{lang}.html").read_text(encoding="utf-8"))
+def fai_legale(lang: str, nome: str):
+    """nome: privacy o regole. Se le regole cambiano: nuova RULES_VERSION in backend/server.py, così vengono richieste a tutti."""
+    html = pulisci((QUI / "origine" / f"{nome}-{lang}.html").read_text(encoding="utf-8"))
     title = re.search(r"<title>(.*?)</title>", html)[1]
     desc = re.search(r'<meta name="description" content="([^"]*)"', html)[1]
     from html import unescape
-    scrivi(f"{root(lang)}/privacy.html", testata(html, lang, unescape(title), unescape(desc), f"{root(lang)}/privacy.html", {k: f"{root(k)}/privacy.html" for k in LANGS}, []))
+    scrivi(f"{root(lang)}/{nome}.html", testata(html, lang, unescape(title), unescape(desc), f"{root(lang)}/{nome}.html", {k: f"{root(k)}/{nome}.html" for k in LANGS}, []))
 
 
 # --------------------- pagine fisse ---------------------
@@ -222,7 +223,8 @@ def main():
             assert (QUI / copertina(n, k, "link").lstrip("/")).exists(), f"manca la copertina di {n}: python3 sito/copertine.py {n}"
     for k in LANGS:
         fai_home(k)
-        fai_privacy(k)
+        fai_legale(k, "privacy")
+        fai_legale(k, "regole")
         fai_fisse(k)
         fai_articoli(k)
     fai_servizio()

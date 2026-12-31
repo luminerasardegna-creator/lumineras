@@ -9,6 +9,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME, accentFont } from "@/src/theme";
+import AdultAsk from "@/src/components/AdultAsk";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MonthCalendar, { isoDay } from "@/src/components/MonthCalendar";
@@ -41,6 +42,7 @@ export default function ItineraryScreen() {
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [askAdult, setAskAdult] = useState(false);
   const [result, setResult] = useState<{ summary: string; itinerary: any[]; days?: number; st_itineraries?: { title: string; url: string }[] } | null>(null);
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
 
@@ -67,8 +69,9 @@ export default function ItineraryScreen() {
     else if (step.place) router.push({ pathname: "/poi/[id]", params: placeParams(step.place) });
   };
 
-  const generate = async () => {
+  const generate = async (adult = !!user?.adult_ok) => {
     if (!user) { router.push("/auth"); return; }
+    if (!adult) { setAskAdult(true); return; }
     const chosen = where.trim() || null;
     setCity(chosen);
     setCalOpen(false);
@@ -127,6 +130,7 @@ export default function ItineraryScreen() {
         <View style={styles.aiBadge}><Ionicons name="sparkles" size={13} color="#fff" /></View>
       </View>
 
+      <AdultAsk visible={askAdult} onClose={() => setAskAdult(false)} onYes={() => { setAskAdult(false); generate(true); }} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.label}>{t(lang, "itin_where")}</Text>
         <View style={styles.field}>
@@ -191,7 +195,7 @@ export default function ItineraryScreen() {
           ))}
         </View>
 
-        <Pressable onPress={generate} disabled={loading} style={[styles.genBtn, loading && { opacity: 0.6 }]} testID="itinerary-generate">
+        <Pressable onPress={() => generate()} disabled={loading} style={[styles.genBtn, loading && { opacity: 0.6 }]} testID="itinerary-generate">
           {loading ? <ActivityIndicator color="#fff" /> : (
             <>
               <Ionicons name="sparkles-outline" size={18} color="#fff" />

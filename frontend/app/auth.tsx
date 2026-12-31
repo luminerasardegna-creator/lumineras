@@ -8,6 +8,7 @@ import { useAuth } from "@/src/auth";
 import { googleReturn } from "@/src/google-login";
 import { pageBeforeLogin, safePage } from "@/src/after-login";
 import { t } from "@/src/i18n";
+import RulesBox from "@/src/components/RulesBox";
 
 // Set EXPO_PUBLIC_GOOGLE_LOGIN=off to hide the Google button.
 const GOOGLE_LOGIN_ENABLED = process.env.EXPO_PUBLIC_GOOGLE_LOGIN !== "off";
@@ -26,6 +27,7 @@ export default function AuthScreen() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<"tourist" | "promoter">("tourist");
+  const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,12 +64,13 @@ export default function AuthScreen() {
 
   const submit = async () => {
     setError(null);
+    if (mode === "register" && !accepted) { setError(t(lang, "rules_needed")); return; }
     setLoading(true);
     try {
       if (mode === "login") {
         await login(email.trim(), password);
       } else {
-        await register(email.trim(), password, name.trim() || email.split("@")[0], role);
+        await register(email.trim(), password, name.trim() || email.split("@")[0], role, accepted);
       }
       afterLogin();
     } catch (e: any) {
@@ -147,6 +150,8 @@ export default function AuthScreen() {
               <Text style={styles.forgotText}>{t(lang, "pwd_forgot")}</Text>
             </Pressable>
           )}
+
+          {mode === "register" && <RulesBox checked={accepted} onChange={(v) => { setAccepted(v); setError(null); }} />}
 
           {(error || googleFailed) && <Text style={styles.errorText} testID="auth-error">{error || t(lang, "google_failed")}</Text>}
 

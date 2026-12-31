@@ -4,6 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, NIGHT, TITLE, INK, LUCE, LIME, accentFont } from "@/src/theme";
+import { privacyUrl, rulesUrl } from "@/src/site-pages";
+import { openOut } from "@/src/open-out";
 import { useAuth } from "@/src/auth";
 import { t, Lang } from "@/src/i18n";
 import { Avatar } from "@/src/avatars";
@@ -174,6 +176,15 @@ export default function ProfileScreen() {
           <Text style={styles.rowBtnText}>{t(lang, "mission_title")}</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.muted} />
         </Pressable>
+
+        <Text style={styles.sectionTitle}>{t(lang, "rules_section")}</Text>
+        {(["rules_link", "privacy_link"] as const).map((k) => (
+          <Pressable key={k} onPress={() => openOut(k === "rules_link" ? rulesUrl(lang) : privacyUrl(lang))} style={[styles.rowBtn, k === "privacy_link" && { marginTop: spacing.md }]} testID={`profile-${k}`}>
+            <Ionicons name={k === "rules_link" ? "document-text-outline" : "shield-outline"} size={20} color={colors.onSurface} />
+            <Text style={styles.rowBtnText}>{t(lang, k)}</Text>
+            <Ionicons name="open-outline" size={16} color={colors.muted} />
+          </Pressable>
+        ))}
 
         {user?.role === "admin" && (
           <>

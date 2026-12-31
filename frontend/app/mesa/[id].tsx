@@ -6,6 +6,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as Calendar from "expo-calendar";
 import { colors, spacing, radius, font, oswald, BORDEAUX, BRAND_GREEN, INK, LUCE, TITLE, titleFont, WINE, LIME, accentFont } from "@/src/theme";
+import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MesaShareCard from "@/src/components/MesaShareCard";
@@ -151,6 +152,7 @@ export default function MesaDetail() {
     if (r.ok) setMesa(await r.json());
   };
 
+  const [reported, setReported] = useState<Reported | null>(null);
   const [savingCal, setSavingCal] = useState(false);
 
   const addToCalendar = async () => {
@@ -411,6 +413,11 @@ export default function MesaDetail() {
                         {mine && isHost && channel === "private" && <Text style={[styles.bubbleName, { color: colors.onBrandPrimary }]}>→ {m.to_name || t(lang, "chat_to_all")}</Text>}
                         <Text style={[styles.bubbleText, mine && { color: colors.onBrandPrimary }]}>{m.text}</Text>
                       </View>
+                      {!mine && (
+                        <Pressable onPress={() => setReported({ kind: "mesa_message", id: m.id })} hitSlop={8} style={styles.flag} accessibilityRole="button" accessibilityLabel={t(lang, "rep_message")} testID={`report-msg-${m.id}`}>
+                          <Ionicons name="flag-outline" size={16} color={colors.muted} />
+                        </Pressable>
+                      )}
                     </Pressable>
                   );
                 })
@@ -443,6 +450,7 @@ export default function MesaDetail() {
         )}
       </ScrollView>
 
+      <ReportSheet what={reported} onClose={() => setReported(null)} />
       <SafeAreaView edges={["bottom"]} style={styles.footer}>
         {err && <Text style={styles.chatError} testID="chat-error">{err}</Text>}
 
@@ -541,6 +549,7 @@ const styles = StyleSheet.create({
   replyTagText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
   chatBox: { gap: spacing.sm },
   chatEmpty: { fontFamily: font(400), fontSize: 13, color: colors.muted, textAlign: "center", paddingVertical: spacing.md },
+  flag: { width: 32, height: 32, alignItems: "center", justifyContent: "center", alignSelf: "center" },
   bubbleRow: { flexDirection: "row" },
   bubble: { maxWidth: "80%", borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   bubbleMine: { backgroundColor: BRAND_GREEN, borderBottomRightRadius: 4 },

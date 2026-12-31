@@ -27,6 +27,8 @@ export type User = {
   name: string;
   role: "tourist" | "promoter" | "admin";
   language: string;
+  rules_ok?: boolean;   // accepted the rules in force
+  adult_ok?: boolean;   // said to be at least 18: the assistant asks for it
 };
 
 type Ctx = {
@@ -35,7 +37,8 @@ type Ctx = {
   lang: Lang;
   setLang: (l: Lang) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string, role: "tourist" | "promoter") => Promise<void>;
+  register: (email: string, password: string, name: string, role: "tourist" | "promoter", acceptRules: boolean) => Promise<void>;
+  consent: (what: { rules?: boolean; adult?: boolean }) => Promise<boolean>;
   loginWithGoogle: (next?: string) => Promise<void>;
   googleFailed: boolean;
   logout: () => Promise<void>;
@@ -207,11 +210,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(data.user);
   };
 
-  const register = async (email: string, password: string, name: string, role: "tourist" | "promoter") => {
+  const register = async (email: string, password: string, name: string, role: "tourist" | "promoter", acceptRules: boolean) => {
     const r = await fetch(`${API}/api/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, name, role }),
+      body: JSON.stringify({ email, password, name, role, accept_rules: acceptRules }),
     });
     if (!r.ok) {
       const err = await r.json().catch(() => ({}));
@@ -221,6 +224,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await storeSet(TOKEN_KEY, data.token);
     setToken(data.token);
     setUser(data.user);
+  };
+
+  const consent = async (what: { rules?: boolean; adult?: boolean }) => {
+    try {
+      const r = await apiFetch("/api/auth/me/consent", { method: "POST", body: JSON.stringify(what) });
+      if (!r.ok) return false;
+      const { rules_ok, adult_ok } = await r.json();
+      setUser((u) => u && { ...u, rules_ok, adult_ok });
+      return true;
+    } catch { return false; }
   };
 
   const logout = async () => {
@@ -321,7 +334,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, loginWithGoogle, googleFailed, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites, unreadCount, refreshNotifications }}>
+    <AuthCtx.Provider value={{ user, token, lang, setLang, login, register, consent, loginWithGoogle, googleFailed, logout, loading, apiFetch, favEventIds, favMesaIds, isFavorite, toggleFavorite, refreshFavorites, unreadCount, refreshNotifications }}>
       {children}
     </AuthCtx.Provider>
   );

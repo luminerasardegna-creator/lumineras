@@ -67,6 +67,8 @@ def page_of(n: dict) -> str:
         return "/admin"
     if kind == "partner_lead":
         return "/admin-leads"
+    if kind == "content_report":
+        return "/admin-reports"
     if kind == "photo_report" and target:
         return f"/utente/{target}"
     if kind == "photo_removed":

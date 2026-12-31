@@ -9,7 +9,7 @@ import { t } from "@/src/i18n";
 import { clearFromPhone, onPush } from "@/src/push";
 import PushCard from "@/src/components/PushCard";
 
-const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_thread: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline", photo_report: "flag-outline", photo_removed: "image-outline", partner_lead: "business-outline" };
+const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_thread: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline", photo_report: "flag-outline", content_report: "flag-outline", content_removed: "alert-circle-outline", report_closed: "checkmark-circle-outline", photo_removed: "image-outline", partner_lead: "business-outline" };
 
 export default function NotificationsScreen() {
   const router = useRouter();

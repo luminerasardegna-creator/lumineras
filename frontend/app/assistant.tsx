@@ -10,6 +10,7 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import AdultAsk from "@/src/components/AdultAsk";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -21,6 +22,7 @@ export default function AssistantScreen() {
   const [sending, setSending] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);
+  const [askAdult, setAskAdult] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -43,10 +45,11 @@ export default function AssistantScreen() {
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
   }, []);
 
-  const send = async () => {
+  const send = async (adult = !!user?.adult_ok) => {
     const text = input.trim();
     if (!text || sending) return;
     if (!user) { router.push("/auth"); return; }
+    if (!adult) { setAskAdult(true); return; }
     setInput("");
     setMessages((m) => [...m, { role: "user", content: text }]);
     setSending(true);
@@ -104,6 +107,7 @@ export default function AssistantScreen() {
           )}
         </ScrollView>
 
+        <Text style={styles.aiNote} testID="assistant-ai-note">{t(lang, "ai_note")}</Text>
         <View style={styles.inputBar}>
           <TextInput
             value={input}
@@ -112,14 +116,15 @@ export default function AssistantScreen() {
             placeholder={t(lang, "ai_ask_ph")}
             placeholderTextColor={colors.muted}
             multiline
-            onSubmitEditing={send}
+            onSubmitEditing={() => send()}
             testID="assistant-input"
           />
-          <Pressable onPress={send} disabled={sending || !input.trim()} style={[styles.sendBtn, (sending || !input.trim()) && { opacity: 0.5 }]} testID="assistant-send">
+          <Pressable onPress={() => send()} disabled={sending || !input.trim()} style={[styles.sendBtn, (sending || !input.trim()) && { opacity: 0.5 }]} testID="assistant-send">
             <Ionicons name="arrow-up" size={20} color="#fff" />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      <AdultAsk visible={askAdult} onClose={() => setAskAdult(false)} onYes={() => { setAskAdult(false); send(true); }} />
     </SafeAreaView>
   );
 }
@@ -140,6 +145,7 @@ const styles = StyleSheet.create({
   userText: { color: "#fff" },
   thinking: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   thinkingText: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary },
+  aiNote: { fontFamily: font(400), fontSize: 12, lineHeight: 16, color: colors.onSurfaceTertiary, textAlign: "center", paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   inputBar: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, padding: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.surface },
   input: { flex: 1, maxHeight: 120, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: 10, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },

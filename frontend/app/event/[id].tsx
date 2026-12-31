@@ -13,6 +13,8 @@ import { useAuth } from "@/src/auth";
 import { confirmDeleteEvent } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
+import AdultAsk from "@/src/components/AdultAsk";
+import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -32,8 +34,13 @@ export default function EventDetail() {
   const [aiLoading, setAiLoading] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
 
-  const generateDesc = useCallback(async () => {
+  const [askAdult, setAskAdult] = useState(false);
+  const [reported, setReported] = useState<Reported | null>(null);
+
+  const generateDesc = useCallback(async (adult: boolean) => {
     if (!event) return;
+    if (!user) { router.push("/auth"); return; }
+    if (!adult) { setAskAdult(true); return; }
     setAiLoading(true);
     try {
       const r = await apiFetch("/api/ai/describe", {
@@ -43,7 +50,7 @@ export default function EventDetail() {
       if (r.ok) { const d = await r.json(); setAiDesc(d.description || ""); }
     } catch { /* silent */ }
     finally { setAiLoading(false); }
-  }, [event, lang, apiFetch]);
+  }, [event, lang, apiFetch, user, router]);
 
   // On-demand translation: if the event is shown in EN/DE/FR/ES and has no translation yet,
   // ask the server once. The Italian text stays visible meanwhile, then it is swapped in.
@@ -198,7 +205,7 @@ export default function EventDetail() {
                   <View style={styles.aiTag}><Ionicons name="sparkles" size={11} color={colors.brandPrimary} /><Text style={styles.aiTagText}>{t(lang as Lang, "ai_badge")}</Text></View>
                 </>
               ) : (
-                <Pressable onPress={generateDesc} disabled={aiLoading} style={styles.aiDescBtn} testID="ai-desc-btn">
+                <Pressable onPress={() => generateDesc(!!user?.adult_ok)} disabled={aiLoading} style={styles.aiDescBtn} testID="ai-desc-btn">
                   {aiLoading ? <ActivityIndicator size="small" color={colors.brandPrimary} /> : <Ionicons name="sparkles-outline" size={16} color={colors.brandPrimary} />}
                   <Text style={styles.aiDescText}>{t(lang as Lang, "ai_desc_generate")}</Text>
                 </Pressable>
@@ -270,6 +277,11 @@ export default function EventDetail() {
                       {!mine && <Text style={styles.msgAuthor}>{m.user_name}</Text>}
                       <Text style={[styles.msgText, mine && styles.msgTextMine]}>{m.text}</Text>
                     </View>
+                    {!mine && (
+                      <Pressable onPress={() => setReported({ kind: "event_message", id: m.id })} hitSlop={8} style={styles.flag} accessibilityRole="button" accessibilityLabel={t(lang, "rep_message")} testID={`report-msg-${m.id}`}>
+                        <Ionicons name="flag-outline" size={16} color={colors.muted} />
+                      </Pressable>
+                    )}
                   </View>
                 );
               })
@@ -297,6 +309,11 @@ export default function EventDetail() {
               <Text style={styles.threadLoginText}>{t(lang, "thread_login")}</Text>
             </Pressable>
           )}
+
+          <Pressable onPress={() => setReported({ kind: "event", id: event.id })} style={styles.reportRow} accessibilityRole="button" testID="report-event">
+            <Ionicons name="flag-outline" size={16} color={colors.onSurfaceTertiary} />
+            <Text style={styles.reportText}>{t(lang, "rep_event")}</Text>
+          </Pressable>
         </View>
       </ScrollView>
 
@@ -316,6 +333,8 @@ export default function EventDetail() {
           </Pressable>
         </View>
       </SafeAreaView>
+      <AdultAsk visible={askAdult} onClose={() => setAskAdult(false)} onYes={() => { setAskAdult(false); generateDesc(true); }} />
+      <ReportSheet what={reported} onClose={() => setReported(null)} />
       <ShareCardModal
         visible={shareOpen}
         onClose={() => setShareOpen(false)}
@@ -385,8 +404,11 @@ const styles = StyleSheet.create({
   threadCount: { fontFamily: font(600), fontSize: 12, color: "#fff", backgroundColor: colors.brandPrimary, minWidth: 22, textAlign: "center", paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill, overflow: "hidden" },
   threadBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginTop: spacing.sm, gap: spacing.sm },
   threadEmpty: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, textAlign: "center", paddingVertical: spacing.md },
-  msgRow: { alignItems: "flex-start" },
-  msgRowMine: { alignItems: "flex-end" },
+  msgRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  msgRowMine: { justifyContent: "flex-end" },
+  flag: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+  reportRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 44, marginTop: spacing.md },
+  reportText: { fontFamily: font(500), fontSize: 14, color: colors.onSurfaceTertiary, textDecorationLine: "underline" },
   msgBubble: { maxWidth: "85%", backgroundColor: colors.surfaceTertiary, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   msgBubbleMine: { backgroundColor: colors.brandPrimary },
   msgAuthor: { fontFamily: font(600), fontSize: 11, color: colors.brandPrimary, marginBottom: 2 },

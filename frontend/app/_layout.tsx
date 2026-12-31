@@ -11,6 +11,7 @@ import { useAppFonts } from "@/src/fonts";
 import { AuthProvider } from "@/src/auth";
 import { VisitTracker } from "@/src/VisitTracker";
 import { PushBridge } from "@/src/PushBridge";
+import RulesGate from "@/src/components/RulesGate";
 import CrashGuard from "@/src/components/CrashGuard";
 import { splashDone } from "@/src/splash";
 import { rememberPage } from "@/src/after-login";
@@ -82,7 +83,9 @@ export default function RootLayout() {
             <Stack.Screen name="aziende" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="missione" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="intro" options={{ animation: "fade", gestureEnabled: false }} />
+            <Stack.Screen name="admin-reports" options={{ animation: "slide_from_right" }} />
           </Stack>
+          <RulesGate />
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
