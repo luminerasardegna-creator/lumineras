@@ -4592,7 +4592,7 @@ for _e in MANUAL_EVENTS:
     _e.update(_CHANGES.get(_e["id"], {}))
 
 def _poster(e: dict):
-    """The posters in static/posters are other people's: they are no longer shown. Events have words only."""
+    """Posters are other people's: they are neither shown nor kept. Events have words only."""
     return None
 
 
