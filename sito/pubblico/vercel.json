@@ -93,5 +93,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "claude/lumi-telefono": false
+    }
+  }
 }
