@@ -89,5 +89,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "claude/statistiche-complete": false
+    }
+  }
 }
