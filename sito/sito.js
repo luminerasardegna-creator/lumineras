@@ -43,16 +43,26 @@ function misura(){
   const mt=cx.measureText('LUMI'), cap=mt.actualBoundingBoxAscent/100, base=.5+(mt.fontBoundingBoxAscent-mt.fontBoundingBoxDescent)/200;
   // contorno vero dell'inchiostro: i corsivi escono dalla loro casella
   const [ia,ib]=lettere.map(l=>{const m=cx.measureText(l.textContent);return {s:m.actualBoundingBoxLeft/100,w:(m.actualBoundingBoxLeft+m.actualBoundingBoxRight)/100,av:m.width/100}});
-  const a1=stretto?ia.s+ia.av:ia.w,b1=stretto?ib.w-ib.s:ib.w;let fs,riga;
+  const a1=ia.w,b1=ib.w;let fs,riga,orlo;
   if(stretto){
-    fs=Math.min((W-44)/(a1+b1),Math.min(150,H*.17)/cap);riga=78+fs*cap;const spazio=H-206-riga;
-    S=Math.min(spazio/2.5,(W-40)/1.35);CX=W/2;CY=riga+14+spazio/2;
+    // LU e MI ai lati dell'isola: si cerca l'altezza dove la costa lascia più posto alle lettere
+    const alto=68,spazio=H-206-alto;S=Math.min(spazio/2.5,W*.42);CY=alto+spazio/2;let meta;fs=0;
+    for(let ys=-.25;ys<.16;ys+=.05){
+      let f=Math.min(150,H*.2)/cap,o,e;
+      for(let i=0;i<8;i++){
+        const m=(f*cap/2+4)/S;o=e=0;
+        for(const g of costa)for(const p of g)if(Math.abs(Y(p[1])-ys)<m){o=Math.max(o,-X(p[0]));e=Math.max(e,X(p[0]))}
+        const g=(W-32-(o+e)*S)/(a1+b1);if(g>=f)break;f=g;
+      }
+      if(f>fs){fs=f;meta=CY+ys*S;const libero=(W-(o+e)*S-(a1+b1)*f)/4;CX=2*libero+a1*f+o*S;orlo=[CX-o*S,CX+e*S]}
+    }
+    riga=meta+fs*cap/2;
   }else{
     S=(H-130)/2.5;if(S*1.34>W*.36)S=W*.36/1.34;CX=W/2;CY=(H-60)/2-4;
     fs=Math.min((W/2-S*.68-56)/Math.max(a1,b1),H*.5/cap);riga=CY-20+fs*cap/2;
   }
   const a=a1*fs,b=b1*fs;lettere.forEach(l=>{l.style.fontSize=fs+'px';l.style.top=riga-base*fs+'px'});
-  if(stretto){const x=(W-a-b)/2;lettere[0].style.left=x+ia.s*fs+'px';lettere[1].style.left=x+a+'px'}
+  if(stretto){lettere[0].style.left=(orlo[0]-a)/2+ia.s*fs+'px';lettere[1].style.left=(orlo[1]+W-b)/2+ib.s*fs+'px'}
   else{const vano=W/2-S*.68;lettere[0].style.left=(vano-a)/2+ia.s*fs+'px';lettere[1].style.left=W-(vano+b)/2+ib.s*fs+'px'}
   const gr=$('.grande');gr.style.cssText='font-size:100px;width:max-content';gr.style.fontSize=100*(W-parseFloat(getComputedStyle(gr.parentNode).paddingLeft)*2)/gr.offsetWidth+'px';
   base0={S,CX,CY};inquadra();
