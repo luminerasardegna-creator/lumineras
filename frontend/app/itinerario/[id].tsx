@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -33,7 +34,7 @@ export default function SharedItinerary() {
 
   const openStep = (step: any) => {
     if (step.event) router.push({ pathname: "/event/[id]", params: { id: step.event.id } });
-    else if (step.place?.id?.startsWith("st-")) Linking.openURL(step.place.source_url);
+    else if (step.place?.id?.startsWith("st-")) openOut(step.place.source_url);
     else if (step.place) router.push({ pathname: "/poi/[id]", params: placeParams(step.place) });
   };
 

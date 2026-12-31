@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput, Share, Platform } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextInput, Share, Platform } from "react-native";
+import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import EventCover from "@/src/components/EventCover";
@@ -112,7 +113,7 @@ export default function EventDetail() {
   const shareEvent = () => setShareOpen(true);
   const openLink = (url: string) => {
     apiFetch(`/api/events/${event.id}/click?kind=link`, { method: "POST" }).catch(() => { /* counting must never disturb the visitor */ });
-    Linking.openURL(url);
+    openOut(url);
   };
 
   return (

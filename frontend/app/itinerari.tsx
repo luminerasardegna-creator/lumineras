@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { openOut, warmUp } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -31,6 +32,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
     } catch { setFailed(true); }
   }, [apiFetch]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (theme) warmUp("https://www.sardegnaturismo.it"); }, [theme]);
 
   const pick = (id: ThemeId | null) => { setTheme(id); setAllPlaces(false); scroll.current?.scrollTo({ y: 0, animated: false }); };
   const back = () => {
@@ -119,7 +121,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
               <>
                 <Text style={styles.section}>{t(lang, "perc_routes")}</Text>
                 {cur.routes.map((r) => (
-                  <Pressable key={r.url} onPress={() => Linking.openURL(r.url)} style={styles.row} testID="percorso-route">
+                  <Pressable key={r.url} onPress={() => openOut(r.url)} style={styles.row} testID="percorso-route">
                     <Ionicons name="trail-sign-outline" size={20} color={meta.color} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle}>{r.title}</Text>
@@ -131,7 +133,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
 
                 {places.length > 0 && <Text style={styles.section}>{t(lang, "perc_places")}</Text>}
                 {places.map((p) => (
-                  <Pressable key={p.id} onPress={() => Linking.openURL(p.source_url)} style={styles.row} testID="percorso-place">
+                  <Pressable key={p.id} onPress={() => openOut(p.source_url)} style={styles.row} testID="percorso-place">
                     <Ionicons name="location-outline" size={20} color={meta.color} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle}>{p.name}</Text>
@@ -149,7 +151,7 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
 
                 {cur.links.length > 0 && <Text style={styles.section}>{t(lang, "itin_more")}</Text>}
                 {cur.links.map((l) => (
-                  <Pressable key={l.url} onPress={() => Linking.openURL(l.url)} style={styles.row} testID="percorso-link">
+                  <Pressable key={l.url} onPress={() => openOut(l.url)} style={styles.row} testID="percorso-link">
                     <Ionicons name="library-outline" size={20} color={meta.color} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle}>{l.title}</Text>

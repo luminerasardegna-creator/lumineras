@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, TextInput,
+  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextInput,
 } from "react-native";
+import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -62,7 +63,7 @@ export default function ItineraryScreen() {
 
   const openStep = (step: any) => {
     if (step.event) router.push({ pathname: "/event/[id]", params: { id: step.event.id } });
-    else if (step.place?.id?.startsWith("st-")) Linking.openURL(step.place.source_url);
+    else if (step.place?.id?.startsWith("st-")) openOut(step.place.source_url);
     else if (step.place) router.push({ pathname: "/poi/[id]", params: placeParams(step.place) });
   };
 
@@ -282,7 +283,7 @@ export default function ItineraryScreen() {
             <View style={{ gap: spacing.sm }} testID="itin-st-near">
               <Text style={styles.stNearTitle}>{t(lang, "itin_st_near")}{city ? ` · ${city}` : ""}</Text>
               {result.st_itineraries.map((it) => (
-                <Pressable key={it.url} onPress={() => Linking.openURL(it.url)} style={styles.stItem} testID="itin-st-item">
+                <Pressable key={it.url} onPress={() => openOut(it.url)} style={styles.stItem} testID="itin-st-item">
                   <Ionicons name="trail-sign-outline" size={18} color={TITLE} />
                   <Text style={styles.stItemText} numberOfLines={2}>{it.title}</Text>
                   <Ionicons name="open-outline" size={16} color={colors.muted} />
@@ -290,7 +291,7 @@ export default function ItineraryScreen() {
               ))}
             </View>
           )}
-          <Pressable onPress={() => Linking.openURL(ST_ITINERARIES)} style={styles.moreBtn} testID="itin-sardegnaturismo-open">
+          <Pressable onPress={() => openOut(ST_ITINERARIES)} style={styles.moreBtn} testID="itin-sardegnaturismo-open">
             <Ionicons name="open-outline" size={16} color="#fff" />
             <Text style={styles.moreBtnText}>{t(lang, "itin_st_open")}</Text>
           </Pressable>

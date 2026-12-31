@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, Linking } from "react-native";
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl } from "react-native";
+import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -103,7 +104,7 @@ export default function MyItinerariesScreen() {
                           disabled={!step.event && !step.place}
                           onPress={() => {
                             if (step.event) router.push({ pathname: "/event/[id]", params: { id: step.event.id } });
-                            else if (step.place?.id?.startsWith("st-")) Linking.openURL(step.place.source_url);
+                            else if (step.place?.id?.startsWith("st-")) openOut(step.place.source_url);
                             else if (step.place) router.push({ pathname: "/poi/[id]", params: placeParams(step.place) });
                           }}
                           style={styles.step}
@@ -121,7 +122,7 @@ export default function MyItinerariesScreen() {
                       <View style={{ gap: spacing.sm, marginTop: spacing.sm }} testID={`saved-itin-st-${item.id}`}>
                         <Text style={styles.stTitle}>{t(lang, "itin_st_near")}</Text>
                         {item.st_itineraries.map((it: any) => (
-                          <Pressable key={it.url} onPress={() => Linking.openURL(it.url)} style={styles.stRow}>
+                          <Pressable key={it.url} onPress={() => openOut(it.url)} style={styles.stRow}>
                             <Ionicons name="open-outline" size={14} color={TITLE} />
                             <Text style={[styles.stepTitle, { flex: 1 }]}>{it.title}</Text>
                           </Pressable>

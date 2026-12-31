@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
@@ -95,7 +96,7 @@ export default function CulturaScreen() {
         <Text style={styles.text}>{t(lang, "cult_read_sub")}</Text>
         <View style={styles.topics}>
           {TOPICS.map((x) => (
-            <Pressable key={x.url} onPress={() => Linking.openURL(x.url)} style={styles.topic} testID="cultura-topic">
+            <Pressable key={x.url} onPress={() => openOut(x.url)} style={styles.topic} testID="cultura-topic">
               <Ionicons name={x.icon as any} size={18} color={TITLE} />
               <Text style={styles.topicText}>{x.title}</Text>
               <Ionicons name="open-outline" size={14} color={colors.muted} />

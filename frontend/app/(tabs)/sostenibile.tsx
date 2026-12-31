@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
+import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -120,7 +121,7 @@ export default function SostenibileScreen() {
             <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>{t(lang, "sustain_articles")}</Text>
             <View style={{ gap: spacing.md }}>
               {articles.map((a, i) => (
-                <Pressable key={i} onPress={() => Linking.openURL(a.url)} style={styles.articleCard} testID={`article-${i}`}>
+                <Pressable key={i} onPress={() => openOut(a.url)} style={styles.articleCard} testID={`article-${i}`}>
                   <Image source={{ uri: a.image }} style={styles.articleImg} contentFit="cover" />
                   <View style={styles.articleBody}>
                     <View style={styles.catBadge}><Text style={styles.catText}>{a.category}</Text></View>

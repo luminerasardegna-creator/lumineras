@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
+import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -131,14 +132,14 @@ export default function PoiScreen() {
         </View>
 
         {p.source_url ? (
-          <Pressable onPress={() => Linking.openURL(String(p.source_url))} style={styles.primaryBtn} testID="poi-official-site">
+          <Pressable onPress={() => openOut(String(p.source_url))} style={styles.primaryBtn} testID="poi-official-site">
             <Ionicons name="open-outline" size={18} color={colors.onBrandPrimary} />
             <Text style={styles.primaryText}>{t(lang, "poi_official_site")}{p.source_name ? ` · ${p.source_name}` : ""}</Text>
           </Pressable>
         ) : null}
 
         {p.lat && p.lon ? (
-          <Pressable onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=16/${p.lat}/${p.lon}`)} style={styles.secondaryBtn} testID="poi-open-map">
+          <Pressable onPress={() => openOut(`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=16/${p.lat}/${p.lon}`)} style={styles.secondaryBtn} testID="poi-open-map">
             <Ionicons name="map-outline" size={18} color={BRAND_GREEN} />
             <Text style={styles.secondaryText}>{t(lang, "poi_open_map")}</Text>
           </Pressable>

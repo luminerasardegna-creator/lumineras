@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { usePathname } from "expo-router";
 import { API_URL, useAuth } from "@/src/auth";
+import { onLinkTouched } from "@/src/link-touched";
 import { googleReturn } from "@/src/google-login";
 
 const WEB = Platform.OS === "web" && typeof window !== "undefined";
@@ -47,6 +48,7 @@ let listening = false;
 function listen() {
   if (listening) return;
   listening = true;
+  onLinkTouched(linkTouched);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { pause(); signal(); } else if (page.path) page.since = performance.now();
   });
