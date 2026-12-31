@@ -93,5 +93,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "condividi-eventi": false
+    }
+  }
 }
