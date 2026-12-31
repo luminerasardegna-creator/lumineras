@@ -89,5 +89,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "claude/copertine-mappa": false
+    }
+  }
 }
