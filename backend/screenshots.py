@@ -346,7 +346,7 @@ async def publish_card(body: PublishIn, admin: dict = Depends(require_admin)):
         **{f"{f}_{g}": None for f in ("title", "description") for g in ("en", "de", "fr", "es")},
         "start_datetime": start.isoformat(), "end_datetime": end.isoformat() if end else None,
         "latitude": where[0], "longitude": where[1], "location_name": body.place.strip() or town, "address_complete": address,
-        "is_free": body.is_free, "price": None if body.is_free else body.price, "ticket_link": link, "image_url": body.image_url,
+        "is_free": body.is_free, "price": None if body.is_free else body.price, "ticket_link": link, "image_url": None,
         "mood_ids": [m for m in _guess_moods(f"{body.title} {body.description} {body.text}") if m in moods][:2], "time_preset": None,
         "status": "approved", "source": "poster_import", "source_name": "Inserito dalla redazione LUMI", "source_url": link,
         "created_by": admin["id"], "created_at": datetime.now(timezone.utc).isoformat(),

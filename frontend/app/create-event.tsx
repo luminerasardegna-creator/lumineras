@@ -4,7 +4,6 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor, titleFont, INK, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
@@ -14,14 +13,13 @@ import EventWhen from "@/src/components/EventWhen";
 import { isoDay } from "@/src/components/MonthCalendar";
 import { When, startOf, endOf, presetOf } from "@/src/eventTime";
 import { placeName, tidyAddress } from "@/src/places";
-import { pickFromGallery, takePhoto, uploadImage, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
 
 export default function CreateEventScreen() {
   const router = useRouter();
-  const { user, lang, apiFetch, token } = useAuth();
+  const { user, lang, apiFetch } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
@@ -34,11 +32,8 @@ export default function CreateEventScreen() {
   const [isFree, setIsFree] = useState(true);
   const [price, setPrice] = useState("");
   const [ticketLink, setTicketLink] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [permBlocked, setPermBlocked] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     (async () => { const r = await apiFetch("/api/moods"); if (r.ok) setMoods(await r.json()); })();
@@ -61,32 +56,10 @@ export default function CreateEventScreen() {
     });
   };
 
-  const handlePicked = async (uri: string) => {
-    setPermBlocked(false);
-    setMsg(null);
-    setImageUrl(uri); // preview while it uploads
-    setUploading(true);
-    const hosted = await uploadImage(uri, token);
-    setUploading(false);
-    // never keep the phone's own address: nobody else could see that photo
-    setImageUrl(hosted || "");
-    if (!hosted) setMsg({ ok: false, text: t(lang, "ev_photo_fail") });
-  };
-  const onPickGallery = async () => {
-    const res = await pickFromGallery();
-    if (res.uri) await handlePicked(res.uri);
-    else if (res.blocked) setPermBlocked(true);
-  };
-  const onTakePhoto = async () => {
-    const res = await takePhoto();
-    if (res.uri) await handlePicked(res.uri);
-    else if (res.blocked) setPermBlocked(true);
-  };
-
   const submit = async () => {
     const start = startOf(when);
     const missing = title.trim().length < 2 ? "ev_miss_title" : !selectedLoc ? "ev_miss_place" : !start ? "ev_miss_time"
-      : selectedMoods.length === 0 ? "ev_miss_mood" : uploading ? "ev_photo_wait" : null;
+      : selectedMoods.length === 0 ? "ev_miss_mood" : null;
     if (missing || !selectedLoc || !start) {
       setMsg({ ok: false, text: t(lang, missing || "ev_miss_place") });
       return;
@@ -100,7 +73,7 @@ export default function CreateEventScreen() {
       location_name: place.trim() || placeName(selectedLoc.display_name),
       address_complete: selectedLoc.display_name,
       is_free: isFree, price: isFree ? null : parseFloat(price.replace(",", ".")) || null,
-      ticket_link: ticketLink.trim() || null, image_url: imageUrl || null,
+      ticket_link: ticketLink.trim() || null,
       mood_ids: selectedMoods, time_preset: presetOf(when),
     };
     const r = await apiFetch("/api/events", { method: "POST", body: JSON.stringify(body) });
@@ -109,7 +82,7 @@ export default function CreateEventScreen() {
       setMsg({ ok: true, text: t(lang, "submit_ok") });
       setWhen({ date: isoDay(new Date()), time: "", allDay: false, endDate: null });
       setTitle(""); setDesc(""); setQuery(""); setSelectedLoc(null); setPlace(""); setSelectedMoods([]);
-      setIsFree(true); setPrice(""); setTicketLink(""); setImageUrl("");
+      setIsFree(true); setPrice(""); setTicketLink("");
       setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/discover")), 2500);
     } else {
       const err = await r.json().catch(() => ({}));
@@ -219,33 +192,6 @@ export default function CreateEventScreen() {
 
           <Field label={t(lang, "ev_link")}>
             <TextInput value={ticketLink} onChangeText={setTicketLink} style={styles.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="www..." placeholderTextColor={colors.muted} testID="input-ticket" />
-          </Field>
-
-          <Field label={t(lang, "ev_photo")}>
-            {imageUrl ? (
-              <View>
-                <Image source={{ uri: imageUrl }} style={styles.imgPreview} contentFit="contain" testID="create-image-preview" />
-                {uploading && <View style={styles.uploadOverlay} testID="create-uploading"><ActivityIndicator color="#fff" /></View>}
-              </View>
-            ) : null}
-            <View style={styles.photoRow}>
-              <Pressable onPress={onPickGallery} style={styles.photoBtn} testID="pick-gallery">
-                <Ionicons name="images-outline" size={18} color={colors.onSurface} />
-                <Text style={styles.photoBtnText}>{t(lang, "photo_gallery")}</Text>
-              </Pressable>
-              {cameraSupported && (
-                <Pressable onPress={onTakePhoto} style={styles.photoBtn} testID="pick-camera">
-                  <Ionicons name="camera-outline" size={18} color={colors.onSurface} />
-                  <Text style={styles.photoBtnText}>{t(lang, "photo_camera")}</Text>
-                </Pressable>
-              )}
-            </View>
-            {permBlocked && (
-              <Pressable onPress={openAppSettings} style={styles.settingsBtn} testID="open-settings">
-                <Ionicons name="settings-outline" size={16} color={colors.brandPrimary} />
-                <Text style={styles.settingsText}>{t(lang, "open_settings")}</Text>
-              </Pressable>
-            )}
           </Field>
 
           {msg && (

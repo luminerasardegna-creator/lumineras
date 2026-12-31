@@ -53,7 +53,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=9")
+    html = html.replace("?v=5", "?v=10")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')

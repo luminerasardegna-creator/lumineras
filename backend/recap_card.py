@@ -94,9 +94,8 @@ def _paginate(dr, data: dict, size: str, per_day: int) -> list:
 
     for day, evs in days.items():
         shown = evs
-        if len(evs) > per_day:  # the ones with a poster of their own first, then back in the order of the day
-            best = sorted(range(len(evs)), key=lambda i: (not evs[i].get("image_url"), i))[:per_day]
-            shown = [evs[i] for i in sorted(best)]
+        if len(evs) > per_day:
+            shown = evs[:per_day]
         head = {"type": "day", "text": day_label(day), "h": LH_DAY}
         blocks = [_event_block(dr, e, data["kind"]) for e in shown]
         rest = len(evs) - len(shown)

@@ -57,7 +57,6 @@ export default function AdminScreenshotsScreen() {
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
   const [publishing, setPublishing] = useState<{ done: number; total: number } | null>(null);
   const files = useRef<File[]>([]);
-  const photos = useRef<Record<number, Blob>>({});
   const reader = useRef<ScreenshotReader | null>(null);
   const run = useRef(0);
   const urls = useRef<string[]>([]);
@@ -68,7 +67,6 @@ export default function AdminScreenshotsScreen() {
     reader.current = null;
     urls.current.forEach((u) => URL.revokeObjectURL(u));
     urls.current = [];
-    photos.current = {};
     files.current = [];
     setThumbs({});
   };
@@ -143,30 +141,18 @@ export default function AdminScreenshotsScreen() {
     if (blank) notes.push(blank === 1 ? "In uno screenshot non ho trovato testo." : `In ${blank} screenshot non ho trovato testo.`);
     if (!got.length) notes.push("Nessun evento trovato.");
     setMessage(notes.join(" ") || null);
-    // the posters, cut out of the screenshots
+    // the posters, cut out of the screenshots: seen only here, on this phone, to check the card. They are never published
     for (const c of got) {
       for (const s of c.shots) {
         if (!s.has_poster) continue;
         r.poster(chosen[s.n], s.crop).then((b) => {
           if (me !== run.current) return;
-          photos.current[s.n] = b;
           const u = URL.createObjectURL(b);
           urls.current.push(u);
           setThumbs((p) => ({ ...p, [s.n]: u }));
         }).catch(() => { /* the card stays without picture */ });
       }
     }
-  };
-
-  const uploadPhoto = async (c: Card): Promise<string | null> => {
-    if (c.photoUrl) return c.photoUrl;
-    const blob = c.photo === null ? null : photos.current[c.shots[c.photo].n];
-    if (!blob) return null;
-    const form = new FormData();
-    form.append("file", blob, "locandina.jpg");
-    const res = await fetch(`${API}/api/admin/upload-image`, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
-    if (!res.ok) throw new Error("photo");
-    return `${API}${(await res.json()).url}`;
   };
 
   const chosen = cards.filter((c) => c.picked && c.state !== "done");
@@ -176,14 +162,12 @@ export default function AdminScreenshotsScreen() {
     setPublishing({ done: 0, total: list.length });
     for (const c of list) {
       try {
-        const photoUrl = await uploadPhoto(c);
-        patch(c.key, { photoUrl: photoUrl || undefined });
         const res = await apiFetch("/api/admin/screenshots/publish", {
           method: "POST",
           body: JSON.stringify({
             id: c.key, title: c.title.trim(), description: c.description.trim(), date: c.date, end_date: c.end_date || null, time: c.time || null,
             end_time: c.end_time || null, place: c.place.trim(), address: c.address.trim(), town: (c.town || "").trim(), latitude: c.latitude, longitude: c.longitude,
-            is_free: c.is_free, price: c.price, image_url: photoUrl, link: c.link.trim(), text: c.text, days: c.days || [], force: !!c.twin,
+            is_free: c.is_free, price: c.price, link: c.link.trim(), text: c.text, days: c.days || [], force: !!c.twin,
           }),
         });
         const d = await res.json().catch(() => ({}));
@@ -194,8 +178,8 @@ export default function AdminScreenshotsScreen() {
           const title = String(d.detail || "").replace(/^Già su LUMI: /, "");
           patch(c.key, { state: "twin", picked: false, twin: { id: "", title } });
         } else patch(c.key, { error: typeof d.detail === "string" ? d.detail : "Non pubblicato: controlla i dati" });
-      } catch (e: any) {
-        patch(c.key, { error: e?.message === "photo" ? "Non pubblicato: la foto non si carica. Riprova o scegli Senza foto" : "Non pubblicato: controlla la connessione e riprova" });
+      } catch {
+        patch(c.key, { error: "Non pubblicato: controlla la connessione e riprova" });
       }
       setPublishing((p) => p && { ...p, done: p.done + 1 });
     }
@@ -357,19 +341,6 @@ function CardRow({ card: c, thumbs, open, busy, onOpen, onChange }: {
             </View>
           )}
           <Field label="Descrizione" value={c.description} onChange={(description) => onChange({ description })} multiline />
-          {c.shots.some((s) => s.has_poster) && (
-            <View style={{ gap: 6 }}>
-              <Text style={styles.label}>Foto</Text>
-              <View style={styles.chips}>
-                {c.shots.map((s, i) => s.has_poster && thumbs[s.n] ? (
-                  <Pressable key={s.n} onPress={() => onChange({ photo: i, photoUrl: undefined })} style={[styles.photo, c.photo === i && { borderColor: colors.brandPrimary }]} accessibilityLabel={`Foto ${i + 1}`}>
-                    <Image source={{ uri: thumbs[s.n] }} style={{ width: 84, height: 110 }} contentFit="contain" />
-                  </Pressable>
-                ) : null)}
-                <Pressable onPress={() => onChange({ photo: null, photoUrl: undefined })} style={[styles.photo, styles.noThumb, { width: 84 }, c.photo === null && { borderColor: colors.brandPrimary }]}><Text style={styles.small}>Senza foto</Text></Pressable>
-              </View>
-            </View>
-          )}
           {todo ? <Text style={styles.warn}>{todo}</Text> : (
             <Pressable onPress={() => { if (c.picked || sure()) { onChange({ picked: true }); onOpen(); } }} style={styles.ghost} testID="shots-ok"><Text style={styles.ghostText}>Va bene, aggiungi a quelli da pubblicare</Text></Pressable>
           )}

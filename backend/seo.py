@@ -9,14 +9,12 @@ The site (Vercel, folder sito/) forwards its addresses here:
 Lists with fewer than MIN_INDEX events stay visible but ask not to be indexed: thin pages would harm the whole site."""
 import asyncio
 import hashlib
-import logging
 import os
 import re
 import time
 from datetime import date, datetime, timedelta
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlsplit
 
-import httpx
 from fastapi import APIRouter, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
@@ -24,9 +22,9 @@ from fastapi.responses import HTMLResponse
 from comuni import COMUNI_POS
 from core import db
 from event_covers import FORMATS, render_cover
+from own_cover import event_cover
 from memory import release
 from recap import AREAS, SLUGS, TZ, _CINEMA, _NOT_EVENTS, _UNKNOWN, _dt, _same, comune_of, nice_title, slug
-from scraping import is_placeholder_image, is_public_url
 from seo_layout import (LANGS, MONTHS, ORG, SITE, T, THEMES, WHEN, app_link, cover_path, crumbs, day_text, e, event_path, home, layout,
                         list_path, slugify)
 
@@ -38,7 +36,7 @@ MONTHS_AHEAD = 6
 KEEP_DAYS = 30     # a finished event stays indexable this long
 CACHE = {"Cache-Control": "public, max-age=0, s-maxage=900, stale-while-revalidate=86400"}
 _FIELDS = {"_id": 0, "id": 1, "start_datetime": 1, "end_datetime": 1, "location_name": 1, "address_complete": 1, "latitude": 1, "longitude": 1,
-           "image_url": 1, "mood_ids": 1, "source_name": 1, "source_url": 1, "ticket_link": 1, "price": 1, "created_by": 1,
+           "mood_ids": 1, "source_name": 1, "source_url": 1, "ticket_link": 1, "price": 1, "created_by": 1,
            **{f"{k}_{x}": 1 for k in ("title", "description") for x in LANGS}}
 
 
@@ -61,10 +59,6 @@ def tidy(d: dict):
     last = max(last, start.date())
     # 00:00 = time not given; an odd minute on a long event is the minute of the import
     no_time = (start.hour, start.minute) == (0, 0) or (last > start.date() and start.minute % 5 != 0)
-    img = d.get("image_url")
-    img = None if is_placeholder_image(img) else img
-    if img and img.startswith("/"):
-        img = API_BASE + img
     lat, lon = d.get("latitude"), d.get("longitude")
     known = isinstance(lat, (int, float)) and isinstance(lon, (int, float)) and (lat, lon) != _UNKNOWN
     return {
@@ -73,7 +67,7 @@ def tidy(d: dict):
         "start": start, "end": end, "first": start.date(), "last": last, "no_time": no_time,
         "day": start.date().isoformat(), "time": "" if no_time else start.strftime("%H:%M"),
         "town": comune_of(d), "place": " ".join((d.get("location_name") or "").split()), "address": " ".join((d.get("address_complete") or "").split()),
-        "pos": (lat, lon) if known else None, "image": _url(img), "moods": [m.removeprefix("mood-") for m in d.get("mood_ids") or []],
+        "pos": (lat, lon) if known else None, "image": f"{API_BASE}/api/copertine/{event_cover(d, site=True)}", "moods": [m.removeprefix("mood-") for m in d.get("mood_ids") or []],
         "price": d.get("price"), "ticket": _url(d.get("ticket_link")), "source": _url(d.get("source_url")), "source_name": d.get("source_name") or "",
         "own": str(d["id"]).startswith("manual-") or bool(d.get("created_by")),
     }
@@ -336,8 +330,7 @@ def event_data(ev: dict, lang: str, path: str, text: str) -> dict:
         out["endDate"] = ev["last"].isoformat()
     if text:
         out["description"] = _short(text, 500 if ev["own"] else 300)
-    if ev["image"]:
-        out["image"] = [ev["image"]]
+    out["image"] = [SITE + cover_path(lang, ev["id"], "link", cover_version(ev, lang))]
     if isinstance(ev["price"], (int, float)) and ev["price"] > 0:
         out["offers"] = {"@type": "Offer", "price": ev["price"], "priceCurrency": "EUR", "url": ev["ticket"] or SITE + path}
     return out
@@ -345,7 +338,7 @@ def event_data(ev: dict, lang: str, path: str, text: str) -> dict:
 
 def cover_version(ev: dict, lang: str) -> str:
     """Changes with what the covers say, so that a corrected event gets new pictures."""
-    return hashlib.md5(repr(("1", title_of(ev, lang)[0], when_text(ev, lang), where_text(ev), ev["image"], ev["town"])).encode()).hexdigest()[:8]
+    return hashlib.md5(repr(("2", title_of(ev, lang)[0], when_text(ev, lang), where_text(ev), ev["town"])).encode()).hexdigest()[:8]
 
 
 def share_box(ev: dict, lang: str, path: str, over: bool) -> str:
@@ -401,7 +394,7 @@ def event_page(ev: dict, evs: list, lang: str, today: date, twin: dict = None) -
             + (f'<p class="finito">{e(w["over"])}</p>\n' if over else "")
             + "<dl>" + "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in facts) + "</dl>\n"
             + f'<div{"" if text_lang == lang else " lang=it"}>{paragraphs}</div>\n<p class="tasti">{buttons}</p>\n<p class="nota">{e(w["check"])}</p></div>\n'
-            + (f'<img src="{e(ev["image"])}" alt="{e(title)}" referrerpolicy="no-referrer" onerror="this.remove()">\n' if ev["image"] else "") + "</article>\n"
+            + f'<img src="{e(ev["image"])}" alt="" width="600" height="750" onerror="this.remove()">\n' + "</article>\n"
             + share_box(ev, lang, path, over) + (f"<h2>{e(more)}</h2>{rows(others, lang, today)}" if others else "") + (f'<h2>{e(w["more_days"])}</h2>{rows(days, lang, today)}' if days else "") + SHARE_JS)
     alternates = {k: event_path(k, title_of(ev, k)[0], ev["id"]) for k in LANGS if title_of(ev, k)[1]}
     main = twin or ev
@@ -474,31 +467,6 @@ async def seo_event(lang: str, name: str, event_id: str):
     return HTMLResponse(await run_in_threadpool(event_page, ev, evs, lang, today, twin), headers=CACHE)
 
 
-async def _photo(url: str):
-    """The poster of an event, or None. Every hop is checked: addresses come from other sites."""
-    try:
-        async with httpx.AsyncClient(timeout=8) as cx:
-            for _ in range(4):
-                if not await run_in_threadpool(is_public_url, url):
-                    return None
-                async with cx.stream("GET", url, headers={"User-Agent": "Mozilla/5.0 (compatible; LUMI/1.0)"}) as r:
-                    if r.is_redirect:
-                        url = urljoin(url, r.headers.get("location", ""))
-                        continue
-                    if r.status_code != 200:
-                        return None
-                    data = b""
-                    async for part in r.aiter_bytes():
-                        data += part
-                        if len(data) > 12_000_000:
-                            return None
-                    return data
-    except Exception as x:
-        logging.getLogger(__name__).info(f"poster not read: {x}")
-    return None
-
-
-_covers = asyncio.Semaphore(2)     # a poster can be 12 MB: at most two are kept while they wait
 _drawing = asyncio.Lock()          # a picture takes over 100 MB while it is drawn: one at a time
 
 
@@ -515,11 +483,7 @@ async def seo_cover(lang: str, event_id: str, file: str):
     ev = (await _find(event_id))[2] if lang in LANGS and kind in FORMATS else None
     if not ev:
         return Response(status_code=404, headers={"Cache-Control": "public, max-age=0, s-maxage=60"})
-    async with _covers:
-        photo = await _photo(ev["image"]) if ev["image"] else None
-        spot = COMUNI_POS[ev["town"]][1:3] if ev["town"] else ev["pos"]
-        async with _drawing:
-            jpg = await run_in_threadpool(_draw, kind, title_of(ev, lang)[0], when_text(ev, lang), where_text(ev), photo, spot)
-    # without a poster that should be there, try again soon
-    keep = "public, max-age=86400, s-maxage=604800" if photo or not ev["image"] else "public, max-age=300, s-maxage=600"
-    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": keep})
+    spot = COMUNI_POS[ev["town"]][1:3] if ev["town"] else ev["pos"]
+    async with _drawing:
+        jpg = await run_in_threadpool(_draw, kind, title_of(ev, lang)[0], when_text(ev, lang), where_text(ev), spot)
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400, s-maxage=604800"})

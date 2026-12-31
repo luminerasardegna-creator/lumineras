@@ -8,7 +8,6 @@ Times are Italian local time (+01:00 in winter). Time "00:00" = time not given (
 """
 from datetime import datetime, timedelta, timezone
 import logging
-import re
 
 log = logging.getLogger("lumi.manual")
 
@@ -935,11 +934,7 @@ for _k in ("villaggio", "lughe-istella", "gospel", "dolci-nonni", "vie-presepe",
     SOURCE_LINKS[f"manual-natale-busachi-{_k}"] = IG + "associazioneculturale_collegiu/"
 
 
-import os
-from pathlib import Path
 
-_POSTERS = Path(__file__).parent / "static" / "posters"
-_PUBLIC = (os.environ.get("RENDER_EXTERNAL_URL") or "https://lumi-backend-w4ic.onrender.com").rstrip("/")
 # events that share one poster (a whole programme on one image)
 MANUAL_EVENTS += [
     {
@@ -1711,7 +1706,7 @@ MANUAL_EVENTS += [
      "description": 'La voce degli Skunk Anansie in console tra techno, house ed elettronica, la sera prima di Capodanno. Orario e luogo esatto da verificare con il Comune.',
      "start": '2026-12-30T00:00:00+01:00', "end": None, "location_name": 'Castelsardo', "address_complete": 'Castelsardo',
      "lat": 40.914, "lon": 8.713, "moods": [NEWYEAR, NIGHT], "is_free": None, "price": None,
-     "link": 'https://www.sardiniapost.it/culture/il-capodanno-di-castelsardo-prende-il-via-il-26-dicembre-sul-palco-roy-paci-jetlag-e-skin-il-31-dicembre-arriva-tommaso-paradiso/', "image": f"{_PUBLIC}/api/posters/manual-capodanno-castelsardo-2027.jpg"},
+     "link": 'https://www.sardiniapost.it/culture/il-capodanno-di-castelsardo-prende-il-via-il-26-dicembre-sul-palco-roy-paci-jetlag-e-skin-il-31-dicembre-arriva-tommaso-paradiso/'},
     {"id": 'manual-capodanno-castelsardo-2027', "title": "Capodanno a Castelsardo: Tommaso Paradiso e Gigi D'Agostino",
      "description": "Tommaso Paradiso in concerto, fuochi d'artificio dalle terrazze del Castello dei Doria e dj set di Gigi D'Agostino. Ingresso libero.",
      "start": '2026-12-31T22:00:00+01:00', "end": None, "location_name": 'Piazza del Novecentenario', "address_complete": 'Piazza del Novecentenario, Castelsardo',
@@ -4596,83 +4591,16 @@ _OLD_STARTS = {e["id"]: e["start"] for e in MANUAL_EVENTS if e["id"] in _CHANGES
 for _e in MANUAL_EVENTS:
     _e.update(_CHANGES.get(_e["id"], {}))
 
-_POSTER_GROUPS = ("manual-accademia-arte-cagliari-gennaio", "manual-una-cenerentola-sassari", "manual-radici-barbagia", "manual-domenica-dallarmadio-cagliari", "manual-sinnai-in-scena", "manual-natale-bulzi", "manual-passeggiata-culturale-cagliari", "manual-fabrik-gennaio-cagliari", "manual-luci-natale-sassari-circo", "manual-santo-stefano-in-sardegna", "manual-lenjoy-nights-sassari", "manual-natale-isola-carloforte", "manual-magia-natale-marrubiu", "manual-bosa-incantata", "manual-budoni-christmas-welcome", "manual-natale-quartu-teatro-tenda", "manual-natale-fedales-bono", "manual-cinema-alkestis-cagliari", "manual-natale-daisy-bosa", "manual-gennaio-daisy-bosa", "manual-carhiba-sassari", "manual-carhiba-gennaio-sassari", "manual-cagliari-lindy-circus", "manual-natale-guspinese", "manual-natalisola", "manual-natale-porta-nuova-oristano", "manual-anghelos", "manual-fuori-traccia-tempio", "manual-andreoli-mente-in-scena", "manual-sa-sala-e-natale-ovodda", "manual-abetendi-paschixedda-arcidano", "manual-cinema-palau-notte-fragole", "manual-piccoli-esploratori-quartu", "manual-ricamerenda-fonni", "manual-paska-e-nadale-bolotana", "manual-trenino-arcidano", "manual-regno-incantato", "manual-natale-orune", "manual-domu-mereu-san-gavino", "manual-comic-weekend-golfo-aranci", "manual-club-del-disco-sassari", "manual-carrasciali-bassacutena", "manual-el-bosque-shedan", "manual-luci-natale-sassari", "manual-suoni-visioni-nurri", "manual-natale-bariese", "manual-festande-nuoro", "manual-parole-inverno-capoterra", "manual-notti-del-demone-teti", "manual-natale-perfugas", "manual-natale-osilo", "manual-fumetti-fine-anno", "manual-aglientu-winter", "manual-natale-pozzomaggiore", "manual-natale-oliena", "manual-feste-stintino", "manual-agrumi-sassari", "manual-natale-chiaramonti", "manual-natale-villa-piercy", "manual-bonas-festas-gavoi", "manual-natale-bittese", "manual-armonie-natale-martis", "manual-lughe-istella-tour", "manual-ritorno-dei-re-cagliari", "manual-magico-natale-usini", "manual-poetry-slam-caats", "manual-natale-busachi", "manual-carbonia", "manual-pasca-de-nadale", "manual-marchin-ostricas", "manual-cagliari")
-
-
 def _poster(e: dict):
-    if e.get("image"):
-        return e["image"]  # picture on the organiser's site
-    eid = e["id"]
-    for g in _POSTER_GROUPS:
-        if eid.startswith(g + "-") and not (_POSTERS / f"{eid}.jpg").exists():
-            eid = g
-    if not (_POSTERS / f"{eid}.jpg").exists():
-        eid = _shared_cover(e)
-    return f"{_PUBLIC}/api/posters/{eid}.jpg" if eid else None
-
-
-# Christmas events without a poster of their own
-_XMAS = r"natal|presep|gospel|carols|befana|christmas|babbo"
-
-
-def _shared_cover(e: dict):
-    if "capodanno27_" in (e.get("link") or ""):
-        return "sardegna-capodanno-2027"  # the Region's New Year poster lists these concerts
-    if "2026-12-01" <= e["start"][:10] <= "2027-01-06" and re.search(_XMAS, e["title"], re.I):
-        return "lumi-natale"
+    """The posters in static/posters are other people's: they are no longer shown. Pictures are drawn by own_cover.py."""
     return None
-
-
-async def _fix_christmas_covers(db):
-    """Imported Christmas events without a picture get the Christmas cover; one of the two copies of Olbia's New Year goes."""
-    await db.events.update_many(
-        {"image_url": {"$in": [None, ""]}, "start_datetime": {"$gte": "2026-12-01", "$lt": "2027-01-07"},
-         "$or": [{"title_it": {"$regex": _XMAS, "$options": "i"}}, {"source_name": {"$regex": "natale", "$options": "i"}}]},
-        {"$set": {"image_url": f"{_PUBLIC}/api/posters/lumi-natale.jpg"}})
-    twin = {"id": "f8f61941-e5e2-4176-85f4-ae80d780cb0e", "status": "approved"}
-    if await db.events.find_one(twin, {"_id": 0, "id": 1}):
-        await db.events.update_one({"id": "971711e9-3d70-413b-82ad-d2c4ea4961dd"}, {"$set": {"status": "rejected"}})
 
 
 def _link(e: dict):
     return e.get("link") or SOURCE_LINKS.get(e["id"])
 
 
-async def fix_relative_images(db) -> int:
-    """Some sites give images as "/images/..." (relative): the app can't show them.
-    Make them absolute using the event's source page address."""
-    from urllib.parse import urljoin
-    n = 0
-    async for ev in db.events.find({"image_url": {"$regex": "^/"}}, {"_id": 0, "id": 1, "image_url": 1, "source_url": 1, "ticket_link": 1}):
-        base = ev.get("source_url") or ev.get("ticket_link") or ""
-        if base.startswith("http"):
-            await db.events.update_one({"id": ev["id"]}, {"$set": {"image_url": urljoin(base, ev["image_url"])}})
-            n += 1
-    if n:
-        log.info(f"fix_relative_images: {n}")
-    return n
-
-
-async def fix_placeholder_images(db) -> int:
-    """Remove 'loading' animations saved as event pictures (Carbonia turismo and other lazy-loading sites).
-    Carbonia events get the Carbonia programme poster instead."""
-    from scraping import is_placeholder_image
-    carb = _poster({"id": "manual-carbonia-x"})
-    n = 0
-    async for ev in db.events.find({"image_url": {"$regex": "(?i)(loading|spinner|placeholder|blank\\.gif|lazy|ajax-loader|generica)"}}, {"_id": 0, "id": 1, "image_url": 1, "source": 1, "title_it": 1}):
-        if not is_placeholder_image(ev.get("image_url")):
-            continue
-        new = carb if carb and "carbonia" in ((ev.get("source") or "") + " " + (ev.get("title_it") or "")).lower() else None
-        await db.events.update_one({"id": ev["id"]}, {"$set": {"image_url": new}})
-        n += 1
-    if n:
-        log.info(f"fix_placeholder_images: {n}")
-    return n
-
-
 async def seed_manual_events(db, find_duplicate=None) -> int:
-    await fix_relative_images(db)
-    await fix_placeholder_images(db)
     # Mancaspazio's pages give exhibition dates without the year: old shows came in as future ones
     r = await db.events.delete_many({"source_name": "Mancaspazio Nuoro"})
     if r.deleted_count:
@@ -4690,7 +4618,9 @@ async def seed_manual_events(db, find_duplicate=None) -> int:
     await _remove_broken(db)
     await _fix_times(db)
     await _fix_fuori_onda(db)
-    await _fix_christmas_covers(db)
+    twin = {"id": "f8f61941-e5e2-4176-85f4-ae80d780cb0e", "status": "approved"}   # Olbia's New Year, imported twice
+    if await db.events.find_one(twin, {"_id": 0, "id": 1}):
+        await db.events.update_one({"id": "971711e9-3d70-413b-82ad-d2c4ea4961dd"}, {"$set": {"status": "rejected"}})
     # site events that replaced a poster event: give them the poster if they still have no image
     by_id = {e["id"]: e for e in MANUAL_EVENTS}
     for d in await db.manual_skipped.find({}, {"_id": 0}).to_list(500):

@@ -506,7 +506,7 @@ export default function DiscoverScreen() {
         <Text style={styles.sub}>{t(lang, "feste_sub")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {nye.slice(0, 12).map((ev) => (
-            (globalThis as any).__solo ? <TextCard key={ev.id} event={ev as any} moods={moods} lang={lang as Lang} onPress={() => openEvent(ev.id)} style={{ width: 180, backgroundColor: "#FFFFFF" }} /> : <Pressable key={ev.id} onPress={() => openEvent(ev.id)} style={styles.miniCard} testID={`feste-${ev.id}`}>
+            <Pressable key={ev.id} onPress={() => openEvent(ev.id)} style={styles.miniCard} testID={`feste-${ev.id}`}>
               <EventCover uri={ev.image_url} seed={ev.id} label={ev.location_name} moodId={NEW_YEAR} style={styles.poster} small />
               <Text style={styles.cardTitle} numberOfLines={3}>{localizedTitle(lang as Lang, ev)}</Text>
               <Text style={styles.meta} numberOfLines={2}>{ev.location_name}</Text>
@@ -699,24 +699,6 @@ function Translated({ event, lang }: { event: EventT; lang: Lang }) {
   );
 }
 
-function TextCard({ event, moods, lang, onPress, style }: { event: EventT; moods: Mood[]; lang: Lang; onPress: () => void; style?: any }) {
-  const tint = ["#E4F2F1", "#FCEFF2", "#EEF3E9", "#E8EEF6"][event.id.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % 4];
-  const start = new Date(event.start_datetime), now = new Date(), d = start < now ? now : start;
-  const mood = moods.find((m) => m.id === event.mood_ids?.[0]);
-  return (
-    <Pressable onPress={onPress} style={[{ backgroundColor: tint, borderRadius: 14, padding: 14, minHeight: 206 }, style]}>
-      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, borderBottomWidth: 1, borderBottomColor: "#1F569733", paddingBottom: 8 }}>
-        <Text style={{ fontFamily: titleFont(), fontSize: 36, lineHeight: 42, color: BLU2 }}>{d.getDate()}</Text>
-        <Text style={{ fontFamily: mottoFont(), fontSize: 16, color: BLU2 }}>{d.toLocaleDateString(locale(lang), { month: "long" })}</Text>
-      </View>
-      <Text style={styles.cardTitle} numberOfLines={4}>{localizedTitle(lang, event)}</Text>
-      <Text style={[styles.meta, { marginTop: 6 }]} numberOfLines={3}>{hasTime(event.start_datetime) && start > now ? start.toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit" }) + "\n" : ""}{event.location_name}</Text>
-      {mood ? <Text style={{ fontFamily: font(600), fontSize: 12, color: moodColor(mood.id), marginTop: 8 }}>{localizedMood(lang, mood)}{event.is_free ? ` · ${t(lang, "free")}` : ""}</Text> : null}
-    </Pressable>
-  );
-}
-const BLU2 = "#1F5697";
-
 function EventRow({ event, moods, lang, onPress }: { event: EventT; moods: Mood[]; lang: Lang; onPress: () => void }) {
   const desc = localizedDesc(lang, event);
   return (
@@ -736,7 +718,6 @@ function EventRow({ event, moods, lang, onPress }: { event: EventT; moods: Mood[
 }
 
 function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods: Mood[]; lang: Lang; size: number; onPress: () => void }) {
-  if ((globalThis as any).__solo) return <TextCard event={event} moods={moods} lang={lang} onPress={onPress} style={{ width: size, marginBottom: 14 }} />;
   return (
     <Pressable onPress={onPress} style={{ width: size, paddingBottom: 14 }} testID={`event-grid-${event.id}`}>
       <View>

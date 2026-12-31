@@ -322,7 +322,7 @@ async def _build_pending_event(parsed: dict, moods: list, admin_id: str, fallbac
         "is_free": is_free,
         "price": (float(price) if price and not is_free else None),
         "ticket_link": parsed.get("ticket_link"),
-        "image_url": _clean_image_url(parsed.get("image_url")) or fallback_image,
+        "image_url": None,  # drawn by LUMI (own_cover.py)
         "mood_ids": mood_ids,
         "time_preset": parsed.get("time_preset"),
         "status": "pending",
@@ -405,7 +405,7 @@ async def _parsed_to_draft(parsed: dict, moods: list, fallback_image: Optional[s
         "is_free": is_free,
         "price": (float(price) if price and not is_free else None),
         "ticket_link": parsed.get("ticket_link"),
-        "image_url": _clean_image_url(parsed.get("image_url")) or fallback_image,
+        "image_url": None,  # drawn by LUMI (own_cover.py)
         "mood_ids": mood_ids,
         "time_preset": parsed.get("time_preset"),
         "geocoded": geocoded_ok,

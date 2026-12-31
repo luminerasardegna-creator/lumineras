@@ -674,7 +674,7 @@ export default function AdminScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.card} testID={`pending-${item.id}`}>
-              <Image source={{ uri: item.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=400" }} style={styles.cardImg} contentFit="cover" />
+              <Image source={{ uri: item.image_url }} style={styles.cardImg} contentFit="cover" />
               <View style={styles.cardBody}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Text style={[styles.cardTitle, { flex: 1 }]} numberOfLines={2}>{localizedTitle(lang as Lang, item)}</Text>

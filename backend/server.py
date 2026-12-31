@@ -15,7 +15,7 @@ import re
 import uuid
 import asyncio
 from pathlib import Path
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, Field, EmailStr, field_validator, model_validator
 from typing import List, Optional, Literal
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -32,7 +32,8 @@ from core import (
     haversine_km, _strip_id,
 )
 from translate import translate_text, translate_event_bg, translate_event_all
-from venue import venue_kind, own_photo, drawing
+from venue import venue_kind, drawing
+from own_cover import API_BASE, event_photo, event_picture, picture, place_picture
 from scraping import (
     is_placeholder_image,
     _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
@@ -184,6 +185,12 @@ class EventOut(BaseModel):
     featured_from: Optional[datetime] = None
     featured_until: Optional[datetime] = None
 
+    @model_validator(mode="after")
+    def _our_picture(self):
+        """Photos and posters of other people are never shown: every event has a picture drawn by LUMI."""
+        self.image_url = event_picture(self.__dict__)
+        return self
+
 
 class POIOut(BaseModel):
     id: str
@@ -198,6 +205,11 @@ class POIOut(BaseModel):
     source_url: Optional[str] = None
     city: Optional[str] = None
     recommended_for: List[str] = []
+
+    @model_validator(mode="after")
+    def _our_picture(self):
+        self.image_url = place_picture(self.__dict__)
+        return self
 
 
 class ModerationDecision(BaseModel):
@@ -891,8 +903,6 @@ async def list_events(
 
     results = []
     for d in docs:
-        if is_placeholder_image(d.get("image_url")):
-            d["image_url"] = None  # generic stock photo or loading animation: the app draws its own cover
         if lat is not None and lon is not None and not city and not search_q:
             dist = haversine_km(lat, lon, d["latitude"], d["longitude"])
             if dist > radius_km:
@@ -951,8 +961,6 @@ async def featured_events():
         last = _parse_dt(d.get("end_datetime")) or _parse_dt(d["start_datetime"])
         if last.astimezone(ZoneInfo("Europe/Rome")).date() < today:
             continue
-        if is_placeholder_image(d.get("image_url")):
-            d["image_url"] = None
         out.append(d)
     return out
 
@@ -1039,8 +1047,7 @@ async def holiday_events():
     nye = _dedupe_new_year([e for e in nye if e.get("latitude") is not None and e.get("longitude") is not None])
     keys = ("id", "title_it", "title_en", "title_de", "title_fr", "title_es", "location_name", "city", "start_datetime", "image_url")
     for e in nye + before:
-        if is_placeholder_image(e.get("image_url")):
-            e["image_url"] = None
+        e["image_url"] = event_picture(e)
     return {"capodanno": [{k: e.get(k) for k in keys} for e in nye], "feste": [{k: e.get(k) for k in keys} for e in before]}
 
 
@@ -1116,8 +1123,6 @@ async def get_event(event_id: str, lat: Optional[float] = None, lon: Optional[fl
     d = await db.events.find_one({"id": event_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Event not found")
-    if is_placeholder_image(d.get("image_url")):
-        d["image_url"] = None
     if lat is not None and lon is not None:
         d["distance_km"] = round(haversine_km(lat, lon, d["latitude"], d["longitude"]), 2)
     return d
@@ -1172,7 +1177,7 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
         "is_free": body.is_free,
         "price": body.price if not body.is_free else None,
         "ticket_link": body.ticket_link,
-        "image_url": body.image_url,
+        "image_url": None,  # drawn by LUMI (own_cover.py)
         "mood_ids": body.mood_ids,
         "time_preset": body.time_preset,
         "status": "approved" if user.get("role") == "admin" else "pending",
@@ -1292,7 +1297,6 @@ async def nearby_pois(event_id: str, radius_km: float = 15):
     # only keep POIs that have a verified reference link
     out = [p for p in out if p.get("source_url")]
     out = out[:10]
-    await _enrich_pois_photos(out)
     for p in out:
         p["recommended_for"] = _recommended_for(p.get("kind"))
     return out
@@ -1336,7 +1340,6 @@ async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon
         out.sort(key=lambda x: x.get("distance_km") if x.get("distance_km") is not None else 1e9)
     else:
         out.sort(key=lambda x: (x.get("name") or ""))
-    await _enrich_pois_photos(out)
     for p in out:
         p["recommended_for"] = _recommended_for(p.get("kind"))
     return out
@@ -1366,7 +1369,7 @@ async def admin_list_pois(kind: Optional[str] = None, _: dict = Depends(require_
 
 @api.post("/admin/pois", response_model=POIOut)
 async def admin_create_poi(body: PoiUpsert, _: dict = Depends(require_admin)):
-    doc = body.model_dump()
+    doc = body.model_dump(exclude={"image_url"})
     doc["id"] = f"adm-{uuid.uuid4().hex[:10]}"
     if not doc.get("source_url"):
         doc["source_url"] = f"https://www.openstreetmap.org/?mlat={doc['latitude']}&mlon={doc['longitude']}#map=16/{doc['latitude']}/{doc['longitude']}"
@@ -1378,7 +1381,7 @@ async def admin_create_poi(body: PoiUpsert, _: dict = Depends(require_admin)):
 
 @api.patch("/admin/pois/{poi_id}", response_model=POIOut)
 async def admin_update_poi(poi_id: str, body: PoiUpsert, _: dict = Depends(require_admin)):
-    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    upd = {k: v for k, v in body.model_dump(exclude={"image_url"}).items() if v is not None}
     await db.pois.update_one({"id": poi_id}, {"$set": upd})
     r = await db.pois.find_one({"id": poi_id}, {"_id": 0})
     if not r:
@@ -1409,7 +1412,7 @@ async def admin_edit_event(event_id: str, body: EventEdit, background: Backgroun
         raise HTTPException(404, "Event not found")
 
     updates: dict = {}
-    data = body.model_dump(exclude_unset=True)
+    data = body.model_dump(exclude_unset=True, exclude={"image_url"})
     for k, v in data.items():
         if k in ("start_datetime", "end_datetime") and v is not None:
             updates[k] = v.isoformat() if hasattr(v, "isoformat") else v
@@ -1725,7 +1728,7 @@ async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTas
             "latitude": d.latitude, "longitude": d.longitude,
             "location_name": d.location_name, "address_complete": d.address_complete,
             "is_free": d.is_free, "price": (d.price if not d.is_free else None),
-            "ticket_link": d.ticket_link, "image_url": d.image_url,
+            "ticket_link": d.ticket_link, "image_url": None,
             "mood_ids": [x for x in d.mood_ids if x in valid][:2],
             "time_preset": d.time_preset,
             "status": "approved", "source": "social_import",  # gia' rivisti dall'admin in anteprima
@@ -1740,21 +1743,13 @@ async def import_social_confirm(body: ConfirmDraftsIn, background: BackgroundTas
 @api.post("/admin/import-poster")
 async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
     """Admin uploads an event poster/flyer image; Gemini vision extracts event drafts.
-    The poster is stored on Object Storage and becomes the events' photo."""
+    The poster is only read: it is neither stored nor shown."""
     if not AI_ENABLED:
         raise HTTPException(503, "AI non configurata")
     data = await file.read()
     if len(data) > 8 * 1024 * 1024:
         raise HTTPException(413, "Immagine troppo grande (max 8MB)")
     ct = file.content_type or "image/jpeg"
-    ext = "png" if "png" in ct else ("webp" if "webp" in ct else "jpg")
-    poster_url = None
-    try:
-        path = f"{_APP_NAME}/uploads/{admin['id']}/{uuid.uuid4()}.{ext}"
-        await run_in_threadpool(_put_object, path, data, ct)
-        poster_url = f"/api/files/{path}"
-    except Exception as e:
-        log.warning(f"poster upload: {e}")
     moods = await db.moods.find({}, {"_id": 0}).to_list(50)
     import base64
     b64 = base64.b64encode(data).decode()
@@ -1781,11 +1776,10 @@ async def import_poster_preview(file: UploadFile = File(...), admin: dict = Depe
     drafts = []
     for parsed in parsed_list[:10]:
         try:
-            parsed["image_url"] = None  # always use the uploaded poster as photo
-            drafts.append(await _parsed_to_draft(parsed, moods, poster_url))
+            drafts.append(await _parsed_to_draft(parsed, moods, None))
         except Exception as e:
             log.warning(f"poster draft: {e}")
-    return {"drafts": drafts, "poster_url": poster_url}
+    return {"drafts": drafts}
 
 
 # --------------------- Restaurants (Overpass / OSM) ---------------------
@@ -2070,53 +2064,22 @@ def _get_object(path: str):
     return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
 
 
-@api.post("/upload-image")
-async def upload_image(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
-    """Any registered user can add a photo to the event they are sending (the event itself still goes through moderation)."""
-    from images import clean_photo, MAX_BYTES
-    _rate_limit(f"upload:{user['id']}", per_min=10, per_day=60)
-    data = await file.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise HTTPException(413, "Immagine troppo grande (max 12MB)")
-    try:
-        photo = await run_in_threadpool(clean_photo, data)
-    except ValueError:
-        raise HTTPException(415, "Formato non supportato: usa una foto JPG o PNG")
-    path = f"{_APP_NAME}/uploads/{user['id']}/{uuid.uuid4()}.jpg"
-    try:
-        await run_in_threadpool(_put_object, path, photo, "image/jpeg")
-    except Exception as e:
-        log.warning(f"upload-image error: {e}")
-        raise HTTPException(502, "Upload non riuscito")
-    return {"url": f"/api/files/{path}"}
-
-
-@api.post("/admin/upload-image")
-async def admin_upload_image(file: UploadFile = File(...), admin: dict = Depends(require_admin)):
-    """Admin uploads an image (event photo) to object storage; returns a public backend URL."""
-    data = await file.read()
-    if len(data) > 8 * 1024 * 1024:
-        raise HTTPException(413, "Immagine troppo grande (max 8MB)")
-    ext = "jpg"
-    ct = file.content_type or "image/jpeg"
-    if "png" in ct:
-        ext = "png"
-    elif "webp" in ct:
-        ext = "webp"
-    path = f"{_APP_NAME}/uploads/{admin['id']}/{uuid.uuid4()}.{ext}"
-    try:
-        await run_in_threadpool(_put_object, path, data, ct)
-    except Exception as e:
-        log.warning(f"upload-image error: {e}")
-        raise HTTPException(502, "Upload non riuscito")
-    return {"url": f"/api/files/{path}"}
+@api.get("/copertine/{name}")
+async def own_cover(name: str):
+    """Pictures of events and places, drawn by LUMI. Same address, same picture: browsers keep it."""
+    jpg = await run_in_threadpool(picture, name)
+    if not jpg:
+        raise HTTPException(404, "File non trovato")
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=2592000, immutable", "Access-Control-Allow-Origin": "*"})
 
 
 @api.get("/files/{path:path}")
 async def get_file(path: str):
-    """Public read for stored images (event photos are public content)."""
+    """Public read for profile photos. Pictures and posters sent with the events in the past stay stored but are no longer shown."""
     if ".." in path or path.startswith("/"):
         raise HTTPException(400, "Percorso non valido")
+    if not path.startswith(f"{_APP_NAME}/avatars/"):
+        raise HTTPException(404, "File non trovato")
     try:
         content, ct = await run_in_threadpool(_get_object, path)
     except Exception:
@@ -2169,12 +2132,6 @@ def _gone_page() -> HTMLResponse:
 </body></html>""")
 
 
-def _abs_img(base: str, img: Optional[str]) -> Optional[str]:
-    if not img:
-        return None
-    return img if img.startswith("http") else f"{base}{img}"
-
-
 @api.get("/share/event/{event_id}", response_class=HTMLResponse)
 async def share_event_page(event_id: str, request: Request):
     d = await db.events.find_one({"id": event_id}, {"_id": 0})
@@ -2189,7 +2146,7 @@ async def share_event_page(event_id: str, request: Request):
         pass
     desc = f"📅 {dt} · 📍 {d.get('location_name', '')}"
     return HTMLResponse(_share_html(
-        d.get("title_it") or "Evento", desc, _abs_img(base, d.get("image_url")),
+        d.get("title_it") or "Evento", desc, event_picture(d),
         f"{APP_URL}/event/{event_id}", f"{base}/api/share/event/{event_id}",
     ))
 
@@ -2304,17 +2261,14 @@ async def share_two_days_story(zone: str, request: Request, info: int = 0, stile
     d0 = nocine(await _today_in_zone(zone))
     ids0 = {e.get("id") for e in d0}
     d1 = [e for e in nocine(await _today_in_zone(zone, 1)) if e.get("id") not in ids0 and e.get("_time") != "In corso"]
-    # prefer events with their own poster (not a placeholder or a shared cover), then keep time order
-    def _own_img(e):
-        u = str(e.get("image_url") or "")
-        return bool(u) and not is_placeholder_image(u) and "lumi-natale" not in u and "capodanno-2027" not in u
+    # what has not started yet first, then time order
     cutoff = (datetime.now(ZoneInfo("Europe/Rome")) - timedelta(minutes=30)).strftime("%H:%M")
     def _past(e, today):
         t = str(e.get("_time") or "")
         return today and bool(re.match(r"\d\d:\d\d$", t)) and t < cutoff
     def _best(lst, today=False):
         live = [e for e in lst if not _past(e, today)]
-        good = [e for e in live if _own_img(e) and e.get("_time") != "In corso"]
+        good = [e for e in live if e.get("_time") != "In corso"]
         rest = [e for e in live if e not in good]
         return good + rest
     order = {id(e): i for i, e in enumerate(d0 + d1)}
@@ -2334,25 +2288,13 @@ async def share_two_days_story(zone: str, request: Request, info: int = 0, stile
         return {"events": [{"day": lab, "time": e.get("_time"), "title": e.get("title_it") or e.get("title"),
                             "place": e.get("location_name"), "links": [e.get("ticket_link"), e.get("source_url")]}
                            for e, lab in shown]}
-    base = _share_base(request)
     items = []
-    import httpx
-    async with httpx.AsyncClient(timeout=6, follow_redirects=True) as cx:
-        for e, lab in shown:
-            photo = None
-            img_url = _abs_img(base, e.get("image_url"))
-            if img_url and not is_placeholder_image(img_url):
-                try:
-                    if img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url):
-                        r = await cx.get(img_url)
-                        if r.status_code == 200 and 1000 < len(r.content) < 15_000_000:
-                            photo = r.content
-                except Exception:
-                    pass
-            t = e["_time"]
-            t = f"{lab} {t}" if re.match(r"\d", t) else (lab if t != "In corso" else "IN CORSO")
-            town = e.get("city") or e.get("location_name") or ""
-            items.append({"time": t, "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
+    for e, lab in shown:
+        photo = await run_in_threadpool(event_photo, e)
+        t = e["_time"]
+        t = f"{lab} {t}" if re.match(r"\d", t) else (lab if t != "In corso" else "IN CORSO")
+        town = e.get("city") or e.get("location_name") or ""
+        items.append({"time": t, "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
     now = datetime.now(ZoneInfo("Europe/Rome"))
     tm = now + timedelta(days=1)
     if now.month == tm.month:
@@ -2373,21 +2315,10 @@ async def share_today_story(zone: str, request: Request):
     base = _share_base(request)
     shown = [e for e in evs if "cinema" not in str(e.get("source_name") or "").lower()][:6]
     items = []
-    import httpx
-    async with httpx.AsyncClient(timeout=6, follow_redirects=True) as cx:
-        for e in shown:
-            photo = None
-            img_url = _abs_img(base, e.get("image_url"))
-            if img_url and not is_placeholder_image(img_url):
-                try:
-                    if img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url):
-                        r = await cx.get(img_url)
-                        if r.status_code == 200 and 1000 < len(r.content) < 15_000_000:
-                            photo = r.content
-                except Exception:
-                    pass
-            town = e.get("city") or e.get("location_name") or ""
-            items.append({"time": e["_time"], "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
+    for e in shown:
+        photo = await run_in_threadpool(event_photo, e)
+        town = e.get("city") or e.get("location_name") or ""
+        items.append({"time": e["_time"], "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
     now = datetime.now(ZoneInfo("Europe/Rome"))
     sub = f"{_IT_WEEKDAYS[now.weekday()]} {now.day} {_IT_MONTHS[now.month - 1]}"
     jpg = await run_in_threadpool(render_today_grid, z["label"], sub, items, max(0, len(evs) - len(shown)))
@@ -2411,20 +2342,7 @@ async def share_mesa_story(mesa_id: str, request: Request):
     if free:
         when += f" · {free} {'posto libero' if free == 1 else 'posti liberi'}"
     place = d.get("restaurant_address") or ""
-    photo = None
-    base = _share_base(request)
-    img_url = _abs_img(base, own_photo(d.get("restaurant_image")))
-    if img_url and (img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url)):
-        try:
-            import httpx
-            async with httpx.AsyncClient(timeout=8, follow_redirects=True) as cx:
-                r = await cx.get(img_url)
-                if r.status_code == 200 and 2000 < len(r.content) < 15_000_000:
-                    photo = r.content
-        except Exception:
-            pass
-    if not photo:
-        photo = drawing(venue_kind(d.get("restaurant_name") or "", d.get("restaurant_kind")))
+    photo = drawing(venue_kind(d.get("restaurant_name") or "", d.get("restaurant_kind")))
     title = f"Sa Mesa · {d.get('restaurant_name') or 'LUMI'}"
     jpg = await run_in_threadpool(render_story, title, when, place, photo)
     return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
@@ -2598,17 +2516,7 @@ async def share_event_card(event_id: str, request: Request):
     if not d:
         raise HTTPException(404, "Event not found")
     base = _share_base(request)
-    photo = None
-    img_url = _abs_img(base, d.get("image_url"))
-    if img_url:
-        try:
-            import httpx
-            async with httpx.AsyncClient(timeout=8, follow_redirects=True) as cx:
-                r = await cx.get(img_url)
-                if r.status_code == 200 and len(r.content) > 2000:
-                    photo = r.content
-        except Exception:
-            pass
+    photo = await run_in_threadpool(event_photo, d)
     png = await run_in_threadpool(
         _render_share_card,
         "LUMI · EVENTI IN SARDEGNA", d.get("title_it") or "Evento", _it_datetime(d.get("start_datetime", "")),
@@ -2648,17 +2556,7 @@ async def share_event_story(event_id: str, request: Request):
     d = await db.events.find_one({"id": event_id, "status": "approved"}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Event not found")
-    base = _share_base(request)
-    photo, img_url = None, _abs_img(base, d.get("image_url"))
-    if img_url and (img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url)):
-        try:
-            import httpx
-            async with httpx.AsyncClient(timeout=8, follow_redirects=True) as cx:
-                r = await cx.get(img_url)
-                if r.status_code == 200 and 2000 < len(r.content) < 15_000_000:
-                    photo = r.content
-        except Exception:
-            pass
+    photo = await run_in_threadpool(event_photo, d)
     jpg = await run_in_threadpool(render_story, d.get("title_it") or "Evento", _story_when(d), _story_place(d), photo)
     return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
@@ -2709,7 +2607,7 @@ async def public_itinerary(itinerary_id: str):
     d = await db.itineraries.find_one({"id": itinerary_id}, {"_id": 0, "user_id": 0})
     if not d:
         raise HTTPException(404, "Itinerario non trovato")
-    return d
+    return _our_steps(d)
 
 
 @api.get("/share/itinerary/{itinerary_id}/card.png")
@@ -2736,54 +2634,6 @@ async def share_itinerary_card(itinerary_id: str, request: Request):
     )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
-
-
-async def _place_photo(lat: Optional[float], lon: Optional[float], name: str = "") -> Optional[str]:
-    """Best-effort real photo for a place from Wikimedia (free, no key).
-    Strategy: Wikipedia (it) geosearch near the coords -> nearest page -> pageimages thumbnail.
-    Returns an image URL or None."""
-    import httpx
-    if lat is None or lon is None:
-        return None
-    try:
-        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "LUMIApp/1.0 (+https://lumi.app; Sardinia tourism app)"}) as h:
-            geo = await h.get(
-                "https://it.wikipedia.org/w/api.php",
-                params={
-                    "action": "query", "format": "json", "list": "geosearch",
-                    "gscoord": f"{lat}|{lon}", "gsradius": 800, "gslimit": 5,
-                },
-            )
-            if geo.status_code != 200:
-                return None
-            hits = geo.json().get("query", {}).get("geosearch", [])
-            if not hits:
-                return None
-            pageids = "|".join(str(x["pageid"]) for x in hits[:5])
-            img = await h.get(
-                "https://it.wikipedia.org/w/api.php",
-                params={
-                    "action": "query", "format": "json", "prop": "pageimages",
-                    "piprop": "thumbnail", "pithumbsize": 700, "pageids": pageids,
-                },
-            )
-            if img.status_code != 200:
-                return None
-            pages = img.json().get("query", {}).get("pages", {})
-            # prefer the closest hit that actually has a thumbnail
-            for hit in hits:
-                p = pages.get(str(hit["pageid"]))
-                if p and p.get("thumbnail", {}).get("source"):
-                    return p["thumbnail"]["source"]
-    except Exception as e:
-        log.warning(f"place_photo error: {e}")
-    return None
-
-
-@api.get("/place/photo")
-async def place_photo(lat: float, lon: float, name: str = ""):
-    """Return {image: url|null} — a real nearby photo from Wikimedia when available."""
-    return {"image": await _place_photo(lat, lon, name)}
 
 
 def _recommended_for(kind: str) -> list:
@@ -2833,96 +2683,6 @@ async def weather(lat: float, lon: float):
     except Exception as e:
         log.warning(f"weather error: {e}")
         return {"temperature": None, "weather_code": None, "condition": "unknown"}
-
-
-async def _wiki_photo_by_name(name: str) -> Optional[str]:
-    """Find a Wikimedia (it) thumbnail by page title search. Best-effort, no key."""
-    if not name:
-        return None
-    import httpx
-    try:
-        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "LUMIApp/1.0 (+https://lumi.app; Sardinia tourism app)"}) as h:
-            r = await h.get(
-                "https://it.wikipedia.org/w/api.php",
-                params={
-                    "action": "query", "format": "json", "generator": "search",
-                    "gsrsearch": name, "gsrlimit": 3, "prop": "pageimages",
-                    "piprop": "thumbnail", "pithumbsize": 700,
-                },
-            )
-            if r.status_code != 200:
-                return None
-            pages = r.json().get("query", {}).get("pages", {})
-            best = sorted(pages.values(), key=lambda p: p.get("index", 99))
-            for p in best:
-                thumb = p.get("thumbnail", {}).get("source")
-                if thumb:
-                    return thumb
-    except Exception as e:
-        log.warning(f"wiki photo by name '{name}': {e}")
-    return None
-
-
-async def _poi_photo(poi: dict) -> Optional[str]:
-    """Return a real photo for a POI, using a persistent cache (place_photos)."""
-    import re
-    if poi.get("image_url"):
-        return poi["image_url"]
-    key = poi.get("id") or f"{poi.get('latitude')},{poi.get('longitude')}"
-    cached = await db.place_photos.find_one({"key": key}, {"_id": 0})
-    if cached is not None:
-        return cached.get("image_url")
-    name = poi.get("name", "")
-    kind = (poi.get("kind") or "").lower()
-    lat, lon = poi.get("latitude"), poi.get("longitude")
-    if kind in ("museum", "attraction"):
-        # museums/monuments: search by exact name first (more specific than geosearch)
-        img = await _wiki_photo_by_name(name)
-        if not img:
-            base = re.sub(r"\s*\(.*?\)\s*", " ", name).strip()
-            if base and base != name:
-                img = await _wiki_photo_by_name(base)
-        if not img:
-            img = await _place_photo(lat, lon, name)
-    else:
-        img = await _place_photo(lat, lon, name)
-        if not img:
-            img = await _wiki_photo_by_name(name)
-    await db.place_photos.update_one(
-        {"key": key},
-        {"$set": {"key": key, "image_url": img, "at": datetime.now(timezone.utc).isoformat()}},
-        upsert=True,
-    )
-    return img
-
-
-async def _enrich_pois_photos(items: list) -> None:
-    """Fill image_url for POIs in-place, in parallel, using the photo cache."""
-    missing = [p for p in items if not p.get("image_url")]
-    if not missing:
-        return
-    try:
-        imgs = await asyncio.gather(*[_poi_photo(p) for p in missing])
-        for p, im in zip(missing, imgs):
-            if im:
-                p["image_url"] = im
-    except Exception as e:
-        log.warning(f"enrich pois photos: {e}")
-
-
-async def _enrich_museum_photos() -> None:
-    """One-off: persist Wikimedia photos on museum POIs missing an image."""
-    try:
-        museums = await db.pois.find(
-            {"kind": "museum", "$or": [{"image_url": {"$in": [None, ""]}}, {"image_url": {"$exists": False}}]},
-            {"_id": 0},
-        ).to_list(200)
-        for m in museums:
-            img = await _poi_photo(m)
-            if img:
-                await db.pois.update_one({"id": m["id"]}, {"$set": {"image_url": img}})
-    except Exception as e:
-        log.warning(f"enrich museum photos: {e}")
 
 
 # --------------------- Sa Mesa (community lunches) ---------------------
@@ -2982,7 +2742,7 @@ def _mesa_out(doc: dict, viewer: Optional[dict] = None, public: bool = False) ->
         doc["attendees"] = [{"id": f"anon-{i}", "name": ""} for i, _ in enumerate(doc.get("attendees", []))]
     doc["seats_taken"] = len(doc.get("attendees", []))
     doc["restaurant_kind"] = venue_kind(doc.get("restaurant_name", ""), doc.get("restaurant_kind"))
-    doc["restaurant_image"] = own_photo(doc.get("restaurant_image"))
+    doc["restaurant_image"] = None  # the app draws the venue
     doc.setdefault("local_food", False)
     doc.setdefault("sustainability_avg", 0)
     doc.setdefault("sustainability_count", 0)
@@ -3259,19 +3019,19 @@ async def sustainability(lang: str = "it"):
          "text": {"it": "Mantieni la distanza dalla fauna selvatica e non dare loro cibo.", "en": "Keep your distance from wildlife and do not feed the animals.", "de": "Halte Abstand zu Wildtieren und füttere sie nicht.", "fr": "Gardez vos distances avec la faune sauvage et ne la nourrissez pas.", "es": "Mantén la distancia con la fauna salvaje y no le des comida."}},
     ]
     articles_src = [
-        {"source": "UN Tourism (UNWTO)", "url": "https://www.unwto.org/sustainable-development", "image": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800",
+        {"source": "UN Tourism (UNWTO)", "url": "https://www.unwto.org/sustainable-development", "image": f"{API_BASE}/api/copertine/sardegna_natura_0.jpg",
          "category": {"it": "Principi", "en": "Principles", "de": "Prinzipien", "fr": "Principes", "es": "Principios"},
          "title": {"it": "Cos'è il turismo sostenibile", "en": "What sustainable tourism is", "de": "Was nachhaltiger Tourismus ist", "fr": "Qu'est-ce que le tourisme durable", "es": "Qué es el turismo sostenible"},
          "summary": {"it": "La definizione ufficiale e i principi del turismo che rispetta ambiente, comunità ed economia locale nel lungo periodo.", "en": "The official definition and principles of tourism that respects the environment, communities and the local economy over the long term.", "de": "Die offizielle Definition und die Prinzipien eines Tourismus, der Umwelt, Gemeinschaften und lokale Wirtschaft langfristig respektiert.", "fr": "La définition officielle et les principes d'un tourisme qui respecte l'environnement, les communautés et l'économie locale sur le long terme.", "es": "La definición oficial y los principios de un turismo que respeta el medio ambiente, las comunidades y la economía local a largo plazo."}},
-        {"source": "FEE Italia", "url": "https://www.bandierablu.org/", "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
+        {"source": "FEE Italia", "url": "https://www.bandierablu.org/", "image": f"{API_BASE}/api/copertine/sardegna_natura_1.jpg",
          "category": {"it": "Certificazioni", "en": "Certifications", "de": "Zertifizierungen", "fr": "Certifications", "es": "Certificaciones"},
          "title": {"it": "Bandiere Blu: spiagge e approdi certificati", "en": "Blue Flags: certified beaches and marinas", "de": "Blaue Flaggen: zertifizierte Strände und Häfen", "fr": "Pavillons Bleus : plages et ports certifiés", "es": "Banderas Azules: playas y puertos certificados"},
          "summary": {"it": "Il programma internazionale che premia le località costiere per qualità delle acque e gestione ambientale.", "en": "The international programme that rewards coastal spots for water quality and environmental management.", "de": "Das internationale Programm, das Küstenorte für Wasserqualität und Umweltmanagement auszeichnet.", "fr": "Le programme international qui récompense les sites côtiers pour la qualité de l'eau et la gestion environnementale.", "es": "El programa internacional que premia a las localidades costeras por la calidad del agua y la gestión ambiental."}},
-        {"source": "Sardegna Turismo", "url": "https://www.sardegnaturismo.it/", "image": "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=800",
+        {"source": "Sardegna Turismo", "url": "https://www.sardegnaturismo.it/", "image": f"{API_BASE}/api/copertine/sardegna_natura_2.jpg",
          "category": {"it": "Natura", "en": "Nature", "de": "Natur", "fr": "Nature", "es": "Naturaleza"},
          "title": {"it": "Aree protette e parchi della Sardegna", "en": "Protected areas and parks of Sardinia", "de": "Schutzgebiete und Parks Sardiniens", "fr": "Aires protégées et parcs de la Sardaigne", "es": "Áreas protegidas y parques de Cerdeña"},
          "summary": {"it": "Guida ai parchi nazionali e regionali dell'isola e a come visitarli riducendo l'impatto sul territorio.", "en": "A guide to the island's national and regional parks and how to visit them while reducing your impact.", "de": "Ein Leitfaden zu den National- und Regionalparks der Insel und wie man sie besucht, ohne die Umwelt zu belasten.", "fr": "Un guide des parcs nationaux et régionaux de l'île et comment les visiter en réduisant votre impact.", "es": "Una guía de los parques nacionales y regionales de la isla y cómo visitarlos reduciendo el impacto."}},
-        {"source": "Legambiente", "url": "https://www.legambiente.it/", "image": "https://images.unsplash.com/photo-1618477388954-7852f32655ec?w=800",
+        {"source": "Legambiente", "url": "https://www.legambiente.it/", "image": f"{API_BASE}/api/copertine/sardegna_natura_3.jpg",
          "category": {"it": "Comportamenti", "en": "Behaviours", "de": "Verhalten", "fr": "Comportements", "es": "Comportamientos"},
          "title": {"it": "Ridurre la plastica in viaggio", "en": "Reducing plastic while travelling", "de": "Plastik auf Reisen reduzieren", "fr": "Réduire le plastique en voyage", "es": "Reducir el plástico al viajar"},
          "summary": {"it": "Consigli pratici e campagne per limitare i rifiuti plastici lungo le coste e nelle aree naturali.", "en": "Practical tips and campaigns to limit plastic waste along the coasts and in natural areas.", "de": "Praktische Tipps und Kampagnen zur Reduzierung von Plastikmüll an den Küsten und in Naturgebieten.", "fr": "Conseils pratiques et campagnes pour limiter les déchets plastiques le long des côtes et dans les espaces naturels.", "es": "Consejos prácticos y campañas para limitar los residuos plásticos en las costas y en las áreas naturales."}},
@@ -3574,7 +3334,10 @@ async def get_favorites(user: dict = Depends(get_current_user)):
     mesa_ids = [f["item_id"] for f in favs if f["item_type"] == "mesa"]
     events = await db.events.find({"id": {"$in": event_ids}}, {"_id": 0}).to_list(1000)
     mesa = await db.mesa.find({"id": {"$in": mesa_ids}}, {"_id": 0}).to_list(1000)
+    for e in events:
+        e["image_url"] = event_picture(e)
     for m in mesa:
+        m["restaurant_image"] = None
         m["seats_taken"] = len(m.get("attendees", []))
     return {"event_ids": event_ids, "mesa_ids": mesa_ids, "events": events, "mesa": mesa}
 
@@ -4109,7 +3872,6 @@ async def seed_db():
         m.pop("image_url", None)  # never reset an already-enriched photo
         await db.pois.update_one({"id": m["id"]}, {"$set": m}, upsert=True)
     # Backfill missing museum photos in background (only fills gaps, never deletes)
-    asyncio.create_task(_enrich_museum_photos())
 
     # Demo events (disabled: superseded by real imported + curated referenced events).
     # Linkless events are handled non-destructively by the admin "no link" moderation section.
@@ -4124,7 +3886,7 @@ async def seed_db():
                 "latitude": 40.5586, "longitude": 8.3173,
                 "location_name": "Centro Storico Alghero", "address_complete": "Piazza Civica, Alghero, SS",
                 "is_free": True, "price": None, "ticket_link": None,
-                "image_url": "https://images.unsplash.com/photo-1714509068734-a2ece8da080e?w=1200",
+                "image_url": None,
                 "mood_ids": ["mood-tradition"], "time_preset": "sera",
             },
             {
@@ -4135,7 +3897,7 @@ async def seed_db():
                 "latitude": 40.5605, "longitude": 8.1720,
                 "location_name": "Belvedere Capo Caccia", "address_complete": "Capo Caccia, Alghero",
                 "is_free": False, "price": 25.0, "ticket_link": "https://example.com/aperitivo",
-                "image_url": "https://images.unsplash.com/photo-1618597017017-7ce39f28eb41?w=1200",
+                "image_url": None,
                 "mood_ids": ["mood-food"], "time_preset": "aperitivo",
             },
             {
@@ -4146,7 +3908,7 @@ async def seed_db():
                 "latitude": 40.5876, "longitude": 8.1897,
                 "location_name": "Cala Dragunara", "address_complete": "Cala Dragunara, Alghero",
                 "is_free": False, "price": 45.0, "ticket_link": "https://example.com/kayak",
-                "image_url": "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=1200",
+                "image_url": None,
                 "mood_ids": ["mood-wild"], "time_preset": "mattina",
             },
             {
@@ -4157,7 +3919,7 @@ async def seed_db():
                 "latitude": 39.2050, "longitude": 9.1730,
                 "location_name": "Poetto Beach", "address_complete": "Lungomare Poetto, Cagliari",
                 "is_free": False, "price": 15.0, "ticket_link": "https://example.com/dj",
-                "image_url": "https://images.unsplash.com/photo-1545128485-c400e7702796?w=1200",
+                "image_url": None,
                 "mood_ids": ["mood-nightlife"], "time_preset": "sera",
             },
             {
@@ -4168,7 +3930,7 @@ async def seed_db():
                 "latitude": 40.7259, "longitude": 8.5556,
                 "location_name": "Piazza d'Italia", "address_complete": "Piazza d'Italia, Sassari",
                 "is_free": True, "price": None, "ticket_link": None,
-                "image_url": "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=1200",
+                "image_url": None,
                 "mood_ids": ["mood-food", "mood-tradition"], "time_preset": "pomeriggio",
             },
             {
@@ -4179,7 +3941,7 @@ async def seed_db():
                 "latitude": 40.8500, "longitude": 9.1667,
                 "location_name": "Monte Limbara", "address_complete": "Tempio Pausania, SS",
                 "is_free": True, "price": None, "ticket_link": None,
-                "image_url": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200",
+                "image_url": None,
                 "mood_ids": ["mood-wild"], "time_preset": "pomeriggio",
             },
             {
@@ -4190,7 +3952,7 @@ async def seed_db():
                 "latitude": 40.9236, "longitude": 9.4989,
                 "location_name": "Molo Brin", "address_complete": "Molo Brin, Olbia",
                 "is_free": True, "price": None, "ticket_link": None,
-                "image_url": "https://images.unsplash.com/photo-1519677100203-a0e668c92439?w=1200",
+                "image_url": None,
                 "mood_ids": ["mood-tradition", "mood-nightlife"], "time_preset": "sera",
             },
             {
@@ -4201,7 +3963,7 @@ async def seed_db():
                 "latitude": 40.6280, "longitude": 8.6870,
                 "location_name": "Nuraghe Santu Antine", "address_complete": "Torralba, SS",
                 "is_free": False, "price": 55.0, "ticket_link": "https://example.com/cena",
-                "image_url": "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200",
+                "image_url": None,
                 "mood_ids": ["mood-food", "mood-tradition"], "time_preset": "sera",
             },
         ]
@@ -4285,7 +4047,17 @@ async def _itinerary_places(body, events: list, center=None, max_km: float = 35)
     pois = nearest(await db.pois.find({"kind": {"$ne": "restaurant"}, "source_url": {"$nin": [None, ""]}}, {"_id": 0}).to_list(500))
     pois = [p for p in pois if all(haversine_km(p["latitude"], p["longitude"], s["latitude"], s["longitude"]) > 0.5 for s in st)][:4]
     keys = ("id", "name", "kind", "city", "latitude", "longitude", "themes", "description", "image_url", "source_name", "source_url")
-    return [{k: p.get(k) for k in keys} for p in st + pois]
+    return [{**{k: p.get(k) for k in keys}, "image_url": place_picture(p)} for p in st + pois]
+
+
+def _our_steps(d: dict) -> dict:
+    """Itineraries saved in the past hold the addresses of other people's photos."""
+    for step in d.get("steps") or []:
+        if step.get("event"):
+            step["event"]["image_url"] = event_picture({**step["event"], "title_it": step.get("title")})
+        if step.get("place"):
+            step["place"]["image_url"] = place_picture(step["place"])
+    return d
 
 
 def _places_brief(places: list) -> str:
@@ -4344,7 +4116,7 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(require_adult)):
             step["day"] = 1
         ev = by_id.get(step.get("event_id"))
         if ev:
-            step["event"] = {"id": ev["id"], "image_url": ev.get("image_url"), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
+            step["event"] = {"id": ev["id"], "image_url": event_picture(ev), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
         elif step.get("place_id") in places_by_id:
             step["place"] = places_by_id[step["place_id"]]
     steps = sorted(data.get("itinerary") or [], key=lambda s: s.get("day", 1))
@@ -4383,7 +4155,7 @@ async def save_itinerary(body: ItinerarySaveIn, user: dict = Depends(get_current
 
 @api.get("/itineraries/my")
 async def my_itineraries(user: dict = Depends(get_current_user)):
-    return await db.itineraries.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return [_our_steps(d) for d in await db.itineraries.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)]
 
 
 @api.delete("/itineraries/{itinerary_id}")
@@ -4442,7 +4214,7 @@ async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] =
             "event_id": ev["id"],
             "reason": r.get("reason", ""),
             "title": ev.get(f"title_{lang}") or ev.get("title_it"),
-            "image_url": ev.get("image_url"),
+            "image_url": event_picture(ev),
             "location_name": ev.get("location_name"),
             "start_datetime": ev.get("start_datetime"),
         })
@@ -4643,12 +4415,6 @@ api.include_router(recap_router)
 api.include_router(seo_router)
 app.include_router(api)
 
-# Posters of the events Chiara typed in by hand (cut from her screenshots): /api/posters/<event-id>.jpg
-from fastapi.staticfiles import StaticFiles  # noqa: E402
-_POSTERS_DIR = ROOT_DIR / "static" / "posters"
-if _POSTERS_DIR.exists():
-    app.mount("/api/posters", StaticFiles(directory=str(_POSTERS_DIR)), name="posters")
-
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
@@ -4670,7 +4436,6 @@ async def seed_referenced_events():
             "description_it": "Tour tra i bastioni catalani, le torri e i vicoli della città vecchia affacciata sul mare.",
             "lat": 40.5586, "lon": 8.3173, "location_name": "Bastioni Marco Polo, Alghero", "address": "Alghero, SS",
             "moods": ["mood-tradition"], "time_preset": "pomeriggio", "hours": 30, "free": True, "price": None,
-            "image": "https://images.unsplash.com/photo-1714509068734-a2ece8da080e?w=1200",
             "source_name": "Alghero Turismo", "source_url": "https://www.algheroturismo.eu",
         },
         {
@@ -4678,7 +4443,6 @@ async def seed_referenced_events():
             "description_it": "Gita via mare verso le falesie e la Grotta di Nettuno, con soste per il bagno nelle calette.",
             "lat": 40.5605, "lon": 8.1720, "location_name": "Porto di Alghero", "address": "Banchina, Alghero",
             "moods": ["mood-wild"], "time_preset": "mattina", "hours": 40, "free": False, "price": 35.0,
-            "image": "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=1200",
             "source_name": "Alghero Turismo", "source_url": "https://www.algheroturismo.eu",
         },
         {
@@ -4686,7 +4450,6 @@ async def seed_referenced_events():
             "description_it": "Visita al principale museo archeologico del nord Sardegna e passeggiata tra piazze e palazzi storici.",
             "lat": 40.7259, "lon": 8.5556, "location_name": "Piazza d'Italia, Sassari", "address": "Sassari, SS",
             "moods": ["mood-tradition"], "time_preset": "pomeriggio", "hours": 26, "free": False, "price": 5.0,
-            "image": "https://images.unsplash.com/photo-1600&auto=format" if False else "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=1200",
             "source_name": "Turismo Sassari", "source_url": "https://www.turismosassari.it",
         },
         {
@@ -4694,7 +4457,6 @@ async def seed_referenced_events():
             "description_it": "Serata alla scoperta dei sapori locali: fainè, cordula e i vini del territorio.",
             "lat": 40.7270, "lon": 8.5590, "location_name": "Corso Vittorio Emanuele, Sassari", "address": "Sassari, SS",
             "moods": ["mood-food"], "time_preset": "aperitivo", "hours": 8, "free": False, "price": 18.0,
-            "image": "https://images.unsplash.com/photo-1618597017017-7ce39f28eb41?w=1200",
             "source_name": "Turismo Sassari", "source_url": "https://www.turismosassari.it",
         },
         {
@@ -4702,7 +4464,6 @@ async def seed_referenced_events():
             "description_it": "Musica dal vivo e locali affacciati sul golfo per vivere la movida gallurese.",
             "lat": 40.9236, "lon": 9.4989, "location_name": "Molo Brin, Olbia", "address": "Olbia, SS",
             "moods": ["mood-nightlife"], "time_preset": "sera", "hours": 12, "free": True, "price": None,
-            "image": "https://images.unsplash.com/photo-1519677100203-a0e668c92439?w=1200",
             "source_name": "Hello Olbia", "source_url": "https://www.helloolbia.com",
         },
         {
@@ -4710,7 +4471,6 @@ async def seed_referenced_events():
             "description_it": "Relax nella 'piccola Tahiti' della Gallura: sabbia bianca e acqua bassa turchese.",
             "lat": 40.8060, "lon": 9.6600, "location_name": "Cala Brandinchi, San Teodoro", "address": "San Teodoro, SS",
             "moods": ["mood-wild"], "time_preset": "tutto_il_giorno", "hours": 34, "free": True, "price": None,
-            "image": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200",
             "source_name": "Hello Olbia", "source_url": "https://www.helloolbia.com",
         },
         {
@@ -4718,7 +4478,6 @@ async def seed_referenced_events():
             "description_it": "Alla scoperta delle straordinarie sculture nuragiche, tra le più antiche del Mediterraneo.",
             "lat": 39.9640, "lon": 8.4470, "location_name": "Cabras, Oristano", "address": "Cabras, OR",
             "moods": ["mood-tradition"], "time_preset": "mattina", "hours": 50, "free": False, "price": 8.0,
-            "image": "https://images.unsplash.com/photo-1526139334526-f591b7a9a0a1?w=1200",
             "source_name": "Sardegna Turismo", "source_url": "https://www.sardegnaturismo.it",
         },
         {
@@ -4726,7 +4485,6 @@ async def seed_referenced_events():
             "description_it": "Sentiero panoramico tra calette selvagge e macchia mediterranea lungo la costa orientale.",
             "lat": 40.1076, "lon": 9.6801, "location_name": "Cala Goloritzé, Baunei", "address": "Baunei, NU",
             "moods": ["mood-wild"], "time_preset": "mattina", "hours": 56, "free": False, "price": 10.0,
-            "image": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200",
             "source_name": "Sardegna Turismo", "source_url": "https://www.sardegnaturismo.it",
         },
         {
@@ -4734,7 +4492,6 @@ async def seed_referenced_events():
             "description_it": "Percorso termale e rituali di relax nelle acque sulfuree, per un turismo lento e rigenerante.",
             "lat": 39.6167, "lon": 8.8167, "location_name": "Terme di Sardara", "address": "Sardara, SU",
             "moods": ["mood-wild"], "time_preset": "pomeriggio", "hours": 28, "free": False, "price": 30.0,
-            "image": "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=1200",
             "source_name": "Salute Trigu", "source_url": "https://www.salutetrigu.it",
         },
         {
@@ -4742,7 +4499,6 @@ async def seed_referenced_events():
             "description_it": "Sessione di yoga in riva al mare seguita da una cena leggera con prodotti locali di stagione.",
             "lat": 39.9989, "lon": 8.8072, "location_name": "Fordongianus", "address": "Fordongianus, OR",
             "moods": ["mood-wild", "mood-food"], "time_preset": "aperitivo", "hours": 22, "free": False, "price": 25.0,
-            "image": "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=1200",
             "source_name": "Salute Trigu", "source_url": "https://www.salutetrigu.it",
         },
     ]
@@ -4765,7 +4521,7 @@ async def seed_referenced_events():
             "latitude": r["lat"], "longitude": r["lon"],
             "location_name": r["location_name"], "address_complete": r["address"],
             "is_free": r["free"], "price": r["price"],
-            "ticket_link": None, "image_url": r["image"],
+            "ticket_link": None, "image_url": None,
             "mood_ids": r["moods"], "time_preset": r["time_preset"],
             "status": "approved", "source": "web_import",
             "source_name": r["source_name"], "source_url": r["source_url"],
@@ -4800,30 +4556,6 @@ async def backfill_translations():
             log.info(f"Backfill: scheduled translation for {len(docs)} events")
     except Exception as e:
         log.warning(f"backfill_translations error: {e}")
-
-
-async def backfill_event_images():
-    """One-off: give events missing an image the og:image of their source page."""
-    try:
-        docs = await db.events.find(
-            {"status": "approved", "source_url": {"$nin": [None, ""]},
-             "$or": [{"image_url": {"$in": [None, ""]}}, {"image_url": {"$exists": False}}]},
-            {"_id": 0, "id": 1, "source_url": 1},
-        ).to_list(150)
-        cache, n = {}, 0
-        for e in docs:
-            su = e["source_url"]
-            if su not in cache:
-                meta = await _fetch_url_meta(su)
-                cache[su] = meta.get("image")
-            img = cache.get(su)
-            if img:
-                await db.events.update_one({"id": e["id"]}, {"$set": {"image_url": img}})
-                n += 1
-        if n:
-            log.info(f"Backfilled images for {n} events")
-    except Exception as ex:
-        log.warning(f"backfill_event_images: {ex}")
 
 
 async def retag_cinema_events():
@@ -4885,7 +4617,6 @@ async def on_startup():
         await run_in_threadpool(_init_storage)
     except Exception as e:
         log.warning(f"storage init failed (uploads disabled): {e}")
-    asyncio.create_task(backfill_event_images())
     asyncio.create_task(approve_pending_site_imports())
     asyncio.create_task(reset_seen_once())
     asyncio.create_task(hide_wrong_year_once())

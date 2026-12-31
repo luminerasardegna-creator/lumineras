@@ -1,9 +1,8 @@
 """Covers of an event of luminerasardegna.it, to share it: preview of the link (1200x630), post (1080x1350) and story (1080x1920).
 
-Same look as the covers of the articles (sito/copertine.py): the lines of the sea run around the poster, or around the island
-with the town lit when there is no poster. Drawn here, and not with a browser, because events change every day.
+Same look as the covers of the articles (sito/copertine.py): the lines of the sea run around the island, with the town
+lit. Drawn here, and not with a browser, because events change every day.
 In the story the strip under the address stays free: that is where the Link sticker of Instagram goes."""
-import io
 import math
 from functools import lru_cache
 
@@ -107,50 +106,11 @@ def _ground(size, dist, gap):
     return Image.fromarray(a.astype(np.uint8), "RGB")
 
 
-def _around_box(size, box, r):
-    import numpy as np
-    w, h = size
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    x0, y0, x1, y1 = box
-    qx = np.abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + r
-    qy = np.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + r
-    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - r
-
-
-def _open(photo):
-    from PIL import Image, ImageOps
-    if not photo:
-        return None
-    try:
-        im = Image.open(io.BytesIO(photo))
-        if im.width * im.height > 60_000_000 or min(im.size) < 120:
-            return None
-        im.draft("RGB", (1600, 1600))
-        im = ImageOps.exif_transpose(im)
-        if im.mode in ("RGBA", "LA", "P"):
-            im = im.convert("RGBA")
-            page = Image.new("RGBA", im.size, "white")
-            im = Image.alpha_composite(page, im)
-        return im.convert("RGB")
-    except Exception:
-        return None
-
-
-def _figure(size, area, poster, spot, gap):
-    """The ground with the poster shown whole in `area`, or the island with the town lit."""
+def _figure(size, area, spot, gap):
+    """The ground with the island in `area` and the town lit."""
     import numpy as np
     from PIL import Image, ImageDraw
     x0, y0, x1, y1 = area
-    if poster:
-        k = min((x1 - x0) / poster.width, (y1 - y0) / poster.height)
-        pw, ph = max(1, round(poster.width * k)), max(1, round(poster.height * k))
-        px, py = round((x0 + x1 - pw) / 2), round((y0 + y1 - ph) / 2)
-        img = _ground(size, _around_box(size, (px, py, px + pw, py + ph), 22), gap)
-        mask = Image.new("L", (pw * 2, ph * 2), 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, pw * 2 - 1, ph * 2 - 1], radius=44, fill=255)
-        ImageDraw.Draw(img).rounded_rectangle([px - 3, py - 3, px + pw + 2, py + ph + 2], radius=25, fill=INK)
-        img.paste(poster.resize((pw, ph), Image.LANCZOS), (px, py), mask.resize((pw, ph), Image.LANCZOS))
-        return img
     lat0, lat1, lon0, lon1, k = 38.86, 41.31, 8.13, 9.83, math.cos(math.radians(40))
     s = min((y1 - y0) / (lat1 - lat0), (x1 - x0) / ((lon1 - lon0) * k)) * 0.94
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -193,14 +153,13 @@ def _width(area, ratio) -> float:
     return min(area[2] - area[0], (area[3] - area[1]) * ratio)
 
 
-def render_cover(kind: str, title: str, when: str, place: str, photo: bytes = None, spot: tuple = None) -> bytes:
-    """JPEG of one of FORMATS. spot: latitude and longitude of the town, lit on the island when there is no poster."""
+def render_cover(kind: str, title: str, when: str, place: str, spot: tuple = None) -> bytes:
+    """JPEG of one of FORMATS. spot: latitude and longitude of the town, lit on the island."""
     from PIL import ImageDraw
     w, h, (top, side, foot), (largest, smallest, most), s_date, s_place = FORMATS[kind]
     wide = kind == "link"
     room = 620 if wide else w - 2 * side
     gap = round(s_place * 0.55)
-    poster = _open(photo)
     f_date, f_place, f_logo = _text(s_date), _text(s_place), _title(round(s_date * 1.6))
     inner = room - round(s_date * 1.2)
     dates = _cut(_wrap(when, f_date, inner), f_date, inner, 2)
@@ -224,12 +183,12 @@ def render_cover(kind: str, title: str, when: str, place: str, photo: bytes = No
         column = _cut(_wrap(place, f_place, narrow), f_place, narrow, 4) if place else []
         across = max(f_place.getlength(x) for x in [*column, SITE_NAME]) + round(s_place * 1.2)
         beside = (side + round(across) + 36, area[1], w - side, h - foot)
-        ratio = poster.width / poster.height if poster else 0.56
+        ratio = 0.56
         if _width(beside, ratio) > _width(area, ratio) * 1.08:
             shown = _width(beside, ratio)
             area = (w - side - round(shown), *beside[1:])
             places, y_place = column, y_site - gap - _chip_height(column, s_place) if column else y_site
-    img = _figure((w, h), area, poster, spot, 24 if wide else 30)
+    img = _figure((w, h), area, spot, 24 if wide else 30)
 
     dr = ImageDraw.Draw(img)
     dr.rounded_rectangle([side, top, side + f_logo.getlength("LUMI") + s_date, top + logo_h], radius=14, fill=INK)

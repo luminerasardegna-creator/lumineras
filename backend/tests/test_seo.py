@@ -115,11 +115,9 @@ def test_covers():
 
     from event_covers import FORMATS, render_cover
     from PIL import Image
-    poster = io.BytesIO()
-    Image.new("RGBA", (300, 500), (200, 30, 30, 120)).save(poster, "PNG")
     for kind, (w, h, *_) in FORMATS.items():
-        for title, photo in [("Festa 🎉", None), ("Una parola lunghissima " * 12, poster.getvalue()), ("X" * 90, b"not a picture"), ("🎉", None)]:
-            with Image.open(io.BytesIO(render_cover(kind, title, "sabato 2 gennaio", "Teatro comunale, San Nicolò d’Arcidano " * 3, photo, (40.56, 8.32)))) as im:
+        for title in ("Festa 🎉", "Una parola lunghissima " * 12, "X" * 90, "🎉"):
+            with Image.open(io.BytesIO(render_cover(kind, title, "sabato 2 gennaio", "Teatro comunale, San Nicolò d’Arcidano " * 3, (40.56, 8.32)))) as im:
                 assert im.size == (w, h) and im.format == "JPEG"
     assert render_cover("post", "Senza luogo", "sabato 2 gennaio", "")
 
@@ -140,7 +138,7 @@ def test_covers_are_drawn_one_at_a_time(monkeypatch):
         return b"jpg"
 
     async def find(_):
-        return TODAY, EVS, {**BY["a"], "image": ""}, None
+        return TODAY, EVS, BY["a"], None
 
     monkeypatch.setattr(seo, "render_cover", draw)
     monkeypatch.setattr(seo, "_find", find)

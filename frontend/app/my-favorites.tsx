@@ -53,7 +53,7 @@ export default function MyFavoritesScreen() {
         style={[styles.row, dim && { opacity: 0.55 }]}
         testID={`fav-event-${e.id}`}
       >
-        <Image source={{ uri: e.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=400" }} style={styles.img} contentFit="cover" />
+        <Image source={{ uri: e.image_url }} style={styles.img} contentFit="cover" />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={styles.title} numberOfLines={2}>{localizedTitle(lang as Lang, e)}</Text>
           <View style={styles.metaRow}>

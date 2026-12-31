@@ -128,7 +128,7 @@ export default function AdminEventsScreen() {
           return (
             <View style={styles.card} testID={`published-${item.id}`}>
               <Pressable onPress={() => router.push({ pathname: "/edit-event/[id]", params: { id: item.id } })} testID={`img-published-${item.id}`}>
-                <Image source={{ uri: item.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=400" }} style={styles.cardImg} contentFit="cover" />
+                <Image source={{ uri: item.image_url }} style={styles.cardImg} contentFit="cover" />
                 <View style={styles.imgEditBadge}><Ionicons name="camera" size={11} color="#fff" /></View>
               </Pressable>
               <View style={styles.cardBody}>

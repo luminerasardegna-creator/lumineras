@@ -49,7 +49,7 @@ export default function FavoritesScreen() {
               <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
                 {events.map((e) => (
                   <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`fav-event-${e.id}`}>
-                    <Image source={{ uri: e.image_url || "https://images.unsplash.com/photo-1620745272999-a22511077298?w=400" }} style={styles.thumb} contentFit="cover" />
+                    <Image source={{ uri: e.image_url }} style={styles.thumb} contentFit="cover" />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle} numberOfLines={2}>{localizedTitle(lang as Lang, e)}</Text>
                       <Text style={styles.rowMeta} numberOfLines={1}>{e.location_name}</Text>

@@ -4,7 +4,6 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME } from "@/src/theme";
@@ -14,7 +13,6 @@ import EventWhen from "@/src/components/EventWhen";
 import { isoDay } from "@/src/components/MonthCalendar";
 import { When, startOf, endOf, presetOf } from "@/src/eventTime";
 import { placeName, tidyAddress } from "@/src/places";
-import { pickFromGallery, takePhoto, uploadImage, openAppSettings, cameraSupported } from "@/src/image-picker";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
@@ -22,7 +20,7 @@ type Suggestion = { display_name: string; lat: number; lon: number };
 export default function EditEventScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { lang, apiFetch, token } = useAuth();
+  const { lang, apiFetch } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,30 +39,7 @@ export default function EditEventScreen() {
   const [isFree, setIsFree] = useState(true);
   const [price, setPrice] = useState("");
   const [ticketLink, setTicketLink] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
-  const [permBlocked, setPermBlocked] = useState(false);
-  const [uploading, setUploading] = useState(false);
-
-  const handlePicked = async (uri: string) => {
-    setPermBlocked(false);
-    setImageUrl(uri);
-    setUploading(true);
-    const hosted = await uploadImage(uri, token);
-    setUploading(false);
-    if (hosted) setImageUrl(hosted);
-    else { setImageUrl(""); setMsg(t(lang, "ev_photo_fail")); }
-  };
-  const onPickGallery = async () => {
-    const res = await pickFromGallery();
-    if (res.uri) await handlePicked(res.uri);
-    else if (res.blocked) setPermBlocked(true);
-  };
-  const onTakePhoto = async () => {
-    const res = await takePhoto();
-    if (res.uri) await handlePicked(res.uri);
-    else if (res.blocked) setPermBlocked(true);
-  };
 
   useEffect(() => {
     (async () => {
@@ -92,7 +67,6 @@ export default function EditEventScreen() {
         setIsFree(!!e.is_free);
         setPrice(e.price != null ? String(e.price) : "");
         setTicketLink(e.ticket_link || "");
-        setImageUrl(e.image_url || "");
       }
       setLoading(false);
     })();
@@ -120,7 +94,6 @@ export default function EditEventScreen() {
     const sameStart = !!loadedWhen && loadedWhen.key === `${when.date}|${when.time}|${when.allDay}`;
     const start = sameStart && loadedWhen ? new Date(loadedWhen.start) : startOf(when);
     if (!start) { setMsg(t(lang, "ev_miss_time")); return; }
-    if (uploading) { setMsg(t(lang, "ev_photo_wait")); return; }
     let end = loadedWhen && when.endDate === loadedWhen.endDate ? loadedWhen.end : endOf(when)?.toISOString() ?? null;
     if (end && new Date(end) < start) end = null;
     setSaving(true);
@@ -135,7 +108,6 @@ export default function EditEventScreen() {
       is_free: isFree,
       price: isFree ? null : parseFloat(price) || null,
       ticket_link: ticketLink || null,
-      image_url: imageUrl || null,
       mood_ids: selectedMoods,
       time_preset: sameStart && loadedWhen ? loadedWhen.preset : presetOf(when),
     };
@@ -171,22 +143,6 @@ export default function EditEventScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          {imageUrl ? (
-            <View>
-              <Image source={{ uri: imageUrl }} style={styles.preview} contentFit="cover" testID="edit-image-preview" />
-              {uploading && (
-                <View style={styles.uploadOverlay} testID="edit-uploading">
-                  <ActivityIndicator color="#fff" />
-                  <Text style={styles.uploadText}>Caricamento…</Text>
-                </View>
-              )}
-            </View>
-          ) : (
-            <View style={[styles.preview, styles.previewEmpty]}>
-              <Ionicons name="image-outline" size={28} color={colors.muted} />
-              <Text style={styles.previewEmptyText}>Nessuna immagine</Text>
-            </View>
-          )}
 
           <Field label={t(lang, "field_title")}>
             <TextInput value={title} onChangeText={setTitle} style={styles.input} testID="edit-title" />
@@ -254,28 +210,6 @@ export default function EditEventScreen() {
                 <TextInput value={ticketLink} onChangeText={setTicketLink} style={styles.input} autoCapitalize="none" placeholder={t(lang, "field_ticket")} placeholderTextColor={colors.muted} testID="edit-ticket" />
               </View>
             )}
-          </Field>
-
-          <Field label={t(lang, "field_image")}>
-            <View style={styles.photoRow}>
-              <Pressable onPress={onPickGallery} style={styles.photoBtn} testID="edit-pick-gallery">
-                <Ionicons name="images-outline" size={18} color={colors.onSurface} />
-                <Text style={styles.photoBtnText}>{t(lang, "photo_gallery")}</Text>
-              </Pressable>
-              {cameraSupported && (
-                <Pressable onPress={onTakePhoto} style={styles.photoBtn} testID="edit-pick-camera">
-                  <Ionicons name="camera-outline" size={18} color={colors.onSurface} />
-                  <Text style={styles.photoBtnText}>{t(lang, "photo_camera")}</Text>
-                </Pressable>
-              )}
-            </View>
-            {permBlocked && (
-              <Pressable onPress={openAppSettings} style={styles.settingsBtn} testID="edit-open-settings">
-                <Ionicons name="settings-outline" size={16} color={colors.brandPrimary} />
-                <Text style={styles.settingsText}>{t(lang, "open_settings")}</Text>
-              </Pressable>
-            )}
-            <TextInput value={imageUrl.startsWith("data:") ? "" : imageUrl} onChangeText={setImageUrl} autoCapitalize="none" style={[styles.input, { marginTop: spacing.sm }]} placeholder="oppure incolla un URL https://..." placeholderTextColor={colors.muted} testID="edit-image" />
           </Field>
 
           {msg && <Text style={styles.errorText}>{msg}</Text>}

@@ -155,8 +155,9 @@ function sposta(dx,dy){const y=DY+dy;DX+=dx;DY=y;inquadra();avanti();return y-DY
 const scheda=$('#scheda');
 function foto(e){
   const vuota=()=>h('i',{'aria-hidden':'true'},(e.c||e.t)[0]);
-  const src=e.l?BASE+`img/ev-${e.id.slice(0,60)}.webp`:e.i;if(!e.l&&!/^https:/.test(src||''))return vuota();
-  const im=h('img',{alt:'',loading:'lazy'});im.onerror=()=>im.replaceWith(vuota());im.src=window.FOTO?.[src]||src;return im;
+  // solo copertine disegnate da Lumi (backend/own_cover.py): il numero finale 4 sono i colori del sito
+  const src=(e.i||'').replace(/_\d\.jpg$/,'_4.jpg');if(!/\/api\/copertine\/[^/]+$/.test(src))return vuota();
+  const im=h('img',{alt:'',loading:'lazy'});im.onerror=()=>im.replaceWith(vuota());im.src=src;return im;
 }
 const link=e=>APP+'/event/'+encodeURIComponent(e.id)+(LN==='it'?'':'?lang='+LN);
 const luogo=e=>e.c&&e.p&&!e.p.toLowerCase().includes(e.c.toLowerCase())?e.p+', '+e.c:e.p||e.c||TX.isola;
@@ -290,11 +291,10 @@ const guarda=new IntersectionObserver(([x])=>{visibile=x.isIntersecting;if(visib
 /* ---------- avvio: prima i dati salvati col sito, poi quelli aggiornati di Lumi ---------- */
 const COMUNI=[];
 function daLumi(l){
-  const noti=new Map(eventi.map(e=>[e.id,e]));
   return l.filter(e=>e.status==='approved').map(e=>{
-    const v=noti.get(e.id), ok=!/da verificare/.test(e.address_complete||'')&&!(Math.abs(e.latitude-40.558)<1e-6&&Math.abs(e.longitude-8.318)<1e-6&&!/lghero/.test(e.address_complete||''));
+    const ok=!/da verificare/.test(e.address_complete||'')&&!(Math.abs(e.latitude-40.558)<1e-6&&Math.abs(e.longitude-8.318)<1e-6&&!/lghero/.test(e.address_complete||''));
     let c=null;if(ok){let m=.004;for(const k of COMUNI){const d=(k.la-e.latitude)**2+((k.lo-e.longitude)*K)**2;if(d<m){m=d;c=k.c}}}
-    return {id:String(e.id),t:String(e['title_'+LN]||e.title_it||'').trim(),s:e.start_datetime,e:e.end_datetime,p:(e.location_name||'').trim(),c,la:ok?e.latitude:null,lo:ok?e.longitude:null,m:(e.mood_ids||[]).map(m=>m.slice(5)),i:e.image_url,l:v&&v.i===(e.image_url||'')?v.l:0};
+    return {id:String(e.id),t:String(e['title_'+LN]||e.title_it||'').trim(),s:e.start_datetime,e:e.end_datetime,p:(e.location_name||'').trim(),c,la:ok?e.latitude:null,lo:ok?e.longitude:null,m:(e.mood_ids||[]).map(m=>m.slice(5)),i:e.image_url};
   });
 }
 const json=(u,o)=>fetch(u,o).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});

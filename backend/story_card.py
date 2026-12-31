@@ -309,7 +309,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
         if ev.get("photo"):
             try:
                 ph = Image.open(io.BytesIO(ev["photo"])).convert("RGB")
-                tile = ImageOps.fit(ph, (tw, th), method=Image.LANCZOS, centering=(0.5, 0.2))
+                tile = ImageOps.fit(ph, (tw, th), method=Image.LANCZOS, centering=(0.5, 0.74))  # the lamp of the town stays above the words
                 has_photo = True
             except Exception:
                 pass

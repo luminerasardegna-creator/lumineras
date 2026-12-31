@@ -2,9 +2,12 @@
 says what kind of event it is. Photos and posters of other people are never shown.
 
 An address depends only on town, sign and colours, so many events share a picture and it never changes: browsers can keep it."""
+import os
 import re
 import unicodedata
 import zlib
+from functools import lru_cache
+from threading import Lock
 
 from fluo import island, jpeg, rgb
 from comuni import COMUNI_POS
@@ -113,3 +116,54 @@ def draw(name: str):
     img.paste(rgb("#FFF8CF"), (round(cx - r), round(cy - r)), disc.resize((r * 2, r * 2), Image.LANCZOS))
     ImageDraw.Draw(img).text((cx, cy), chr(SIGNS[m[2]]), font=font("Ionicons.ttf", 116), fill=ink, anchor="mm")
     return jpeg(img, 84)
+
+
+# --------------------- which picture goes with what ---------------------
+
+API_BASE = (os.environ.get("PUBLIC_API_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "https://lumi-backend-w4ic.onrender.com").rstrip("/")
+_PLACE_SIGNS = {"museum": "cultura", "attraction": "cultura", "restaurant": "cibo", "beach": "natura", "cove": "natura", "viewpoint": "natura"}
+
+
+@lru_cache(maxsize=6000)
+def _town(address, place, title, source, text, lat, lon):
+    from recap import comune_of
+    return comune_of({"address_complete": address, "location_name": place, "title_it": title, "source_name": source,
+                      "description_it": text, "latitude": lat, "longitude": lon})
+
+
+def event_cover(d: dict, site: bool = False) -> str:
+    town = _town(d.get("address_complete"), d.get("location_name"), d.get("title_it") or d.get("title"), d.get("source_name"),
+                 d.get("description_it"), d.get("latitude"), d.get("longitude"))
+    return cover_name(str(d.get("id") or ""), d.get("title_it") or d.get("title") or "", tuple(d.get("mood_ids") or ()), town, site)
+
+
+def event_picture(d: dict) -> str:
+    """Address of the picture of an event: always ours, whatever address was stored with it."""
+    return f"{API_BASE}/api/copertine/{event_cover(d)}"
+
+
+def place_picture(d: dict) -> str:
+    """The same for a museum, a monument or a beach."""
+    lat, lon = d.get("latitude"), d.get("longitude")
+    town = _town(d.get("city"), None, None, None, None, lat, lon)
+    sign = _PLACE_SIGNS.get(d.get("kind"), "cultura")
+    return f"{API_BASE}/api/copertine/{slug(town) if town in COMUNI_POS else 'sardegna'}_{sign}_{zlib.crc32(str(d.get('id')).encode()) % APP_COLOURS}.jpg"
+
+
+_lock = Lock()
+
+
+@lru_cache(maxsize=250)     # about 60 KB each
+def _drawn(name: str):
+    return draw(name)
+
+
+def picture(name: str):
+    """JPEG, or None. One at a time: the server has little memory."""
+    with _lock:
+        return _drawn(name)
+
+
+def event_photo(d: dict) -> bytes:
+    """The picture itself, for the images to share."""
+    return picture(event_cover(d))

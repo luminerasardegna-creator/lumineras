@@ -53,7 +53,7 @@ export default function SostenibileScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="sostenibile-screen">
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Image source={{ uri: "https://images.unsplash.com/photo-1513305647436-fdd6ee0385d2?w=1200" }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={{ uri: `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/copertine/sardegna_natura_2.jpg` }} style={{ position: "absolute", left: 0, right: 0, top: -90, height: 300 }} contentFit="cover" />
           <LinearGradient colors={["rgba(20,58,104,0.25)", "rgba(20,58,104,0.95)"]} style={StyleSheet.absoluteFill} />
           <View style={styles.heroContent}>
             <View style={styles.leafBadge}><Ionicons name="leaf" size={18} color="#fff" /></View>

@@ -14,7 +14,7 @@ from fastapi.concurrency import run_in_threadpool
 from comuni import COMUNI_POS
 from core import db, haversine_km
 from poster_text import _ALSO_WORDS, _TOWN_RX, _TOWNS, fold
-from scraping import is_placeholder_image
+from own_cover import event_picture
 
 router = APIRouter()
 TZ = ZoneInfo("Europe/Rome")
@@ -182,7 +182,6 @@ def week_of(docs: list, now: datetime) -> list:
             continue
         # imported cards that started "now" carry the minute of the import, not a real time
         fake = long and start.minute % 5 != 0
-        img = d.get("image_url")
         out.append({
             "id": d.get("id"),
             "title": " ".join(title.split()),
@@ -191,7 +190,7 @@ def week_of(docs: list, now: datetime) -> list:
             "day": None if start.date() < first else start.date().isoformat(),
             "time": "" if no_time or fake or start.date() < first else start.strftime("%H:%M"),
             "until": last_day.isoformat() if long else None,
-            "image_url": None if is_placeholder_image(img) else img,
+            "image_url": event_picture(d),
             "mood_ids": d.get("mood_ids") or [],
             "is_free": bool(d.get("is_free")),
             "instagram": instagram_of(d),
@@ -204,7 +203,7 @@ def week_of(docs: list, now: datetime) -> list:
             keep.append(e)
             continue
         twin["instagram"] = e["instagram"] = list(dict.fromkeys(twin["instagram"] + e["instagram"]))
-        if len(e["title"]) > len(twin["title"]) or (e["image_url"] and not twin["image_url"]):
+        if len(e["title"]) > len(twin["title"]):
             better = {**twin, **{k: v for k, v in e.items() if v}}
             keep[keep.index(twin)] = better
     return keep

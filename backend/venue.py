@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
-_DIR = Path(__file__).parent.parent / "frontend" / "assets" / "images" / "mesa"  # same files as the app
+_DIR = Path(__file__).resolve().parent.parent / "frontend" / "assets" / "images" / "mesa"  # same files as the app
 
 # first match wins: a "Bar Gelateria" is drawn as an ice cream shop, a "Bar Pizzeria" as a pizzeria
 _WORDS = (
