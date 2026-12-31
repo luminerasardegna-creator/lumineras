@@ -29,5 +29,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "claude/sa-mesa-locali": false
+    }
+  }
 }
