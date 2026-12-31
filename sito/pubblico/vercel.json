@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "tag-storie": false
+    }
+  }
+}
