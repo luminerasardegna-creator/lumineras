@@ -48,6 +48,7 @@ from analytics import router as visits_router, init_visits, _BOT, KEEP_DAYS
 from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from recap import router as recap_router
 from seo import router as seo_router
+from push import page_of, push_keys, push_later, push_now, save_phone, allowed_endpoint
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -669,6 +670,7 @@ async def delete_account(user: dict = Depends(get_current_user)):
     await db.favorites.delete_many({"user_id": uid})
     await db.itineraries.delete_many({"user_id": uid})
     await db.notifications.delete_many({"user_id": uid})
+    await db.push_phones.delete_many({"user_id": uid})
     await db.password_resets.delete_many({"user_id": uid})
     await db.users.delete_one({"id": uid})
     return {"deleted": True}
@@ -1087,7 +1089,7 @@ async def _notify_admins_new_event(event: dict, sender: str):
         admins = await db.users.find({"role": "admin"}, {"_id": 0, "id": 1}).to_list(50)
         day = datetime.fromisoformat(event["start_datetime"]).astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y")
         await _notify([a["id"] for a in admins], "event_pending", "Nuovo evento da approvare",
-                      f'{event["title_it"]} · {event["location_name"]}, {day} · inviato da {sender}')
+                      f'{event["title_it"]} · {event["location_name"]}, {day} · inviato da {sender}', target_id=event["id"])
     except Exception as e:
         log.warning(f"moderation notification error: {e}")
 
@@ -1519,7 +1521,13 @@ async def admin_delete_event(event_id: str, _: dict = Depends(require_admin)):
         raise HTTPException(404, "Event not found")
     await remember_deleted(event)  # first, so that imports and deploys never bring it back
     await db.events.delete_one({"id": event_id})
+    await _event_handled(event_id)
     return {"deleted": True}
+
+
+async def _event_handled(event_id: str):
+    """Approved, refused or deleted: "Nuovo evento da approvare" goes away for every admin."""
+    await db.notifications.delete_many({"type": "event_pending", "target_id": event_id})
 
 
 @api.post("/admin/events/{event_id}/moderate", response_model=EventOut)
@@ -1536,6 +1544,7 @@ async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depe
         res = await db.events.find_one({"id": event_id}, {"_id": 0})
     if not res:
         raise HTTPException(404, "Event not found")
+    await _event_handled(event_id)
     return res
 
 
@@ -3282,7 +3291,8 @@ async def _notify(user_ids: list, ntype: str, title: str, body: str, mesa_id: Op
             "created_at": now,
         })
     if docs:
-        await db.notifications.insert_many(docs)
+        await db.notifications.insert_many([dict(d) for d in docs])
+        push_later(docs)
 
 
 # --------------------- Sa Mesa chat ---------------------
@@ -3379,7 +3389,7 @@ async def post_event_message(event_id: str, body: MesaMessageIn, user: dict = De
     prior = await db.event_messages.find({"event_id": event_id}, {"_id": 0, "user_id": 1}).to_list(500)
     others = [p["user_id"] for p in prior if p["user_id"] != user["id"]]
     title = ev.get("title_it") or ev.get("title_en") or "Evento"
-    await _notify(others, "event_thread", f'Nuovo messaggio · {title}', f'{user["name"]}: {doc["text"][:60]}', None)
+    await _notify(others, "event_thread", f'Nuovo messaggio · {title}', f'{user["name"]}: {doc["text"][:60]}', target_id=event_id)
     return doc
 
 
@@ -3530,6 +3540,8 @@ async def toggle_pledge(body: PledgeIn, user: dict = Depends(get_current_user)):
 async def my_notifications(user: dict = Depends(get_current_user)):
     docs = await db.notifications.find({"user_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(200)
     unread = sum(1 for d in docs if not d.get("read"))
+    for d in docs:
+        d["url"] = page_of(d)
     return {"unread": unread, "notifications": docs}
 
 
@@ -3537,6 +3549,64 @@ async def my_notifications(user: dict = Depends(get_current_user)):
 async def mark_notifications_read(user: dict = Depends(get_current_user)):
     await db.notifications.update_many({"user_id": user["id"], "read": False}, {"$set": {"read": True}})
     return {"ok": True}
+
+
+@api.delete("/me/notifications/{notification_id}")
+async def delete_notification(notification_id: str, user: dict = Depends(get_current_user)):
+    """Opened: it leaves the list. Already gone is fine too."""
+    await db.notifications.delete_one({"id": notification_id, "user_id": user["id"]})
+    return {"ok": True}
+
+
+@api.delete("/me/notifications")
+async def delete_all_notifications(user: dict = Depends(get_current_user)):
+    await db.notifications.delete_many({"user_id": user["id"]})
+    return {"ok": True}
+
+
+# --------------------- Phone notifications (push.py) ---------------------
+
+class PushKeysIn(BaseModel):
+    p256dh: str = Field(min_length=80, max_length=100, pattern=r"^[A-Za-z0-9_\-]+=*$")
+    auth: str = Field(min_length=16, max_length=40, pattern=r"^[A-Za-z0-9_\-]+=*$")
+
+
+class PushPhoneIn(BaseModel):
+    endpoint: str = Field(max_length=1000)
+    keys: PushKeysIn
+
+
+class PushOffIn(BaseModel):
+    endpoint: str = Field(max_length=1000)
+
+
+@api.get("/push/key")
+async def push_public_key():
+    return {"key": (await push_keys())["public"]}
+
+
+@api.post("/me/push")
+async def push_on(body: PushPhoneIn, user: dict = Depends(get_current_user)):
+    _rate_limit(f"push:{user['id']}", per_min=20, per_day=300)
+    if not allowed_endpoint(body.endpoint):
+        raise HTTPException(400, "Questo browser non può ricevere notifiche")
+    await save_phone(user["id"], body.endpoint, body.keys.p256dh, body.keys.auth)
+    return {"ok": True}
+
+
+@api.post("/me/push/off")
+async def push_off(body: PushOffIn, user: dict = Depends(get_current_user)):
+    await db.push_phones.delete_one({"_id": body.endpoint, "user_id": user["id"]})
+    return {"ok": True}
+
+
+@api.post("/me/push/test")
+async def push_test(user: dict = Depends(get_current_user)):
+    """The "Fai una prova" button: only on the phone, nothing is added to the list."""
+    _rate_limit(f"pushtest:{user['id']}", per_min=4, per_day=40)
+    sent = await push_now([{"id": f"prova-{uuid.uuid4().hex[:8]}", "user_id": user["id"], "type": "test",
+                            "title": "LUMI", "body": "Le notifiche funzionano: questa è una prova."}])
+    return {"sent": sent}
 
 
 # --------------------- Green leaderboard ---------------------

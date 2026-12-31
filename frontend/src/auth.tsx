@@ -1,3 +1,4 @@
+import { onPush, releasePhone } from "@/src/push";
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
@@ -223,6 +224,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    await releasePhone(token);
     await storeDel(TOKEN_KEY);
     setToken(null);
     setUser(null);
@@ -293,7 +295,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (Platform.OS !== "web" || typeof document === "undefined") return;
     const onVisible = () => { if (document.visibilityState === "visible") refreshNotifications(); };
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    const stop = onPush((m) => { if (m.type === "arrived") refreshNotifications(); });
+    return () => { document.removeEventListener("visibilitychange", onVisible); stop(); };
   }, [refreshNotifications]);
 
   const isFavorite = (type: "event" | "mesa", id: string) =>

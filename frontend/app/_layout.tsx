@@ -10,6 +10,7 @@ import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { useAppFonts } from "@/src/fonts";
 import { AuthProvider } from "@/src/auth";
 import { VisitTracker } from "@/src/VisitTracker";
+import { PushBridge } from "@/src/PushBridge";
 import CrashGuard from "@/src/components/CrashGuard";
 import { splashDone } from "@/src/splash";
 import { rememberPage } from "@/src/after-login";
@@ -48,6 +49,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <AuthProvider>
           <VisitTracker />
+          <PushBridge />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: NIGHT } }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="event/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />

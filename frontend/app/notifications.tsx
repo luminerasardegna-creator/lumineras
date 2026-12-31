@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
@@ -6,8 +6,10 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, INK, titleFont, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import { clearFromPhone, onPush } from "@/src/push";
+import PushCard from "@/src/components/PushCard";
 
-const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline", photo_report: "flag-outline", photo_removed: "image-outline", partner_lead: "business-outline" };
+const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_thread: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline", photo_report: "flag-outline", photo_removed: "image-outline", partner_lead: "business-outline" };
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -24,14 +26,32 @@ export default function NotificationsScreen() {
     refreshNotifications();
   }, [apiFetch, refreshNotifications]);
 
-  useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+  // one that arrives while the list is open appears at once (and stays on top of the phone: closing it would cut its sound)
+  useEffect(() => onPush((m) => { if (m.type === "arrived") load(); }), [load]);
+
+  const open = (item: any) => {
+    setItems((all) => all.filter((n) => n.id !== item.id));       // opened: it leaves the list
+    apiFetch(`/api/me/notifications/${item.id}`, { method: "DELETE" }).catch(() => { /* still there next time */ });
+    if (item.url && item.url !== "/notifications") router.push(item.url);
+  };
+
+  const clearAll = async () => {
+    const before = items;
+    setItems([]);
+    const ok = await apiFetch("/api/me/notifications", { method: "DELETE" }).then((r) => r.ok, () => false);
+    if (!ok) setItems(before);
+  };
+
+  useFocusEffect(useCallback(() => { setLoading(true); load(); clearFromPhone(); }, [load]));
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="notifications-screen">
       <View style={styles.header}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="notif-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.title}>{t(lang, "notifications")}</Text>
-        <View style={{ width: 40 }} />
+        {items.length > 0 && !loading
+          ? <Pressable onPress={clearAll} style={styles.clear} testID="notif-clear"><Text style={styles.clearText}>{t(lang, "notif_clear")}</Text></Pressable>
+          : <View style={{ width: 40 }} />}
       </View>
 
       {loading ? (
@@ -42,16 +62,11 @@ export default function NotificationsScreen() {
           keyExtractor={(n) => n.id}
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
           ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+          ListHeaderComponent={<PushCard />}
           ListEmptyComponent={<View style={styles.center}><Ionicons name="notifications-off-outline" size={52} color={colors.muted} /><Text style={styles.empty}>{t(lang, "no_notifications")}</Text></View>}
           renderItem={({ item }) => (
             <Pressable
-              onPress={() => {
-                if (item.type === "event_pending") router.push("/admin");
-                else if (item.type === "partner_lead") router.push("/admin-leads");
-                else if (item.type === "photo_report" && item.target_id) router.push({ pathname: "/utente/[id]", params: { id: item.target_id } });
-                else if (item.type === "photo_removed") router.push("/profilo-modifica");
-                else if (item.mesa_id) router.push({ pathname: "/mesa/[id]", params: { id: item.mesa_id } });
-              }}
+              onPress={() => open(item)}
               style={[styles.row, !item.read && styles.rowUnread]}
               testID={`notif-${item.id}`}
             >
@@ -75,6 +90,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
+  clear: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
+  clearText: { fontFamily: font(500), fontSize: 14, color: colors.brandPrimary, textDecorationLine: "underline" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   empty: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
