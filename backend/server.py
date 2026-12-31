@@ -7,6 +7,7 @@ from fastapi.responses import Response, HTMLResponse
 from fastapi.concurrency import run_in_threadpool
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
@@ -4396,6 +4397,8 @@ api.include_router(recap_router)
 api.include_router(seo_router)
 app.include_router(api)
 
+# Render counts the traffic that leaves the server (5 GB a month): the list of events goes from 640 to 120 KB
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
