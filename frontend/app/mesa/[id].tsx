@@ -12,10 +12,11 @@ import MesaShareCard from "@/src/components/MesaShareCard";
 import { Avatar } from "@/src/avatars";
 import { addToCalendarWeb, usesIcsFile } from "@/src/webCalendar";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
+import { venuePicture } from "@/src/venue";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
-  restaurant_lat: number; restaurant_lon: number; restaurant_image?: string | null;
+  restaurant_lat: number; restaurant_lon: number; restaurant_image?: string | null; restaurant_kind?: string;
   datetime: string; seats_total: number; seats_taken: number;
   host_id: string; host_name: string; note: string;
   attendees: { id: string; name: string; avatar?: string | null }[];
@@ -44,23 +45,13 @@ export default function MesaDetail() {
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
-  const [photo, setPhoto] = useState<string | null>(null);
   const [reminderDays, setReminderDays] = useState(7);
   const pageRef = useRef<ScrollView>(null);
 
   const load = useCallback(async () => {
     const r = await apiFetch(`/api/mesa/${id}`);
     if (r.ok) {
-      const m = await r.json();
-      setMesa(m);
-      if (m.restaurant_image) setPhoto(m.restaurant_image);
-      else {
-        // best-effort real photo for older tables saved without an image
-        try {
-          const pr = await apiFetch(`/api/place/photo?lat=${m.restaurant_lat}&lon=${m.restaurant_lon}&name=${encodeURIComponent(m.restaurant_name || "")}`);
-          if (pr.ok) { const pd = await pr.json(); if (pd.image) setPhoto(pd.image); }
-        } catch { /* keep map only */ }
-      }
+      setMesa(await r.json());
     }
     setLoading(false);
   }, [id, apiFetch]);
@@ -277,10 +268,8 @@ export default function MesaDetail() {
       </View>
 
       <ScrollView ref={pageRef} style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
-        {photo ? (
-          <Image source={{ uri: photo }} style={styles.photoBanner} contentFit="cover" transition={200} testID="mesa-photo" />
-        ) : null}
-        <OsmMapPreview lat={mesa.restaurant_lat} lon={mesa.restaurant_lon} zoom={16} height={photo ? 120 : 160} borderRadius={radius.lg} style={styles.mapBanner} />
+        <Image source={venuePicture(mesa)} style={styles.photoBanner} contentFit="cover" transition={200} testID="mesa-photo" />
+        <OsmMapPreview lat={mesa.restaurant_lat} lon={mesa.restaurant_lon} zoom={16} height={120} borderRadius={radius.lg} style={styles.mapBanner} />
         <View style={styles.hero}>
           <View style={styles.heroIcon}><Ionicons name="restaurant" size={28} color={colors.moodFood} /></View>
           <Text style={styles.restName}>{mesa.restaurant_name}</Text>

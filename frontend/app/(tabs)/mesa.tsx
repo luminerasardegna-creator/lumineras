@@ -10,12 +10,12 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT, INK, LIME, LUCE, ON_DARK, monoFont, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
-import OsmMapPreview from "@/src/components/OsmMapPreview";
+import { venuePicture } from "@/src/venue";
 import MesaShareCard from "@/src/components/MesaShareCard";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
-  restaurant_lat: number; restaurant_lon: number; restaurant_image?: string | null;
+  restaurant_lat: number; restaurant_lon: number; restaurant_image?: string | null; restaurant_kind?: string;
   datetime: string; seats_total: number; seats_taken: number;
   host_name: string; note: string; distance_km?: number;
   local_food?: boolean; sustainability_avg?: number; sustainability_count?: number;
@@ -186,11 +186,7 @@ export default function MesaScreen() {
             const full = item.seats_taken >= item.seats_total;
             return (
               <Pressable onPress={() => openTable(item.id)} style={styles.card} testID={`mesa-card-${item.id}`}>
-                {item.restaurant_image ? (
-                  <Image source={{ uri: item.restaurant_image }} style={styles.cardImg} contentFit="cover" transition={150} />
-                ) : (
-                  <OsmMapPreview lat={item.restaurant_lat} lon={item.restaurant_lon} zoom={15} height={56} borderRadius={radius.md} pinSize={20} style={styles.cardMap} />
-                )}
+                <Image source={venuePicture(item)} style={styles.cardImg} contentFit="cover" transition={150} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle} numberOfLines={1}>{item.restaurant_name}</Text>
                   <View style={styles.metaRow}>
@@ -256,7 +252,6 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
   cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },
-  cardMap: { width: 56 },
   stepperRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.md },
   stepBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: BORDEAUX, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary },
   stepBtnDisabled: { borderColor: colors.border, backgroundColor: colors.surfaceTertiary },
