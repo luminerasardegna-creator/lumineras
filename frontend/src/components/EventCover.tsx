@@ -37,6 +37,7 @@ type Props = {
 
 /** The event's picture, or a coloured cover with an icon and the place when there is none or it cannot be loaded. */
 export default function EventCover({ uri, seed, label, moodId, style, transition, small }: Props) {
+  if ((globalThis as any).__solo) return null;
   const [broken, setBroken] = useState<string | null>(null);
   if (uri && broken !== uri) {
     return <Image source={{ uri }} style={style as StyleProp<ImageStyle>} contentFit="cover" transition={transition} onError={() => setBroken(uri)} />;

@@ -16,7 +16,9 @@ COLOURS = (
     ("#F9E3E8", "#C9708A", "#E3A9B8", "#7A2C44"),   # pink
     ("#DCE9D3", "#0E7282", "#93BDB0", "#0B4A55"),   # mint and teal
     ("#CFDDEE", "#143A68", "#94AECB", "#143A68"),   # sky and night
+    ("#C4E0CC", "#0D2A1F", "#7FB394", "#0D2A1F"),   # green, for luminerasardegna.it
 )
+APP_COLOURS, SITE_COLOURS = 4, 4   # the first four are for the app, the last one for the site
 # signs of the Ionicons font (MIT), the same of the app
 SIGNS = {
     "musica": 0xF469,   # musical-notes
@@ -79,9 +81,9 @@ def slug(town: str) -> str:
 _TOWNS = {slug(n): p[1:3] for n, p in COMUNI_POS.items()}
 
 
-def cover_name(event_id: str, title: str, moods=(), town: str = None) -> str:
+def cover_name(event_id: str, title: str, moods=(), town: str = None, site: bool = False) -> str:
     """File name of the picture: town (or "sardegna" when it is not known), sign, colours."""
-    return f"{slug(town) if town in COMUNI_POS else 'sardegna'}_{sign_of(title, moods)}_{zlib.crc32(event_id.encode()) % len(COLOURS)}.jpg"
+    return f"{slug(town) if town in COMUNI_POS else 'sardegna'}_{sign_of(title, moods)}_{SITE_COLOURS if site else zlib.crc32(event_id.encode()) % APP_COLOURS}.jpg"
 
 
 def draw(name: str):

@@ -126,9 +126,9 @@ export default function EventDetail() {
   return (
     <View style={styles.container} testID="event-detail">
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
+        <View style={[styles.hero, (globalThis as any).__solo && { height: 270, backgroundColor: "#1F5697" }]}>
           <EventCover uri={event.image_url} seed={event.id} moodId={event.mood_ids?.[0]} style={styles.heroImage} />
-          <LinearGradient colors={["rgba(20,58,104,0.35)", "rgba(20,58,104,0)", "rgba(20,58,104,0.82)", "rgba(20,58,104,0.97)"]} locations={[0, 0.3, 0.66, 1]} style={StyleSheet.absoluteFill} />
+          {!(globalThis as any).__solo && <LinearGradient colors={["rgba(20,58,104,0.25)", "rgba(20,58,104,0)", "rgba(20,58,104,0)", "rgba(20,58,104,1)", "rgba(20,58,104,1)"]} locations={[0, 0.2, 0.42, 0.7, 1]} style={StyleSheet.absoluteFill} />}
           <SafeAreaView edges={["top"]} style={styles.heroTop}>
             <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn} testID="event-back-btn">
               <Ionicons name="chevron-back" size={22} color="#fff" />
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   errorText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
   hero: { height: 380, position: "relative" },
-  heroImage: { ...StyleSheet.absoluteFill, backgroundColor: colors.surfaceTertiary },
+  heroImage: { position: "absolute", top: 0, left: 0, right: 0, height: 270, backgroundColor: colors.surfaceTertiary },
   heroTop: { position: "absolute", top: 0, left: 0, right: 0, padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   backBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
   heroBottom: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.md },
