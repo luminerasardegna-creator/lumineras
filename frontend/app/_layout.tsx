@@ -1,8 +1,8 @@
-import { NIGHT } from "@/src/theme";
+import { LOGO_SMALL, NIGHT } from "@/src/theme";
 import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
-import { LogBox } from "react-native";
+import { Image, LogBox, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -10,6 +10,8 @@ import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { useAppFonts } from "@/src/fonts";
 import { AuthProvider } from "@/src/auth";
 import { VisitTracker } from "@/src/VisitTracker";
+import CrashGuard from "@/src/components/CrashGuard";
+import { splashDone } from "@/src/splash";
 import { rememberPage } from "@/src/after-login";
 
 LogBox.ignoreAllLogs(true);
@@ -29,9 +31,19 @@ export default function RootLayout() {
     }
   }, [iconLoaded, iconErr, appLoaded]);
 
+  // the opening picture leaves when the first page is drawn and its logo is ready
+  const drawn = (iconLoaded || !!iconErr) && appLoaded && pathname !== "/";
+  useEffect(() => {
+    if (!drawn || Platform.OS !== "web") return;
+    const wait = setTimeout(splashDone, 2500), uri = Image.resolveAssetSource?.(LOGO_SMALL)?.uri ?? LOGO_SMALL?.uri ?? LOGO_SMALL;
+    Image.prefetch(uri).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(splashDone)));
+    return () => clearTimeout(wait);
+  }, [drawn]);
+
   if ((!iconLoaded && !iconErr) || !appLoaded) return null;
 
   return (
+    <CrashGuard>
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
@@ -72,5 +84,6 @@ export default function RootLayout() {
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+    </CrashGuard>
   );
 }

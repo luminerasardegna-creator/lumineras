@@ -7,7 +7,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, mottoFont, monoFont, moodColor, INK, LUCE, SEA, WINE, ON_DARK, BRAND_GREEN, LIME } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, mottoFont, monoFont, moodColor, INK, LUCE, SEA, WINE, ON_DARK, BRAND_GREEN, LIME, LOGO_SMALL } from "@/src/theme";
 import EventCover from "@/src/components/EventCover";
 import TitleText from "@/src/components/TitleText";
 import LumiIsland from "@/src/components/LumiIsland";
@@ -20,7 +20,6 @@ import { useDropDeleted } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 
-const LOGO_T = require("../../assets/images/lumi-logo-outline.png");
 
 const LANGS: { code: Lang; label: string; flag: string }[] = [
   { code: "it", label: "Italiano", flag: "🇮🇹" },
@@ -398,7 +397,7 @@ export default function DiscoverScreen() {
         <LumiIsland lights={loading ? null : lights} focus={focus} replay={replay} reset={resetMap} label={t(lang, "home_map_label")} onZoomed={setZoomed}
           onSelect={(key) => setOpenLight(lights.find((l) => l.key === key) || null)} />
         <Pressable style={[styles.brand, { maxWidth: Math.min(222, winW - 164) }]} onPress={() => { setCity(null); setReplay((n) => n + 1); }} accessibilityLabel="LUMI" testID="header-brand">
-          <Image source={LOGO_T} style={styles.logo} contentFit="contain" testID="header-logo" />
+          <Image source={LOGO_SMALL} style={styles.logo} contentFit="contain" testID="header-logo" />
           <Text style={styles.brandText} testID="header-tagline">{t(lang, "home_tagline")}</Text>
         </Pressable>
         <View style={styles.topBtns}>

@@ -1,5 +1,5 @@
 // The island of the home page: sea lines, coast and one light for each town with events.
-// Web only (canvas + WebGL). It opens at night, the lights come on from south to north, then it is day.
+// Web only (canvas + WebGL). The lights come on from south to north when the events arrive.
 import { COAST } from "./coast";
 import { FS, VS } from "./sea";
 import { glow, islandPath, mapX as X, mapY as Y } from "./draw";
@@ -16,15 +16,15 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   const mk = <T extends keyof HTMLElementTagNameMap>(tag: T, css: string) => { const e = document.createElement(tag); e.style.cssText = css; root.append(e); return e; };
   const FULL = "position:absolute;inset:0;width:100%;height:100%;display:block;";
   root.style.background = "linear-gradient(150deg,#A6D8D5,#CFE8E4 50%,#F9E9ED)";
-  const sea = mk("canvas", FULL), dark = mk("div", FULL + "background:#0B2547;opacity:.86;"), map = mk("canvas", FULL + "touch-action:pan-y;");
+  const sea = mk("canvas", FULL + "opacity:0;transition:opacity .6s;"), map = mk("canvas", FULL + "touch-action:pan-y;");
   // LU on the left of the island, MI on the right
-  const word = mk("div", FULL + `overflow:hidden;font-family:${TITLE_FONT},Impact,sans-serif;color:${LUCE};pointer-events:none;user-select:none;-webkit-user-select:none;`);
+  const word = mk("div", FULL + `overflow:hidden;font-family:${TITLE_FONT},Impact,sans-serif;color:${NIGHT_INK};pointer-events:none;user-select:none;-webkit-user-select:none;`);
   word.setAttribute("aria-hidden", "true");
   const [lu, mi] = ["LU", "MI"].map((text) => { const e = document.createElement("span"); e.textContent = text; e.style.cssText = "position:absolute;white-space:nowrap;line-height:1;"; word.append(e); return e; });
   const cx = map.getContext("2d")!, still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let W = 0, H = 0, S = 1, CX = 0, CY = 0, DPR = 1, Z = 1, DX = 0, DY = 0, path: Path2D = new Path2D(), base = { S: 1, CX: 0, CY: 0 };
-  let visible = true, queued = 0, flying = 0, dead = false, opened = false, wasZoomed = false, lastOn = 0, night = true;
+  let visible = true, queued = 0, flying = 0, dead = false, opened = false, wasZoomed = false;
   const lamps = new Map<string, Lamp>();
   const at = (lon: number, lat: number): [number, number] => [CX + X(lon) * S, CY + Y(lat) * S];
 
@@ -44,6 +44,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
       for (const [lon, lat] of COAST[0]) { const py = cy + Y(lat) * s; if (py > line - fs * cap - 6 && py < line + 6) { const px = x + X(lon) * s; west = Math.min(west, px); east = Math.max(east, px); } }
     };
     const free = () => { coast(); return W - (east - west) - 2 * (edge + air) - fs * (wa + wb); };
+    if (!(fs < 1e4)) return;   // the font gave no measures
     while (free() < 0 && fs > 20) fs -= 1;
     x += edge + wa * fs + air - west + free() / 2;
     coast(); word.style.fontSize = `${fs}px`; lu.style.top = mi.style.top = `${line - mid * fs}px`;
@@ -57,11 +58,9 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
     S = base.S * Z; CX = base.CX + DX; CY = base.CY + DY; path = islandPath(at);
     for (const l of lamps.values()) [l.x, l.y] = at(l.lon, l.lat);
     const z = Z > 1.02;
-    if (z !== wasZoomed) { wasZoomed = z; word.style.transition = "opacity .25s, color 1.8s ease-in 1.1s"; word.style.opacity = z ? "0" : "1"; map.style.touchAction = z ? "none" : "pan-y"; on.zoomed(z); }
+    if (z !== wasZoomed) { wasZoomed = z; word.style.transition = "opacity .25s"; word.style.opacity = z ? "0" : "1"; map.style.touchAction = z ? "none" : "pan-y"; on.zoomed(z); }
   }
 
-  function toDay() { dark.style.transition = "opacity 2.6s ease-in .5s"; word.style.transition = "opacity .25s, color 1.8s ease-in 1.1s"; dark.style.opacity = "0"; word.style.color = NIGHT_INK; night = false; }
-  function toNight() { dark.style.transition = "none"; word.style.transition = "none"; dark.style.opacity = ".86"; word.style.color = LUCE; night = true; }
 
   let current: Light[] = [];
   function setLights(list: Light[], all = false) {
@@ -76,15 +75,13 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
       l.lat = v.lat; l.lon = v.lon; l.n = v.events.length; l.rm = rm; l.goal = 1; [l.x, l.y] = at(l.lon, l.lat); lamps.set(v.key, l);
     }
     fresh.forEach((v, i) => { lamps.get(v.key)!.from = now + wait + i * step + ((i * 7919) % 13) * (first ? 22 : 8); });
-    lastOn = now + wait + fresh.length * step;
-    if (first) { opened = true; requestAnimationFrame(() => requestAnimationFrame(() => !dead && toDay())); }
+    if (first) { opened = true; }
     go();
   }
 
   function draw(ms: number) {
     const t = ms / 1000, halo = glow(), names: Lamp[] = [];
     cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, W, H); cx.fillStyle = NIGHT_INK; cx.fill(path);
-    if (night || ms < lastOn + 2500) { cx.strokeStyle = "#7DC8C488"; cx.lineWidth = 1; cx.stroke(path); }
     for (const l of lamps.values()) {
       if (still.matches) l.level = l.goal; else if (ms > l.from) l.level += (l.goal - l.level) * (l.goal ? 0.09 : 0.16);
       l.r += (l.rm - l.r) * 0.1;
@@ -136,7 +133,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
     if (!gl) return; const d = Math.min(DPR, 1.5), w = Math.round(W * d), h = Math.round(H * d);
     if (sea.width !== w || sea.height !== h) { sea.width = w; sea.height = h; gl.viewport(0, 0, w, h); }
     gl.uniform2f(U.res, w, h); gl.uniform2f(U.c, CX, CY); gl.uniform2f(U.m, -999, -999); gl.uniform1f(U.t, t); gl.uniform1f(U.s, S); gl.uniform1f(U.dpr, d);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); sea.style.opacity = "1";
   }
 
   const tick = (ms: number) => { queued = 0; if (dead || !W) return; waves(still.matches ? 8 : ms / 1000 + 8); draw(ms); if (visible && !still.matches) go(); };
@@ -169,14 +166,12 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   const size = new ResizeObserver(() => { measure(); go(); }); size.observe(root);
   const seen = new IntersectionObserver(([x]) => { visible = x.isIntersecting; if (visible) go(); }); seen.observe(root);
   measure(); go(); const start = setTimeout(() => { if (!dead) { prepareSea(); go(); } }, 30);
-  // if the events are slow to arrive the page does not stay dark
-  const slow = setTimeout(() => { if (night && !opened) toDay(); }, 5000);
 
   return {
     setLights: (l) => setLights(l),
     focus: (p) => (p ? fly(3.2, p.lon, p.lat) : fly(1)),
     resetView: () => fly(1),
-    replay: () => { toNight(); void root.offsetWidth; setLights(current, true); },
-    destroy: () => { dead = true; cancelAnimationFrame(queued); cancelAnimationFrame(flying); clearTimeout(start); clearTimeout(slow); size.disconnect(); seen.disconnect(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); root.replaceChildren(); },
+    replay: () => setLights(current, true),
+    destroy: () => { dead = true; cancelAnimationFrame(queued); cancelAnimationFrame(flying); clearTimeout(start); size.disconnect(); seen.disconnect(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); root.replaceChildren(); },
   };
 }

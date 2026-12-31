@@ -84,6 +84,7 @@ export const fonts = {
 };
 
 // Official LUMI logo (brand asset) — local file
+export const LOGO_SMALL = require("../assets/images/lumi-logo-outline.webp");   // header of the home
 export const LOGO = require("../assets/images/lumi-logo.png");
 
 // New brand palette (RGB provided by the client)

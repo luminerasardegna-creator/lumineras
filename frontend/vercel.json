@@ -4,5 +4,5 @@
   "installCommand": "npm install --legacy-peer-deps --ignore-scripts",
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!_expo/|assets/).*)", "destination": "/index.html" }]
 }
