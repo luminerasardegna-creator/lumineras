@@ -93,5 +93,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "versione-elegante": false
+    }
+  }
 }
