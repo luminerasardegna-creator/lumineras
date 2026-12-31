@@ -80,5 +80,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "seo-pagine": false
+    }
+  }
 }
