@@ -14,11 +14,12 @@ const REASONS = ["inappropriate", "not_theirs", "text", "other"] as const;
 export default function UserCard() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { lang, apiFetch, user } = useAuth();
+  const { lang, apiFetch, user, loading: checking } = useAuth();
   const [p, setP] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (checking) return;   // the login is still being read
     if (!user) { router.replace("/auth"); return; }
     (async () => {
       try {
@@ -27,7 +28,7 @@ export default function UserCard() {
       } catch { /* not found */ }
       setLoading(false);
     })();
-  }, [id, user, apiFetch, router]);
+  }, [id, user, checking, apiFetch, router]);
 
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);

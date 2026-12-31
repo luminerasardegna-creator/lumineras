@@ -13,7 +13,7 @@ import { pickFromGallery, takePhoto, uploadProfilePhoto, openAppSettings, camera
 export default function EditProfile() {
   const router = useRouter();
   const { first } = useLocalSearchParams<{ first?: string }>();
-  const { lang, apiFetch, user, token } = useAuth();
+  const { lang, apiFetch, user, token, loading: checking } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -30,6 +30,7 @@ export default function EditProfile() {
   const [interests, setInterests] = useState<string[]>([]);
 
   useEffect(() => {
+    if (checking) return;   // the login is still being read
     if (!user) { router.replace("/auth"); return; }
     (async () => {
       try {
@@ -42,7 +43,7 @@ export default function EditProfile() {
       } catch { /* empty form */ }
       setLoading(false);
     })();
-  }, [user, apiFetch, router]);
+  }, [user, checking, apiFetch, router]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace("/discover"));
 
