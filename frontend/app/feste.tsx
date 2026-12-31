@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import EventCover from "@/src/components/EventCover";
+import { EventDay } from "@/src/components/EventText";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME } from "@/src/theme";
@@ -62,8 +62,8 @@ export default function FesteScreen() {
             const d = new Date(item.start_datetime);
             return (
               <Pressable onPress={() => router.push({ pathname: "/event/[id]", params: { id: item.id } })} style={styles.row} testID={`feste-event-${item.id}`}>
-                <EventCover uri={item.image_url} seed={item.id} moodId={item.mood_ids?.[0]} style={styles.img} small />
-                <View style={{ flex: 1 }}>
+                <EventDay id={item.id} start={item.start_datetime} lang={lang} style={styles.img} />
+                <View style={{ flex: 1, paddingVertical: 11 }}>
                   <Text style={styles.date}>{d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Rome" })}</Text>
                   <Text style={styles.name} numberOfLines={2}>{localizedTitle(lang as Lang, item)}</Text>
                   <Text style={styles.place} numberOfLines={1}>{item.location_name}</Text>
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: font(600), fontSize: 13.5, color: TITLE },
   list: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60, gap: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden", paddingRight: spacing.md },
-  img: { width: 96, height: 96, backgroundColor: colors.surfaceTertiary },
+  img: { width: 76, alignSelf: "stretch", borderRadius: 0 },
   date: { fontFamily: font(600), fontSize: 12, color: BRAND_GREEN, textTransform: "capitalize" },
   name: { fontFamily: font(600), fontSize: 14.5, lineHeight: 19, color: colors.onSurface, marginTop: 1 },
   place: { fontFamily: font(400), fontSize: 12.5, color: colors.onSurfaceTertiary, marginTop: 2 },

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME } from "@/src/theme";
@@ -79,9 +78,6 @@ export default function SharedItinerary() {
                   <Text style={[styles.stepTime, step.place && { color: TITLE }]}>{step.time}{step.place ? ` · ${t(lang, "itin_place")}` : step.event ? ` · ${t(lang, "itin_event")}` : ""}</Text>
                   <Text style={styles.stepTitle}>{step.title}</Text>
                   {step.description ? <Text style={styles.stepDesc}>{step.description}</Text> : null}
-                  {step.event?.image_url || step.place?.image_url ? (
-                    <Image source={{ uri: step.event?.image_url || step.place?.image_url }} style={styles.stepImg} contentFit="cover" />
-                  ) : null}
                 </View>
               </Pressable>
             </React.Fragment>
@@ -115,7 +111,6 @@ const styles = StyleSheet.create({
   stepTime: { fontFamily: font(600), fontSize: 12, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
   stepTitle: { fontFamily: titleFont(700), fontSize: 16, color: TITLE, marginTop: 2 },
   stepDesc: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 4 },
-  stepImg: { width: "100%", height: 120, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.surfaceTertiary },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: radius.pill, paddingVertical: 14, marginTop: spacing.lg, backgroundColor: BRAND_GREEN },
   ctaText: { fontFamily: font(600), fontSize: 15, color: "#fff" },
 });

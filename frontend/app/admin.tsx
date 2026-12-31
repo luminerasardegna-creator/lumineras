@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, TextInput, KeyboardAvoidingView, Platform, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
@@ -157,7 +156,6 @@ export default function AdminScreen() {
         const data = await r.json();
         const newDrafts = (data.drafts || []).map((d: any) => ({
           ...d,
-          image_url: d.image_url && !String(d.image_url).startsWith("http") ? `${API}${d.image_url}` : d.image_url,
         }));
         if (newDrafts.length === 0) { setPosterMsg({ ok: false, text: "Nessun evento riconosciuto nella locandina" }); return; }
         setDrafts((prev) => {
@@ -674,8 +672,7 @@ export default function AdminScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.card} testID={`pending-${item.id}`}>
-              <Image source={{ uri: item.image_url }} style={styles.cardImg} contentFit="cover" />
-              <View style={styles.cardBody}>
+                            <View style={styles.cardBody}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Text style={[styles.cardTitle, { flex: 1 }]} numberOfLines={2}>{localizedTitle(lang as Lang, item)}</Text>
                   {item.source === "social_import" && (

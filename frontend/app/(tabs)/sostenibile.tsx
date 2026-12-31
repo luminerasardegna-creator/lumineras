@@ -2,8 +2,6 @@ import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, TITLE, LUCE, accentFont, mottoFont } from "@/src/theme";
@@ -11,7 +9,7 @@ import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
 type Tip = { icon: string; title: string; text: string };
-type Article = { title: string; source: string; summary: string; url: string; image: string; category: string };
+type Article = { title: string; source: string; summary: string; url: string; category: string };
 
 export default function SostenibileScreen() {
   const { lang, apiFetch, user } = useAuth();
@@ -53,8 +51,6 @@ export default function SostenibileScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="sostenibile-screen">
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Image source={{ uri: `${process.env.EXPO_PUBLIC_BACKEND_URL}/api/copertine/sardegna_natura_2.jpg` }} style={{ position: "absolute", left: 0, right: 0, top: -90, height: 300 }} contentFit="cover" />
-          <LinearGradient colors={["rgba(20,58,104,0.25)", "rgba(20,58,104,0.95)"]} style={StyleSheet.absoluteFill} />
           <View style={styles.heroContent}>
             <View style={styles.leafBadge}><Ionicons name="leaf" size={18} color="#fff" /></View>
             <Text style={styles.heroTitle}>{t(lang, "sustain_title")}</Text>
@@ -122,7 +118,6 @@ export default function SostenibileScreen() {
             <View style={{ gap: spacing.md }}>
               {articles.map((a, i) => (
                 <Pressable key={i} onPress={() => openOut(a.url)} style={styles.articleCard} testID={`article-${i}`}>
-                  <Image source={{ uri: a.image }} style={styles.articleImg} contentFit="cover" />
                   <View style={styles.articleBody}>
                     <View style={styles.catBadge}><Text style={styles.catText}>{a.category}</Text></View>
                     <Text style={styles.articleTitle} numberOfLines={2}>{a.title}</Text>
@@ -147,7 +142,7 @@ export default function SostenibileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  hero: { height: 180, position: "relative", overflow: "hidden" },
+  hero: { height: 180, backgroundColor: "#1F5697" },
   heroContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm },
   leafBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.moodWild, alignItems: "center", justifyContent: "center" },
   heroTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: LUCE },

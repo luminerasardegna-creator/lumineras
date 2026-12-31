@@ -18,7 +18,7 @@
 ## Grafica scelta da Lumi, da non cambiare
 - Solo due font: Big Shoulders per titoli e scritta, Spline Sans Mono per tutto il resto. Niente Poppins.
 - `img/app-xx.webp`: la schermata della web app, una per lingua, 780x1400. Quando cambia, aumentare `?v=` in `pulisci()`.
-- Niente foto o locandine di altri (scelta di Lumi, 31/12/2026): le immagini degli eventi le disegna il backend, `backend/own_cover.py`.
+- Niente foto o locandine di altri (scelta di Lumi, 31/12/2026): gli eventi si mostrano solo con le scritte. Restano le copertine da condividere, disegnate da noi.
 - `origine/lingua.html`: alla prima visita apre la home nella lingua del telefono.
 
 Le date delle feste in `testi.py` vanno riviste ogni anno.

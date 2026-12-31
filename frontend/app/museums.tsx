@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -60,15 +59,11 @@ export default function MuseumsScreen() {
           {items.map((p) => (
             <Pressable
               key={p.id}
-              onPress={() => router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", image_url: p.image_url || "", lat: String(p.latitude), lon: String(p.longitude) } })}
+              onPress={() => router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", lat: String(p.latitude), lon: String(p.longitude) } })}
               style={styles.card}
               testID={`museum-${p.id}`}
             >
-              {p.image_url ? (
-                <Image source={{ uri: p.image_url }} style={styles.cardThumb} contentFit="cover" />
-              ) : (
-                <View style={styles.cardIcon}><MaterialCommunityIcons name="bank" size={22} color={BRAND_GREEN} /></View>
-              )}
+              <View style={styles.cardIcon}><MaterialCommunityIcons name="bank" size={22} color={BRAND_GREEN} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle} numberOfLines={2}>{p.name}</Text>
                 {p.description ? <Text style={styles.cardDesc} numberOfLines={2}>{p.description}</Text> : null}

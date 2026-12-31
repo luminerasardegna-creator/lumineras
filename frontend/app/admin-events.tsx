@@ -4,7 +4,7 @@ import {
   RefreshControl, TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
+import { EventDay } from "@/src/components/EventText";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
@@ -128,8 +128,8 @@ export default function AdminEventsScreen() {
           return (
             <View style={styles.card} testID={`published-${item.id}`}>
               <Pressable onPress={() => router.push({ pathname: "/edit-event/[id]", params: { id: item.id } })} testID={`img-published-${item.id}`}>
-                <Image source={{ uri: item.image_url }} style={styles.cardImg} contentFit="cover" />
-                <View style={styles.imgEditBadge}><Ionicons name="camera" size={11} color="#fff" /></View>
+                <EventDay id={item.id} start={item.start_datetime} end={item.end_datetime} lang={lang} />
+                <View style={styles.imgEditBadge}><Ionicons name="create" size={11} color="#fff" /></View>
               </Pressable>
               <View style={styles.cardBody}>
                 <Text style={styles.cardTitle} numberOfLines={2}>{localizedTitle(lang as Lang, item)}</Text>
@@ -197,7 +197,6 @@ const styles = StyleSheet.create({
   backText: { fontFamily: font(500), fontSize: 13, color: colors.onSurface },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   card: { flexDirection: "row", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-  cardImg: { width: 80, height: 80, borderRadius: radius.sm, backgroundColor: colors.surfaceTertiary },
   imgEditBadge: { position: "absolute", right: 4, bottom: 4, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   toggleWrap: { paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   impChip: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },

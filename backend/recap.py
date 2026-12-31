@@ -14,7 +14,6 @@ from fastapi.concurrency import run_in_threadpool
 from comuni import COMUNI_POS
 from core import db, haversine_km
 from poster_text import _ALSO_WORDS, _TOWN_RX, _TOWNS, fold
-from own_cover import event_picture
 
 router = APIRouter()
 TZ = ZoneInfo("Europe/Rome")
@@ -190,7 +189,6 @@ def week_of(docs: list, now: datetime) -> list:
             "day": None if start.date() < first else start.date().isoformat(),
             "time": "" if no_time or fake or start.date() < first else start.strftime("%H:%M"),
             "until": last_day.isoformat() if long else None,
-            "image_url": event_picture(d),
             "mood_ids": d.get("mood_ids") or [],
             "is_free": bool(d.get("is_free")),
             "instagram": instagram_of(d),
@@ -223,7 +221,7 @@ async def _week() -> tuple:
         {"status": "approved", "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
          "start_datetime": {"$lt": hi}, "$or": [{"start_datetime": {"$gte": lo}}, {"end_datetime": {"$gte": lo}}]},
         {"_id": 0, "id": 1, "title_it": 1, "description_it": 1, "start_datetime": 1, "end_datetime": 1, "location_name": 1, "address_complete": 1,
-         "latitude": 1, "longitude": 1, "image_url": 1, "mood_ids": 1, "is_free": 1, "source_name": 1,
+         "latitude": 1, "longitude": 1, "mood_ids": 1, "is_free": 1, "source_name": 1,
          "ticket_link": 1, "source_url": 1}).to_list(5000)
     events = await run_in_threadpool(week_of, docs, now)
     _cache.update(at=time.monotonic(), day=now.date(), events=events)

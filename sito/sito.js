@@ -153,18 +153,12 @@ function sposta(dx,dy){const y=DY+dy;DX+=dx;DY=y;inquadra();avanti();return y-DY
 
 /* ---------- schede ed elenco ---------- */
 const scheda=$('#scheda');
-function foto(e){
-  const vuota=()=>h('i',{'aria-hidden':'true'},(e.c||e.t)[0]);
-  // solo copertine disegnate da Lumi (backend/own_cover.py): il numero finale 4 sono i colori del sito
-  const src=(e.i||'').replace(/_\d\.jpg$/,'_4.jpg');if(!/\/api\/copertine\/[^/]+$/.test(src))return vuota();
-  const im=h('img',{alt:'',loading:'lazy'});im.onerror=()=>im.replaceWith(vuota());im.src=src;return im;
-}
 const link=e=>APP+'/event/'+encodeURIComponent(e.id)+(LN==='it'?'':'?lang='+LN);
 const luogo=e=>e.c&&e.p&&!e.p.toLowerCase().includes(e.c.toLowerCase())?e.p+', '+e.c:e.p||e.c||TX.isola;
 function chiudi(){scelta=null;scheda.hidden=true}
 function apri(l){
   scelta=l;const x=h('button',{'aria-label':TX.chiudi},'×');x.onclick=chiudi;
-  scheda.replaceChildren(h('b',{},l.nome),x,...l.ev.slice(0,12).map(e=>h('a',{href:link(e)},foto(e),h('span',{},e.t,h('small',{},quando(e)+(e.p&&e.p!==l.nome?' · '+e.p:''))))));
+  scheda.replaceChildren(h('b',{},l.nome),x,...l.ev.slice(0,12).map(e=>h('a',{href:link(e)},h('span',{},e.t,h('small',{},quando(e)+(e.p&&e.p!==l.nome?' · '+e.p:''))))));
   scheda.hidden=false;scheda.scrollTop=0;
   scheda.style.left=(l.x+350<W?l.x+24:l.x-344)+'px';scheda.style.top=Math.max(16,Math.min(l.y-60,H-scheda.offsetHeight-90))+'px';
 }
@@ -176,7 +170,7 @@ function filtrati(){
 }
 function mostra(){
   const l=filtrati(), box=$('#lista');box.className=vista;
-  box.replaceChildren(...l.slice(0,quanti).map(e=>h('a',{href:link(e)},h('time',{datetime:e.g1},quando(e)),h('strong',{},e.t),h('span',{},luogo(e)),foto(e))));
+  box.replaceChildren(...l.slice(0,quanti).map(e=>h('a',{href:link(e)},h('time',{datetime:e.g1},quando(e)),h('strong',{},e.t),h('span',{},luogo(e)))));
   if(!l.length)box.append(h('p',{class:'vuoto'},caricati?TX.nessuno:TX.carico));
   $('#piu').hidden=l.length<=quanti;
   $$('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===finestra));

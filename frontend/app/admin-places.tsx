@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, TextInput, Alert, Modal, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -44,7 +43,6 @@ export default function AdminPlacesScreen() {
       latitude: Number(editing.latitude), longitude: Number(editing.longitude),
       description: editing.description || "", city: editing.city || "",
       source_url: editing.source_url || "", source_name: editing.source_name || "",
-      image_url: editing.image_url || "",
     };
     const isNew = !editing.id;
     const r = await apiFetch(isNew ? "/api/admin/pois" : `/api/admin/pois/${editing.id}`, {
@@ -103,11 +101,7 @@ export default function AdminPlacesScreen() {
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40, gap: spacing.sm }}
           renderItem={({ item }) => (
             <View style={styles.card} testID={`place-${item.id}`}>
-              {item.image_url ? (
-                <Image source={{ uri: item.image_url }} style={styles.thumb} contentFit="cover" />
-              ) : (
-                <View style={[styles.thumb, styles.thumbPlaceholder]}><MaterialCommunityIcons name={kindIcon(item.kind) as any} size={22} color={BRAND_GREEN} /></View>
-              )}
+              <View style={[styles.thumb, styles.thumbPlaceholder]}><MaterialCommunityIcons name={kindIcon(item.kind) as any} size={22} color={BRAND_GREEN} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle} numberOfLines={1}>{item.name}</Text>
                 <Text style={styles.cardMeta} numberOfLines={1}>{item.kind}{item.city ? ` · ${item.city}` : ""}</Text>

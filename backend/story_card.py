@@ -93,7 +93,13 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
     room = X1 - X0 - 2 * pad
     f_title = title_font(88)
     lines = _balanced(dr, title or "LUMI", f_title, room, 3)
-    if len(lines) == 3:
+    if not photo:  # words only: the title fills the card
+        for size in (136, 120, 104, 92, 80):
+            f_title = title_font(size)
+            lines = _balanced(dr, title or "LUMI", f_title, room, 6)
+            if len(lines) * size * 1.06 < 560 and max(dr.textlength(ln, font=f_title) for ln in lines) <= room and not lines[-1].endswith("…"):
+                break
+    if photo and len(lines) == 3:
         f_title = title_font(72)
         lines = _balanced(dr, title or "LUMI", f_title, room, 3)
     lh = int(f_title.size * 1.06)
@@ -120,10 +126,7 @@ def render_story(title: str, when: str, place: str, photo: bytes = None) -> byte
         x0, y0 = (W - size[0]) // 2, int(y + (box_h - size[1]) / 2)
         dr.rounded_rectangle([x0 - 2, y0 - 2, x0 + size[0] + 1, y0 + size[1] + 1], radius=28, fill=ROSE)
         img.paste(poster, (x0, y0), mask)
-    else:
-        dr.rounded_rectangle([X0 + pad, y, X1 - pad, y + box_h], radius=30, fill=LINE)
-        seal(img, W / 2, y + box_h / 2, int(min(190, box_h / 2 - 30)))
-    y = cy1 - pad - text_h
+    y = cy1 - pad - text_h if poster else (cy0 + cy1 - text_h) // 2
     for ln in lines:  # centred under the poster
         dr.text((W / 2, y + lh / 2), ln, font=f_title, fill=NIGHT, anchor="mm")
         y += lh
@@ -251,8 +254,8 @@ TODAY_THEMES = {
 def render_today_grid(zone_label: str, date_label: str, events: list, more: int = 0,
                       kicker: str = "Oggi a", more_suffix: str = "oggi su LUMI",
                       theme: str = "classico", sticker: bool = False) -> bytes:
-    """Story (1080x1920): today's events of an area as a board of six posters,
-    each with its time and title. events: dicts with time, title, town, photo (bytes or None)."""
+    """Story (1080x1920): today's events of an area as a board of six cards,
+    each with its time and title. events: dicts with time, title, town."""
     from PIL import Image, ImageDraw, ImageOps
     T = TODAY_THEMES.get(theme, TODAY_THEMES["classico"])
     YELLOW = T["badge"]
@@ -290,7 +293,7 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
         y += 116
     dr.text(((W - dr.textlength(date_label, font=f_date)) / 2, y + 16), date_label, font=f_date, fill=T["date"])
     y += 82
-    # grid of posters
+    # grid of cards
     gap, side = 26, 60
     cols, rows = 2, 3
     tw = (W - 2 * side - gap) // cols
@@ -298,40 +301,21 @@ def render_today_grid(zone_label: str, date_label: str, events: list, more: int 
     th = min(360, (avail - gap * (rows - 1)) // rows)
     palette = [BLUE, TEAL, NIGHT]
     f_time = bold(26)
-    f_ev = bold(30)
+    f_ev = bold(36)
     f_town = regular(23)
     shown = 0
     for i, ev in enumerate(events[: cols * rows]):
         cx = side + (i % cols) * (tw + gap)
         cy = y + (i // cols) * (th + gap)
         tile = Image.new("RGB", (tw, th), palette[i % len(palette)])
-        has_photo = False
-        if ev.get("photo"):
-            try:
-                ph = Image.open(io.BytesIO(ev["photo"])).convert("RGB")
-                tile = ImageOps.fit(ph, (tw, th), method=Image.LANCZOS, centering=(0.5, 0.74))  # the lamp of the town stays above the words
-                has_photo = True
-            except Exception:
-                pass
-        # darken the lower part so the caption reads on any poster
-        shade = Image.new("L", (tw, th), 0)
-        sd = ImageDraw.Draw(shade)
-        top = int(th * 0.42)
-        for yy in range(top, th):
-            sd.line([(0, yy), (tw, yy)], fill=int(235 * min(1, 1.3 * (yy - top) / (th - top))))
-        tile = Image.composite(Image.new("RGB", (tw, th), "#101615"), tile, shade)
         td = ImageDraw.Draw(tile)
-        if not has_photo:
-            sx, sy, r1, r2 = tw / 2, th * 0.3, 46, 12
-            td.polygon([(sx, sy - r1), (sx + r2, sy - r2), (sx + r1, sy), (sx + r2, sy + r2), (sx, sy + r1),
-                        (sx - r2, sy + r2), (sx - r1, sy), (sx - r2, sy - r2)], fill="#F6EBDD")
         # caption
-        lines = _wrap(td, ev.get("title") or "", f_ev, tw - 36, 2)
+        lines = _wrap(td, ev.get("title") or "", f_ev, tw - 36, max(2, (th - 130) // 44))
         town = _wrap(td, ev.get("town") or "", f_town, tw - 36, 1)[0] if ev.get("town") else ""
-        ty = th - 22 - (30 if town else 0) - 38 * len(lines)
+        ty = th - 22 - (30 if town else 0) - 44 * len(lines)
         for ln in lines:
             td.text((18, ty), ln, font=f_ev, fill="#FFFFFF")
-            ty += 38
+            ty += 44
         if town:
             td.text((18, ty + 4), town, font=f_town, fill="#E6EDE9")
         # time badge

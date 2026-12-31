@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
+import { EventDay } from "@/src/components/EventText";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, INK, TITLE, titleFont, LIME, accentFont } from "@/src/theme";
@@ -49,7 +49,7 @@ export default function FavoritesScreen() {
               <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
                 {events.map((e) => (
                   <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`fav-event-${e.id}`}>
-                    <Image source={{ uri: e.image_url }} style={styles.thumb} contentFit="cover" />
+                    <EventDay id={e.id} start={e.start_datetime} end={e.end_datetime} lang={lang} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle} numberOfLines={2}>{localizedTitle(lang as Lang, e)}</Text>
                       <Text style={styles.rowMeta} numberOfLines={1}>{e.location_name}</Text>
@@ -92,7 +92,6 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginBottom: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.sm },
-  thumb: { width: 60, height: 60, borderRadius: radius.sm, backgroundColor: colors.surfaceTertiary },
   mesaIcon: { width: 60, height: 60, borderRadius: radius.sm, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },
   rowTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   rowMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },

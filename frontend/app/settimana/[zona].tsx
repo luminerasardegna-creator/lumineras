@@ -7,7 +7,6 @@ import { colors, spacing, radius, font, titleFont, heroFont, BRAND_GREEN, NIGHT_
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { t, Lang } from "@/src/i18n";
-import EventCover from "@/src/components/EventCover";
 import RecapShare from "@/src/components/RecapShare";
 
 type Ev = { id: string; title: string; town: string | null; place: string; day: string | null; time: string; until: string | null; image_url: string | null; mood_ids: string[] };
@@ -96,7 +95,6 @@ export default function WeekRecap() {
             <React.Fragment key={e.id}>
               {(i === 0 || events[i - 1].day !== e.day) && <Text style={styles.day}>{e.day ? long(e.day) : t(lang, "recap_all_week")}</Text>}
               <Pressable onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`recap-ev-${e.id}`}>
-                <EventCover uri={e.image_url} seed={e.id} moodId={e.mood_ids?.[0]} style={styles.thumb} small />
                 <View style={{ flex: 1 }}>
                   {!!(e.time || e.until) && (
                     <Text style={styles.time}>{[e.time, e.until && `${t(lang, "recap_until")} ${short(e.until)}`].filter(Boolean).join(" · ")}</Text>
@@ -133,7 +131,6 @@ const styles = StyleSheet.create({
   shareText: { fontFamily: font(600), fontSize: 15, color: "#fff" },
   day: { fontFamily: accentFont(), fontSize: 24, lineHeight: 30, color: TITLE, marginTop: spacing.xl, marginBottom: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  thumb: { width: 72, height: 72, borderRadius: radius.md },
   time: { fontFamily: font(600), fontSize: 13.5, color: BRAND_GREEN },
   evTitle: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: "#143A68" },
   place: { fontFamily: font(400), fontSize: 13.5, color: colors.onSurfaceTertiary, marginTop: 1 },

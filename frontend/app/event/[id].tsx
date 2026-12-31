@@ -2,9 +2,6 @@ import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextInput, Share, Platform } from "react-native";
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
-import EventCover from "@/src/components/EventCover";
-import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -127,8 +124,6 @@ export default function EventDetail() {
     <View style={styles.container} testID="event-detail">
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <EventCover uri={event.image_url} seed={event.id} moodId={event.mood_ids?.[0]} style={styles.heroImage} />
-          <LinearGradient colors={["rgba(20,58,104,0.25)", "rgba(20,58,104,0)", "rgba(20,58,104,0)", "rgba(20,58,104,1)", "rgba(20,58,104,1)"]} locations={[0, 0.2, 0.42, 0.7, 1]} style={StyleSheet.absoluteFill} />
           <SafeAreaView edges={["top"]} style={styles.heroTop}>
             <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn} testID="event-back-btn">
               <Ionicons name="chevron-back" size={22} color="#fff" />
@@ -234,18 +229,14 @@ export default function EventDetail() {
                 {pois.map((p) => {
                   const pIcon = p.kind === "beach" ? "umbrella-outline" : p.kind === "viewpoint" ? "telescope-outline" : p.kind === "museum" ? "business-outline" : p.kind === "restaurant" ? "restaurant-outline" : "location-outline";
                   return (
-                    <Pressable key={p.id} style={styles.poiCard} testID={`poi-${p.id}`} onPress={() => router.push({ pathname: "/poi/[id]", params: { id: String(p.id), name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", image_url: p.image_url || "", lat: String(p.latitude), lon: String(p.longitude) } })}>
-                      {p.image_url ? (
-                        <Image source={{ uri: p.image_url }} style={styles.poiImage} contentFit="cover" />
-                      ) : (
-                        <View style={[styles.poiImage, styles.poiImagePlaceholder]}>
-                          {p.kind === "museum" ? (
-                            <MaterialCommunityIcons name="bank" size={30} color={colors.brandPrimary} />
-                          ) : (
-                            <Ionicons name={pIcon as any} size={30} color={colors.brandPrimary} />
-                          )}
-                        </View>
-                      )}
+                    <Pressable key={p.id} style={styles.poiCard} testID={`poi-${p.id}`} onPress={() => router.push({ pathname: "/poi/[id]", params: { id: String(p.id), name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", lat: String(p.latitude), lon: String(p.longitude) } })}>
+                      <View style={[styles.poiImage, styles.poiImagePlaceholder]}>
+                        {p.kind === "museum" ? (
+                          <MaterialCommunityIcons name="bank" size={30} color={colors.brandPrimary} />
+                        ) : (
+                          <Ionicons name={pIcon as any} size={30} color={colors.brandPrimary} />
+                        )}
+                      </View>
                       <View style={styles.poiKindBadge}><Text style={styles.poiKindText}>{p.kind}</Text></View>
                       <Text style={styles.poiName} numberOfLines={2}>{p.name}</Text>
                       <Text style={styles.poiDistance}>{p.distance_km?.toFixed(1)} km</Text>
@@ -365,11 +356,10 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
   errorText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
-  hero: { height: 380, position: "relative" },
-  heroImage: { position: "absolute", top: 0, left: 0, right: 0, height: 270, backgroundColor: colors.surfaceTertiary },
-  heroTop: { position: "absolute", top: 0, left: 0, right: 0, padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  hero: { backgroundColor: "#1F5697", minHeight: 230 },
+  heroTop: { padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   backBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
-  heroBottom: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.md },
+  heroBottom: { flex: 1, justifyContent: "flex-end", paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md },
   moodBadgeRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
   moodBadge: { backgroundColor: "#FFFFFF", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   moodBadgeText: { color: "#fff", fontFamily: font(500), fontSize: 11 },

@@ -6,7 +6,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, monoFont, LIME, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
-import EventCover from "@/src/components/EventCover";
 
 const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
 const MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
@@ -56,7 +55,6 @@ export default function TodayZone() {
               <Text style={styles.day}>{e._day ? "Domani" : "Oggi"}</Text>
             ) : null}
             <Pressable onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`today-ev-${e.id}`}>
-              <EventCover uri={e.image_url} seed={e.id} moodId={e.mood_ids?.[0]} style={styles.thumb} small />
               <View style={{ flex: 1 }}>
                 <Text style={styles.time}>{e._time}</Text>
                 <Text style={styles.evTitle} numberOfLines={2}>{e.title_it || e.title}</Text>
@@ -88,7 +86,6 @@ const styles = StyleSheet.create({
   date: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, marginTop: 4, marginBottom: spacing.lg },
   day: { fontFamily: accentFont(), fontSize: 17, color: TITLE, marginTop: spacing.lg, marginBottom: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
-  thumb: { width: 72, height: 72, borderRadius: radius.md },
   time: { fontFamily: font(700), fontSize: 12, color: BRAND_GREEN, textTransform: "uppercase" },
   evTitle: { fontFamily: font(600), fontSize: 15, color: colors.onSurface, marginTop: 2 },
   town: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: 2 },

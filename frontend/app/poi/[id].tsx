@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -73,13 +72,9 @@ export default function PoiScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
-        {p.image_url ? (
-          <Image source={{ uri: p.image_url }} style={styles.hero} contentFit="cover" />
-        ) : (
-          <View style={[styles.hero, styles.heroPlaceholder]}>
+        <View style={[styles.hero, styles.heroPlaceholder]}>
             <KindIcon size={54} color={colors.brandPrimary} />
           </View>
-        )}
 
         <View style={styles.kindBadge}><KindIcon size={12} color="#fff" /><Text style={styles.kindText}>{kindLabel}</Text></View>
         <Text style={styles.title}>{p.name}</Text>

@@ -8,7 +8,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, mottoFont, monoFont, moodColor, INK, LUCE, SEA, WINE, ON_DARK, BRAND_GREEN, LIME, LOGO_SMALL } from "@/src/theme";
-import EventCover from "@/src/components/EventCover";
+import { EventCard, EventDay } from "@/src/components/EventText";
 import TitleText from "@/src/components/TitleText";
 import LumiIsland from "@/src/components/LumiIsland";
 import TownTile from "@/src/components/TownTile";
@@ -455,11 +455,10 @@ export default function DiscoverScreen() {
           {poiResults.map((p) => (
             <Pressable
               key={p.id}
-              onPress={() => router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", image_url: p.image_url || "", lat: String(p.latitude), lon: String(p.longitude) } })}
-              style={styles.miniCard}
+              onPress={() => router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", lat: String(p.latitude), lon: String(p.longitude) } })}
+              style={[styles.miniCard, styles.placeCard, { backgroundColor: "#FFFFFF" }]}
               testID={`place-${p.id}`}
             >
-              <EventCover uri={p.image_url} seed={p.id} moodId="mood-culture" style={styles.placeImg} small />
               <Text style={styles.cardTitle} numberOfLines={3}>{p.name}</Text>
               {p.distance_km != null ? <Text style={styles.meta}>{Number(p.distance_km).toFixed(1)} km</Text> : null}
             </Pressable>
@@ -506,11 +505,8 @@ export default function DiscoverScreen() {
         <Text style={styles.sub}>{t(lang, "feste_sub")}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {nye.slice(0, 12).map((ev) => (
-            <Pressable key={ev.id} onPress={() => openEvent(ev.id)} style={styles.miniCard} testID={`feste-${ev.id}`}>
-              <EventCover uri={ev.image_url} seed={ev.id} label={ev.location_name} moodId={NEW_YEAR} style={styles.poster} small />
-              <Text style={styles.cardTitle} numberOfLines={3}>{localizedTitle(lang as Lang, ev)}</Text>
-              <Text style={styles.meta} numberOfLines={2}>{ev.location_name}</Text>
-            </Pressable>
+            <EventCard key={ev.id} id={ev.id} title={localizedTitle(lang as Lang, ev)} start={ev.start_datetime} place={ev.location_name} lang={lang}
+              onPress={() => openEvent(ev.id)} style={[styles.miniCard, { backgroundColor: "#FFFFFF" }]} testID={`feste-${ev.id}`} />
           ))}
         </ScrollView>
         <View style={styles.festeBtns}>
@@ -531,11 +527,8 @@ export default function DiscoverScreen() {
         <TitleText style={styles.h2}>{t(lang, "ai_recommended")}</TitleText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
           {recos.map((rc) => (
-            <Pressable key={rc.event_id} onPress={() => openEvent(rc.event_id)} style={styles.miniCard} testID={`reco-${rc.event_id}`}>
-              <EventCover uri={rc.image_url} seed={rc.event_id} label={rc.location_name || ""} style={styles.poster} small />
-              <Text style={styles.cardTitle} numberOfLines={3}>{rc.title}</Text>
-              {rc.reason ? <Text style={styles.reason} numberOfLines={3}>{rc.reason}</Text> : null}
-            </Pressable>
+            <EventCard key={rc.event_id} id={rc.event_id} title={rc.title} start={rc.start_datetime} place={rc.location_name} note={rc.reason} lang={lang}
+              onPress={() => openEvent(rc.event_id)} style={[styles.miniCard, { backgroundColor: "#FFFFFF" }]} testID={`reco-${rc.event_id}`} />
           ))}
         </ScrollView>
       </View>
@@ -600,7 +593,7 @@ export default function DiscoverScreen() {
       <Sheet open={!!openLight} title={openLight?.name || ""} onClose={() => setOpenLight(null)} testID="light-sheet">
         {(openLight?.events || []).slice(0, 60).map((e) => (
           <Pressable key={e.id} onPress={() => openEvent(e.id)} style={styles.lightRow} testID={`light-event-${e.id}`}>
-            <EventCover uri={e.image_url} seed={e.id} moodId={e.mood_ids?.[0]} style={styles.lightImg} small />
+            <EventDay id={e.id} start={e.start_datetime} end={e.end_datetime} lang={lang} />
             <View style={{ flex: 1 }}>
               <Text style={styles.lightTitle} numberOfLines={3}>{localizedTitle(lang as Lang, e)}</Text>
               <Text style={styles.meta} numberOfLines={2}>{whenLabel(e, lang)}{e.location_name && e.location_name !== openLight?.name ? ` · ${e.location_name}` : ""}</Text>
@@ -703,9 +696,7 @@ function EventRow({ event, moods, lang, onPress }: { event: EventT; moods: Mood[
   const desc = localizedDesc(lang, event);
   return (
     <Pressable onPress={onPress} style={styles.eventRow} testID={`event-card-${event.id}`}>
-      <View style={styles.rowImgBox}>
-        <EventCover uri={event.image_url} seed={event.id} moodId={event.mood_ids?.[0]} style={styles.rowImg} transition={150} small />
-      </View>
+      <EventDay id={event.id} start={event.start_datetime} end={event.end_datetime} lang={lang} style={{ width: 76, alignSelf: "flex-start", minHeight: 84 }} />
       <View style={{ flex: 1 }}>
         <Tags event={event} moods={moods} lang={lang} />
         <Text style={[styles.cardTitle, { marginTop: 30 }]} numberOfLines={3}>{localizedTitle(lang, event)}</Text>
@@ -718,16 +709,12 @@ function EventRow({ event, moods, lang, onPress }: { event: EventT; moods: Mood[
 }
 
 function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods: Mood[]; lang: Lang; size: number; onPress: () => void }) {
+  const mood = moods.find((m) => m.id === event.mood_ids?.[0]);
   return (
-    <Pressable onPress={onPress} style={{ width: size, paddingBottom: 14 }} testID={`event-grid-${event.id}`}>
-      <View>
-        <EventCover uri={event.image_url} seed={event.id} label={event.location_name} moodId={event.mood_ids?.[0]} style={{ width: size, height: size * 1.25, borderRadius: 14, overflow: "hidden" }} transition={150} small />
-        <Tags event={event} moods={moods} lang={lang} />
-      </View>
-      <Text style={styles.cardTitle} numberOfLines={3}>{localizedTitle(lang, event)}</Text>
-      <Text style={styles.meta} numberOfLines={3}>{whenLabel(event, lang)}{"\n"}{event.location_name}</Text>
-      <Translated event={event} lang={lang} />
-    </Pressable>
+    <EventCard id={event.id} title={localizedTitle(lang, event)} start={event.start_datetime} end={event.end_datetime} place={event.location_name} lang={lang}
+      tag={[mood && localizedMood(lang, mood), event.is_free ? t(lang, "free") : event.price ? `€ ${event.price}` : ""].filter(Boolean).join(" · ")} tagColor={mood && moodColor(mood.id)}
+      note={isAutoTranslated(lang, event) ? t(lang, "auto_translated") : undefined}
+      onPress={onPress} style={{ width: size, marginBottom: 14 }} testID={`event-grid-${event.id}`} />
   );
 }
 
@@ -767,10 +754,8 @@ const styles = StyleSheet.create({
   tileCount: { fontFamily: monoFont(), fontSize: 13, lineHeight: 18, color: ON_DARK },
   share: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: 44 },
   shareText: { fontFamily: monoFont(), fontSize: 13, color: INK, textDecorationLine: "underline" },
-  miniCard: { width: 164 },
-  poster: { width: 164, height: 205, borderRadius: 6, overflow: "hidden" },
-  placeImg: { width: 164, height: 110, borderRadius: 14, overflow: "hidden" },
-  reason: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: BRAND_GREEN, marginTop: 4 },
+  miniCard: { width: 180 },
+  placeCard: { borderRadius: 14, padding: 14 },
   festeBtns: { flexDirection: "row", gap: 8, marginTop: 18 },
   festeBtn: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 24, borderWidth: 1, borderColor: WINE, paddingHorizontal: 8 },
   festeBtnText: { fontFamily: monoFont(), fontSize: 14, color: WINE, textAlign: "center" },
@@ -791,10 +776,7 @@ const styles = StyleSheet.create({
   translated: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
   translatedText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
   eventRow: { flex: 1, flexDirection: "row", gap: 10, paddingVertical: 14, borderTopWidth: 1, borderTopColor: "#C9D3E0" },
-  rowImgBox: { width: 104 },
-  rowImg: { width: 104, height: 132, borderRadius: 6, overflow: "hidden" },
   lightRow: { flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
-  lightImg: { width: 56, height: 70, borderRadius: 8, overflow: "hidden" },
   lightTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: INK },
   opts: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
   opt: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, paddingHorizontal: 16, borderRadius: 23, borderWidth: 1, borderColor: INK },

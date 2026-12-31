@@ -29,9 +29,8 @@ header>p{background:var(--chiaro);padding:8px 12px;border-radius:8px}
 .quando button[aria-pressed=true],.vista button[aria-pressed=true]{background:var(--ink);color:var(--luce)}
 #scheda{position:absolute;z-index:3;width:320px;background:#fbfdf7;border-radius:14px;padding:16px;box-shadow:0 18px 40px -12px #0d2a1f88;max-height:min(420px,60svh);overflow:auto}
 #scheda b{display:block;font:var(--peso) 26px/1.1 var(--deco);padding-right:40px;margin-bottom:8px}
-#scheda a{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:10px 0;text-decoration:none;border-top:1px solid #0d2a1f2e;font-weight:500;line-height:1.3;font-size:15px}
+#scheda a{display:block;padding:12px 0;text-decoration:none;border-top:1px solid #0d2a1f2e;font-weight:500;line-height:1.3;font-size:15px}
 #scheda a:hover{text-decoration:underline}#scheda small{display:block;font:400 13px/1.4 var(--mono);margin-top:3px}
-#scheda img,#scheda i{width:52px;height:66px;object-fit:cover;border-radius:6px;background:var(--mare)}
 #scheda button{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;font-size:22px}
 
 .lingua{position:absolute;z-index:4;left:calc(var(--g) + 200px);top:var(--g);font:500 14px/1 var(--mono)}
@@ -50,16 +49,13 @@ section{padding:clamp(72px,10vw,150px) max(var(--g),calc(50vw - 660px))}
 .testa,.filtri{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px}
 .vista{display:flex;gap:4px}.filtri{margin:32px 0 24px;align-items:center}.filtri .quando{position:static}
 .filtri label{font:500 14px var(--mono)}select{min-height:44px;font-size:16px;border:1.5px solid var(--ink);border-radius:22px;background:var(--chiaro);padding:0 14px;margin-left:8px}
-.elenco a{display:grid;grid-template-columns:150px minmax(0,1fr) 220px 64px;gap:24px;align-items:center;padding:14px 0;border-top:1.5px solid var(--ink);text-decoration:none;transition:background .2s,padding .2s}
+.elenco a{display:grid;grid-template-columns:150px minmax(0,1fr) 220px;gap:24px;align-items:center;padding:20px 0;border-top:1.5px solid var(--ink);text-decoration:none;transition:background .2s,padding .2s}
 .elenco a:last-child{border-bottom:1.5px solid var(--ink)}
 .elenco a:hover{background:var(--ink);color:var(--luce);padding-inline:16px}
 .elenco strong{font:var(--peso) clamp(21px,2.3vw,32px)/1.15 var(--deco)}
 #lista time,#lista span{font:500 14px/1.4 var(--mono)}
-.elenco img,.elenco i{width:64px;height:80px;object-fit:cover;border-radius:6px}
-#lista i{display:grid;place-items:center;background:var(--mare);color:var(--ink);font:var(--peso) 30px var(--deco)}
 .griglia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 20px}
-.griglia a{display:grid;grid-template-rows:auto auto auto 1fr;gap:6px;text-decoration:none}
-.griglia img,.griglia i{order:-1;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-bottom:6px}
+.griglia a{display:grid;align-content:start;gap:8px;padding-top:12px;border-top:1.5px solid var(--ink);text-decoration:none}
 #lista strong,h2,h3,.grande{font-stretch:var(--largo,normal)}h1 span{font-stretch:var(--largo,normal)}
 .griglia strong{font:var(--peso) 22px/1.15 var(--deco)}.griglia a:hover strong{text-decoration:underline;text-decoration-thickness:1.5px}
 .vuoto{padding:32px 0;font-size:16px}
@@ -84,7 +80,7 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;marg
 footer{background:var(--ink);color:var(--chiaro);padding:64px var(--g) 110px;overflow:hidden}
 .grande{font:var(--peso) 15.6vw/1 var(--deco);color:var(--mare);white-space:nowrap}footer p+p{margin-top:32px;font:500 14px/1.6 var(--mono)}footer a{margin-left:16px;display:inline-block;padding:10px 0}
 
-@media(max-width:900px){.elenco a{grid-template-columns:minmax(0,1fr) 64px;gap:4px 16px}.elenco a>*{grid-column:1}.elenco img,.elenco i{grid-column:2;grid-row:1/span 3}.griglia{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.elenco a{grid-template-columns:minmax(0,1fr);gap:4px;padding:16px 0}.griglia{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
 .lead{bottom:140px;max-width:none;width:auto;right:var(--g);font-size:13px!important}header>p{padding:5px 8px;font-size:13px}.marca{left:10px;top:12px}.oggi{right:10px;top:12px}header .quando,.lead{left:10px!important;right:10px!important}header .quando{left:var(--g);right:var(--g);bottom:86px}
 header .quando button{flex:1 1 auto;padding:0 6px;font-size:13px}

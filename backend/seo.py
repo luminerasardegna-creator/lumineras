@@ -22,14 +22,12 @@ from fastapi.responses import HTMLResponse
 from comuni import COMUNI_POS
 from core import db
 from event_covers import FORMATS, render_cover
-from own_cover import event_cover
 from memory import release
 from recap import AREAS, SLUGS, TZ, _CINEMA, _NOT_EVENTS, _UNKNOWN, _dt, _same, comune_of, nice_title, slug
 from seo_layout import (LANGS, MONTHS, ORG, SITE, T, THEMES, WHEN, app_link, cover_path, crumbs, day_text, e, event_path, home, layout,
                         list_path, slugify)
 
 router = APIRouter()
-API_BASE = (os.environ.get("PUBLIC_API_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "https://lumi-backend-w4ic.onrender.com").rstrip("/")
 MIN_INDEX = 3      # events needed before a list is offered to the search engines
 MAX_ROWS = 150
 MONTHS_AHEAD = 6
@@ -67,7 +65,7 @@ def tidy(d: dict):
         "start": start, "end": end, "first": start.date(), "last": last, "no_time": no_time,
         "day": start.date().isoformat(), "time": "" if no_time else start.strftime("%H:%M"),
         "town": comune_of(d), "place": " ".join((d.get("location_name") or "").split()), "address": " ".join((d.get("address_complete") or "").split()),
-        "pos": (lat, lon) if known else None, "image": f"{API_BASE}/api/copertine/{event_cover(d, site=True)}", "moods": [m.removeprefix("mood-") for m in d.get("mood_ids") or []],
+        "pos": (lat, lon) if known else None, "moods": [m.removeprefix("mood-") for m in d.get("mood_ids") or []],
         "price": d.get("price"), "ticket": _url(d.get("ticket_link")), "source": _url(d.get("source_url")), "source_name": d.get("source_name") or "",
         "own": str(d["id"]).startswith("manual-") or bool(d.get("created_by")),
     }
@@ -394,7 +392,7 @@ def event_page(ev: dict, evs: list, lang: str, today: date, twin: dict = None) -
             + (f'<p class="finito">{e(w["over"])}</p>\n' if over else "")
             + "<dl>" + "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in facts) + "</dl>\n"
             + f'<div{"" if text_lang == lang else " lang=it"}>{paragraphs}</div>\n<p class="tasti">{buttons}</p>\n<p class="nota">{e(w["check"])}</p></div>\n'
-            + f'<img src="{e(ev["image"])}" alt="" width="600" height="750" onerror="this.remove()">\n' + "</article>\n"
+            + "</article>\n"
             + share_box(ev, lang, path, over) + (f"<h2>{e(more)}</h2>{rows(others, lang, today)}" if others else "") + (f'<h2>{e(w["more_days"])}</h2>{rows(days, lang, today)}' if days else "") + SHARE_JS)
     alternates = {k: event_path(k, title_of(ev, k)[0], ev["id"]) for k in LANGS if title_of(ev, k)[1]}
     main = twin or ev

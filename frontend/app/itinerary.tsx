@@ -4,7 +4,6 @@ import {
 } from "react-native";
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
@@ -101,7 +100,7 @@ export default function ItineraryScreen() {
     try {
       const steps = result.itinerary.map((s) => ({
         day: s.day ?? 1, time: s.time, title: s.title, description: s.description,
-        event: s.event ? { id: s.event.id, image_url: s.event.image_url, location_name: s.event.location_name } : null,
+        event: s.event ? { id: s.event.id, location_name: s.event.location_name } : null,
         place: s.place || null,
       }));
       const r = await apiFetch("/api/itineraries", {
@@ -252,9 +251,6 @@ export default function ItineraryScreen() {
                       <Text style={[styles.stepTime, step.place && { color: TITLE }]}>{step.time}{step.place ? ` · ${t(lang, "itin_place")}` : step.event ? ` · ${t(lang, "itin_event")}` : ""}</Text>
                       <Text style={styles.stepTitle}>{step.title}</Text>
                       {step.description ? <Text style={styles.stepDesc}>{step.description}</Text> : null}
-                      {step.event?.image_url || step.place?.image_url ? (
-                        <Image source={{ uri: step.event?.image_url || step.place?.image_url }} style={styles.stepImg} contentFit="cover" />
-                      ) : null}
                       {step.event ? (
                         <View style={styles.eventTag}>
                           <Ionicons name="ticket-outline" size={12} color={BRAND_GREEN} />
@@ -361,7 +357,6 @@ const styles = StyleSheet.create({
   stepTime: { fontFamily: font(600), fontSize: 12, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5 },
   stepTitle: { fontFamily: titleFont(700), fontSize: 16, color: TITLE, marginTop: 2 },
   stepDesc: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 4 },
-  stepImg: { width: "100%", height: 120, borderRadius: radius.md, marginTop: spacing.sm, backgroundColor: colors.surfaceTertiary },
   eventTag: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: spacing.sm, alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
   stNearTitle: { fontFamily: font(600), fontSize: 13, color: colors.onSurfaceTertiary },
   stItem: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12 },

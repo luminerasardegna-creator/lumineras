@@ -4,7 +4,7 @@ import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter } from "expo-router";
-import EventCover from "@/src/components/EventCover";
+import { EventDay } from "@/src/components/EventText";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
@@ -78,7 +78,7 @@ export default function CulturaScreen() {
         {events && events.length === 0 ? <Text style={styles.empty}>{t(lang, "empty_events")}</Text> : null}
         {(events || []).slice(0, shown).map((ev) => (
           <Pressable key={ev.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: ev.id } })} style={styles.row} testID={`cultura-event-${ev.id}`}>
-            <EventCover uri={ev.image_url} seed={ev.id} moodId="mood-culture" style={styles.img} small />
+            <EventDay id={ev.id} start={ev.start_datetime} end={ev.end_datetime} lang={lang} style={styles.img} />
             <View style={{ flex: 1, paddingVertical: spacing.sm }}>
               <Text style={styles.date}>{when(ev)}</Text>
               <Text style={styles.name} numberOfLines={2}>{localizedTitle(lang as Lang, ev)}</Text>
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   section: { fontFamily: accentFont(), fontSize: 18, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
   text: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginBottom: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden", paddingRight: spacing.md, marginBottom: spacing.md },
-  img: { width: 96, height: 96, backgroundColor: colors.surfaceTertiary },
+  img: { width: 76, alignSelf: "stretch", borderRadius: 0 },
   date: { fontFamily: font(600), fontSize: 12.5, color: BRAND_GREEN },
   name: { fontFamily: font(600), fontSize: 14.5, lineHeight: 19, color: colors.onSurfaceTertiary, marginTop: 1 },
   place: { fontFamily: font(400), fontSize: 12.5, color: colors.onSurfaceTertiary, marginTop: 2 },

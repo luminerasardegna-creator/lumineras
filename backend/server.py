@@ -33,7 +33,6 @@ from core import (
 )
 from translate import translate_text, translate_event_bg, translate_event_all
 from venue import venue_kind, drawing
-from own_cover import API_BASE, event_photo, event_picture, picture, place_picture
 from scraping import (
     is_placeholder_image,
     _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
@@ -186,9 +185,9 @@ class EventOut(BaseModel):
     featured_until: Optional[datetime] = None
 
     @model_validator(mode="after")
-    def _our_picture(self):
-        """Photos and posters of other people are never shown: every event has a picture drawn by LUMI."""
-        self.image_url = event_picture(self.__dict__)
+    def _no_picture(self):
+        """Events are shown with words only: photos and posters of other people, still in the database, never leave it."""
+        self.image_url = None
         return self
 
 
@@ -207,8 +206,8 @@ class POIOut(BaseModel):
     recommended_for: List[str] = []
 
     @model_validator(mode="after")
-    def _our_picture(self):
-        self.image_url = place_picture(self.__dict__)
+    def _no_picture(self):
+        self.image_url = None
         return self
 
 
@@ -1045,9 +1044,7 @@ async def holiday_events():
     start = max(f"{year}-12-20", now.date().isoformat())
     before = await db.events.find({**base, "start_datetime": {"$gte": start, "$lt": f"{year}-12-31"}}, {"_id": 0}).sort("start_datetime", 1).to_list(150)
     nye = _dedupe_new_year([e for e in nye if e.get("latitude") is not None and e.get("longitude") is not None])
-    keys = ("id", "title_it", "title_en", "title_de", "title_fr", "title_es", "location_name", "city", "start_datetime", "image_url")
-    for e in nye + before:
-        e["image_url"] = event_picture(e)
+    keys = ("id", "title_it", "title_en", "title_de", "title_fr", "title_es", "location_name", "city", "start_datetime")
     return {"capodanno": [{k: e.get(k) for k in keys} for e in nye], "feste": [{k: e.get(k) for k in keys} for e in before]}
 
 
@@ -1177,7 +1174,7 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
         "is_free": body.is_free,
         "price": body.price if not body.is_free else None,
         "ticket_link": body.ticket_link,
-        "image_url": None,  # drawn by LUMI (own_cover.py)
+        "image_url": None,  # events are shown with words only
         "mood_ids": body.mood_ids,
         "time_preset": body.time_preset,
         "status": "approved" if user.get("role") == "admin" else "pending",
@@ -2064,15 +2061,6 @@ def _get_object(path: str):
     return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
 
 
-@api.get("/copertine/{name}")
-async def own_cover(name: str):
-    """Pictures of events and places, drawn by LUMI. Same address, same picture: browsers keep it."""
-    jpg = await run_in_threadpool(picture, name)
-    if not jpg:
-        raise HTTPException(404, "File non trovato")
-    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=2592000, immutable", "Access-Control-Allow-Origin": "*"})
-
-
 @api.get("/files/{path:path}")
 async def get_file(path: str):
     """Public read for profile photos. Pictures and posters sent with the events in the past stay stored but are no longer shown."""
@@ -2146,7 +2134,7 @@ async def share_event_page(event_id: str, request: Request):
         pass
     desc = f"📅 {dt} · 📍 {d.get('location_name', '')}"
     return HTMLResponse(_share_html(
-        d.get("title_it") or "Evento", desc, event_picture(d),
+        d.get("title_it") or "Evento", desc, f"{base}/api/share/event/{event_id}/card.png",
         f"{APP_URL}/event/{event_id}", f"{base}/api/share/event/{event_id}",
     ))
 
@@ -2290,11 +2278,10 @@ async def share_two_days_story(zone: str, request: Request, info: int = 0, stile
                            for e, lab in shown]}
     items = []
     for e, lab in shown:
-        photo = await run_in_threadpool(event_photo, e)
         t = e["_time"]
         t = f"{lab} {t}" if re.match(r"\d", t) else (lab if t != "In corso" else "IN CORSO")
         town = e.get("city") or e.get("location_name") or ""
-        items.append({"time": t, "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
+        items.append({"time": t, "title": e.get("title_it") or e.get("title") or "", "town": town})
     now = datetime.now(ZoneInfo("Europe/Rome"))
     tm = now + timedelta(days=1)
     if now.month == tm.month:
@@ -2316,9 +2303,8 @@ async def share_today_story(zone: str, request: Request):
     shown = [e for e in evs if "cinema" not in str(e.get("source_name") or "").lower()][:6]
     items = []
     for e in shown:
-        photo = await run_in_threadpool(event_photo, e)
         town = e.get("city") or e.get("location_name") or ""
-        items.append({"time": e["_time"], "title": e.get("title_it") or e.get("title") or "", "town": town, "photo": photo})
+        items.append({"time": e["_time"], "title": e.get("title_it") or e.get("title") or "", "town": town})
     now = datetime.now(ZoneInfo("Europe/Rome"))
     sub = f"{_IT_WEEKDAYS[now.weekday()]} {now.day} {_IT_MONTHS[now.month - 1]}"
     jpg = await run_in_threadpool(render_today_grid, z["label"], sub, items, max(0, len(evs) - len(shown)))
@@ -2516,13 +2502,11 @@ async def share_event_card(event_id: str, request: Request):
     if not d:
         raise HTTPException(404, "Event not found")
     base = _share_base(request)
-    photo = await run_in_threadpool(event_photo, d)
     png = await run_in_threadpool(
         _render_share_card,
         "LUMI · EVENTI IN SARDEGNA", d.get("title_it") or "Evento", _it_datetime(d.get("start_datetime", "")),
         (d.get("location_name") or "Sardegna")[:40],
         f"{base}/api/share/event/{event_id}",
-        photo,
     )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
@@ -2556,8 +2540,7 @@ async def share_event_story(event_id: str, request: Request):
     d = await db.events.find_one({"id": event_id, "status": "approved"}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Event not found")
-    photo = await run_in_threadpool(event_photo, d)
-    jpg = await run_in_threadpool(render_story, d.get("title_it") or "Evento", _story_when(d), _story_place(d), photo)
+    jpg = await run_in_threadpool(render_story, d.get("title_it") or "Evento", _story_when(d), _story_place(d))
     return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
@@ -3019,25 +3002,25 @@ async def sustainability(lang: str = "it"):
          "text": {"it": "Mantieni la distanza dalla fauna selvatica e non dare loro cibo.", "en": "Keep your distance from wildlife and do not feed the animals.", "de": "Halte Abstand zu Wildtieren und füttere sie nicht.", "fr": "Gardez vos distances avec la faune sauvage et ne la nourrissez pas.", "es": "Mantén la distancia con la fauna salvaje y no le des comida."}},
     ]
     articles_src = [
-        {"source": "UN Tourism (UNWTO)", "url": "https://www.unwto.org/sustainable-development", "image": f"{API_BASE}/api/copertine/sardegna_natura_0.jpg",
+        {"source": "UN Tourism (UNWTO)", "url": "https://www.unwto.org/sustainable-development",
          "category": {"it": "Principi", "en": "Principles", "de": "Prinzipien", "fr": "Principes", "es": "Principios"},
          "title": {"it": "Cos'è il turismo sostenibile", "en": "What sustainable tourism is", "de": "Was nachhaltiger Tourismus ist", "fr": "Qu'est-ce que le tourisme durable", "es": "Qué es el turismo sostenible"},
          "summary": {"it": "La definizione ufficiale e i principi del turismo che rispetta ambiente, comunità ed economia locale nel lungo periodo.", "en": "The official definition and principles of tourism that respects the environment, communities and the local economy over the long term.", "de": "Die offizielle Definition und die Prinzipien eines Tourismus, der Umwelt, Gemeinschaften und lokale Wirtschaft langfristig respektiert.", "fr": "La définition officielle et les principes d'un tourisme qui respecte l'environnement, les communautés et l'économie locale sur le long terme.", "es": "La definición oficial y los principios de un turismo que respeta el medio ambiente, las comunidades y la economía local a largo plazo."}},
-        {"source": "FEE Italia", "url": "https://www.bandierablu.org/", "image": f"{API_BASE}/api/copertine/sardegna_natura_1.jpg",
+        {"source": "FEE Italia", "url": "https://www.bandierablu.org/",
          "category": {"it": "Certificazioni", "en": "Certifications", "de": "Zertifizierungen", "fr": "Certifications", "es": "Certificaciones"},
          "title": {"it": "Bandiere Blu: spiagge e approdi certificati", "en": "Blue Flags: certified beaches and marinas", "de": "Blaue Flaggen: zertifizierte Strände und Häfen", "fr": "Pavillons Bleus : plages et ports certifiés", "es": "Banderas Azules: playas y puertos certificados"},
          "summary": {"it": "Il programma internazionale che premia le località costiere per qualità delle acque e gestione ambientale.", "en": "The international programme that rewards coastal spots for water quality and environmental management.", "de": "Das internationale Programm, das Küstenorte für Wasserqualität und Umweltmanagement auszeichnet.", "fr": "Le programme international qui récompense les sites côtiers pour la qualité de l'eau et la gestion environnementale.", "es": "El programa internacional que premia a las localidades costeras por la calidad del agua y la gestión ambiental."}},
-        {"source": "Sardegna Turismo", "url": "https://www.sardegnaturismo.it/", "image": f"{API_BASE}/api/copertine/sardegna_natura_2.jpg",
+        {"source": "Sardegna Turismo", "url": "https://www.sardegnaturismo.it/",
          "category": {"it": "Natura", "en": "Nature", "de": "Natur", "fr": "Nature", "es": "Naturaleza"},
          "title": {"it": "Aree protette e parchi della Sardegna", "en": "Protected areas and parks of Sardinia", "de": "Schutzgebiete und Parks Sardiniens", "fr": "Aires protégées et parcs de la Sardaigne", "es": "Áreas protegidas y parques de Cerdeña"},
          "summary": {"it": "Guida ai parchi nazionali e regionali dell'isola e a come visitarli riducendo l'impatto sul territorio.", "en": "A guide to the island's national and regional parks and how to visit them while reducing your impact.", "de": "Ein Leitfaden zu den National- und Regionalparks der Insel und wie man sie besucht, ohne die Umwelt zu belasten.", "fr": "Un guide des parcs nationaux et régionaux de l'île et comment les visiter en réduisant votre impact.", "es": "Una guía de los parques nacionales y regionales de la isla y cómo visitarlos reduciendo el impacto."}},
-        {"source": "Legambiente", "url": "https://www.legambiente.it/", "image": f"{API_BASE}/api/copertine/sardegna_natura_3.jpg",
+        {"source": "Legambiente", "url": "https://www.legambiente.it/",
          "category": {"it": "Comportamenti", "en": "Behaviours", "de": "Verhalten", "fr": "Comportements", "es": "Comportamientos"},
          "title": {"it": "Ridurre la plastica in viaggio", "en": "Reducing plastic while travelling", "de": "Plastik auf Reisen reduzieren", "fr": "Réduire le plastique en voyage", "es": "Reducir el plástico al viajar"},
          "summary": {"it": "Consigli pratici e campagne per limitare i rifiuti plastici lungo le coste e nelle aree naturali.", "en": "Practical tips and campaigns to limit plastic waste along the coasts and in natural areas.", "de": "Praktische Tipps und Kampagnen zur Reduzierung von Plastikmüll an den Küsten und in Naturgebieten.", "fr": "Conseils pratiques et campagnes pour limiter les déchets plastiques le long des côtes et dans les espaces naturels.", "es": "Consejos prácticos y campañas para limitar los residuos plásticos en las costas y en las áreas naturales."}},
     ]
     tips = [{"icon": t["icon"], "title": L(t["title"]), "text": L(t["text"])} for t in tips_src]
-    articles = [{"title": L(a["title"]), "source": a["source"], "summary": L(a["summary"]), "url": a["url"], "image": a["image"], "category": L(a["category"])} for a in articles_src]
+    articles = [{"title": L(a["title"]), "source": a["source"], "summary": L(a["summary"]), "url": a["url"], "category": L(a["category"])} for a in articles_src]
     return {"tips": tips, "articles": articles}
 
 
@@ -3335,7 +3318,7 @@ async def get_favorites(user: dict = Depends(get_current_user)):
     events = await db.events.find({"id": {"$in": event_ids}}, {"_id": 0}).to_list(1000)
     mesa = await db.mesa.find({"id": {"$in": mesa_ids}}, {"_id": 0}).to_list(1000)
     for e in events:
-        e["image_url"] = event_picture(e)
+        e["image_url"] = None
     for m in mesa:
         m["restaurant_image"] = None
         m["seats_taken"] = len(m.get("attendees", []))
@@ -4046,17 +4029,16 @@ async def _itinerary_places(body, events: list, center=None, max_km: float = 35)
     st = nearest(ST_PLACES)[:14]
     pois = nearest(await db.pois.find({"kind": {"$ne": "restaurant"}, "source_url": {"$nin": [None, ""]}}, {"_id": 0}).to_list(500))
     pois = [p for p in pois if all(haversine_km(p["latitude"], p["longitude"], s["latitude"], s["longitude"]) > 0.5 for s in st)][:4]
-    keys = ("id", "name", "kind", "city", "latitude", "longitude", "themes", "description", "image_url", "source_name", "source_url")
-    return [{**{k: p.get(k) for k in keys}, "image_url": place_picture(p)} for p in st + pois]
+    keys = ("id", "name", "kind", "city", "latitude", "longitude", "themes", "description", "source_name", "source_url")
+    return [{k: p.get(k) for k in keys} for p in st + pois]
 
 
 def _our_steps(d: dict) -> dict:
     """Itineraries saved in the past hold the addresses of other people's photos."""
     for step in d.get("steps") or []:
-        if step.get("event"):
-            step["event"]["image_url"] = event_picture({**step["event"], "title_it": step.get("title")})
-        if step.get("place"):
-            step["place"]["image_url"] = place_picture(step["place"])
+        for k in ("event", "place"):
+            if step.get(k):
+                step[k].pop("image_url", None)
     return d
 
 
@@ -4116,7 +4098,7 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(require_adult)):
             step["day"] = 1
         ev = by_id.get(step.get("event_id"))
         if ev:
-            step["event"] = {"id": ev["id"], "image_url": event_picture(ev), "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
+            step["event"] = {"id": ev["id"], "location_name": ev.get("location_name"), "start_datetime": ev.get("start_datetime")}
         elif step.get("place_id") in places_by_id:
             step["place"] = places_by_id[step["place_id"]]
     steps = sorted(data.get("itinerary") or [], key=lambda s: s.get("day", 1))
@@ -4214,7 +4196,6 @@ async def ai_recommendations(lat: Optional[float] = None, lon: Optional[float] =
             "event_id": ev["id"],
             "reason": r.get("reason", ""),
             "title": ev.get(f"title_{lang}") or ev.get("title_it"),
-            "image_url": event_picture(ev),
             "location_name": ev.get("location_name"),
             "start_datetime": ev.get("start_datetime"),
         })

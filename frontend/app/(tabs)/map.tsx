@@ -9,7 +9,7 @@ import { useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE, INK, LUCE, ON_DARK, WINE, monoFont, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import EventCover from "@/src/components/EventCover";
+import { EventDay } from "@/src/components/EventText";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
 import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
@@ -132,7 +132,7 @@ export default function MapScreen() {
       if (msg.type === "select") {
         if (String(msg.id).startsWith("museum-")) {
           const p = museums.find((x) => x.id === msg.id);
-          if (p) router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", image_url: p.image_url || "", lat: String(p.latitude), lon: String(p.longitude) } });
+          if (p) router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", lat: String(p.latitude), lon: String(p.longitude) } });
           return;
         }
         const ev = [...top, ...others].find((x) => x.id === msg.id);
@@ -146,7 +146,7 @@ export default function MapScreen() {
 
   const featuredCard = (e: EventT, width?: number) => (
     <Pressable key={e.id} onPress={() => openFeatured(e)} style={[styles.topCard, width ? { width } : null]} testID={`featured-${e.id}`}>
-      <EventCover uri={e.image_url} seed={e.id} label={e.location_name} moodId={e.mood_ids?.[0]} style={styles.topImg} />
+      <EventDay id={e.id} start={e.start_datetime} lang={lang} />
       <View style={{ flex: 1 }}>
         <View style={styles.topLabelRow}>
           <Ionicons name="star" size={11} color={WINE} />
@@ -422,7 +422,6 @@ const styles = StyleSheet.create({
   topStrip: { position: "absolute", top: 10, left: 0, right: 0, flexGrow: 0 },
   topStripIn: { paddingHorizontal: 10, gap: spacing.sm },
   topCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, paddingRight: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: INK, boxShadow: "0px 0px 14px rgba(255,240,166,0.8)" },
-  topImg: { width: 56, height: 56, borderRadius: radius.sm, overflow: "hidden" },
   topLabelRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   topLabel: { fontFamily: font(600), fontSize: 11, color: WINE },
   topTitle: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },

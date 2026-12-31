@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Image } from "expo-image";
+import { EventDay } from "@/src/components/EventText";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME } from "@/src/theme";
@@ -53,7 +53,7 @@ export default function MyFavoritesScreen() {
         style={[styles.row, dim && { opacity: 0.55 }]}
         testID={`fav-event-${e.id}`}
       >
-        <Image source={{ uri: e.image_url }} style={styles.img} contentFit="cover" />
+        <EventDay id={e.id} start={e.start_datetime} end={e.end_datetime} lang={lang} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={styles.title} numberOfLines={2}>{localizedTitle(lang as Lang, e)}</Text>
           <View style={styles.metaRow}>
@@ -122,7 +122,6 @@ const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.xxxl, paddingHorizontal: spacing.xl },
   emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, textAlign: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.sm },
-  img: { width: 68, height: 68, borderRadius: radius.md },
   title: { fontFamily: font(600), fontSize: 14, color: colors.onSurface },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   date: { fontFamily: font(500), fontSize: 12, color: BRAND_GREEN },
