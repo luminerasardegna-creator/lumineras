@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "eventi-senza-orario": false
+    }
+  }
+}
