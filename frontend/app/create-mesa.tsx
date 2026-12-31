@@ -50,7 +50,7 @@ export default function CreateMesaScreen() {
       const r = await apiFetch(`/api/mesa/${editId}`);
       if (!r.ok) return;
       const m = await r.json();
-      setSelected({ id: "edit", name: m.restaurant_name, latitude: m.restaurant_lat, longitude: m.restaurant_lon, address: m.restaurant_address || "", distance_km: 0 });
+      setSelected({ id: "edit", name: m.restaurant_name, latitude: m.restaurant_lat, longitude: m.restaurant_lon, address: m.restaurant_address || "", distance_km: 0, cuisine: m.restaurant_kind });
       setSeats(m.seats_total);
       setNote(m.note || "");
       setLocalFood(!!m.local_food);
@@ -119,6 +119,7 @@ export default function CreateMesaScreen() {
       restaurant_lat: selected.latitude,
       restaurant_lon: selected.longitude,
       restaurant_address: selected.address || "",
+      restaurant_kind: (selected.cuisine || "").slice(0, 40),
       datetime: d.toISOString(),
       seats_total: seats,
       note,

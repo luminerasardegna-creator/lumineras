@@ -32,6 +32,7 @@ from core import (
     haversine_km, _strip_id,
 )
 from translate import translate_text, translate_event_bg, translate_event_all
+from venue import venue_kind, own_photo, drawing
 from scraping import (
     is_placeholder_image,
     _geocode, _fetch_url_meta, _fetch_url_text, _clean_image_url, _image_catalog,
@@ -246,6 +247,7 @@ class MesaCreate(BaseModel):
     restaurant_lon: float
     restaurant_address: str = ""
     restaurant_image: Optional[str] = None
+    restaurant_kind: Optional[str] = Field(default=None, max_length=40)
     datetime: datetime
     seats_total: int = Field(ge=2, le=20)
     note: str = ""
@@ -259,6 +261,7 @@ class MesaOut(BaseModel):
     restaurant_lon: float
     restaurant_address: str = ""
     restaurant_image: Optional[str] = None
+    restaurant_kind: str = "ristorante"
     datetime: datetime
     seats_total: int
     note: str = ""
@@ -2360,7 +2363,7 @@ async def share_mesa_story(mesa_id: str, request: Request):
     place = d.get("restaurant_address") or ""
     photo = None
     base = _share_base(request)
-    img_url = _abs_img(base, d.get("restaurant_image"))
+    img_url = _abs_img(base, own_photo(d.get("restaurant_image")))
     if img_url and (img_url.startswith(base + "/") or await run_in_threadpool(is_public_url, img_url)):
         try:
             import httpx
@@ -2370,6 +2373,8 @@ async def share_mesa_story(mesa_id: str, request: Request):
                     photo = r.content
         except Exception:
             pass
+    if not photo:
+        photo = drawing(venue_kind(d.get("restaurant_name") or "", d.get("restaurant_kind")))
     title = f"Sa Mesa · {d.get('restaurant_name') or 'LUMI'}"
     jpg = await run_in_threadpool(render_story, title, when, place, photo)
     return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
@@ -2926,6 +2931,8 @@ def _mesa_out(doc: dict, viewer: Optional[dict] = None, public: bool = False) ->
         # names of the people at a table are shown only to registered users
         doc["attendees"] = [{"id": f"anon-{i}", "name": ""} for i, _ in enumerate(doc.get("attendees", []))]
     doc["seats_taken"] = len(doc.get("attendees", []))
+    doc["restaurant_kind"] = venue_kind(doc.get("restaurant_name", ""), doc.get("restaurant_kind"))
+    doc["restaurant_image"] = own_photo(doc.get("restaurant_image"))
     doc.setdefault("local_food", False)
     doc.setdefault("sustainability_avg", 0)
     doc.setdefault("sustainability_count", 0)
@@ -2986,6 +2993,7 @@ async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
         "restaurant_lon": body.restaurant_lon,
         "restaurant_address": body.restaurant_address,
         "restaurant_image": body.restaurant_image,
+        "restaurant_kind": body.restaurant_kind,
         "datetime": body.datetime.isoformat(),
         "seats_total": body.seats_total,
         "note": body.note,
@@ -2998,20 +3006,8 @@ async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
         "created_at": now.isoformat(),
     }
     await db.mesa.insert_one(dict(doc))
-    # fetch a real venue photo in the background so mesa creation stays fast
-    if not body.restaurant_image:
-        asyncio.create_task(_fill_mesa_photo(mid, body.restaurant_lat, body.restaurant_lon, body.restaurant_name))
     asyncio.create_task(_mesa_confirm(user, doc))
     return _mesa_out(await _nick_mesa(doc))
-
-
-async def _fill_mesa_photo(mesa_id: str, lat: float, lon: float, name: str):
-    try:
-        img = await _place_photo(lat, lon, name)
-        if img:
-            await db.mesa.update_one({"id": mesa_id}, {"$set": {"restaurant_image": img}})
-    except Exception as e:
-        log.warning(f"fill_mesa_photo error: {e}")
 
 
 @api.get("/mesa/{mesa_id}", response_model=MesaOut)
@@ -3128,6 +3124,7 @@ class MesaUpdate(BaseModel):
     restaurant_lat: Optional[float] = None
     restaurant_lon: Optional[float] = None
     restaurant_address: Optional[str] = None
+    restaurant_kind: Optional[str] = Field(default=None, max_length=40)
     datetime: Optional[datetime] = None
     seats_total: Optional[int] = Field(default=None, ge=2, le=20)
     note: Optional[str] = None
@@ -3150,6 +3147,8 @@ async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_c
         upd["restaurant_lon"] = body.restaurant_lon
     if body.restaurant_address is not None:
         upd["restaurant_address"] = body.restaurant_address
+    if body.restaurant_kind is not None:
+        upd["restaurant_kind"] = body.restaurant_kind
     if body.datetime is not None:
         upd["datetime"] = body.datetime.isoformat()
     if body.note is not None:
@@ -3161,14 +3160,9 @@ async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_c
         if body.seats_total < taken:
             raise HTTPException(400, f"Ci sono già {taken} partecipanti")
         upd["seats_total"] = body.seats_total
-    # if location changed, refresh photo in background
-    loc_changed = ("restaurant_lat" in upd or "restaurant_lon" in upd)
     if upd:
         await db.mesa.update_one({"id": mesa_id}, {"$set": upd})
         d.update(upd)
-    if loc_changed:
-        upd_name = upd.get("restaurant_name", d.get("restaurant_name", ""))
-        asyncio.create_task(_fill_mesa_photo(mesa_id, d["restaurant_lat"], d["restaurant_lon"], upd_name))
     return _mesa_out(await _nick_mesa(d))
 
 
