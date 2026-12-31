@@ -29,5 +29,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "regole-e-segnalazioni": false
+    }
+  }
 }
