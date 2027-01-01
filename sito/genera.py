@@ -17,14 +17,17 @@ from pathlib import Path
 
 QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
-from seo_layout import (EMAIL, FIXED, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, app_link, crumbs, day_text, e, fixed_path, home, layout,  # noqa: E402
+from seo_layout import (EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, app_link, crumbs, day_text, e, fixed_path, home, layout,  # noqa: E402
                         ld, list_path, root)
+from seo_zones import W, ZONE_TEXT, ZONES, zone_part  # noqa: E402
 from articoli import ARTICOLI, PAROLE, SOCIAL, copertina, leggi, riga, percorsi, percorso  # noqa: E402
 from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, L, PUBLISH  # noqa: E402
 
 FUORI = QUI / "pubblico"
 API = "https://lumi-backend-w4ic.onrender.com/api/pagine"
 CITTA = [("Cagliari", "cagliari"), ("Sassari", "sassari"), ("Alghero", "alghero"), ("Olbia", "olbia"), ("Nuoro", "nuoro"), ("Oristano", "oristano"), ("Bosa", "bosa"), ("Carbonia", "carbonia")]
+# vecchi indirizzi e indirizzi facili da scrivere: portano alla pagina vera, che resta una sola. Non togliere quelli già usciti
+SCORCIATOIE = {f"/eventi/{vecchio}": f"/{nuovo}" for vecchio, nuovo in FLAT.items()} | {"/pubblica-evento": "/segnala-evento", "/eventi-sardegna": "/eventi", "/eventi-alghero": "/eventi/alghero"}
 MINIMO = 30_000  # byte sotto cui l'immagine di anteprima e' sicuramente sbagliata
 
 
@@ -71,6 +74,11 @@ def testata(html: str, lang: str, title: str, desc: str, path: str, paths: dict,
     return html.replace("</head>", extra + "</head>", 1)
 
 
+def words_home(t: str, lang: str) -> str:
+    """[parole] = collegamento alla pagina del weekend."""
+    return re.sub(r"\[(.+?)\]", lambda m: f'<a href="{list_path(lang, WHEN["weekend"][lang])}">{m[1]}</a>', e(t))
+
+
 def fai_home(lang: str):
     w, h = T[lang], HOME[lang]
     html = pulisci((QUI / "origine" / f'{"index" if lang == "it" else lang}.html').read_text(encoding="utf-8"))
@@ -81,10 +89,14 @@ def fai_home(lang: str):
     voci = [(w["today"], list_path(lang, WHEN["today"][lang])), (w["weekend"], list_path(lang, WHEN["weekend"][lang])), (w["all"], list_path(lang))]
     voci += [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()] + [(n, list_path(lang, s)) for n, s in CITTA]
     voci += [(w["feasts"], fixed_path(lang, "feasts")), (w["articles"], fixed_path(lang, "articles"))]
-    cerca = (f'<section id="cerca">\n  <h2>{e(h["cerca"])}</h2>\n  <p>{e(h["app"])}</p>\n  <ul>' + "".join(f'<li><a href="{p}">{e(n)}</a></li>' for n, p in voci) + "</ul>\n</section>\n\n")
-    assert '<section id="partecipa">' in html
-    html = html.replace('<section id="partecipa">', cerca + '<section id="partecipa">', 1)
-    html, n = re.subn(r'(<p class="lingue">)', lambda m: '<p>' + " ".join(f'<a href="{fixed_path(lang, k)}">{e(w[k])}</a>' for k in ("about", "feasts", "articles", "publish")) + '</p>\n  ' + m[1], html, count=1)
+    cerca = (f'<section id="cerca">\n  <h2>{e(h["cerca"])}</h2>\n  <p>{e(h["app"])}</p>\n  <dl>' + "".join(
+        f'<div><dt><a href="{list_path(lang, zone_part(z, lang))}">{e(ZONE_TEXT[lang][z][0])}</a></dt><dd>{e(x)}</dd></div>' for z, x in zip(ZONES, h["zone"]))
+        + f'</dl>\n  <p>{words_home(h["weekend"], lang)}</p>\n  <ul>' + "".join(f'<li><a href="{p}">{e(n)}</a></li>' for n, p in voci) + "</ul>\n</section>\n\n")
+    assert html.count('href="https://lumi.luminerasardegna.it/create-event') == 1
+    html = re.sub(r'href="https://lumi\.luminerasardegna\.it/create-event[^"]*"', f'href="{fixed_path(lang, "publish")}"', html)
+    assert '<section id="app">' in html
+    html = html.replace('<section id="app">', cerca + '<section id="app">', 1)
+    html, n = re.subn(r'(<p class="lingue">)', lambda m: '<p>' + " ".join(f'<a href="{fixed_path(lang, k)}">{e(w["submit" if k == "publish" else k])}</a>' for k in ("about", "feasts", "articles", "publish")) + '</p>\n  ' + m[1], html, count=1)
     assert n == 1
     if lang == "it":   # prima visita: si apre la lingua del telefono; i motori di ricerca restano qui
         html = html.replace('<link rel="icon"', (QUI / "origine" / "lingua.html").read_text(encoding="utf-8") + '<link rel="icon"', 1)
@@ -130,11 +142,13 @@ def fai_fisse(lang: str):
     w = T[lang]
     titolo, desc, intro, bs = ABOUT[lang]
     fissa(lang, "about", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{testo(intro)}</p>\n{blocchi(bs)}\n<p class="tasti"><a class="tasto" href="{list_path(lang)}">{e(w["all"])}</a>'
-          f'<a class="tasto chiaro" href="{fixed_path(lang, "publish")}">{e(w["publish"])}</a></p>', "AboutPage")
+          f'<a class="tasto chiaro" href="{fixed_path(lang, "publish")}">{e(w["submit"])}</a></p>', "AboutPage")
 
     titolo, desc, intro, bottone, bs = PUBLISH[lang]
     tasto = f'<p><a class="tasto" href="{app_link(lang, "/create-event")}">{e(bottone)}</a></p>'
-    fissa(lang, "publish", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{testo(intro)}</p>\n{tasto}\n{blocchi(bs)}\n{tasto}')
+    badge = f'<p><img src="/img/badge-{lang}.png" width="240" height="72" alt="{e(W[lang]["badge_alt"])}"></p>'
+    corpo = blocchi(bs).replace("<bottone></bottone>", tasto).replace("<badge></badge>", badge)
+    fissa(lang, "publish", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{testo(intro)}</p>\n{tasto}\n{corpo}')
 
     i = L.index(lang)
     titolo, desc, intro, teste, avviso, fonte, ora = FEASTS[lang]
@@ -143,6 +157,14 @@ def fai_fisse(lang: str):
     fissa(lang, "feasts", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{e(intro)}</p>\n<p><a class="tasto" href="{list_path(lang, THEMES["tradition"][lang])}">{e(ora)}</a></p>\n'
           f'<div class="tabella"><table><thead><tr>{"".join(f"<th>{e(t)}</th>" for t in teste)}</tr></thead><tbody>\n{righe}</tbody></table></div>\n<h2>{e(w["articles"])}</h2>\n{elenco(lang)}\n'
           f'<p class="nota">{e(avviso)} {e(fonte)}<a href="{FONTE_FESTE[lang]}">SardegnaTurismo</a>.</p>', "CollectionPage")
+
+
+def fai_link():
+    """/link: la pagina per la bio di Instagram, solo quattro tasti. Fuori dai motori di ricerca: non dice niente di nuovo."""
+    voci = [("Eventi di questo weekend", list_path("it", "weekend")), ("Cerca per zona o paese", list_path("it") + "#zone"), ("Segnala il tuo evento, gratis", fixed_path("it", "publish")),
+            ("Calendario completo", list_path("it"))]
+    corpo = '<h1>Lumi, eventi in Sardegna</h1>\n<p class="link">' + "".join(f'<a class="tasto{" luce" if not i else ""}" href="{p}">{e(n)}</a>' for i, (n, p) in enumerate(voci)) + "</p>"
+    scrivi("/link", layout("it", "Lumi, eventi in Sardegna: i link", "Eventi del weekend, zone, calendario completo e segnalazione gratuita: da qui parti per tutto Lumi.", "/link", {}, corpo, robots="noindex,follow"))
 
 
 # --------------------- articoli ---------------------
@@ -157,7 +179,7 @@ def condividi(nome: str, lang: str) -> str:
                    for f, h in (("post", 1350), ("storia", 1920)))
     return (f'<section class="condividi" data-copiato="{e(s["copiato"])}">\n<h2>{e(s["invito"])}</h2>\n<p>{e(s["come"])}</p>\n'
             f'<p class="tasti"><button class="tasto" type="button" data-condividi hidden>{e(s["condividi"])}</button><button class="tasto chiaro" type="button" data-copia hidden>{e(s["copia"])}</button></p>\n'
-            f'<p class="nota" role="status"></p>\n<div class="copertine">{foto}</div>\n</section>\n<script src="/condividi.js?v=2" defer></script>')
+            f'<p class="nota" role="status"></p>\n<div class="copertine">{foto}</div>\n</section>\n<script src="/condividi.js?v=3" defer></script>')
 
 
 def fai_articoli(lang: str):
@@ -188,6 +210,7 @@ def fai_servizio():
     scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + "</urlset>\n")
     scrivi("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\nSitemap: {SITE}/sitemap-eventi.xml\n")
     voci = [("Eventi in Sardegna, prossimi 30 giorni", list_path("it")), ("Eventi di oggi", list_path("it", "oggi")), ("Eventi del weekend", list_path("it", "weekend")),
+            *[("Eventi " + ZONE_TEXT["it"][z][0], list_path("it", zone_part(z, "it"))) for z in ZONES],
             ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), *[(leggi(n, "it")[0], percorso("it", n)) for n in ARTICOLI], ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
             ("Events in Sardinia (English)", list_path("en")), ("Veranstaltungen auf Sardinien (Deutsch)", list_path("de")), ("Événements en Sardaigne (Français)", list_path("fr")), ("Eventos en Cerdeña (Español)", list_path("es"))]
     scrivi("llms.txt", "# Lumi\n\n> Lumi è la mappa gratuita degli eventi in Sardegna: sagre, serate, concerti, mostre e feste, paese per paese, in cinque lingue. Fa parte della rete Lumineras.\n\n"
@@ -197,10 +220,12 @@ def fai_servizio():
     for k in LANGS:
         regole += [{"source": f"{root(k)}/{LIST[k]}", "destination": f"{API}/{k}/lista"}, {"source": f"{root(k)}/{LIST[k]}/:parte", "destination": f"{API}/{k}/lista/:parte"},
                    {"source": f"{root(k)}/{ONE[k]}/:nome/:id", "destination": f"{API}/{k}/evento/:nome/:id"}]
+    regole += [{"source": f"/{nuovo}", "destination": f"{API}/it/lista/{parte}"} for parte, nuovo in FLAT.items()]
     # copertine degli eventi: stesso dominio delle pagine, altrimenti il telefono non le passa a Instagram
     regole.append({"source": "/copertine/:lingua/:id/:file", "destination": f"{API}/:lingua/copertina/:id/:file"})
     scrivi("vercel.json", json.dumps({
         "$schema": "https://openapi.vercel.sh/vercel.json", "framework": None, "buildCommand": None, "installCommand": None, "outputDirectory": ".",
+        "redirects": [{"source": a, "destination": b, "permanent": True} for a, b in SCORCIATOIE.items()],
         "rewrites": regole,
         "headers": [{"source": "/fonts/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}]},
                     {"source": "/img/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]}],
@@ -227,6 +252,7 @@ def main():
         fai_legale(k, "regole")
         fai_fisse(k)
         fai_articoli(k)
+    fai_link()
     fai_servizio()
     print(sum(1 for f in FUORI.rglob("*") if f.is_file()), "file in", FUORI)
 

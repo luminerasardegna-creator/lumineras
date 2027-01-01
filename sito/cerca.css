@@ -2,3 +2,5 @@
 #cerca{background:#fbfdf7}#cerca>p{max-width:56ch;font-size:16px;margin:24px 0 32px}
 #cerca ul{display:flex;flex-wrap:wrap;gap:10px}#cerca li a{display:flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid var(--ink);border-radius:22px;font:500 15px/1 var(--mono);text-decoration:none}
 #cerca li a:hover{background:var(--ink);color:var(--luce)}
+#cerca dl{margin:0 0 32px}#cerca dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:6px 24px;align-items:center;border-top:1.5px solid var(--ink);padding:16px 0}#cerca dl>div:last-child{border-bottom:1.5px solid var(--ink)}#cerca dt{font:900 clamp(22px,2.3vw,32px)/1.15 var(--deco)}#cerca dt a{text-decoration:none}#cerca dt a:hover{text-decoration:underline}#cerca dd{margin:0;max-width:60ch;font-size:15px}
+@media(max-width:760px){#cerca dl>div{grid-template-columns:minmax(0,1fr)}}

@@ -6,6 +6,8 @@ import re
 import unicodedata
 from html import escape
 
+from seo_zones import ZONE_TEXT, ZONES, zone_part
+
 SITE = "https://luminerasardegna.it"
 APP = "https://lumi.luminerasardegna.it"
 INSTAGRAM = "https://www.instagram.com/luminerasardegna/"
@@ -57,11 +59,16 @@ THEMES = {
     "nightlife": {"it": "serate-e-concerti", "en": "nightlife-and-concerts", "de": "nachtleben-und-konzerte", "fr": "soirees-et-concerts", "es": "noches-y-conciertos"},
     "food": {"it": "cibo-e-vino", "en": "food-and-wine", "de": "essen-und-wein", "fr": "gastronomie-et-vin", "es": "comida-y-vino"},
     "kids": {"it": "bambini-e-famiglie", "en": "kids-and-families", "de": "kinder-und-familien", "fr": "enfants-et-familles", "es": "ninos-y-familias"},
+    "wild": {"it": "sport-ed-escursioni", "en": "sport-and-hikes", "de": "sport-und-wanderungen", "fr": "sport-et-randonnees", "es": "deporte-y-excursiones"},
 }
+# The addresses people type, chosen by the owner (1/1/2027): Italian lists with a short address of their own. The old ones lead here (sito/genera.py)
+FLAT = {"weekend": "eventi-weekend-sardegna", "provincia-sassari": "eventi-sassari", "sud-sardegna": "eventi-cagliari", "provincia-gallura": "eventi-olbia-gallura",
+        "nuoro-barbagia-ogliastra": "eventi-nuoro-ogliastra", "provincia-oristano": "eventi-oristano", "sagre-e-tradizioni": "sagre-feste-sardegna",
+        "serate-e-concerti": "concerti-sardegna", "mostre-e-cultura": "mostre-cultura-sardegna"}
 FIXED = {
     "about": {"it": "chi-siamo", "en": "about", "de": "ueber-uns", "fr": "a-propos", "es": "quienes-somos"},
     "feasts": {"it": "feste-in-sardegna", "en": "sardinia-festivals", "de": "feste-auf-sardinien", "fr": "fetes-en-sardaigne", "es": "fiestas-en-cerdena"},
-    "publish": {"it": "pubblica-evento", "en": "publish-event", "de": "veranstaltung-eintragen", "fr": "publier-un-evenement", "es": "publicar-evento"},
+    "publish": {"it": "segnala-evento", "en": "publish-event", "de": "veranstaltung-eintragen", "fr": "publier-un-evenement", "es": "publicar-evento"},
     "articles": {"it": "articoli", "en": "articles", "de": "artikel", "fr": "articles", "es": "articulos"},
 }
 
@@ -75,6 +82,8 @@ def home(lang: str) -> str:
 
 
 def list_path(lang: str, part: str = "") -> str:
+    if lang == "it" and part in FLAT:
+        return "/" + FLAT[part]
     return f"{root(lang)}/{LIST[lang]}" + (f"/{part}" if part else "")
 
 
@@ -95,6 +104,7 @@ def fixed_path(lang: str, page: str) -> str:
 
 T = {
     "it": {
+        "th_wild": "Sport, escursioni e natura in Sardegna", "s_wild": "Sport ed escursioni", "copied_code": "Codice copiato", "zones": "Zone", "kinds": "Categorie", "submit": "Segnala un evento",
         "events": "Eventi", "today": "Oggi", "weekend": "Weekend", "feasts": "Feste dell’anno", "articles": "Articoli", "about": "Chi siamo", "publish": "Pubblica un evento",
         "open": "Apri Lumi", "home": "Lumi", "menu": "Menu principale", "language": "Lingua", "skip": "Vai al contenuto",
         "in_sardinia": "in Sardegna", "island": "Sardegna", "at": "a {x}", "in_area": "in {x}",
@@ -117,6 +127,7 @@ T = {
         "d_list": "{h}: {n} con date, luoghi e fonti. Sagre, serate, concerti e mostre su Lumi, la mappa gratuita degli eventi dell’isola.",
     },
     "en": {
+        "th_wild": "Sport, hikes and nature in Sardinia", "s_wild": "Sport and hikes", "copied_code": "Code copied", "zones": "Areas", "kinds": "Categories", "submit": "Submit an event",
         "events": "Events", "today": "Today", "weekend": "Weekend", "feasts": "Festivals of the year", "articles": "Articles", "about": "About", "publish": "Publish an event",
         "open": "Open Lumi", "home": "Lumi", "menu": "Main menu", "language": "Language", "skip": "Skip to content",
         "in_sardinia": "in Sardinia", "island": "Sardinia", "at": "in {x}", "in_area": "in {x}",
@@ -139,6 +150,7 @@ T = {
         "d_list": "{h}: {n} with dates, places and sources. Village festivals, concerts, nights out and exhibitions on Lumi, the island’s free event map.",
     },
     "de": {
+        "th_wild": "Sport, Wanderungen und Natur auf Sardinien", "s_wild": "Sport und Wanderungen", "copied_code": "Code kopiert", "zones": "Gebiete", "kinds": "Kategorien", "submit": "Veranstaltung melden",
         "events": "Veranstaltungen", "today": "Heute", "weekend": "Wochenende", "feasts": "Feste im Jahr", "articles": "Artikel", "about": "Über uns", "publish": "Veranstaltung eintragen",
         "open": "Lumi öffnen", "home": "Lumi", "menu": "Hauptmenü", "language": "Sprache", "skip": "Zum Inhalt",
         "in_sardinia": "auf Sardinien", "island": "Sardinien", "at": "in {x}", "in_area": "in {x}",
@@ -161,6 +173,7 @@ T = {
         "d_list": "{h}: {n} mit Datum, Ort und Quelle. Dorffeste, Konzerte, Abende und Ausstellungen auf Lumi, der kostenlosen Veranstaltungskarte der Insel.",
     },
     "fr": {
+        "th_wild": "Sport, randonnées et nature en Sardaigne", "s_wild": "Sport et randonnées", "copied_code": "Code copié", "zones": "Zones", "kinds": "Catégories", "submit": "Signaler un événement",
         "events": "Événements", "today": "Aujourd’hui", "weekend": "Week-end", "feasts": "Fêtes de l’année", "articles": "Articles", "about": "Qui sommes-nous", "publish": "Publier un événement",
         "open": "Ouvrir Lumi", "home": "Lumi", "menu": "Menu principal", "language": "Langue", "skip": "Aller au contenu",
         "in_sardinia": "en Sardaigne", "island": "Sardaigne", "at": "à {x}", "in_area": "– {x}",
@@ -183,6 +196,7 @@ T = {
         "d_list": "{h} : {n} avec dates, lieux et sources. Fêtes de village, concerts, soirées et expositions sur Lumi, la carte gratuite des événements de l’île.",
     },
     "es": {
+        "th_wild": "Deporte, excursiones y naturaleza en Cerdeña", "s_wild": "Deporte y excursiones", "copied_code": "Código copiado", "zones": "Zonas", "kinds": "Categorías", "submit": "Comunica un evento",
         "events": "Eventos", "today": "Hoy", "weekend": "Fin de semana", "feasts": "Fiestas del año", "articles": "Artículos", "about": "Quiénes somos", "publish": "Publica un evento",
         "open": "Abrir Lumi", "home": "Lumi", "menu": "Menú principal", "language": "Idioma", "skip": "Ir al contenido",
         "in_sardinia": "en Cerdeña", "island": "Cerdeña", "at": "en {x}", "in_area": "en {x}",
@@ -241,10 +255,15 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
         # someone who reads none of the five languages gets English when there is one
         alt += f'<link rel="alternate" hreflang="x-default" href="{SITE}{e(alternates.get("en") or alternates.get("it") or path)}">\n'
     langs = "".join(f'<a href="{e(alternates.get(k) or list_path(k))}" hreflang="{k}" lang="{k}"{" aria-current=true" if k == lang else ""}>{NAMES[k]}</a>' for k in LANGS)
-    menu = [(w["events"], list_path(lang)), (w["today"], list_path(lang, WHEN["today"][lang])), (w["weekend"], list_path(lang, WHEN["weekend"][lang])),
-            (w["feasts"], fixed_path(lang, "feasts")), (w["about"], fixed_path(lang, "about")), (w["publish"], fixed_path(lang, "publish"))]
-    links = "".join(f'<a href="{p}"{" aria-current=page" if p == path else ""}>{e(n)}</a>' for n, p in menu)
-    themes = "".join(f'<a href="{list_path(lang, s[lang])}">{e(w["s_" + k])}</a>' for k, s in THEMES.items())
+    def link(name, p):
+        return f'<a href="{p}"{" aria-current=page" if p == path else ""}>{e(name)}</a>'
+    zones = "".join(link(ZONE_TEXT[lang][z][0], list_path(lang, zone_part(z, lang))) for z in ZONES)
+    themes = "".join(link(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items())
+    weekend, about = link(w["weekend"], list_path(lang, WHEN["weekend"][lang])), link(w["about"], fixed_path(lang, "about"))
+    menu = (link(w["events"], list_path(lang)) + weekend + "".join(f'<details name="menu"><summary>{e(n)}</summary><div>{x}</div></details>' for n, x in ((w["zones"], zones), (w["kinds"], themes)))
+            + about + link(w["submit"], fixed_path(lang, "publish")))
+    links = (link(w["events"], list_path(lang)) + link(w["today"], list_path(lang, WHEN["today"][lang])) + weekend + link(w["feasts"], fixed_path(lang, "feasts")) + about
+             + link(w["submit"], fixed_path(lang, "publish")))
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
@@ -265,14 +284,14 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=3">
+<link rel="stylesheet" href="/pagine.css?v=4">
 {''.join(ld(d) for d in data)}
 </head>
 <body>
 <a class="salta" href="#testo">{e(w['skip'])}</a>
 <div class="cima" role="banner">
 <a class="logo" href="{home(lang)}">LUMI</a>
-<nav aria-label="{e(w['menu'])}">{links}</nav>
+<nav aria-label="{e(w['menu'])}">{menu}</nav>
 <a class="apri" href="{app_link(lang)}">{e(w['open'])}</a>
 </div>
 <main id="testo">
@@ -281,6 +300,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <footer>
 <p class="grande">Lumineras</p>
 <p>{e(w['foot'])}</p>
+<p class="fila">{zones}</p>
 <p class="fila">{themes}</p>
 <p class="fila">{links}<a href="{fixed_path(lang, "articles")}"{" aria-current=page" if fixed_path(lang, "articles") == path else ""}>{e(w["articles"])}</a><a href="{INSTAGRAM}">Instagram</a><a href="{root(lang)}/privacy.html">Privacy</a></p>
 <p class="fila" aria-label="{e(w['language'])}">{langs}</p>

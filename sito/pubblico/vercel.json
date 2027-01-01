@@ -4,6 +4,68 @@
   "buildCommand": null,
   "installCommand": null,
   "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/eventi/weekend",
+      "destination": "/eventi-weekend-sardegna",
+      "permanent": true
+    },
+    {
+      "source": "/eventi/provincia-sassari",
+      "destination": "/eventi-sassari",
+      "permanent": true
+    },
+    {
+      "source": "/eventi/sud-sardegna",
+      "destination": "/eventi-cagliari",
+      "permanent": true
+    },
+    {
+      "source": "/eventi/provincia-gallura",
+      "destination": "/eventi-olbia-gallura",
+      "permanent": true
+    },
+    {
+      "source": "/eventi/nuoro-barbagia-ogliastra",
+      "destination": "/eventi-nuoro-ogliastra",
+      "permanent": true
+    },
+    {
+      "source": "/eventi/provincia-oristano",
+      "destination": "/eventi-oristano",
+      "permanent": true
+    },
+    {
+      "source": "/eventi/sagre-e-tradizioni",
+      "destination": "/sagre-feste-sardegna",
+      "permanent": true
+    },
+    {
+      "source": "/eventi/serate-e-concerti",
+      "destination": "/concerti-sardegna",
+      "permanent": true
+    },
+    {
+      "source": "/eventi/mostre-e-cultura",
+      "destination": "/mostre-cultura-sardegna",
+      "permanent": true
+    },
+    {
+      "source": "/pubblica-evento",
+      "destination": "/segnala-evento",
+      "permanent": true
+    },
+    {
+      "source": "/eventi-sardegna",
+      "destination": "/eventi",
+      "permanent": true
+    },
+    {
+      "source": "/eventi-alghero",
+      "destination": "/eventi/alghero",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/sitemap-eventi.xml",
@@ -68,6 +130,42 @@
     {
       "source": "/es/evento/:nome/:id",
       "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/es/evento/:nome/:id"
+    },
+    {
+      "source": "/eventi-weekend-sardegna",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/weekend"
+    },
+    {
+      "source": "/eventi-sassari",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/provincia-sassari"
+    },
+    {
+      "source": "/eventi-cagliari",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/sud-sardegna"
+    },
+    {
+      "source": "/eventi-olbia-gallura",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/provincia-gallura"
+    },
+    {
+      "source": "/eventi-nuoro-ogliastra",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/nuoro-barbagia-ogliastra"
+    },
+    {
+      "source": "/eventi-oristano",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/provincia-oristano"
+    },
+    {
+      "source": "/sagre-feste-sardegna",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/sagre-e-tradizioni"
+    },
+    {
+      "source": "/concerti-sardegna",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/serate-e-concerti"
+    },
+    {
+      "source": "/mostre-cultura-sardegna",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/it/lista/mostre-e-cultura"
     },
     {
       "source": "/copertine/:lingua/:id/:file",

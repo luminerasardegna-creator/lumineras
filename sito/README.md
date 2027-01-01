@@ -22,3 +22,10 @@
 - `origine/lingua.html`: alla prima visita apre la home nella lingua del telefono.
 
 Le date delle feste in `testi.py` vanno riviste ogni anno.
+
+## Zone, weekend e indirizzi (1 gennaio 2027)
+
+- I testi delle cinque zone, del weekend, del calendario e delle schede sono in `backend/seo_zones.py`, in cinque lingue.
+- Gli indirizzi corti italiani (`/eventi-weekend-sardegna`, `/eventi-sassari`, `/concerti-sardegna`...) sono in `FLAT` di `backend/seo_layout.py`. I vecchi ci portano con un redirect scritto da `genera.py`: non toglierli.
+- Una scheda resta a `/evento/<nome>/<id>`. `/eventi/<nome>-<paese>` porta alla scheda. Le feste finite restano online e portano all'edizione nuova quando c'è; gli altri eventi, dopo 30 giorni, portano alla pagina del paese.
+- `/link` è la pagina per la bio di Instagram. Il badge per gli organizzatori è `img/badge-<lingua>.png`.

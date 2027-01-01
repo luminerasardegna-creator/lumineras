@@ -30,6 +30,15 @@
       try { await navigator.share({ title, url }); } catch (x) { if (x.name !== 'AbortError') copia(); }
     });
   });
+  // codice del badge per il sito di chi organizza
+  document.querySelectorAll('[data-codice]').forEach(b => {
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      const t = b.closest('details').querySelector('textarea'), prima = b.textContent;
+      t.select();
+      scrivi(t.value, () => { b.textContent = b.dataset.copiato; setTimeout(() => { b.textContent = prima; }, 2500); });
+    });
+  });
   if (!box) return;
   const c = box.querySelector('[data-copia]');
   c.hidden = false;

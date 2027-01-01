@@ -10,7 +10,8 @@ os.environ.setdefault("DB_NAME", "test")
 os.environ.setdefault("JWT_SECRET", "test")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import seo  # noqa: E402
-from seo_layout import LANGS, SITE, T, list_path  # noqa: E402
+from seo_layout import FLAT, LANGS, SITE, T, list_path  # noqa: E402
+from seo_zones import W, ZONE_TEXT, ZONES  # noqa: E402
 
 TODAY = date(2026, 12, 30)
 
@@ -53,7 +54,49 @@ def test_addresses_go_back_to_the_same_list():
 
 def test_weekend():
     assert seo.weekend_of(date(2027, 1, 3)) == (date(2027, 1, 3),) * 2     # Sunday
-    assert seo.weekend_of(TODAY) == (date(2027, 1, 2), date(2027, 1, 3))
+    assert seo.weekend_of(TODAY) == (date(2027, 1, 1), date(2027, 1, 3))     # from Friday
+    assert seo.weekend_of(date(2027, 1, 2)) == (date(2027, 1, 2), date(2027, 1, 3))
+    html = seo.list_page(EVS, "weekend", None, "it", date(2027, 1, 7))
+    assert "tutti gli appuntamenti dall’8 al 10 gennaio</h1>" in html and "(8-10 gennaio)" in html
+    html = seo.list_page(EVS, "weekend", None, "it", date(2027, 1, 14))
+    assert "<h2>Eventi a Nuoro, in Barbagia e in Ogliastra questo weekend</h2>" in html and "<small" in html
+
+
+def test_big_zones():
+    assert all(set(W[k]) == set(W["it"]) and set(ZONE_TEXT[k]) == set(ZONES) for k in LANGS)
+    from comuni import COMUNI_POS
+    links = {m for k in LANGS for z in ZONES for p in ZONE_TEXT[k][z][5] for m in re.findall(r"\]\(([^)]+)\)", p)} - {"weekend", "feasts"}
+    assert links <= set(COMUNI_POS)
+    for k in LANGS:
+        for z in ZONES:
+            kind, value = seo.resolve(seo.zone_part(z, k), k, TODAY)
+            assert seo.zone_of(kind, value) == z
+            assert ZONE_TEXT[k][z][1].replace("’", "’") in seo.list_page(EVS, kind, value, k, TODAY)
+    assert [x["id"] for x in seo.pick(EVS, "zone", "nuoro", TODAY)] == ["e"] and seo.pick(EVS, "zone", "sud", TODAY) == []
+
+
+def test_short_addresses():
+    assert seo.list_path("it", "weekend") == "/eventi-weekend-sardegna" and seo.list_path("en", "weekend") == "/en/events/weekend"
+    from analytics import parse_site
+    assert parse_site("/eventi-cagliari") == ("site-list", "sud-sardegna") and parse_site("/segnala-evento") == ("site-publish", None)
+    rules = json.load(open(os.path.join(os.path.dirname(__file__), "../../sito/pubblico/vercel.json")))
+    for old, new in FLAT.items():
+        assert {"source": f"/eventi/{old}", "destination": f"/{new}", "permanent": True} in rules["redirects"]
+        assert any(r["source"] == f"/{new}" and r["destination"].endswith(f"/it/lista/{old}") for r in rules["rewrites"])
+        assert seo.resolve(old, "it", TODAY)
+
+
+def test_feasts_come_back():
+    old = seo.tidy(ev("s1", "Sagra del carciofo 2026", "2026-03-08T10:00:00+01:00", address="Uri", mood_ids=["mood-tradition"], is_free=True))
+    page = seo.event_page(old, EVS, "it", TODAY)
+    assert "Edizione 2026 conclusa" in page and "noindex" not in page and "Sagra del carciofo 2026 a Uri</h1>" in page
+    assert seo.moved(old, EVS, "it", TODAY) is None
+    new = seo.tidy(ev("s2", "Sagra del carciofo", "2027-03-14T10:00:00+01:00", address="Uri", mood_ids=["mood-tradition"]))
+    assert seo.moved(old, [*EVS, new], "it", TODAY) == "/evento/sagra-del-carciofo/s2"
+    assert seo.full_title(new, "it") == "Sagra del carciofo 2027 a Uri" and "sagra-del-carciofo-uri" in seo.names_of(new)
+    once = seo.tidy(ev("s3", "Concerto", "2026-10-08T21:00:00+01:00"))
+    assert seo.moved(once, EVS, "it", TODAY) == "/eventi/alghero" and seo.moved(seo.tidy(DOCS[3]), EVS, "it", TODAY) is None
+    assert ld(page)[0]["offers"]["price"] == 0 and "Gratuito" in page and "offers" not in ld(seo.event_page(new, EVS, "it", TODAY))[0]
 
 
 def test_list():

@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, ValidationError
 from pymongo import ReturnDocument
 
-from seo_layout import FIXED, LANGS, LIST, ONE
+from seo_layout import FIXED, LANGS, LIST, ONE, FLAT
 from core import db, get_current_user_optional, log, require_admin
 from visit_stats import by_weekday, in_area, series, sessions_of, summary, totals
 
@@ -45,8 +45,9 @@ SCREENS = {
 # pages of the public site, kept apart from the screens of the app
 SITE_SCREENS = {
     "site-home": "Sito: home", "site-list": "Sito: elenchi eventi", "site-event": "Sito: scheda evento", "site-article": "Sito: articoli",
-    "site-feasts": "Sito: feste dell'anno", "site-about": "Sito: chi siamo", "site-publish": "Sito: pubblica un evento", "site-privacy": "Sito: privacy",
+    "site-feasts": "Sito: feste dell'anno", "site-about": "Sito: chi siamo", "site-publish": "Sito: pubblica un evento", "site-privacy": "Sito: privacy", "site-link": "Sito: link per Instagram",
 }
+_FLAT = {v: k for k, v in FLAT.items()}
 _BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|python|monitor|uptime", re.I)
 _ITEM = re.compile(r"^[\w.-]{1,80}$")
 _SOURCES = [(name, re.compile(rx, re.I)) for name, rx in (
@@ -105,6 +106,10 @@ def parse_site(path: str) -> Optional[tuple]:
         return ("site-event", item) if len(parts) == 3 and item else None
     if first == LIST[lang]:
         return "site-list", item
+    if lang == "it" and len(parts) == 1 and first in _FLAT:
+        return "site-list", _FLAT[first]
+    if first == "link":
+        return "site-link", None
     if first == "privacy.html":
         return "site-privacy", None
     page = next((k for k, v in FIXED.items() if v[lang] == first), None)
