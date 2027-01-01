@@ -471,6 +471,33 @@ def event_links(html: str, listing: str) -> list:
     return out
 
 
+# Many towns leave the events page empty and announce everything among the news of the home page
+_EVENT_WORDS = re.compile(r"\bfest(?:a|e|ival|eggiament\w*)\b|\bsagr[ae]\b|befan|epifani|carneval|carrasc|carrase|concert|spettacol|\bmostr[ae]\b|teatr|"
+                          r"sant.?anton|san.?sebastian|fal[oò]\b|fuoch|fogaron|fogadon|tombol|presep|mercatin|rassegna|presentazione del? .{0,12}libr|"
+                          r"\bcor[oi]\b|cinema|proiezion|processione|palio|sartigl|maschere|mamuthon|tuffo|trekking|escursion|capodanno|natal[ei]|"
+                          r"laborator|degustazion|cantine aperte|passeggiat|balli? |raduno|\bfiera\b|estate|primavera|autunno in", re.I)
+_NOTICES_RE = re.compile(NOTICES + r"|graduatori|concorso|progetto|affidament|lavori|tariff|\btari\b|\bimu\b|esito|gara\b|appalt|albo|trasparen", re.I)
+
+
+def news_links(html: str, home: str) -> list:
+    """News of the home page that announce something to go to, from the words of the title."""
+    out = []
+    for h, inner in re.findall(r"""<a\b[^>]*?href\s*=\s*["']([^"'#][^"']*)["'][^>]*>([\s\S]{0,1500}?)</a>""", html or "", re.I):
+        full = urljoin(home + "/", unescape(h).strip()).split("#")[0]
+        u = urlparse(full)
+        if _host(full) != _host(home) or _LISTING_RE.search(u.path) or re.search(r"\.(?:pdf|jpe?g|png|docx?|zip|ics|xml)$", u.path, re.I):
+            continue
+        slug = re.sub(r"[-_/+.]|%20", " ", "/".join(u.path.split("/")[-2:]))
+        title = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", inner))).strip()
+        # menu entries ("Natale", "Teatro comunale") are short: a news title is not
+        if max(len(title.split()), len(slug.split())) < 4:
+            continue
+        text = f"{title} {slug}"
+        if _EVENT_WORDS.search(text) and not _NOTICES_RE.search(text) and full not in out:
+            out.append(full)
+    return out
+
+
 _MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
 _DAYS = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
 _FULL_DATE = re.compile(r"\b(\d{1,2})[°º]?\s*(?:[/.\-]\s?(\d{1,2})\s?[/.\-]|(" + "|".join(m[:3] for m in _MONTHS) + r")[a-z]*\.?,?)\s*(20\d\d)\b"
@@ -551,16 +578,18 @@ async def read_towns(db, moods: list, admin_id, skip: set, http_get, import_page
             await db.comuni_web.update_one({"town": town}, {"$set": known[town]}, upsert=True)
     await asyncio.gather(*(find(t) for t in to_find[:FIND_PER_ROUND]))
 
-    to_read = [t for t in towns if known.get(t, {}).get("listing") and due(known[t].get("read_at"), hours=READ_EVERY_HOURS)]
+    to_read = [t for t in towns if known.get(t, {}).get("site") and ("news" not in known[t] or due(known[t].get("read_at"), hours=READ_EVERY_HOURS))]
     to_read.sort(key=lambda t: known[t].get("read_at") or "")
     created = 0
     for town in to_read[:READ_PER_ROUND]:
-        listing, added, new = known[town]["listing"], 0, []
-        page = await http_get(listing)
+        home, listing, added, new = known[town]["site"], known[town].get("listing"), 0, []
+        page = await http_get(listing) if listing else ""
         links = await asyncio.to_thread(event_links, page, listing) if page else []
-        src = {"name": f"Comune di {town}", "url": listing, "base": known[town]["site"], "region_hint": town, "multi": True,
+        front = await http_get(home)
+        news = await asyncio.to_thread(news_links, front, home) if front else []
+        src = {"name": f"Comune di {town}", "url": home, "base": home, "region_hint": town, "multi": True,
                "skip_re": NOTICES, "sure_year": True}
-        for url in links[:60]:
+        for url in list(dict.fromkeys(news[:20] + links[:60])):
             if len(new) < PAGES_PER_TOWN and not await seen_lately(url):
                 new.append(url)
         for url in new:
@@ -568,8 +597,8 @@ async def read_towns(db, moods: list, admin_id, skip: set, http_get, import_page
                 added += await import_page(url, src, moods, admin_id)
             except Exception as e:
                 log.warning(f"comuni_web {url}: {type(e).__name__} {e}")
-        state = {"read_at": now.isoformat(), "links": len(links), "new_pages": len(new), "added": added,
-                 "added_total": known[town].get("added_total", 0) + added, "answers": bool(page)}
+        state = {"read_at": now.isoformat(), "links": len(links), "news": len(news), "new_pages": len(new), "added": added,
+                 "added_total": known[town].get("added_total", 0) + added, "answers": bool(page or front)}
         await db.comuni_web.update_one({"town": town}, {"$set": state})
         created += added
     return {"created": created, "left": max(0, len(to_find) - FIND_PER_ROUND) + max(0, len(to_read) - READ_PER_ROUND)}
@@ -588,7 +617,10 @@ async def town_report(db, town: str) -> dict:
     if not row:
         return {"error": "town not found, or not looked at yet"}
     url = row.get("listing") or row.get("site")
+    home = row.get("site") or ""
+    front = await _http_get(home) if home else ""
     html = await _http_get(url) if url else ""
     return {**row, "listing_chars": len(html or ""), "hrefs": list(dict.fromkeys(_hrefs(html)))[:150], "events": event_links(html, url or "")[:60],
+            "news_links": news_links(front, home),
             "events_read": LAST_READ.get(f"Comune di {town}", []),
             "pages_skipped": [{"url": u, **w} for u, w in list(LAST_SKIP.items()) if url and _host(u) == _host(url)][-40:]}

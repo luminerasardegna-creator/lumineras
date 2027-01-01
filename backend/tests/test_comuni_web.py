@@ -44,3 +44,12 @@ def test_year_must_be_sure():
     assert cw.year_is_sure("17 gennaio 2027", jan17, TODAY)
     assert cw.year_is_sure("17 gennaio. Pubblicato il 30.12.2026", jan17, TODAY)
     assert not cw.year_is_sure("17 gennaio. Pubblicato il 30.12.2025", jan17, TODAY)
+
+
+def test_news_of_the_home_page():
+    home = "https://www.comune.sadali.ca.it"
+    html = '''<a href="/it/novita/notizia/befana-a-sadali-calze-e-spettacolo"><span>Befana a Sadali: calze e spettacolo</span></a>
+      <a href="/?id=443">Falò di Sant'Antonio, il programma della festa</a><a href="/teatro">Teatro comunale</a>
+      <a href="/it/novita/avviso-chiusura-uffici-festa-patronale">Avviso: chiusura uffici per la festa patronale</a>
+      <a href="https://altro.it/festa-della-birra-di-paese">Festa della birra in paese</a>'''
+    assert cw.news_links(html, home) == [home + "/it/novita/notizia/befana-a-sadali-calze-e-spettacolo", home + "/?id=443"]
