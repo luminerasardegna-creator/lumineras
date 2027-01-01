@@ -1339,6 +1339,8 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
                 row["result"] = "date not valid"
                 continue
             parsed["start_datetime"] = start.isoformat()
+            if end and end - start > timedelta(days=400):
+                end = parsed["end_datetime"] = None  # "31/12/2031" is the expiry of the web page, not of the event
             if _year_missing(text, start, now):
                 row["result"] = "the year is not written: probably a past event"
                 continue
@@ -1648,6 +1650,7 @@ async def _read_towns() -> int:
 
 async def _import_scheduler():
     try:
+        await hide_endless_once()
         await tidy_first_night_once()
         await hide_seulo_once()
         await read_again_once()
@@ -1903,6 +1906,15 @@ async def tidy_first_night_once():
             await db.events.update_one({"id": e["id"]}, {"$set": {"latitude": spot["lat"], "longitude": spot["lon"], "address_complete": spot["display_name"]}})
             moved += 1
     await db.app_flags.insert_one({"key": "first_night_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": hidden, "moved": moved})
+
+
+async def hide_endless_once():
+    """One-off (1 Jan 2027): a concert of Oliena that the web page "ended" in 2031."""
+    if await db.app_flags.find_one({"key": "endless_v1"}):
+        return
+    res = await db.events.update_many({"source": "site_import", "source_name": "Comune di Oliena", "end_datetime": {"$gte": "2031"}},
+                                      {"$set": {"status": "rejected", "hidden_reason": "past event without a real end"}})
+    await db.app_flags.insert_one({"key": "endless_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
 
 
 async def read_again_once():
