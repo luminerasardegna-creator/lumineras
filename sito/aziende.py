@@ -34,7 +34,7 @@ def trattino(a: dict) -> str:
         sinistra, base = x < LARGO / 2 - 10, bool(p.get("base"))
         classe = ' class="base"' if base else ""
         nodi += (f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{13 if base else 8}"{classe}/>'
-                 f'<text x="{x + (20 if sinistra else -20):.0f}" y="{y + (24 if sinistra else -14):.0f}" text-anchor="{"start" if sinistra else "end"}">{e(p["name"])}</text>')
+                 f'<text x="{x + (20 if sinistra else -20):.0f}" y="{y + ((6 if base else 28) if sinistra else -14):.0f}" text-anchor="{"start" if sinistra else "end"}">{e(p["name"])}</text>')
     return f'<svg class="trattino" viewBox="0 0 {LARGO} {h:.0f}" aria-hidden="true"><path class="luce" d="{d}"/><path d="{d}"/>{nodi}</svg>'
 
 

@@ -81,5 +81,5 @@ button.tasto{border:0;cursor:pointer}[hidden]{display:none!important}
 .fermate li:not(:last-child)::after{content:"";position:absolute;left:11px;top:14px;bottom:-14px;width:4px;background:var(--ink)}.fermate strong{display:block;font:900 clamp(22px,2.3vw,30px)/1.15 var(--deco)}
 .vicini .tasti{margin-top:24px}.siti{list-style:none;display:flex;flex-wrap:wrap;gap:6px 28px;margin:0;padding:0}.siti a{display:block;padding:10px 0}
 .schede{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}.schede li{display:grid;max-width:none}
-.schede a{display:flex;flex-direction:column;gap:8px;background:var(--ink);color:var(--chiaro);border-radius:20px;padding:26px;text-decoration:none}.schede a:hover{background:#163b2c}.schede .trattino{height:240px;margin-bottom:auto}.schede strong{font:900 34px/1.1 var(--deco);color:var(--luce)}
+.schede a{display:flex;flex-direction:column;gap:8px;background:var(--ink);color:var(--chiaro);border-radius:20px;padding:26px;text-decoration:none}.schede a:hover{background:#163b2c}.schede .trattino text{display:none}.schede .trattino{height:240px;margin-bottom:auto}.schede strong{font:900 34px/1.1 var(--deco);color:var(--luce)}
 @media(max-width:760px){.azienda{grid-template-columns:minmax(0,1fr);margin-inline:-10px;padding:26px 20px}}
