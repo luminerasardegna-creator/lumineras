@@ -245,3 +245,11 @@ def test_venue_position_from_another_card(monkeypatch):
     towns = importer._comuni_in("Cagliari")
     assert asyncio.run(importer._known_venue("TEATRO MASSIMO, Cagliari", towns))["lat"] == 39.2189
     assert asyncio.run(importer._known_venue("Auditorium Comunale", towns)) is None  # that one is in Assemini
+
+
+def test_same_befana_and_same_exhibition(monkeypatch):
+    day = datetime(2027, 1, 5, 17, 0, tzinfo=ROME)
+    assert _twin(monkeypatch, [_ev("Arriva la Befana in piazza", day, 40.0, 9.0)], "Aspettando la Befana con le calze", day, 40.0, 9.0)
+    assert not _twin(monkeypatch, [_ev("Arriva la Befana in piazza", day.replace(hour=10), 40.0, 9.0)], "Aspettando la Befana con le calze", day, 40.0, 9.0)
+    show = _ev("Lindsay Kemp – For You! Un sogno verso l'Oriente", day - timedelta(days=3), 40.73, 8.56, day + timedelta(days=30))
+    assert _twin(monkeypatch, [show], "Mostra su Lindsay Kemp a Palazzo Ducale", day, 40.73, 8.56)

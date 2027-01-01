@@ -808,12 +808,17 @@ async def _twin_nearby(title: str, start: datetime, lat: float, lon: float, end:
             if (last - first).days >= 3:
                 # one day inside a long exhibition or festival: a shared word is not enough ("Pinocchio" the show and the exhibition)
                 a, b = _key_words(name), _key_words(other)
-                same = bool(a and b) and len(a & b) / len(a | b) >= 0.5 or name.strip().lower() == other.strip().lower()
+                shown = re.search(r"\bmostra\b", title, re.I) and len((a & b) - _WEAK_WORDS) >= 2  # "Mostra su Lindsay Kemp" on one of its days
+                same = bool(shown) or bool(a and b) and len(a & b) / len(a | b) >= 0.5 or name.strip().lower() == other.strip().lower()
             else:
                 same = _same_name(name, other)
                 if same and len(_key_words(name) & _key_words(other)) == 1:
                     # one word in common: it must be a telling one ("Piovani"), not "dal vivo" or "in scena"
                     same = not (_key_words(name) & _key_words(other)) & _WEAK_WORDS
+                    # but two "Befana" at the same hour in the same town are one
+                    begins = _rome(c["start_datetime"])
+                    if not same and begins and (begins.hour or begins.minute) and begins == start:
+                        same = haversine_km(lat, lon, c["latitude"], c["longitude"]) <= 3
             if same:
                 return c["title_it"]
         except Exception:
@@ -1646,6 +1651,7 @@ async def _read_towns() -> int:
 
 async def _import_scheduler():
     try:
+        await hide_doubles_once()
         await hide_endless_once()
         await tidy_first_night_once()
         await hide_seulo_once()
@@ -1911,6 +1917,17 @@ async def hide_endless_once():
     res = await db.events.update_many({"source": "site_import", "source_name": "Comune di Oliena", "end_datetime": {"$gte": "2031"}},
                                       {"$set": {"status": "rejected", "hidden_reason": "past event without a real end"}})
     await db.app_flags.insert_one({"key": "endless_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
+
+
+async def hide_doubles_once():
+    """One-off (1 Jan 2027): two doubles of the first round of the local sites."""
+    if await db.app_flags.find_one({"key": "doubles_v2"}):
+        return
+    res = await db.events.update_many({"source": "site_import", "status": "approved", "$or": [
+        {"source_name": "ViviSassari", "title_it": {"$regex": "^Mostra su Lindsay Kemp"}},
+        {"source_name": "Comune di Sanluri", "title_it": "Festa dell'Epifania a Sanluri"}]},
+        {"$set": {"status": "rejected", "hidden_reason": "double of another card"}})
+    await db.app_flags.insert_one({"key": "doubles_v2", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
 
 
 async def read_again_once():
