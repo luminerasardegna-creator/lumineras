@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, accentFont, mottoFont, INK, LIME, LUCE, ON_DARK, TITLE } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { EventDay } from "@/src/components/EventText";
-import { businessOf, eventsAround } from "@/src/aziende";
+import { businessOf, eventsAround, ideasOf } from "@/src/aziende";
 import { openOut } from "@/src/open-out";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
@@ -101,6 +101,17 @@ export default function BusinessCard() {
                 <Ionicons name="chevron-forward" size={16} color={colors.muted} />
               </Pressable>
             ))}
+
+            {ideasOf(b.id).length > 0 && <><Text style={styles.section}>{t(lang, "biz_ideas")}</Text><Text style={styles.soft}>{t(lang, "biz_ideas_note")}</Text></>}
+            {ideasOf(b.id).map((x) => (
+              <View key={x.id} style={styles.idea} testID={`business-idea-${x.id}`}>
+                <Text style={styles.ideaTag}>{t(lang, "biz_idea")}</Text>
+                <Text style={styles.offerName}>{x.title}</Text>
+                <Text style={styles.text}>{x.text}</Text>
+                <Text style={styles.soft}>{x.when}</Text>
+                <Pressable onPress={() => Linking.openURL(`mailto:luminerasardegna@gmail.com?subject=${encodeURIComponent(`${t(lang, "biz_idea_yes")}: ${x.title}`)}`)} style={[styles.btn, { alignSelf: "flex-start", marginTop: spacing.sm }]}><Text style={styles.btnText}>{t(lang, "biz_idea_yes")}</Text></Pressable>
+              </View>
+            ))}
           </View>
         </ScrollView>
       )}
@@ -128,6 +139,8 @@ const styles = StyleSheet.create({
   mainBtnText: { fontFamily: font(500), fontSize: 14, color: "#FFFFFF" },
   btn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 46, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: INK },
   btnText: { fontFamily: font(500), fontSize: 14, color: INK },
+  idea: { borderWidth: 1.5, borderStyle: "dashed", borderColor: INK, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs },
+  ideaTag: { alignSelf: "flex-start", fontFamily: font(500), fontSize: 12, color: INK, backgroundColor: LUCE, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 3 },
   growRow: { flexDirection: "row", gap: spacing.sm },
   offer: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md, gap: 2 },
   offerName: { fontFamily: font(600), fontSize: 16, color: INK },

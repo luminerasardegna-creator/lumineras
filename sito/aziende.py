@@ -3,11 +3,14 @@ I dati sono in frontend/src/data/aziende.json, gli stessi della web app: un'azie
 Sulla mappa un'azienda non è un punto ma un trattino che unisce i luoghi dove lavora. Il disegno qui usa le posizioni vere."""
 import json
 from math import cos, radians
+from urllib.parse import quote
 from pathlib import Path
 
-from seo_layout import APP, ORG, SITE, crumbs, e, fixed_path, layout, list_path
+from seo_layout import APP, EMAIL, ORG, SITE, crumbs, e, fixed_path, layout, list_path
 
 AZIENDE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data" / "aziende.json").read_text(encoding="utf-8"))
+# proposte di Lumi, non ancora eventi: quando le aziende confermano la data si pubblica l'evento e la proposta si toglie da qui
+PROPOSTE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data" / "proposte.json").read_text(encoding="utf-8"))
 SU = "/aziende"
 SERVIZI = {"sport": "Sport", "mare": "Mare", "lavoro": "Lavoro e coworking"}   # gli stessi filtri della web app (biz_<servizio> in i18n.ts)
 LENTA = ' loading="lazy"'
@@ -40,6 +43,18 @@ def trattino(a: dict) -> str:
     return f'<svg class="trattino" viewBox="0 0 {LARGO} {h:.0f}" aria-hidden="true"><path class="luce" d="{d}"/><path d="{d}"/>{nodi}</svg>'
 
 
+def proposte(di: str = "") -> str:
+    nomi = {a["id"]: a for a in AZIENDE}
+    voci = ""
+    for x in PROPOSTE:
+        if di and di not in x["businesses"]:
+            continue
+        con = " e ".join(f'<a href="{percorso_azienda(nomi[i])}">{e(nomi[i]["name"])}</a>' for i in x["businesses"] if i != di)
+        voci += (f'<li><em>Proposta</em><h3>{e(x["title"])}</h3><p>{e(x["text"])}</p><p class="nota">{e(x["when"])}<br>Con {con}</p>'
+                 f'<a class="tasto chiaro" href="mailto:{EMAIL}?subject={quote("Mi interessa: " + x["title"])}">Mi interessa</a></li>')
+    return (f'<h2 id="idee">Idee per fare rete</h2>\n<p>Sono proposte di Lumi, in attesa della conferma delle aziende. Non sono ancora eventi in calendario.</p>\n<ul class="proposte">{voci}</ul>\n' if voci else "")
+
+
 def _pagina(a: dict) -> tuple:
     su, n = percorso_azienda(a), a["address"]
     wa = f'https://wa.me/{a["phone"].lstrip("+")}'
@@ -58,7 +73,7 @@ def _pagina(a: dict) -> tuple:
              f'<h2>Cosa porta al territorio</h2>\n<ul class="porta">{"".join(f"<li>{e(g)}</li>" for g in a["grow"])}</ul>\n'
              f'<h2>I luoghi che unisce</h2>\n<ol class="fermate">{luoghi}</ol>\n'
              f'<section class="vicini" data-punti="{e(punti)}"><h2>Eventi in zona</h2>\n<ul class="righe" hidden></ul>\n<p class="tasti">{paesi}</p></section>\n'
-             f'<h2>Contatti</h2>\n<dl><div><dt>Dove</dt><dd>{e(n["street"])}, {n["zip"]} {e(n["town"])} ({n["province"]})</dd></div>'
+             + proposte(a["id"]) + f'<h2>Contatti</h2>\n<dl><div><dt>Dove</dt><dd>{e(n["street"])}, {n["zip"]} {e(n["town"])} ({n["province"]})</dd></div>'
              f'<div><dt>Telefono</dt><dd><a href="tel:{a["phone"]}">{numero}</a></dd></div><div><dt>Email</dt><dd><a href="mailto:{a["email"]}">{a["email"]}</a></dd></div></dl>\n'
              f'<ul class="siti">{siti}</ul>\n<script src="/aziende.js?v=2" defer></script>')
     base = next(p for p in a["places"] if p.get("base"))
@@ -79,7 +94,7 @@ def fai_aziende(scrivi):
     corpo = ('<p class="briciole"><a href="/">Lumi</a></p>\n<h1>Aziende del territorio</h1>\n'
              '<p class="intro">Sulla mappa di Lumi un evento è un punto. Un’azienda è un trattino: unisce i luoghi dove lavora e, quando lo tocchi, arriva agli eventi che ha intorno. Quando due aziende partecipano allo stesso evento, i trattini si incontrano lì.</p>\n'
              f'<p class="tasti servizi" hidden>{filtri}</p>\n<ul class="schede">{schede}</ul>\n'
-             f'<h2>Hai un’azienda in Sardegna?</h2>\n<p>Raccontaci che cosa fai e quali luoghi unisci. Pubblicare eventi resta gratuito per enti e associazioni.</p>\n<p class="tasti"><a class="tasto" href="{APP}/aziende">Lascia il tuo contatto</a>'
+             + proposte() + f'<h2>Hai un’azienda in Sardegna?</h2>\n<p>Raccontaci che cosa fai e quali luoghi unisci. Pubblicare eventi resta gratuito per enti e associazioni.</p>\n<p class="tasti"><a class="tasto" href="{APP}/aziende">Lascia il tuo contatto</a>'
              f'<a class="tasto chiaro" href="{fixed_path("it", "publish")}">Segnala un evento</a></p>\n<script src="/aziende.js?v=2" defer></script>')
     dati = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Aziende del territorio", "description": desc, "url": SITE + SU, "inLanguage": "it", "publisher": {"@id": ORG["@id"]}}
     scrivi(SU, layout("it", "Aziende del territorio in Sardegna | Lumi", desc, SU, {"it": SU}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Aziende del territorio", SU)])]))

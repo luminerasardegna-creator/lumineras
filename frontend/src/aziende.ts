@@ -2,6 +2,7 @@
 // On the map a business is not a dot but a line: it joins the places where it works. When it is touched it lights up and reaches the events around.
 // "events": ids of events the business takes part in, wherever they are. The texts are in Italian only until the owner approves the translations.
 import list from "./data/aziende.json";
+import ideas from "./data/proposte.json";
 
 export type BizPlace = { name: string; text: string; lat: number; lon: number; base?: boolean; area?: boolean };   // area: a whole area it goes to, not a place of its own: the events there are not "around"
 export type Business = {
@@ -15,6 +16,9 @@ export const BUSINESSES = list as unknown as Business[];
 /** What they offer, as filters. The names are in i18n.ts (biz_<service>) and in sito/aziende.py. */
 export const SERVICES = ["sport", "mare", "lavoro"].filter((s) => BUSINESSES.some((b) => b.services.includes(s)));
 export const businessOf = (id?: string) => BUSINESSES.find((b) => b.id === id);
+
+/** Things Lumi proposes to do together: not events yet. When the businesses confirm a date, the event is published, its id goes in "events" of both and the proposal leaves proposte.json. */
+export const ideasOf = (id: string) => ideas.filter((x) => x.businesses.includes(id));
 
 const NEAR_KM = 6;
 

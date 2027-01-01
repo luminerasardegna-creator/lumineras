@@ -1,0 +1,32 @@
+[
+  {
+    "id": "palestra-mare",
+    "title": "Dalla palestra al mare",
+    "when": "Primavera, data da decidere",
+    "text": "La mattina test e preparazione atletica a Osilo, con be-A. Il pomeriggio prova di kitesurf a Badesi o a Valledoria, con North Shore Sardinia.",
+    "businesses": [
+      "north-shore-sardinia",
+      "be-a-osilo"
+    ]
+  },
+  {
+    "id": "lavora-naviga",
+    "title": "Lavora e naviga",
+    "when": "Da aprile a settembre, data da decidere",
+    "text": "La mattina si lavora al coworking di Osilo. Verso sera si parte da Isola Rossa per un’uscita in SUP al tramonto.",
+    "businesses": [
+      "north-shore-sardinia",
+      "be-a-osilo"
+    ]
+  },
+  {
+    "id": "sport-territorio",
+    "title": "Sport e territorio, una serata all’hub",
+    "when": "Data da decidere",
+    "text": "Nella sala conferenze di be-A Hub le due aziende si raccontano e invitano altre realtà della zona a fare rete.",
+    "businesses": [
+      "north-shore-sardinia",
+      "be-a-osilo"
+    ]
+  }
+]
