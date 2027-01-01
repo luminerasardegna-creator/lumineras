@@ -1,5 +1,5 @@
 # Saint Anthony’s bonfires in Sardinia 2027: where and when to see them
-> On 16 and 17 January 2027 Sardinia lights its bonfires for Saint Anthony the Abbot. Dates, villages, masks and customs, from Mamoiada to Arzachena.
+> On 16 and 17 January 2027 Sardinia lights its bonfires for Saint Anthony the Abbot. Dates, villages, masks and customs, from Mamoiada to Siniscola.
 
 Sardinia lights its bonfires for Saint Anthony the Abbot on the evening of 16 January, the eve of the feast, and many villages carry on into the 17th. In 2027 the 16th is a Saturday and the 17th a Sunday. In several villages it is also the night when the carnival masks come out for the first time.
 
@@ -8,7 +8,6 @@ Sardinia lights its bonfires for Saint Anthony the Abbot on the evening of 16 Ja
 | When | Where | What happens |
 | Saturday 16 January, from 17:00 | [Siniscola](evento:sant-antoni-2027-a-siniscola-su-ocu-e-prima-essita-de-s-orcu/manual-sant-antoni-siniscola-festa-2027) | At 18:00 mass, the blessing of the fire and the first outing of s’Orcu. Then a community dinner, a concert and dancing |
 | 16 and 17 January | [Mamoiada](lista:mamoiada) | The blessed fire in front of the church, the neighbourhood bonfires and, on the 17th, the Mamuthones and Issohadores |
-| Sunday 17 January, 17:00 | [Arzachena](evento:i-fuochi-di-sant-antonio/3e2aff4b-de05-4413-a134-15b5da58a437) | Blessing of the fire, music, dancing and local dishes with the folk group Santa Maria d’Arzachena |
 | Saturday 23 January, time to be confirmed | [Monserrato](evento:su-fogadoni-de-santu-srebestianu-30a-edizione-a-monserrato/manual-su-fogadoni-monserrato-2027) | Su Fogadoni for Saint Sebastian, 30th edition |
 
 Many councils publish their programme only a few days ahead. Other bonfires appear as they are announced under [festivals and traditions](tema:tradition).

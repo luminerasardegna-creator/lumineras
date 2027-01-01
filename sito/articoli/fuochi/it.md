@@ -1,5 +1,5 @@
 # Fuochi di Sant’Antonio in Sardegna 2027: dove e quando vederli
-> Il 16 e 17 gennaio 2027 la Sardegna accende i fuochi di Sant’Antonio Abate. Date, paesi, maschere e usanze, da Mamoiada a Ottana, da Siniscola ad Arzachena.
+> Il 16 e 17 gennaio 2027 la Sardegna accende i fuochi di Sant’Antonio Abate. Date, paesi, maschere e usanze, da Mamoiada a Ottana e Siniscola.
 
 I fuochi di Sant’Antonio Abate si accendono in Sardegna la sera del 16 gennaio, vigilia della festa, e in molti paesi si continua il 17. Nel 2027 il 16 è un sabato e il 17 una domenica. In diversi paesi è anche la notte in cui escono per la prima volta le maschere del carnevale.
 
@@ -8,7 +8,6 @@ I fuochi di Sant’Antonio Abate si accendono in Sardegna la sera del 16 gennaio
 | Quando | Dove | Che cosa succede |
 | Sabato 16 gennaio, dalle 17:00 | [Siniscola](evento:sant-antoni-2027-a-siniscola-su-ocu-e-prima-essita-de-s-orcu/manual-sant-antoni-siniscola-festa-2027) | Alle 18:00 messa, benedizione del fuoco e prima uscita di s’Orcu. Poi cena comunitaria, concerto e balli |
 | 16 e 17 gennaio | [Mamoiada](lista:mamoiada) | Il fuoco benedetto davanti alla chiesa, i falò dei rioni e, il 17, i Mamuthones e gli Issohadores |
-| Domenica 17 gennaio, 17:00 | [Arzachena](evento:i-fuochi-di-sant-antonio/3e2aff4b-de05-4413-a134-15b5da58a437) | Benedizione del fuoco, musica, balli e piatti tipici con il Gruppo Folk Santa Maria d’Arzachena |
 | Sabato 23 gennaio, orario da confermare | [Monserrato](evento:su-fogadoni-de-santu-srebestianu-30a-edizione-a-monserrato/manual-su-fogadoni-monserrato-2027) | Su Fogadoni per San Sebastiano, trentesima edizione |
 
 Molti Comuni pubblicano il programma solo pochi giorni prima. Gli altri fuochi compaiono via via tra [sagre e tradizioni](tema:tradition).

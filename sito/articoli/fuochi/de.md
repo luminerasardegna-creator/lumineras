@@ -1,5 +1,5 @@
 # Antoniusfeuer auf Sardinien 2027: wo und wann man sie sieht
-> Am 16. und 17. Januar 2027 brennen auf Sardinien die Feuer des heiligen Antonius. Termine, Dörfer, Masken und Bräuche, von Mamoiada bis Arzachena.
+> Am 16. und 17. Januar 2027 brennen auf Sardinien die Feuer des heiligen Antonius. Termine, Dörfer, Masken und Bräuche, von Mamoiada bis Siniscola.
 
 Die Feuer des heiligen Antonius Abt werden auf Sardinien am Abend des 16. Januar entzündet, am Vorabend des Festes, und viele Dörfer feiern am 17. weiter. 2027 ist der 16. ein Samstag und der 17. ein Sonntag. In mehreren Dörfern treten in dieser Nacht auch die Karnevalsmasken zum ersten Mal auf.
 
@@ -8,7 +8,6 @@ Die Feuer des heiligen Antonius Abt werden auf Sardinien am Abend des 16. Januar
 | Wann | Wo | Was passiert |
 | Samstag, 16. Januar, ab 17:00 | [Siniscola](evento:sant-antoni-2027-a-siniscola-su-ocu-e-prima-essita-de-s-orcu/manual-sant-antoni-siniscola-festa-2027) | Um 18:00 Messe, Segnung des Feuers und erster Auftritt von s’Orcu. Danach gemeinsames Abendessen, Konzert und Tanz |
 | 16. und 17. Januar | [Mamoiada](lista:mamoiada) | Das gesegnete Feuer vor der Kirche, die Feuer der Dorfviertel und am 17. die Mamuthones und Issohadores |
-| Sonntag, 17. Januar, 17:00 | [Arzachena](evento:i-fuochi-di-sant-antonio/3e2aff4b-de05-4413-a134-15b5da58a437) | Segnung des Feuers, Musik, Tanz und typische Gerichte mit der Folkloregruppe Santa Maria d’Arzachena |
 | Samstag, 23. Januar, Uhrzeit noch offen | [Monserrato](evento:su-fogadoni-de-santu-srebestianu-30a-edizione-a-monserrato/manual-su-fogadoni-monserrato-2027) | Su Fogadoni für den heiligen Sebastian, 30. Ausgabe |
 
 Viele Gemeinden veröffentlichen ihr Programm erst wenige Tage vorher. Weitere Feuer erscheinen nach und nach unter [Feste und Traditionen](tema:tradition).

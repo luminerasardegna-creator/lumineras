@@ -1,5 +1,5 @@
 # Hogueras de San Antonio en Cerdeña 2027: dónde y cuándo verlas
-> El 16 y 17 de enero de 2027 Cerdeña enciende las hogueras de San Antonio Abad. Fechas, pueblos, máscaras y costumbres, de Mamoiada a Ottana, de Siniscola a Arzachena.
+> El 16 y 17 de enero de 2027 Cerdeña enciende las hogueras de San Antonio Abad. Fechas, pueblos, máscaras y costumbres, de Mamoiada a Ottana y Siniscola.
 
 Las hogueras de San Antonio Abad se encienden en Cerdeña la noche del 16 de enero, víspera de la fiesta, y en muchos pueblos se sigue el 17. En 2027 el 16 es sábado y el 17 domingo. En varios pueblos es también la noche en que salen por primera vez las máscaras del carnaval.
 
@@ -8,7 +8,6 @@ Las hogueras de San Antonio Abad se encienden en Cerdeña la noche del 16 de ene
 | Cuándo | Dónde | Qué pasa |
 | Sábado 16 de enero, desde las 17:00 | [Siniscola](evento:sant-antoni-2027-a-siniscola-su-ocu-e-prima-essita-de-s-orcu/manual-sant-antoni-siniscola-festa-2027) | A las 18:00 misa, bendición del fuego y primera salida de s’Orcu. Después, cena comunitaria, concierto y bailes |
 | 16 y 17 de enero | [Mamoiada](lista:mamoiada) | El fuego bendecido delante de la iglesia, las hogueras de los barrios y, el 17, los Mamuthones y los Issohadores |
-| Domingo 17 de enero, 17:00 | [Arzachena](evento:i-fuochi-di-sant-antonio/3e2aff4b-de05-4413-a134-15b5da58a437) | Bendición del fuego, música, bailes y platos típicos con el grupo folclórico Santa Maria d’Arzachena |
 | Sábado 23 de enero, hora por confirmar | [Monserrato](evento:su-fogadoni-de-santu-srebestianu-30a-edizione-a-monserrato/manual-su-fogadoni-monserrato-2027) | Su Fogadoni por San Sebastián, trigésima edición |
 
 Muchos ayuntamientos publican el programa solo unos días antes. Las demás hogueras van apareciendo en [fiestas y tradiciones](tema:tradition).

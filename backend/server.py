@@ -41,7 +41,7 @@ from scraping import (
 )
 from importer import (
     IMPORT_SOURCES, IMPORT_INTERVAL_HOURS, _import_state,
-    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, hide_wrong_year_once, remove_test_cards_once, tag_new_year_events, tag_kids_events, remove_excluded_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
+    run_site_import, _import_scheduler, approve_pending_site_imports, reset_seen_once, hide_wrong_year_once, hide_arzachena_2026_once, remove_test_cards_once, tag_new_year_events, tag_kids_events, remove_excluded_events, tag_culture_events, remove_non_event_imports, sources_report, _import_ical_text, _import_google,
 )
 from llm import llm_ask
 from google_login import GOOGLE_CLIENT_ID, google_profile
@@ -4604,6 +4604,7 @@ async def on_startup():
     asyncio.create_task(approve_pending_site_imports())
     asyncio.create_task(reset_seen_once())
     asyncio.create_task(hide_wrong_year_once())
+    asyncio.create_task(hide_arzachena_2026_once())
     asyncio.create_task(remove_non_event_imports())
     asyncio.create_task(_import_scheduler())
     log.info("LUMI backend ready")

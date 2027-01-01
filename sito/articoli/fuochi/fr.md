@@ -1,5 +1,5 @@
 # Feux de Saint-Antoine en Sardaigne 2027 : où et quand les voir
-> Les 16 et 17 janvier 2027, la Sardaigne allume les feux de saint Antoine abbé. Dates, villages, masques et usages, de Mamoiada à Ottana, de Siniscola à Arzachena.
+> Les 16 et 17 janvier 2027, la Sardaigne allume les feux de saint Antoine abbé. Dates, villages, masques et usages, de Mamoiada à Ottana et Siniscola.
 
 Les feux de saint Antoine abbé s’allument en Sardaigne le soir du 16 janvier, veille de la fête, et dans de nombreux villages on continue le 17. En 2027, le 16 est un samedi et le 17 un dimanche. Dans plusieurs villages, c’est aussi la nuit où les masques du carnaval sortent pour la première fois.
 
@@ -8,7 +8,6 @@ Les feux de saint Antoine abbé s’allument en Sardaigne le soir du 16 janvier,
 | Quand | Où | Ce qui se passe |
 | Samedi 16 janvier, dès 17 h | [Siniscola](evento:sant-antoni-2027-a-siniscola-su-ocu-e-prima-essita-de-s-orcu/manual-sant-antoni-siniscola-festa-2027) | À 18 h, messe, bénédiction du feu et première sortie de s’Orcu. Puis dîner en commun, concert et danses |
 | 16 et 17 janvier | [Mamoiada](lista:mamoiada) | Le feu béni devant l’église, les feux des quartiers et, le 17, les Mamuthones et les Issohadores |
-| Dimanche 17 janvier, 17 h | [Arzachena](evento:i-fuochi-di-sant-antonio/3e2aff4b-de05-4413-a134-15b5da58a437) | Bénédiction du feu, musique, danses et plats typiques avec le groupe folklorique Santa Maria d’Arzachena |
 | Samedi 23 janvier, horaire à confirmer | [Monserrato](evento:su-fogadoni-de-santu-srebestianu-30a-edizione-a-monserrato/manual-su-fogadoni-monserrato-2027) | Su Fogadoni pour saint Sébastien, trentième édition |
 
 Beaucoup de communes ne publient leur programme que quelques jours avant. Les autres feux apparaissent au fur et à mesure dans [fêtes et traditions](tema:tradition).

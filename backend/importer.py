@@ -110,7 +110,7 @@ IMPORT_SOURCES = [
     # Comune di Arzachena: comunicato del Capodanno 2027 (Pinguini Tattici Nucleari, stadio Biagio Pirina)
     # + pagina eventi del Comune (aggiornata di rado -> ogni 3 giorni)
     {"name": "Capodanno Arzachena", "mode": "ai_listing", "url": "https://www.comune.arzachena.ss.it/novita/comunicato-stampa/i-pinguini-tattici-nucleari-grandi-protagonisti-del-concerto-di-capodanno-2027-ad-arzachena", "region_hint": "Arzachena", "every_hours": 24},
-    {"name": "Comune di Arzachena", "mode": "ai_listing", "url": "https://www.comune.arzachena.ss.it/vivere-il-comune/eventi", "region_hint": "Arzachena", "every_hours": 72},
+    # Comune di Arzachena (/vivere-il-comune/eventi) left out on 1 Jan 2027: no year in the dates, and the page still held January 2026
     # Salude & Trigu - calendario dal vivo del sito (export iCal "Iscriviti al calendario").
     # (il vecchio file .ics ospitato su Emergent è stato tolto il 16/12/2026)
     {"name": "Salude & Trigu (live)", "mode": "ical", "ics_url": "https://saludetrigu.it/tutti-gli-eventi/?ical=1", "region_hint": "Sardegna"},
@@ -1761,6 +1761,17 @@ async def hide_wrong_year_once():
                                                               "ticket_link": (e.get("ticket_link") or "").replace("&amp;", "&") or None}})
     await db.app_flags.insert_one({"key": "wrong_year_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
     log.info(f"hide_wrong_year_once: {res.modified_count} events hidden")
+
+
+async def hide_arzachena_2026_once():
+    """One-off (1 Jan 2027): the events of 2026 on the page of the Comune di Arzachena were shown in 2027. Hidden, not deleted."""
+    if await db.app_flags.find_one({"key": "wrong_year_arzachena_v1"}):
+        return
+    res = await db.events.update_many(
+        {"source": "site_import", "status": "approved", "source_name": "Comune di Arzachena", "start_datetime": {"$gte": "2027-01-01"}},
+        {"$set": {"status": "rejected", "hidden_reason": "past event saved with next year's date"}})
+    await db.app_flags.insert_one({"key": "wrong_year_arzachena_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
+    log.info(f"hide_arzachena_2026_once: {res.modified_count} events hidden")
 
 
 async def remove_test_cards_once():
