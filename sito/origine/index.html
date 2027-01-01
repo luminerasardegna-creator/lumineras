@@ -21,7 +21,11 @@
   <p class="marca">Lumineras<br>Stelle luminose</p>
   <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
   <details class="lingua"><summary aria-label="Lingua: Italiano">IT</summary><ul><li><a href="index.html" data-l="it" hreflang="it" lang="it" aria-current="true">Italiano</a></li><li><a href="en.html" data-l="en" hreflang="en" lang="en">English</a></li><li><a href="de.html" data-l="de" hreflang="de" lang="de">Deutsch</a></li><li><a href="fr.html" data-l="fr" hreflang="fr" lang="fr">Français</a></li><li><a href="es.html" data-l="es" hreflang="es" lang="es">Español</a></li></ul></details>
-  <p class="lead">Ogni luce sull’isola è un evento. Toccane una e scopri cosa succede, paese per paese.</p>
+  <form class="ricerca" role="search">
+    <p>Eventi in Sardegna</p>
+    <div><input id="parola" type="search" placeholder="Paese o evento" aria-label="Cerca un paese, una sagra o un artista" list="paesi" autocomplete="off" enterkeyhint="search"><label id="scegli"><span>Data</span><input id="giorno" type="date" aria-label="Scegli una data"></label><button>Cerca</button></div>
+    <datalist id="paesi"></datalist>
+  </form>
   <div class="quando" role="group" aria-label="Quando">
     <button data-q="oggi">Oggi</button><button data-q="weekend">Weekend</button><button data-q="mese">30 giorni</button><button data-q="tutto">Tutto</button>
   </div>
@@ -46,6 +50,7 @@
     </div>
     <label for="umore">Genere <select id="umore"><option value="">Tutti</option></select></label>
   </div>
+  <p class="trovati" role="status" hidden><span></span> <button type="button">Togli la ricerca</button></p>
   <div id="lista" class="elenco" aria-live="polite"></div>
   <p class="altri"><button id="piu">Mostra altri eventi</button> <a href="https://lumi.luminerasardegna.it/">Vedi tutto su Lumi</a></p>
 </section>
