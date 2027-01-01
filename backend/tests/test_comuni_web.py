@@ -53,3 +53,16 @@ def test_news_of_the_home_page():
       <a href="/it/novita/avviso-chiusura-uffici-festa-patronale">Avviso: chiusura uffici per la festa patronale</a>
       <a href="https://altro.it/festa-della-birra-di-paese">Festa della birra in paese</a>'''
     assert cw.news_links(html, home) == [home + "/it/novita/notizia/befana-a-sadali-calze-e-spettacolo", home + "/?id=443"]
+
+
+def test_the_address_that_the_site_uses_now():
+    html = '<a href="https://www.comune.gesturi.su.it/novita/x">x</a>' * 12 + '<a href="https://servizi.comune.gesturi.su.it/a">x</a>' * 20
+    assert cw.real_home(html, "https://www.comune.gesturi.vs.it", "Gesturi") == "https://www.comune.gesturi.su.it"
+    assert cw.real_home('<a href="/a">x</a>', "https://www.comune.gesturi.su.it", "Gesturi") == "https://www.comune.gesturi.su.it"
+
+
+def test_php_news_are_chosen_by_title():
+    home = "https://www.comune.sadali.ca.it"
+    html = '''<a href="/sadali/po/mostra_news.php?id=1&amp;area=H">Avviso alla popolazione sul servizio idrico</a>
+      <a href="/sadali/po/mostra_news.php?id=443&amp;area=H">Presepe vivente nel centro storico di Sadali</a>'''
+    assert cw.news_links(html, home) == [home + "/sadali/po/mostra_news.php?id=443&area=H"]

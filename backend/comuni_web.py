@@ -401,6 +401,7 @@ FIND_PER_ROUND = 40      # towns whose events page is looked for, each round
 READ_PER_ROUND = 25      # events pages read, each round
 PAGES_PER_TOWN = 8       # new event pages of one town, each round
 READ_EVERY_HOURS = 48
+FIND_RULES = 2           # raise it when the search changes: the towns without an events page are looked at again at once
 FIND_AGAIN_DAYS = 20     # a town without an events page is looked at again
 # an events page: /eventi, /it/events, /it/vivere/eventi, /vivere-il-comune/eventi/, /index.php/tzente/eventi
 _LISTING_RE = re.compile(r"/(?:eventi|events|calendario-eventi|eventi-e-manifestazioni)(?:/index\.html?)?/?$", re.I)
@@ -418,7 +419,7 @@ def _slug(town: str, sep: str = "") -> str:
 
 def home_pages(town: str) -> list:
     """Addresses to try, the most likely first."""
-    host = SITES[town]
+    host = SITES[town].split("/")[0]
     out = [f"https://www.{host}", f"https://{host}"]
     for prov in _PROVINCES[COMUNI_POS[town][0]]:
         for name in dict.fromkeys([_slug(town), _slug(town, "-")]):
@@ -439,6 +440,18 @@ def is_town_site(html: str, town: str) -> bool:
     text = re.sub(r"<[^>]+>", " ", html or "")
     plain = unicodedata.normalize("NFD", unescape(text).lower()).encode("ascii", "ignore").decode()
     return _slug(town) in re.sub(r"[^a-z]", "", plain) and "comun" in plain
+
+
+def real_home(html: str, home: str, town: str) -> str:
+    """Old addresses lead to the new one (comune.gesturi.vs.it is now comune.gesturi.su.it): the one that its links use."""
+    count: dict = {}
+    for h in _hrefs(html):
+        u = urlparse(h)
+        host = (u.hostname or "").lower()
+        if re.match(r"(?:www\.)?(?:comune|[a-z-]+\.(?:gov\.)?it$)", host) and _slug(town) in re.sub(r"[^a-z]", "", host):
+            count[host] = count.get(host, 0) + 1
+    best = max(count, key=count.get) if count else ""
+    return f"https://{best}" if best and best.removeprefix("www.") != _host(home) and count[best] >= 10 else home
 
 
 def find_listing(html: str, home: str) -> list:
@@ -485,9 +498,10 @@ def news_links(html: str, home: str) -> list:
     for h, inner in re.findall(r"""<a\b[^>]*?href\s*=\s*["']([^"'#][^"']*)["'][^>]*>([\s\S]{0,1500}?)</a>""", html or "", re.I):
         full = urljoin(home + "/", unescape(h).strip()).split("#")[0]
         u = urlparse(full)
-        if _host(full) != _host(home) or _LISTING_RE.search(u.path) or re.search(r"\.(?:pdf|jpe?g|png|docx?|zip|ics|xml)$", u.path, re.I):
+        if _host(full) != _host(home) or _LISTING_RE.search(u.path) or re.search(r"allegato|\.(?:pdf|jpe?g|png|docx?|zip|ics|xml)$", u.path, re.I):
             continue
-        slug = re.sub(r"[-_/+.]|%20", " ", "/".join(u.path.split("/")[-2:]))
+        # "mostra_news.php?id=461" is not an exhibition
+        slug = "" if ".php" in u.path else re.sub(r"[-_/+.]|%20", " ", "/".join(u.path.split("/")[-2:]))
         title = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", inner))).strip()
         # menu entries ("Natale", "Teatro comunale") are short: a news title is not
         if max(len(title.split()), len(slug.split())) < 4:
@@ -550,6 +564,7 @@ async def _find(town: str, http_get) -> dict:
         html = await http_get(home)
         if not html or not await asyncio.to_thread(is_town_site, html, town):
             continue
+        home = await asyncio.to_thread(real_home, html, home, town)
         tried = (await asyncio.to_thread(find_listing, html, home))[:3]
         for url in tried + [home + p for p in _COMMON_PATHS if home + p not in tried]:
             page = await http_get(url)
@@ -565,7 +580,8 @@ async def read_towns(db, moods: list, admin_id, skip: set, http_get, import_page
     known = {d["town"]: d async for d in db.comuni_web.find({}, {"_id": 0})}
     due = lambda v, **k: not v or now - datetime.fromisoformat(v) >= timedelta(**k)
     towns = [t for t in SITES if t not in skip]
-    to_find = [t for t in towns if not known.get(t, {}).get("listing") and due(known.get(t, {}).get("found_at"), days=FIND_AGAIN_DAYS)]
+    to_find = [t for t in towns if not known.get(t, {}).get("listing") and (
+        known.get(t, {}).get("rules") != FIND_RULES or due(known[t].get("found_at"), days=FIND_AGAIN_DAYS))]
     gate = asyncio.Semaphore(5)
 
     async def find(town):
@@ -574,7 +590,7 @@ async def read_towns(db, moods: list, admin_id, skip: set, http_get, import_page
                 res = await asyncio.wait_for(_find(town, http_get), 150)
             except Exception as e:
                 res = {"site": None, "listing": None, "error": type(e).__name__}
-            known[town] = {**known.get(town, {}), "town": town, **res, "found_at": now.isoformat()}
+            known[town] = {**known.get(town, {}), "town": town, **res, "found_at": now.isoformat(), "rules": FIND_RULES}
             await db.comuni_web.update_one({"town": town}, {"$set": known[town]}, upsert=True)
     await asyncio.gather(*(find(t) for t in to_find[:FIND_PER_ROUND]))
 
