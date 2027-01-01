@@ -817,7 +817,8 @@ async def _twin_nearby(title: str, start: datetime, lat: float, lon: float, end:
                     same = not (_key_words(name) & _key_words(other)) & _WEAK_WORDS
                     # but two "Befana" at the same hour in the same town are one
                     begins = _rome(c["start_datetime"])
-                    if not same and begins and (begins.hour or begins.minute) and begins == start:
+                    feast = (_key_words(name) & _key_words(other)) <= {"befana", "epifania"}  # never "dal vivo"
+                    if not same and feast and begins and (begins.hour or begins.minute) and begins == start:
                         same = haversine_km(lat, lon, c["latitude"], c["longitude"]) <= 3
             if same:
                 return c["title_it"]
