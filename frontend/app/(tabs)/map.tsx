@@ -5,13 +5,14 @@ import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE, INK, LUCE, ON_DARK, WINE, monoFont, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { EventDay } from "@/src/components/EventText";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
+import { BUSINESSES, Business, businessOf, closestPlace, eventsAround } from "@/src/aziende";
 import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
@@ -37,6 +38,13 @@ export default function MapScreen() {
   const [showMuseums, setShowMuseums] = useState(false);
   const [view, setView] = useState<"map" | "list">("map");
   const [selected, setSelected] = useState<EventT | null>(null);
+  const { azienda } = useLocalSearchParams<{ azienda?: string }>();
+  const [showBiz, setShowBiz] = useState(true);
+  const [biz, setBiz] = useState<Business | null>(() => businessOf(azienda) || null);
+  useEffect(() => {   // «Vedi sulla mappa» from a card: its line is already lit
+    const b = businessOf(azienda);
+    if (b) { setBiz(b); setSelected(null); setShowBiz(true); setView("map"); }
+  }, [azienda]);
   useDropDeleted(useCallback((keep) => {
     setEvents((p) => p.filter(keep));
     setFeatured((p) => p.filter(keep));
@@ -124,7 +132,16 @@ export default function MapScreen() {
     return museums.filter((m) => (m.name || "").toLowerCase().includes(qq));
   }, [showMuseums, museums, debouncedQ]);
 
-  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, others, top, shownMuseums, lang as Lang), [center, radiusKm, others, top, shownMuseums, lang]);
+  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, others, top, shownMuseums, lang as Lang, showBiz ? BUSINESSES : [], azienda), [center, radiusKm, others, top, shownMuseums, lang, showBiz, azienda]);
+  const bizEvents = useMemo(() => (biz ? eventsAround(biz, [...top, ...others]).slice(0, 2) : []), [biz, top, others]);
+
+  // a line of the map: "biz:<id>"; the empty map: "none"
+  const pick = (id: string) => {
+    if (id === "none") { setBiz(null); return; }
+    if (id.startsWith("biz:")) { setBiz(businessOf(id.slice(4)) || null); setSelected(null); return; }
+    const ev = [...top, ...others].find((x) => x.id === id);
+    if (ev) { setSelected(ev); setBiz(null); }
+  };
 
   const onMessage = (e: any) => {
     try {
@@ -135,8 +152,7 @@ export default function MapScreen() {
           if (p) router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", lat: String(p.latitude), lon: String(p.longitude) } });
           return;
         }
-        const ev = [...top, ...others].find((x) => x.id === msg.id);
-        if (ev) setSelected(ev);
+        pick(String(msg.id));
       }
     } catch { /* ignore */ }
   };
@@ -202,6 +218,16 @@ export default function MapScreen() {
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.catRow}
           ListHeaderComponent={
+            <View style={{ flexDirection: "row" }}>
+            <Pressable
+              onPress={() => { setShowBiz((v) => !v); setBiz(null); }}
+              style={[styles.catChip, { marginRight: spacing.sm }, showBiz && styles.catOn]}
+              testID="cat-business"
+            >
+              <Ionicons name={showBiz ? "checkbox" : "square-outline"} size={15} color={showBiz ? "#FFFFFF" : INK} />
+              <View style={[styles.bizDash, showBiz && { backgroundColor: LUCE }]} />
+              <Text style={[styles.catText, showBiz && { color: "#FFFFFF" }]}>{t(lang, "biz_title")}</Text>
+            </Pressable>
             <Pressable
               onPress={() => setShowMuseums((v) => !v)}
               style={[styles.catChip, { marginRight: spacing.sm }, showMuseums && styles.catOn]}
@@ -211,6 +237,7 @@ export default function MapScreen() {
               <MaterialCommunityIcons name="bank" size={14} color={showMuseums ? "#FFFFFF" : INK} />
               <Text style={[styles.catText, showMuseums && { color: "#FFFFFF" }]}>{t(lang, "museums_title")}</Text>
             </Pressable>
+            </View>
           }
           renderItem={({ item }) => {
             const on = activeMoods.has(item.id);
@@ -274,10 +301,7 @@ export default function MapScreen() {
             <LumiWebMap
               key={`map-web-${radiusKm}`}
               html={html}
-              onSelect={(id) => {
-                const ev = [...top, ...others].find((x) => x.id === id);
-                if (ev) setSelected(ev);
-              }}
+              onSelect={pick}
             />
           ) : (
             <WebView
@@ -302,6 +326,31 @@ export default function MapScreen() {
               <ActivityIndicator color={colors.brandPrimary} />
             </View>
           )}
+        </View>
+      )}
+
+      {biz && !selected && view === "map" && (
+        <View style={styles.detailSheet} testID="map-business-sheet">
+          <Pressable style={styles.sheetHandle} onPress={() => setBiz(null)} />
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sheetTitle}>{biz.name}</Text>
+              <Text style={[styles.sheetMeta, { flex: 0, marginTop: 2 }]}>{biz.kind}</Text>
+            </View>
+            <Pressable onPress={() => router.push({ pathname: "/azienda/[id]", params: { id: biz.id } })} style={styles.openBtn} testID="sheet-open-business">
+              <Text style={styles.openBtnText}>{t(lang, "biz_open")}</Text>
+            </Pressable>
+          </View>
+          {bizEvents.length > 0 && <Text style={[styles.sheetTime, { marginTop: spacing.md, color: INK }]}>{t(lang, "biz_near")}</Text>}
+          {bizEvents.map((e) => (
+            <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.bizEvent} testID={`sheet-business-event-${e.id}`}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.topTitle} numberOfLines={1}>{localizedTitle(lang as Lang, e)}</Text>
+                <Text style={styles.listMeta} numberOfLines={1}>{dtStr(e.start_datetime)} · {e.location_name}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+            </Pressable>
+          ))}
         </View>
       )}
 
@@ -334,7 +383,7 @@ export default function MapScreen() {
   );
 }
 
-function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT[], featured: EventT[], museums: PoiT[], lang: Lang): string {
+function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT[], featured: EventT[], museums: PoiT[], lang: Lang, businesses: Business[] = [], lit = ""): string {
   const toMarker = (e: EventT) => ({
     id: e.id,
     lat: e.latitude,
@@ -345,6 +394,10 @@ function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT
   const markers = events.map(toMarker);
   const stars = featured.map(toMarker);
   const museumMarkers = (museums || []).map((m) => ({ id: m.id, lat: m.latitude, lon: m.longitude }));
+  const lines = businesses.map((b) => ({
+    id: b.id, name: b.name, places: b.places,
+    near: eventsAround(b, [...featured, ...events]).map((e) => { const { p } = closestPlace(b, e.latitude, e.longitude); return [[p.lat, p.lon], [e.latitude, e.longitude]]; }),
+  }));
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -358,6 +411,8 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 .marker-cluster{background:rgba(255,240,166,.6)!important}
 .pin{border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:24px;height:24px;}
 .mpin{width:30px;height:30px;border-radius:50%;background:#7DC8C4;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;}
+.bizname{background:#143A68;color:#FFF0A6;border:0;border-radius:8px;padding:3px 7px;font:600 11px/1.3 LumiMono,monospace;box-shadow:none}
+.bizname:before{display:none}
 .star{filter:drop-shadow(0 0 7px rgba(255,240,166,.95));}
 .you{background:#143A68;width:16px;height:16px;border-radius:50%;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 16px 8px rgba(255,240,166,.7);}
 </style></head><body>
@@ -393,6 +448,46 @@ museums.forEach(function(m){
   mk.on('click',function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:m.id}));});
   mk.addTo(map);
 });
+// The businesses: a dash that joins their places. Touched, it lights up, names its places and reaches the events around with a dotted line.
+var lines=${JSON.stringify(lines).replace(/</g, "\\u003c")},off=null;
+function esc(s){var d=document.createElement('i');d.textContent=s;return d.innerHTML;}
+function dark(){if(off){off();off=null;}}
+// a soft curve through the places (Catmull-Rom)
+function curve(p){
+  var out=[];
+  for(var i=0;i<p.length-1;i++){
+    var a=p[i-1]||p[i],b=p[i],c=p[i+1],d=p[i+2]||c;
+    for(var k=0;k<12;k++){
+      var t=k/12,f=function(n){return .5*(2*b[n]+(c[n]-a[n])*t+(2*a[n]-5*b[n]+4*c[n]-d[n])*t*t+(3*b[n]-a[n]-3*c[n]+d[n])*t*t*t);};
+      out.push([f(0),f(1)]);
+    }
+  }
+  out.push(p[p.length-1]);
+  return out;
+}
+lines.forEach(function(b){
+  var pts=b.places.map(function(p){return [p.lat,p.lon];}),way=curve(pts);
+  var glow=L.polyline(way,{color:'#FFF0A6',weight:11,opacity:.95,lineCap:'round',interactive:false}).addTo(map);
+  var line=L.polyline(way,{color:'#143A68',weight:5,lineCap:'round',interactive:false}).addTo(map);
+  var hand=L.polyline(way,{weight:34,opacity:0,lineCap:'round',bubblingMouseEvents:false}).addTo(map);
+  function light(say){
+    dark();
+    var g=L.layerGroup().addTo(map),all=pts.slice();
+    glow.setStyle({weight:20});
+    b.near.forEach(function(s){all.push(s[1]);L.polyline(s,{color:'#A63A5E',weight:3,dashArray:'1 8',lineCap:'round',interactive:false}).addTo(g);
+      L.circleMarker(s[1],{radius:7,color:'#FFFFFF',weight:2,fillColor:'#A63A5E',fillOpacity:1,interactive:false}).addTo(g);});
+    b.places.forEach(function(p,i){
+      L.circleMarker([p.lat,p.lon],{radius:p.base?9:6,color:'#143A68',weight:3,fillColor:p.base?'#FFF0A6':'#FFFFFF',fillOpacity:1,interactive:false})
+        .bindTooltip(esc(p.name),{permanent:true,direction:i%2?'right':'left',offset:[i%2?8:-8,0],className:'bizname'}).addTo(g);
+    });
+    map.fitBounds(all,{paddingTopLeft:[70,90],paddingBottomRight:[70,230],maxZoom:13});
+    off=function(){map.removeLayer(g);glow.setStyle({weight:11});};
+    if(say)window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:'biz:'+b.id}));
+  }
+  hand.on('click',function(){light(true);});
+  if(b.id===${JSON.stringify(lit)})light(false);
+});
+map.on('click',function(){if(off){dark();window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:'none'}));}});
 </script></body></html>`;
 }
 
@@ -418,6 +513,8 @@ const styles = StyleSheet.create({
   catRow: { gap: spacing.sm, paddingRight: spacing.lg },
   catChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, minHeight: 42, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(20,58,104,0.6)" },
   catOn: { backgroundColor: INK, borderColor: INK },
+  bizDash: { width: 18, height: 5, borderRadius: 3, backgroundColor: INK },
+  bizEvent: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm, marginTop: spacing.sm },
   catText: { fontFamily: font(500), fontSize: 11, lineHeight: 13, textAlign: "center", color: INK },
   topStrip: { position: "absolute", top: 10, left: 0, right: 0, flexGrow: 0 },
   topStripIn: { paddingHorizontal: 10, gap: spacing.sm },

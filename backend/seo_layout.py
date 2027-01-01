@@ -286,6 +286,7 @@ def results_box(lang: str) -> str:
             f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=2" defer></script>\n')
 
 
+AZIENDE = ("Aziende", "/aziende")   # in the footer, Italian only: pages written by sito/aziende.py
 LUOGHI = ("Luoghi accesi", "/luoghi-accesi")   # in the menu and in the footer, Italian only until the translations are approved
 
 
@@ -301,6 +302,8 @@ def footer(lang: str, path: str, alternates: dict) -> str:
     lumi = [(w["how"], fixed_path(lang, "how")), (w["about"], fixed_path(lang, "about")), (w["articles"], fixed_path(lang, "articles")), (w["submit"], fixed_path(lang, "publish")), ("Instagram", INSTAGRAM)]
     if LUOGHI and lang == "it":
         lumi.insert(0, LUOGHI)
+    if AZIENDE and lang == "it":
+        lumi.insert(-2, AZIENDE)
     zones = [(ZONE_TEXT[lang][z][0], list_path(lang, zone_part(z, lang))) for z in ZONES]
     themes = [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()]
     langs = "".join(f'<li><a href="{e(alternates.get(k) or list_path(k))}" hreflang="{k}" lang="{k}"{" aria-current=true" if k == lang else ""}>{NAMES[k]}</a></li>' for k in LANGS)
@@ -345,7 +348,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=7">
+<link rel="stylesheet" href="/pagine.css?v=8">
 {''.join(ld(d) for d in data)}
 </head>
 <body>

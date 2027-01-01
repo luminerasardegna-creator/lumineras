@@ -81,6 +81,7 @@ export default function RootLayout() {
             <Stack.Screen name="notifications" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="classifica" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="aziende" options={{ animation: "slide_from_right" }} />
+            <Stack.Screen name="azienda/[id]" options={{ presentation: "card", animation: "slide_from_right" }} />
             <Stack.Screen name="missione" options={{ animation: "slide_from_right" }} />
             <Stack.Screen name="intro" options={{ animation: "fade", gestureEnabled: false }} />
             <Stack.Screen name="admin-reports" options={{ animation: "slide_from_right" }} />

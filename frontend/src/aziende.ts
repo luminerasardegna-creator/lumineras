@@ -1,0 +1,34 @@
+// The businesses of Lumi. One file for the web app and for the site (sito/aziende.py): src/data/aziende.json.
+// On the map a business is not a dot but a line: it joins the places where it works. When it is touched it lights up and reaches the events around.
+// "events": ids of events the business takes part in, wherever they are. The texts are in Italian only until the owner approves the translations.
+import list from "./data/aziende.json";
+
+export type BizPlace = { name: string; text: string; lat: number; lon: number; base?: boolean; area?: boolean };   // area: a whole area it goes to, not a place of its own: the events there are not "around"
+export type Business = {
+  id: string; name: string; kind: string; town: string; summary: string; about: string[];
+  offers: { name: string; text: string }[]; places: BizPlace[]; towns: string[][]; events: string[];
+  phone: string; email: string; website: string; more: string[][]; instagram: string; facebook: string;
+};
+type Placed = { id: string; latitude: number; longitude: number; start_datetime: string };
+
+export const BUSINESSES = list as unknown as Business[];
+export const businessOf = (id?: string) => BUSINESSES.find((b) => b.id === id);
+
+const NEAR_KM = 6;
+
+function km(aLat: number, aLon: number, bLat: number, bLon: number) {
+  const r = Math.PI / 180, x = (bLon - aLon) * r * Math.cos(((aLat + bLat) / 2) * r), y = (bLat - aLat) * r;
+  return Math.hypot(x, y) * 6371;
+}
+
+/** The place of the business closest to a point. */
+export function closestPlace(b: Business, lat: number, lon: number) {
+  return b.places.filter((p) => !p.area).map((p) => ({ p, d: km(p.lat, p.lon, lat, lon) })).sort((x, y) => x.d - y.d)[0];
+}
+
+/** Its own events and the ones a few kilometres from its places, the first to come on top. */
+export function eventsAround<T extends Placed>(b: Business, events: T[]): T[] {
+  return events
+    .filter((e) => b.events.includes(e.id) || (e.latitude != null && e.longitude != null && closestPlace(b, e.latitude, e.longitude).d <= NEAR_KM))
+    .sort((x, y) => x.start_datetime.localeCompare(y.start_datetime));
+}

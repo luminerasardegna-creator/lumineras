@@ -71,6 +71,18 @@ button.tasto{border:0;cursor:pointer}[hidden]{display:none!important}
 .dopo{margin-top:44px}.storia h1{font-size:clamp(40px,6vw,84px)}.storia .icona{width:clamp(168px,22vw,232px);height:auto;margin:26px 0 30px}.storia li{margin:0 0 10px}.storia ol{padding-left:26px}
 .domanda{margin:44px 0 28px;max-width:66ch;background:var(--luce);border-radius:14px;padding:24px 26px;box-shadow:0 0 0 1.5px var(--ink)}.domanda strong{display:block;font:900 clamp(26px,2.6vw,34px)/1.12 var(--deco);margin-bottom:10px;text-wrap:balance}.domanda a{overflow-wrap:anywhere}
 @media(max-width:760px){.accesi{margin-inline:-10px}}
+/* Aziende: sulla mappa sono un trattino, non un punto (sito/aziende.py) */
+.azienda{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:center;background:var(--ink);color:var(--chiaro);border-radius:20px;padding:clamp(26px,4.5vw,60px);margin:14px 0 44px}
+.azienda h1{color:var(--luce);margin:0 0 12px;font-size:clamp(44px,6vw,92px);overflow-wrap:normal}.azienda .motto{font-size:17px;margin:0 0 26px}.azienda .tasto.chiaro{color:var(--chiaro);box-shadow:inset 0 0 0 1.5px var(--chiaro)}.azienda .tasto:hover{background:#fff;color:var(--ink)}
+.trattino{display:block;width:100%;height:auto;overflow:visible}.trattino path{fill:none;stroke:var(--luce);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.trattino .luce{stroke-width:30;opacity:.16}
+.trattino circle{fill:#fff;stroke:var(--ink);stroke-width:4}.trattino .base{fill:var(--mare);stroke:var(--luce)}.trattino text{fill:var(--chiaro);font:500 17px var(--mono)}
+.offerte{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 40px}.offerte li{border-top:1.5px solid var(--ink);padding:14px 0 18px;max-width:none}.offerte h3{margin:0 0 6px}.offerte p{margin:0}
+.fermate{list-style:none;margin:0;padding:0}.fermate li{position:relative;padding:0 0 26px 44px}.fermate li::before{content:"";position:absolute;left:5px;top:6px;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--ink);z-index:1}.fermate .base::before{background:var(--luce)}
+.fermate li:not(:last-child)::after{content:"";position:absolute;left:11px;top:14px;bottom:-14px;width:4px;background:var(--ink)}.fermate strong{display:block;font:900 clamp(22px,2.3vw,30px)/1.15 var(--deco)}
+.vicini .tasti{margin-top:24px}.siti{list-style:none;display:flex;flex-wrap:wrap;gap:6px 28px;margin:0;padding:0}.siti a{display:block;padding:10px 0}
+.schede{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}.schede li{display:grid;max-width:none}
+.schede a{display:flex;flex-direction:column;gap:8px;background:var(--ink);color:var(--chiaro);border-radius:20px;padding:26px;text-decoration:none}.schede a:hover{background:#163b2c}.schede .trattino{height:240px;margin-bottom:auto}.schede strong{font:900 34px/1.1 var(--deco);color:var(--luce)}
+@media(max-width:760px){.azienda{grid-template-columns:minmax(0,1fr);margin-inline:-10px;padding:26px 20px}}
 
 /* il fondo di tutte le pagine, home compresa: link raccolti in gruppi con un titolo (footer() in backend/seo_layout.py) */
 footer{background:var(--ink);color:var(--chiaro);padding:64px var(--g) 48px;overflow:hidden;font:500 14px/1.4 var(--mono)}

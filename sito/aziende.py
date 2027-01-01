@@ -1,0 +1,82 @@
+"""Le aziende su Lumi: /aziende e una pagina vetrina per ciascuna. Solo in italiano finché Lumi non approva le traduzioni.
+I dati sono in frontend/src/data/aziende.json, gli stessi della web app: un'azienda nuova si aggiunge lì, poi `python3 sito/genera.py`.
+Sulla mappa un'azienda non è un punto ma un trattino che unisce i luoghi dove lavora. Il disegno qui usa le posizioni vere."""
+import json
+from math import cos, radians
+from pathlib import Path
+
+from seo_layout import APP, ORG, SITE, crumbs, e, fixed_path, layout, list_path
+
+AZIENDE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data" / "aziende.json").read_text(encoding="utf-8"))
+SU = "/aziende"
+LARGO, ALTO, BORDO = 480, 480, 48
+
+
+def percorso_azienda(a: dict) -> str:
+    return f"{SU}/{a['id']}"
+
+
+def trattino(a: dict) -> str:
+    """I luoghi uniti da una linea, con le distanze vere tra loro."""
+    k = cos(radians(a["places"][0]["lat"]))
+    xs, ys = [p["lon"] * k for p in a["places"]], [-p["lat"] for p in a["places"]]
+    ampio, alto = max(xs) - min(xs), max(ys) - min(ys)
+    scala = min((LARGO - 2 * BORDO) / (ampio or 1), (ALTO - 2 * BORDO) / (alto or 1))
+    h, di_lato = alto * scala + 2 * BORDO, (LARGO - ampio * scala) / 2
+    pts = [(di_lato + (x - min(xs)) * scala, BORDO + (y - min(ys)) * scala) for x, y in zip(xs, ys)]
+    d = f"M{pts[0][0]:.0f} {pts[0][1]:.0f}"
+    for i in range(len(pts) - 1):   # curva morbida (Catmull-Rom), come sulla mappa della web app
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        c = [p1[n] + (p2[n] - p0[n]) / 6 for n in (0, 1)] + [p2[n] - (p3[n] - p1[n]) / 6 for n in (0, 1)]
+        d += " C" + " ".join(f"{v:.0f}" for v in (*c, *p2))
+    nodi = ""
+    for (x, y), p in zip(pts, a["places"]):   # il nome va verso il centro: a destra dei luoghi a sinistra e viceversa
+        sinistra, base = x < LARGO / 2 - 10, bool(p.get("base"))
+        classe = ' class="base"' if base else ""
+        nodi += (f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{13 if base else 8}"{classe}/>'
+                 f'<text x="{x + (20 if sinistra else -20):.0f}" y="{y + (24 if sinistra else -14):.0f}" text-anchor="{"start" if sinistra else "end"}">{e(p["name"])}</text>')
+    return f'<svg class="trattino" viewBox="0 0 {LARGO} {h:.0f}" aria-hidden="true"><path class="luce" d="{d}"/><path d="{d}"/>{nodi}</svg>'
+
+
+def _pagina(a: dict) -> tuple:
+    su, n = percorso_azienda(a), a["address"]
+    wa = f'https://wa.me/{a["phone"].lstrip("+")}'
+    numero = f'{a["phone"][:3]} {a["phone"][3:6]} {a["phone"][6:9]} {a["phone"][9:]}'
+    offerte = "".join(f'<li><h3>{e(o["name"])}</h3><p>{e(o["text"])}</p></li>' for o in a["offers"])
+    luoghi = "".join(f'<li{" class=base" if p.get("base") else ""}><strong>{e(p["name"])}</strong><span>{e(p["text"])}</span></li>' for p in a["places"])
+    paesi = "".join(f'<a class="tasto chiaro" href="{list_path("it", s)}">Eventi a {e(nome)}</a>' for nome, s in a["towns"])
+    punti = json.dumps([[p["lat"], p["lon"]] for p in a["places"] if not p.get("area")])
+    siti = "".join(f'<li><a href="{e(u)}">{e(nome)}</a></li>' for nome, u in [["Sito", a["website"]], *a["more"], ["Instagram", a["instagram"]], ["Facebook", a["facebook"]]])
+    corpo = (f'<p class="briciole"><a href="/">Lumi</a> / <a href="{SU}">Aziende</a></p>\n'
+             f'<section class="azienda"><div>\n<h1>{e(a["name"])}</h1>\n<p class="motto">{e(a["kind"])}, {e(a["town"])}</p>\n'
+             f'<p class="tasti"><a class="tasto luce" href="{wa}">Scrivi su WhatsApp</a><a class="tasto chiaro" href="{APP}/map?azienda={a["id"]}">Vedi sulla mappa</a></p>\n</div>\n{trattino(a)}</section>\n'
+             + "".join(f'<p class="intro">{e(p)}</p>\n' for p in a["about"])
+             + f'<h2>Cosa puoi fare</h2>\n<ul class="offerte">{offerte}</ul>\n'
+             f'<h2>I luoghi che unisce</h2>\n<ol class="fermate">{luoghi}</ol>\n'
+             f'<section class="vicini" data-punti="{e(punti)}"><h2>Eventi in zona</h2>\n<ul class="righe" hidden></ul>\n<p class="tasti">{paesi}</p></section>\n'
+             f'<h2>Contatti</h2>\n<dl><div><dt>Dove</dt><dd>{e(n["street"])}, {n["zip"]} {e(n["town"])} ({n["province"]})</dd></div>'
+             f'<div><dt>Telefono</dt><dd><a href="tel:{a["phone"]}">{numero}</a></dd></div><div><dt>Email</dt><dd><a href="mailto:{a["email"]}">{a["email"]}</a></dd></div></dl>\n'
+             f'<ul class="siti">{siti}</ul>\n<script src="/aziende.js?v=1" defer></script>')
+    base = next(p for p in a["places"] if p.get("base"))
+    dati = {"@context": "https://schema.org", "@type": "LocalBusiness", "name": a["name"], "description": a["summary"], "url": a["website"], "mainEntityOfPage": SITE + su,
+            "telephone": a["phone"], "email": a["email"], "geo": {"@type": "GeoCoordinates", "latitude": base["lat"], "longitude": base["lon"]},
+            "address": {"@type": "PostalAddress", "streetAddress": n["street"], "postalCode": n["zip"], "addressLocality": n["town"], "addressRegion": n["province"], "addressCountry": "IT"},
+            "sameAs": [a["instagram"], a["facebook"], *[u for _, u in a["more"]]]}
+    return corpo, dati
+
+
+def fai_aziende(scrivi):
+    org = {"@context": "https://schema.org", **ORG}
+    desc = "Le aziende sarde su Lumi: che cosa fanno, quali luoghi uniscono e quali eventi hanno intorno."
+    schede = "".join(f'<li><a href="{percorso_azienda(a)}">{trattino(a)}<strong>{e(a["name"])}</strong><span>{e(a["kind"])}, {e(a["town"])}</span></a></li>' for a in AZIENDE)
+    corpo = ('<p class="briciole"><a href="/">Lumi</a></p>\n<h1>Aziende</h1>\n'
+             '<p class="intro">Sulla mappa di Lumi un evento è un punto. Un’azienda è un trattino: unisce i luoghi dove lavora e, quando lo tocchi, arriva agli eventi che ha intorno.</p>\n'
+             f'<ul class="schede">{schede}</ul>\n'
+             f'<h2>Hai un’azienda in Sardegna?</h2>\n<p>Raccontaci che cosa fai e quali luoghi unisci. Pubblicare eventi resta gratuito per enti e associazioni.</p>\n<p class="tasti"><a class="tasto" href="{APP}/aziende">Lascia il tuo contatto</a>'
+             f'<a class="tasto chiaro" href="{fixed_path("it", "publish")}">Segnala un evento</a></p>\n<script src="/aziende.js?v=1" defer></script>')
+    dati = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Aziende su Lumi", "description": desc, "url": SITE + SU, "inLanguage": "it", "publisher": {"@id": ORG["@id"]}}
+    scrivi(SU, layout("it", "Aziende in Sardegna | Lumi", desc, SU, {"it": SU}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Aziende", SU)])]))
+    for a in AZIENDE:
+        su = percorso_azienda(a)
+        corpo, dati = _pagina(a)
+        scrivi(su, layout("it", f'{a["name"]}, {a["kind"].lower()} a {a["town"]} | Lumi', a["summary"], su, {"it": su}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Aziende", SU), (a["name"], su)])]))

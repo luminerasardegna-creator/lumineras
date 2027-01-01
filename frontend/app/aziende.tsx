@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import { colors, spacing, radius, font, TITLE, INK, titleFont, LIME, accentFont, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import { BUSINESSES } from "@/src/aziende";
 
 type Plan = { id: string; name: string; tagline: string; features: string[] };
 
@@ -69,6 +70,17 @@ export default function AziendeScreen() {
             <Text style={styles.soonText}>{t(lang, "biz_soon_text")}</Text>
             <Text style={styles.soonText}>{t(lang, "biz_free")}</Text>
           </View>
+
+          <Text style={styles.sectionTitle}>{t(lang, "biz_already")}</Text>
+          {BUSINESSES.map((b) => (
+            <Pressable key={b.id} onPress={() => router.push({ pathname: "/azienda/[id]", params: { id: b.id } })} style={[styles.planCard, styles.planHead, { marginTop: 0, marginHorizontal: spacing.lg, alignItems: "center" }]} testID={`business-${b.id}`}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.planName}>{b.name}</Text>
+                <Text style={styles.planTagline}>{b.kind}, {b.town}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          ))}
 
           {loading ? (
             <View style={{ paddingVertical: spacing.xxl }}><ActivityIndicator color={colors.brandPrimary} /></View>

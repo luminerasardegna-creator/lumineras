@@ -1,0 +1,164 @@
+[
+  {
+    "id": "north-shore-sardinia",
+    "name": "North Shore Sardinia",
+    "kind": "Scuola di kitesurf, surf e SUP",
+    "town": "Valledoria e Badesi",
+    "summary": "Scuola di kitesurf, surf e SUP tra Valledoria e Badesi, nel nord Sardegna: corsi per adulti e bambini, uscite in gommone lungo la Costa Rossa.",
+    "about": [
+      "Il vento, a nord, decide la giornata. Con la brezza si entra in acqua a Badesi, davanti alla spiaggia lunga. Quando il maestrale alza le onde, la scuola si sposta a San Pietro a Mare, dove una laguna bassa resta tranquilla.",
+      "North Shore Sardinia insegna kitesurf, surf e SUP ad adulti e bambini, con istruttori qualificati IKO. Forma anche i nuovi istruttori."
+    ],
+    "offers": [
+      {
+        "name": "Kitesurf",
+        "text": "Dal primo corso di 6 ore, con la teoria e le prime planate, fino a salti, onde e foil. In acqua: casco con radio e barca di appoggio."
+      },
+      {
+        "name": "Surf",
+        "text": "Cinque lezioni da un’ora per cominciare o per migliorare, oppure lezioni individuali."
+      },
+      {
+        "name": "Gita in gommone",
+        "text": "Tre o quattro ore lungo la Costa Rossa, da Canneddi a Cala Tinnari, con sosta per lo snorkeling. Al massimo 8 persone, da aprile a settembre."
+      },
+      {
+        "name": "SUP al tramonto",
+        "text": "In barca fino a Cala Tinnari, poi tavola e aperitivo mentre il sole scende. Si parte dal porto di Isola Rossa."
+      },
+      {
+        "name": "Corso istruttori IKO",
+        "text": "Per chi il kitesurf vuole insegnarlo."
+      }
+    ],
+    "places": [
+      {
+        "name": "San Pietro a Mare",
+        "text": "La laguna, nei giorni di maestrale",
+        "lat": 40.92866,
+        "lon": 8.80072
+      },
+      {
+        "name": "Imbarcadero, Valledoria",
+        "text": "La base della scuola",
+        "lat": 40.9334,
+        "lon": 8.81311,
+        "base": true
+      },
+      {
+        "name": "Spiaggia di Badesi",
+        "text": "Lo spot delle brezze",
+        "lat": 40.9737,
+        "lon": 8.85341
+      },
+      {
+        "name": "Porto di Isola Rossa",
+        "text": "Partenza delle gite in barca",
+        "lat": 41.0127,
+        "lon": 8.87185
+      },
+      {
+        "name": "Cala Tinnari",
+        "text": "SUP al tramonto e snorkeling",
+        "lat": 41.03391,
+        "lon": 8.91942
+      }
+    ],
+    "towns": [
+      [
+        "Valledoria",
+        "valledoria"
+      ],
+      [
+        "Badesi",
+        "badesi"
+      ]
+    ],
+    "events": [],
+    "address": {
+      "street": "Località Imbarcadero",
+      "zip": "07039",
+      "town": "Valledoria",
+      "province": "SS"
+    },
+    "phone": "+393441630283",
+    "email": "info@kiteschoolsardinia.com",
+    "website": "https://it.kiteschoolsardinia.com/",
+    "instagram": "https://www.instagram.com/northshore_sardinia/",
+    "facebook": "https://www.facebook.com/KiteSchoolSardinia/",
+    "more": []
+  },
+  {
+    "id": "be-a-osilo",
+    "name": "be-A",
+    "kind": "Palestra, centro performance e coworking",
+    "town": "Osilo",
+    "summary": "A Osilo, vicino a Sassari: preparazione atletica misurata con i test e, nella stessa sede, un hub di coworking con postazioni, uffici e sale.",
+    "about": [
+      "Nel 2005 era la palestra di Osilo. Oggi nello stesso edificio si allenano atleti e si lavora: da una parte il centro performance, dall’altra be-A Hub, il coworking.",
+      "Chi si allena parte da una valutazione di forza, salto e velocità, poi segue un programma costruito sui risultati. Chi lavora trova una scrivania per un’ora o un ufficio per tutto l’anno."
+    ],
+    "offers": [
+      {
+        "name": "Preparazione atletica",
+        "text": "Valutazione iniziale, programma su misura e test ripetuti. Anche online."
+      },
+      {
+        "name": "Percorso giovani",
+        "text": "Per chi ha tra 12 e 21 anni, con un lavoro adatto alla fase di crescita."
+      },
+      {
+        "name": "be-A in campo",
+        "text": "Test e allenamento portati dove ti alleni, a Sassari e nei paesi vicini. Anche per squadre e club."
+      },
+      {
+        "name": "Coworking",
+        "text": "Postazioni a ore, a giornata o in abbonamento, e uffici privati."
+      },
+      {
+        "name": "Sale ed eventi",
+        "text": "Sala riunioni, sala per corsi e conferenze, spazi per mostre e presentazioni."
+      }
+    ],
+    "places": [
+      {
+        "name": "be-A, Osilo",
+        "text": "La sede: palestra e coworking",
+        "lat": 40.74132,
+        "lon": 8.66562,
+        "base": true
+      },
+      {
+        "name": "Sassari e dintorni",
+        "text": "be-A in campo: test e allenamento dove ti alleni",
+        "lat": 40.7259,
+        "lon": 8.5557,
+        "area": true
+      }
+    ],
+    "towns": [
+      [
+        "Osilo",
+        "osilo"
+      ]
+    ],
+    "events": [],
+    "address": {
+      "street": "Via Sassari 51",
+      "zip": "07033",
+      "town": "Osilo",
+      "province": "SS"
+    },
+    "phone": "+393516845648",
+    "email": "info@bea-training.com",
+    "website": "https://bea-training.com/",
+    "more": [
+      [
+        "Sito del coworking",
+        "https://beacoworking.com/"
+      ]
+    ],
+    "instagram": "https://www.instagram.com/bea_performance/",
+    "facebook": "https://www.facebook.com/bea.performance"
+  }
+]

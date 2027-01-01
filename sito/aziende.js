@@ -1,0 +1,27 @@
+// Pagine delle aziende: i prossimi eventi a pochi chilometri dai suoi luoghi. Senza risposta restano i tasti dei paesi.
+(() => {
+  // in una copia di prova del sito, i tasti portano alla web app della stessa prova
+  const prova = location.hostname.match(/^sito-lumineras-git-(.+\.vercel\.app)$/);
+  if (prova) document.querySelectorAll('main a[href^="https://lumi.luminerasardegna.it"]').forEach(a => { a.host = 'lumineras-frontend-git-' + prova[1]; });
+
+  const sez = document.querySelector('.vicini');
+  if (!sez) return;
+  const punti = JSON.parse(sez.dataset.punti), r = Math.PI / 180;
+  const km = (a, b) => Math.hypot((b[1] - a[1]) * r * Math.cos(a[0] * r), (b[0] - a[0]) * r) * 6371;
+  const nome = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70).replace(/-$/, '') || 'lumi';
+  const giorno = d => new Date(d).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  fetch(`https://lumi-backend-w4ic.onrender.com/api/events?lat=${punti[0][0]}&lon=${punti[0][1]}&radius_km=25&when=all`)
+    .then(x => x.ok ? x.json() : [])
+    .then(tutti => {
+      const vicini = tutti.filter(v => v.latitude != null && punti.some(p => km(p, [v.latitude, v.longitude]) <= 6))
+        .sort((a, b) => a.start_datetime.localeCompare(b.start_datetime)).slice(0, 5);
+      if (!vicini.length) return;
+      const ul = sez.querySelector('ul');
+      ul.append(...vicini.map(v => {
+        const li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('strong'), q = document.createElement('span');
+        a.href = `/evento/${nome(v.title_it)}/${encodeURIComponent(v.id)}`; s.textContent = v.title_it; q.textContent = `${giorno(v.start_datetime)}, ${v.location_name}`;
+        a.append(s, q); li.append(a); return li;
+      }));
+      ul.hidden = false;
+    }).catch(() => {});
+})();

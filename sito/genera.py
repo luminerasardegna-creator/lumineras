@@ -23,6 +23,7 @@ from comuni import COMUNI_POS  # noqa: E402
 from luoghi import MOTTO, NAME, PATH, STORIES  # noqa: E402
 from seo_zones import W, ZONE_OF, ZONE_TEXT, ZONES, zone_part  # noqa: E402
 from articoli import ARTICOLI, GUIDE, LUOGHI, PAROLE, SOCIAL, copertina, leggi, lingue, riga, percorsi, percorso  # noqa: E402
+from aziende import AZIENDE, SU as SU_AZIENDE, fai_aziende, percorso_azienda  # noqa: E402
 from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, HOW, REEL, L, PUBLISH  # noqa: E402
 
 NOMI_ZONE = {"sassari": "Sassari", "gallura": "Olbia", "nuoro": "Nuoro", "oristano": "Oristano", "sud": "Cagliari"}
@@ -277,14 +278,14 @@ def fai_luoghi():
 # --------------------- file per i motori di ricerca e per Vercel ---------------------
 
 def fai_servizio():
-    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED] + [{"it": PATH}] + [percorsi(n) for n in ARTICOLI]
+    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED] + [{"it": PATH}] + [percorsi(n) for n in ARTICOLI] + [{"it": SU_AZIENDE}] + [{"it": percorso_azienda(a)} for a in AZIENDE]
     urls = "".join(f"<url><loc>{SITE}{p}</loc><lastmod>{date.today()}</lastmod>" + "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{SITE}{q}"/>' for k, q in g.items()) + "</url>\n"
                    for g in gruppi for p in g.values())
     scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + "</urlset>\n")
     scrivi("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\nSitemap: {SITE}/sitemap-eventi.xml\n")
     voci = [("Eventi in Sardegna, prossimi 30 giorni", list_path("it")), ("Eventi di oggi", list_path("it", "oggi")), ("Eventi del weekend", list_path("it", "weekend")),
             *[("Eventi " + ZONE_TEXT["it"][z][0], list_path("it", zone_part(z, "it"))) for z in ZONES],
-            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), (f"{NAME}: {MOTTO.lower()}", PATH), *[(leggi(n, "it")[0], percorso("it", n)) for n in ARTICOLI], ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
+            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), (f"{NAME}: {MOTTO.lower()}", PATH), *[(leggi(n, "it")[0], percorso("it", n)) for n in ARTICOLI], ("Aziende su Lumi", SU_AZIENDE), *[(f"{a['name']}, {a['town']}", percorso_azienda(a)) for a in AZIENDE], ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
             ("Events in Sardinia (English)", list_path("en")), ("Veranstaltungen auf Sardinien (Deutsch)", list_path("de")), ("Événements en Sardaigne (Français)", list_path("fr")), ("Eventos en Cerdeña (Español)", list_path("es"))]
     scrivi("llms.txt", "# Lumi\n\n> Lumi è la mappa gratuita degli eventi in Sardegna: sagre, serate, concerti, mostre e feste, paese per paese, in cinque lingue. Fa parte della rete Lumineras.\n\n"
            "Ogni evento ha una pagina con data, luogo e fonte. Ogni comune ha una pagina all'indirizzo /eventi/nome-del-comune.\n\n## Pagine\n\n"
@@ -311,7 +312,7 @@ def main():
     FUORI.mkdir()
     for nome in ("data", "fonts", "img", "video"):
         shutil.copytree(QUI / nome, FUORI / nome)
-    for nome in ("sito.js", "ricerca.js", "condividi.js", "visite.js", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
+    for nome in ("sito.js", "ricerca.js", "condividi.js", "visite.js", "aziende.js", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
         shutil.copy(QUI / nome, FUORI / nome)
     (FUORI / "stile.css").write_text("".join((QUI / f"{n}.css").read_text(encoding="utf-8") for n in ("stile", "ricerca", "cerca", "fondo")), encoding="utf-8")
     (FUORI / "pagine.css").write_text((QUI / "pagine.css").read_text(encoding="utf-8") + (QUI / "fondo.css").read_text(encoding="utf-8") + (QUI / "ricerca.css").read_text(encoding="utf-8"), encoding="utf-8")
@@ -327,6 +328,7 @@ def main():
         fai_fisse(k)
         fai_articoli(k)
     fai_luoghi()
+    fai_aziende(scrivi)
     fai_link()
     fai_servizio()
     print(sum(1 for f in FUORI.rglob("*") if f.is_file()), "file in", FUORI)
