@@ -446,7 +446,7 @@ def share_box(ev: dict, lang: str, path: str, over: bool) -> str:
 def full_title(ev: dict, lang: str) -> str:
     """Name, year for what comes back every year, and town: "Sagra del carciofo 2027 a Uri". Nothing is repeated."""
     t, town = title_of(ev, lang)[0].rstrip(" ."), ev["town"]
-    if "tradition" in ev["moods"] and ev["first"].year == ev["last"].year and not re.search(r"\b(19|20)\d\d\b", t):
+    if "tradition" in ev["moods"] and ev["first"].year == ev["last"].year and not re.search(r"\b(19|20)\d\d\b", t) and not (town and slug(town) in slug(t)):
         t += f" {ev['first'].year}"
     if town and slug(town) not in slug(t):
         t = _ad(W[lang]["in_town"].format(t=t, x=town), town) if lang == "it" else W[lang]["in_town"].format(t=t, x=town)
