@@ -3,7 +3,7 @@ import { linkTouched } from "@/src/link-touched";
 
 // These open their own app on the phone, which needs the tap itself.
 const APPS = /(^|\.)(instagram|facebook|fb|whatsapp|wa|tiktok|youtube|youtu|spotify|t|google|goo|maps)\.(com|me|be|gl|it)$/;
-const NAMES: Record<string, string> = { "sardegnaturismo.it": "Sardegna Turismo", "sardegnacultura.it": "Sardegna Cultura", "sardegnasentieri.it": "Sardegna Sentieri" };
+const NAMES: Record<string, string> = { "sardegnaturismo.it": "Sardegna Turismo", "sardegnacultura.it": "Sardegna Cultura", "sardegnasentieri.it": "Sardegna Sentieri", "luminerasardegna.it": "il sito di Lumi" };
 
 /** Opens another site. On the web a page of LUMI (public/vai.html) stays on the screen until that site answers. */
 export function openOut(url: string) {

@@ -4,11 +4,12 @@ import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, TITLE, LUCE, accentFont, mottoFont } from "@/src/theme";
+import { colors, spacing, radius, font, titleFont, TITLE, LUCE, LIME, WINE, HEAD_SOFT, accentFont, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
 type Tip = { icon: string; title: string; text: string };
+type Story = { title: string; summary: string; minutes: number; url: string };
 type Article = { title: string; source: string; summary: string; url: string; category: string };
 
 export default function SostenibileScreen() {
@@ -16,14 +17,17 @@ export default function SostenibileScreen() {
   const router = useRouter();
   const [tips, setTips] = useState<Tip[]>([]);
   const [articles, setArticles] = useState<Article[]>([]);
+  const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
   const [badge, setBadge] = useState<any>(null);
   const [pledges, setPledges] = useState<number[]>([]);
 
   useEffect(() => {
     (async () => {
-      const r = await apiFetch(`/api/sustainability?lang=${lang}`);
-      if (r.ok) { const d = await r.json(); setTips(d.tips || []); setArticles(d.articles || []); }
+      try {
+        const r = await apiFetch(`/api/sustainability?lang=${lang}`);
+        if (r.ok) { const d = await r.json(); setTips(d.tips || []); setArticles(d.articles || []); setStories(d.stories || []); }
+      } catch { /* no network: the page stays, without lists */ }
       setLoading(false);
     })();
   }, [apiFetch, lang]);
@@ -50,90 +54,106 @@ export default function SostenibileScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="sostenibile-screen">
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <View style={styles.heroContent}>
-            <View style={styles.leafBadge}><Ionicons name="leaf" size={18} color="#fff" /></View>
-            <Text style={styles.heroTitle}>{t(lang, "sustain_title")}</Text>
-            <Text style={styles.heroSubtitle}>{t(lang, "sustain_subtitle")}</Text>
-          </View>
+        <View style={styles.header}>
+          <Text style={styles.title}>{t(lang, "sustain_title")}</Text>
+          <Text style={styles.subtitle}>{t(lang, "sustain_subtitle")}</Text>
         </View>
 
         {loading ? (
           <View style={styles.centerPad}><ActivityIndicator color={colors.brandPrimary} /></View>
         ) : (
-          <View style={styles.body}>
-            {/* Badge card */}
-            {user && badge ? (
-              <View style={styles.badgeCard} testID="badge-card">
-                <View style={styles.badgeIcon}><Ionicons name={badge.level.icon as any} size={26} color={colors.moodWild} /></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.badgeLevel}>{levelName(badge.level)}</Text>
-                  <Text style={styles.badgePoints}>{badge.points} {t(lang, "badge_points")}</Text>
-                  <View style={styles.progressTrack}>
-                    <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
-                  </View>
-                  {badge.next_level ? (
-                    <Text style={styles.badgeNext}>{badge.next_level.threshold - badge.points} pt {t(lang, "badge_next")}: {levelName(badge.next_level)}</Text>
-                  ) : (
-                    <Text style={styles.badgeNext}>🎉 {levelName(badge.level)}</Text>
-                  )}
-                </View>
+          <>
+            {/* The stories open on the site; here only title and summary. Italian only for now: the server sends none in the other languages. */}
+            {stories.length > 0 && (
+              <View style={styles.night} testID="stories">
+                <Text style={styles.nightIntro}>{t(lang, "sustain_intro")}</Text>
+                {stories.map((s, i) => (
+                  <Pressable key={s.url} onPress={() => openOut(s.url)} accessibilityRole="link" style={styles.story} testID={`story-${i}`}>
+                    <View style={styles.lamp} />
+                    <View style={styles.storyBody}>
+                      <Text style={styles.storyTitle}>{s.title}</Text>
+                      <Text style={styles.storyText}>{s.summary}</Text>
+                      <View style={styles.storyFoot}>
+                        <Text style={styles.storyRead}>{t(lang, "sustain_read")}</Text>
+                        <Ionicons name="arrow-forward" size={16} color={colors.brandPrimary} />
+                        <Text style={styles.storyTime}>{s.minutes} min</Text>
+                      </View>
+                    </View>
+                  </Pressable>
+                ))}
+                <Pressable onPress={() => openOut("https://luminerasardegna.it/luoghi-accesi")} accessibilityRole="link" style={styles.allBtn} testID="stories-all">
+                  <Text style={styles.allText}>{t(lang, "sustain_all")}</Text>
+                  <Ionicons name="open-outline" size={16} color={LUCE} />
+                </Pressable>
               </View>
-            ) : (
-              <Pressable onPress={() => router.push("/auth")} style={styles.badgeLogin} testID="badge-login">
-                <Ionicons name="ribbon-outline" size={20} color={colors.brandPrimary} />
-                <Text style={styles.badgeLoginText}>{t(lang, "badge_login")}</Text>
-              </Pressable>
             )}
 
-            <Pressable onPress={() => router.push("/classifica")} style={styles.lbBtn} testID="sostenibile-leaderboard-btn">
-              <Ionicons name="trophy-outline" size={18} color={colors.moodWild} />
-              <Text style={styles.lbBtnText}>{t(lang, "leaderboard")}</Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.muted} />
-            </Pressable>
-
-            <View style={styles.behaviorHead}>
+            <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t(lang, "sustain_behaviors")}</Text>
-              {user && <Text style={styles.pledgeHint}>{t(lang, "badge_pledge_hint")}</Text>}
-            </View>
-            <View style={styles.tipsGrid}>
-              {tips.map((tip, i) => {
-                const pledged = pledges.includes(i);
-                return (
-                  <Pressable key={i} onPress={() => togglePledge(i)} style={[styles.tipCard, pledged && styles.tipCardPledged]} testID={`tip-${i}`}>
-                    <View style={styles.tipHead}>
-                      <View style={[styles.tipIcon, pledged && { backgroundColor: colors.moodWild }]}>
-                        <Ionicons name={tip.icon as any} size={20} color={pledged ? "#fff" : colors.moodWild} />
+              <Text style={styles.sectionSub}>{t(lang, "sustain_care")}{user ? ` ${t(lang, "badge_pledge_hint")}.` : ""}</Text>
+              <View style={styles.list}>
+                {tips.map((tip, i) => {
+                  const pledged = pledges.includes(i);
+                  return (
+                    <Pressable key={i} onPress={() => togglePledge(i)} style={[styles.row, i > 0 && styles.rowLine]} testID={`tip-${i}`}>
+                      <Ionicons name={tip.icon as any} size={22} color={colors.moodWild} style={styles.rowIcon} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.rowTitle}>{tip.title}</Text>
+                        <Text style={styles.rowText}>{tip.text}</Text>
                       </View>
-                      {pledged && <Ionicons name="checkmark-circle" size={18} color={colors.moodWild} />}
-                    </View>
-                    <Text style={styles.tipTitle}>{tip.title}</Text>
-                    <Text style={styles.tipText}>{tip.text}</Text>
-                  </Pressable>
-                );
-              })}
+                      {user && <Ionicons name={pledged ? "checkmark-circle" : "ellipse-outline"} size={24} color={pledged ? colors.moodWild : colors.borderStrong} />}
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
 
-            <Text style={[styles.sectionTitle, { marginTop: spacing.xl }]}>{t(lang, "sustain_articles")}</Text>
-            <View style={{ gap: spacing.md }}>
-              {articles.map((a, i) => (
-                <Pressable key={i} onPress={() => openOut(a.url)} style={styles.articleCard} testID={`article-${i}`}>
-                  <View style={styles.articleBody}>
-                    <View style={styles.catBadge}><Text style={styles.catText}>{a.category}</Text></View>
-                    <Text style={styles.articleTitle} numberOfLines={2}>{a.title}</Text>
-                    <Text style={styles.articleSummary} numberOfLines={3}>{a.summary}</Text>
-                    <View style={styles.articleFooter}>
-                      <Text style={styles.articleSource} numberOfLines={1}>{a.source}</Text>
-                      <View style={styles.readBtn}>
-                        <Text style={styles.readText}>{t(lang, "read_more")}</Text>
-                        <Ionicons name="open-outline" size={13} color={colors.brandPrimary} />
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t(lang, "sustain_points")}</Text>
+              <View style={[styles.list, { marginTop: spacing.md }]}>
+                {user && badge ? (
+                  <View style={styles.row} testID="badge-card">
+                    <Ionicons name={badge.level.icon as any} size={22} color={colors.moodWild} style={styles.rowIcon} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>{levelName(badge.level)}, {badge.points} {t(lang, "badge_points")}</Text>
+                      <View style={styles.progressTrack}>
+                        <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
                       </View>
+                      {badge.next_level && (
+                        <Text style={styles.rowText}>{badge.next_level.threshold - badge.points} pt {t(lang, "badge_next")}: {levelName(badge.next_level)}</Text>
+                      )}
                     </View>
                   </View>
+                ) : (
+                  <Pressable onPress={() => router.push("/auth")} style={styles.row} testID="badge-login">
+                    <Ionicons name="ribbon-outline" size={22} color={colors.moodWild} style={styles.rowIcon} />
+                    <Text style={[styles.rowTitle, { flex: 1 }]}>{t(lang, "badge_login")}</Text>
+                    <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                  </Pressable>
+                )}
+                <Pressable onPress={() => router.push("/classifica")} style={[styles.row, styles.rowLine]} testID="sostenibile-leaderboard-btn">
+                  <Ionicons name="trophy-outline" size={22} color={colors.moodWild} style={styles.rowIcon} />
+                  <Text style={[styles.rowTitle, { flex: 1 }]}>{t(lang, "leaderboard")}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
                 </Pressable>
-              ))}
+              </View>
             </View>
-          </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t(lang, "sustain_articles")}</Text>
+              <View style={[styles.list, { marginTop: spacing.md }]}>
+                {articles.map((a, i) => (
+                  <Pressable key={a.url} onPress={() => openOut(a.url)} accessibilityRole="link" style={[styles.row, i > 0 && styles.rowLine]} testID={`article-${i}`}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle}>{a.title}</Text>
+                      <Text style={styles.rowText}>{a.source}</Text>
+                    </View>
+                    <Ionicons name="open-outline" size={18} color={colors.muted} />
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -142,43 +162,31 @@ export default function SostenibileScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  hero: { height: 180, backgroundColor: "#1F5697" },
-  heroContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: spacing.sm },
-  leafBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.moodWild, alignItems: "center", justifyContent: "center" },
-  heroTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: LUCE },
-  heroSubtitle: { fontFamily: mottoFont(), fontSize: 16, lineHeight: 21, color: "#fff" },
+  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
+  title: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 36, color: TITLE },
+  subtitle: { fontFamily: mottoFont(), fontSize: 16, lineHeight: 22, color: HEAD_SOFT, marginTop: 2 },
   centerPad: { paddingVertical: 64, alignItems: "center" },
-  body: { padding: spacing.lg },
-  badgeCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.moodWild + "12", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.moodWild + "40", padding: spacing.md, marginBottom: spacing.xl },
-  badgeIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center" },
-  badgeLevel: { fontFamily: titleFont(), fontSize: 17, lineHeight: 22, color: colors.onSurface },
-  badgePoints: { fontFamily: font(500), fontSize: 12, color: colors.moodWild, marginTop: 1 },
-  progressTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceTertiary, marginTop: spacing.sm, overflow: "hidden" },
+  night: { backgroundColor: WINE, paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.lg, gap: spacing.md },
+  nightIntro: { fontFamily: font(400), fontSize: 16, lineHeight: 23, color: "#fff", marginBottom: spacing.xs },
+  story: { flexDirection: "row", gap: spacing.lg, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
+  lamp: { width: 14, height: 14, borderRadius: 7, marginTop: 7, marginLeft: 4, backgroundColor: "#FFD84D", boxShadow: "0px 0px 0px 6px rgba(255,216,77,0.30), 0px 0px 18px 8px rgba(255,216,77,0.35)" },
+  storyBody: { flex: 1, gap: 6 },
+  storyTitle: { fontFamily: titleFont(), fontSize: 21, lineHeight: 26, color: TITLE },
+  storyText: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary },
+  storyFoot: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
+  storyRead: { fontFamily: font(600), fontSize: 15, color: colors.brandPrimary },
+  storyTime: { fontFamily: font(400), fontSize: 13, color: colors.muted, marginLeft: "auto" },
+  allBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 48 },
+  allText: { fontFamily: font(600), fontSize: 15, color: LUCE },
+  section: { paddingHorizontal: spacing.lg, paddingTop: spacing.xxl },
+  sectionTitle: { fontFamily: accentFont(), fontSize: 23, lineHeight: 28, color: TITLE },
+  sectionSub: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary, marginTop: 4, marginBottom: spacing.md },
+  list: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.lg },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 14, minHeight: 52 },
+  rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  rowIcon: { width: 26, textAlign: "center" },
+  rowTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: colors.onSurface },
+  rowText: { fontFamily: font(400), fontSize: 14, lineHeight: 20, color: colors.onSurfaceTertiary, marginTop: 2 },
+  progressTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceTertiary, marginVertical: 6, overflow: "hidden" },
   progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.moodWild },
-  badgeNext: { fontFamily: font(400), fontSize: 11, color: colors.onSurfaceTertiary, marginTop: 4 },
-  badgeLogin: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: "#E9F0E2", borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.xl },
-  badgeLoginText: { fontFamily: font(500), fontSize: 14, color: colors.brandPrimary, flex: 1 },
-  behaviorHead: { marginBottom: spacing.md },
-  lbBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.xl },
-  lbBtnText: { flex: 1, fontFamily: font(500), fontSize: 14, color: colors.onSurface },
-  pledgeHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
-  sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginBottom: spacing.md },
-  tipsGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  tipCard: { width: "47%", flexGrow: 1, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
-  tipCardPledged: { borderColor: colors.moodWild, backgroundColor: colors.moodWild + "10" },
-  tipHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  tipIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.moodWild + "18", alignItems: "center", justifyContent: "center" },
-  tipTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
-  tipText: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, lineHeight: 19 },
-  articleCard: { flexDirection: "row", backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  articleImg: { width: 100, height: "100%", minHeight: 120, backgroundColor: colors.surfaceTertiary },
-  articleBody: { flex: 1, padding: spacing.md, gap: 4 },
-  catBadge: { alignSelf: "flex-start", backgroundColor: colors.moodWild + "18", paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
-  catText: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
-  articleTitle: { fontFamily: titleFont(), fontSize: 18, lineHeight: 22, color: colors.onSurface, marginTop: 2 },
-  articleSummary: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, lineHeight: 16 },
-  articleFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
-  articleSource: { fontFamily: font(500), fontSize: 11, color: colors.muted, flex: 1 },
-  readBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
-  readText: { fontFamily: font(500), fontSize: 12, color: colors.brandPrimary },
 });

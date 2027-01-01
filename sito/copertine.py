@@ -20,8 +20,8 @@ from PIL import Image
 
 QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
-from articoli import ARTICOLI, FORMATI, copertina  # noqa: E402
-from seo_layout import LANGS, SITE, e  # noqa: E402
+from articoli import ARTICOLI, FORMATI, copertina, lingue  # noqa: E402
+from seo_layout import SITE, e  # noqa: E402
 
 INK, CHIARO, LUCE = "#0d2a1f", "#e6f2e4", "#fff0a6"
 
@@ -106,7 +106,7 @@ def main():
     for f in FORMATI:
         mappa(f)
     with ThreadPoolExecutor(3) as gruppo:
-        list(gruppo.map(lambda x: fai(*x), [(n, k, f) for n in sys.argv[1:] or ARTICOLI for k in LANGS for f in FORMATI]))
+        list(gruppo.map(lambda x: fai(*x), [(n, k, f) for n in sys.argv[1:] or ARTICOLI for k in lingue(n) for f in FORMATI]))
 
 
 if __name__ == "__main__":

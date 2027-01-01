@@ -6,6 +6,7 @@ Non collegare le pagine dei mesi: spariscono quando il mese finisce."""
 import re
 from pathlib import Path
 
+from luoghi import NAME, STORIES
 from seo_layout import FIXED, LANGS, ONE, THEMES, WHEN, e, fixed_path, list_path, root
 
 QUI = Path(__file__).parent / "articoli"
@@ -81,6 +82,11 @@ ARTICOLI = {
 }
 
 # titolo, descrizione e introduzione dell'elenco, poi le parole attorno agli articoli
+# «Luoghi accesi»: titoli, sommari e indirizzi stanno in backend/luoghi.py, perché li legge anche la web app. Solo in italiano finché Lumi non approva le traduzioni.
+GUIDE = list(ARTICOLI)
+LUOGHI = list(STORIES)
+ARTICOLI |= {n: {"slug": {"it": s["slug"]}, "copertina": {"it": (s["title"], NAME, s["summary"])}, "uscito": s["out"], "aggiornato": s["out"], "fonti": []} for n, s in STORIES.items()}
+
 PAROLE = {
     "it": {"titolo": "Articoli sugli eventi in Sardegna", "desc": "Guide alle feste e agli eventi della Sardegna: date, paesi, usanze e consigli prima di partire, con le fonti.",
            "intro": "Le feste della Sardegna raccontate prima che comincino: quando sono, dove andare e che cosa sapere.", "fonti": "Fonti:", "dopo": "Leggi anche",
@@ -126,8 +132,12 @@ def copertina(nome: str, lang: str, formato: str) -> str:
     return f"/img/copertine/{nome}-{lang}-{formato}.jpg"
 
 
+def lingue(nome: str) -> list:
+    return [k for k in LANGS if k in ARTICOLI[nome]["slug"]]
+
+
 def percorsi(nome: str) -> dict:
-    return {k: percorso(k, nome) for k in LANGS}
+    return {k: percorso(k, nome) for k in lingue(nome)}
 
 
 def _indirizzo(dove: str, lang: str) -> str:
@@ -159,6 +169,8 @@ def leggi(nome: str, lang: str) -> tuple:
             assert all(len(r) == len(testa) for r in corpo), (nome, lang, corpo)
             html.append('<div class="tabella"><table><thead><tr>' + "".join(f"<th>{e(c)}</th>" for c in testa) + "</tr></thead><tbody>\n"
                         + "".join("<tr>" + "".join(f"<td>{riga(c, lang)}</td>" for c in r) + "</tr>\n" for r in corpo) + "</tbody></table></div>")
+        elif b.startswith("> "):
+            html.append(f'<blockquote class="domanda">{riga(b[2:], lang)}</blockquote>')
         elif re.match(r"- |\d+\. ", b):
             k = "ul" if b.startswith("-") else "ol"
             html.append(f"<{k}>" + "".join(f"<li>{riga(re.sub(r'^(- |[0-9]+[.] )', '', r), lang)}</li>" for r in righe) + f"</{k}>")

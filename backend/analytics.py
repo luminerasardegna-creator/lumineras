@@ -34,7 +34,7 @@ MAX_PER_MINUTE = 60      # per visitor: anything above is a script, not a person
 # first part of the address -> name shown in the dashboard. Addresses not listed here are ignored.
 SCREENS = {
     "intro": "Benvenuto", "discover": "Scopri (home)", "map": "Mappa", "mesa": "Sa Mesa",
-    "percorsi": "Percorsi", "sostenibile": "Sostenibile", "profile": "Profilo", "event": "Scheda evento",
+    "percorsi": "Percorsi", "sostenibile": "Luoghi accesi", "profile": "Profilo", "event": "Scheda evento",
     "poi": "Scheda luogo", "itinerario": "Scheda itinerario", "oggi": "Oggi in zona", "utente": "Profilo utente", "community": "Community",
     "feste": "Feste", "itinerari": "Itinerari", "cultura": "Cultura", "museums": "Musei",
     "assistant": "Assistente", "itinerary": "Crea itinerario", "aziende": "Aziende", "classifica": "Classifica",

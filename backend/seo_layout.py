@@ -286,7 +286,7 @@ def results_box(lang: str) -> str:
             f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=1" defer></script>\n')
 
 
-LUOGHI = None   # ("Luoghi accesi", "/luoghi-accesi") when that section is online: it turns on the link in the menu and in the footer, Italian only
+LUOGHI = ("Luoghi accesi", "/luoghi-accesi")   # in the menu and in the footer, Italian only until the translations are approved
 
 
 def footer(lang: str, path: str, alternates: dict) -> str:
@@ -345,7 +345,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=6">
+<link rel="stylesheet" href="/pagine.css?v=7">
 {''.join(ld(d) for d in data)}
 </head>
 <body>

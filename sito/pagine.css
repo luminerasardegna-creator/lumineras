@@ -28,7 +28,7 @@ dl{margin:0 0 28px}dl>div{display:grid;grid-template-columns:100px minmax(0,1fr)
 .tasti{display:flex;flex-wrap:wrap;gap:10px}.tasto{display:inline-grid;place-items:center;min-height:54px;padding:0 24px;border-radius:12px;background:var(--ink);color:#fff;font:500 15px/1 var(--mono);text-decoration:none}.tasto:hover{color:var(--luce)}.tasto.chiaro{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .finito{background:var(--luce);padding:12px 16px;border-radius:10px;font-weight:500}
 .tabella{overflow-x:auto;margin-top:40px}table{border-collapse:collapse;width:100%;font-size:15px}th{font:500 14px var(--mono)}th,td{text-align:left;vertical-align:top;padding:14px 20px 14px 0;border-top:1.5px solid var(--ink)}td strong{font:900 24px/1.15 var(--deco)}
-@media(max-width:760px){.cima{padding:14px 10px 40px}.logo{margin-right:auto}.cima nav{order:3;flex:1 0 100%;margin:0;font-size:13px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.cima nav>*{grid-column:span 2}.cima nav>details:nth-last-child(-n+2):nth-child(n+4){grid-column:span 3}.cima nav a{padding:0 6px;text-align:center}
+@media(max-width:760px){.cima{padding:14px 10px 40px}.logo{margin-right:auto}.cima nav{order:3;flex:1 0 100%;margin:0;font-size:13px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.cima nav>*{grid-column:span 2}.cima nav>details:nth-child(4),.cima nav>details:nth-child(5){grid-column:span 3}.cima nav:has(>:nth-child(6))>details{grid-column:span 2}.cima nav a{padding:0 6px;text-align:center}
 .righe a,.scheda{grid-template-columns:minmax(0,1fr)}.scheda{gap:28px}main{padding-top:28px}h2{margin-top:56px}
 thead{display:none}.tabella table,.tabella tbody{display:block}.tabella tr{display:block;border-top:1.5px solid var(--ink);padding:16px 0}.tabella td{display:block;border:0;padding:3px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -53,9 +53,22 @@ button.tasto{border:0;cursor:pointer}[hidden]{display:none!important}
 .piu{width:54px;padding:0}.piu span{display:none}   /* qui "Segnala un evento" è già scritto nel menu */
 @media(max-width:760px){.cima .apri{max-width:112px;padding:0 10px;text-align:center;line-height:1.25}.cima{column-gap:10px}}@media(max-width:350px){.cima .logo img{width:47px;height:50px}.cima .apri{max-width:98px;font-size:12.5px}}
 /* come funziona Lumi */
+.come video{display:block;width:min(100%,340px);height:auto;aspect-ratio:9/16;object-fit:cover;justify-self:center;border:10px solid var(--ink);border-radius:36px;background:var(--ink)}
 .come{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:6vw;align-items:center}.come img{width:min(100%,320px);justify-self:center;border:10px solid var(--ink);border-radius:44px;aspect-ratio:390/700;object-fit:cover;object-position:top}
 .passi{list-style:none;counter-reset:p;padding:0;margin:64px 0 0;max-width:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}.passi li{counter-increment:p;border-top:1.5px solid var(--ink);padding-top:16px;margin:0}.passi li::before{content:counter(p);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--luce);box-shadow:0 0 0 1.5px var(--ink);font:900 24px/1 var(--deco)}.passi h2{font-size:30px;margin:16px 0 8px}.passi p{margin:0}
 .insta{background:var(--vino);color:#fdeee6;border-radius:20px;padding:clamp(28px,5vw,56px);margin:64px 0 40px}.insta h2{margin:0 0 12px;max-width:none}.insta p{margin:0 0 20px}.insta .tasti{margin:0}
-@media(max-width:760px){.come{grid-template-columns:minmax(0,1fr);gap:40px}.come img{width:260px}.passi{grid-template-columns:minmax(0,1fr);gap:24px}}
+@media(max-width:760px){.come{grid-template-columns:minmax(0,1fr);gap:40px}.come img{width:260px}.come video{width:min(100%,300px)}.passi{grid-template-columns:minmax(0,1fr);gap:24px}}
 @media(max-width:375px){.cima nav{font-size:12px}.cima nav a{hyphens:auto;overflow-wrap:anywhere;padding:0 2px}.cima summary{padding:0 4px}}
 .insta .tasto.chiaro{color:#fdeee6;box-shadow:inset 0 0 0 1.5px #fdeee6}
+/* Luoghi accesi: fondo notte, ogni storia è una luce accesa. Nelle pagine dove c'è, sta dentro main */
+.accesi{background:var(--ink);color:var(--chiaro);border-radius:20px;padding:clamp(28px,5vw,64px) clamp(20px,4.5vw,60px);margin:72px 0 0}.accesi.apertura{margin-top:14px}
+.accesi h1,.accesi h2{color:var(--luce);margin-top:0;margin-bottom:.3em}.accesi h2 a{text-decoration:none}.accesi .motto{font-size:17px;line-height:1.5;margin:0 0 28px}.accesi strong{color:var(--luce)}
+.accesi .tasto.luce{margin-top:10px}.accesi .tasto.luce:hover{background:#fff}.accesi>p:last-child{margin-bottom:0}
+.storie{list-style:none;margin:32px 0 24px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}.storie li{max-width:none;display:grid}
+.storie a{position:relative;display:flex;flex-direction:column;gap:10px;padding:64px 22px 20px;border-radius:14px;background:#163b2c;text-decoration:none;transition:background .2s}.storie a:hover{background:#1e4c39}
+.storie a::before{content:"";position:absolute;left:24px;top:26px;width:16px;height:16px;border-radius:50%;background:var(--luce);box-shadow:0 0 0 7px #fff0a638,0 0 30px 12px #fff0a64d}
+.storie a:has(.foto){padding-top:20px}.storie a:has(.foto)::before{display:none}.storie .foto{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;margin:0 0 6px}
+.storie strong{font:900 clamp(26px,2.3vw,32px)/1.12 var(--deco);text-wrap:balance}.storie em{margin-top:auto;padding-top:8px;font:500 14px/1.4 var(--mono);color:var(--luce);text-decoration:underline;text-underline-offset:4px}
+.dopo{margin-top:44px}.storia h1{font-size:clamp(40px,6vw,84px)}.storia .foto{width:100%;max-width:820px;border-radius:14px;margin:24px 0}.storia li{margin:0 0 10px}.storia ol{padding-left:26px}
+.domanda{margin:44px 0 28px;max-width:66ch;background:var(--luce);border-radius:14px;padding:24px 26px;box-shadow:0 0 0 1.5px var(--ink)}.domanda strong{display:block;font:900 clamp(26px,2.6vw,34px)/1.12 var(--deco);margin-bottom:10px;text-wrap:balance}.domanda a{overflow-wrap:anywhere}
+@media(max-width:760px){.accesi{margin-inline:-10px}}
