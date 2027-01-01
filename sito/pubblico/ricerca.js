@@ -22,7 +22,8 @@ const quando=e=>{
 };
 const luogo=e=>e.c&&e.p&&!e.p.toLowerCase().includes(e.c.toLowerCase())?e.p+', '+e.c:e.p||e.c||TX.isola;
 const piano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2019']/g,' ').replace(/ +/g,' ').toLowerCase().trim();
-const link=e=>TX.evento+(piano(e.t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70).replace(/-$/,'')||'lumi')+'/'+encodeURIComponent(e.id);
+// film e avvisi non hanno una pagina sul sito (tidy() in backend/seo.py): si aprono nella web app
+const link=e=>e.m.includes('cinema')||/^info\s?point/i.test(e.t)?'https://lumi.luminerasardegna.it/event/'+encodeURIComponent(e.id)+(LN==='it'?'':'?lang='+LN):TX.evento+(piano(e.t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70).replace(/-$/,'')||'lumi')+'/'+encodeURIComponent(e.id);
 
 /* ---------- stato ---------- */
 const VUOTO={q:'',cosa:'',dove:'',quando:'mese',giorno:''}, st={...VUOTO}, L={eventi:[],caricati:false,errore:false,cambia:()=>{}};
