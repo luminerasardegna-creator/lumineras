@@ -17,7 +17,7 @@ from pathlib import Path
 
 QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
-from seo_layout import (EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, app_link, crumbs, day_text, e, fixed_path, home, layout,  # noqa: E402
+from seo_layout import (EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, add_button, app_link, crumbs, day_text, e, fixed_path, home, layout,  # noqa: E402
                         ld, list_path, root)
 from seo_zones import W, ZONE_TEXT, ZONES, zone_part  # noqa: E402
 from articoli import ARTICOLI, PAROLE, SOCIAL, copertina, leggi, riga, percorsi, percorso  # noqa: E402
@@ -56,7 +56,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=12")
+    html = html.replace("?v=5", "?v=13")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
@@ -95,6 +95,8 @@ def fai_home(lang: str):
     assert html.count('href="https://lumi.luminerasardegna.it/create-event') == 1
     html = re.sub(r'href="https://lumi\.luminerasardegna\.it/create-event[^"]*"', f'href="{fixed_path(lang, "publish")}"', html)
     assert '<section id="app">' in html
+    html, n = re.subn(r'(<p class="oggi">.*?</p>\n)', lambda m: m[1] + "  " + add_button(lang) + "\n", html, count=1)   # dopo il conto: il "+" non deve contare come link del modulo qui sopra
+    assert n == 1
     html = html.replace('<section id="app">', cerca + '<section id="app">', 1)
     html, n = re.subn(r'(<p class="lingue">)', lambda m: '<p>' + " ".join(f'<a href="{fixed_path(lang, k)}">{e(w["submit" if k == "publish" else k])}</a>' for k in ("about", "feasts", "articles", "publish")) + '</p>\n  ' + m[1], html, count=1)
     assert n == 1

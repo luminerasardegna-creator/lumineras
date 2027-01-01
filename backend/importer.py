@@ -273,6 +273,33 @@ for _cat in ["concerto", "teatro", "danza", "festival"]:
         "link_re": _BOXOFFICE_LINK_RE, "region_hint": "Sardegna",
     })
 
+_BOXOFFICE_MONTHS = "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split()
+
+
+def _boxoffice_facts(text: str) -> Optional[dict]:
+    """Day, time and "venue, town" as written on a BoxOffice page or listing card: the AI lost the town
+    ("Palazzo Civico - Sassari" became the one in Cagliari). None when they are not there."""
+    m = re.search(rf"(\d{{1,2}}) ({'|'.join(_BOXOFFICE_MONTHS)}) (20\d\d)"
+                  r"(?: Orario (\d{1,2})[:.](\d\d))?(?: Luogo)? (\S.{2,80}?) - ([A-ZÀ-Ü][\w'’À-ÿ. ]{2,30}?) (?:Acquista|Info\b|Home\b)", text)
+    if not m:
+        return None
+    day, month, year, hh, mm, venue, town = m.groups()
+    return {"start": datetime(int(year), _BOXOFFICE_MONTHS.index(month) + 1, int(day), int(hh or 0), int(mm or 0), tzinfo=ZoneInfo("Europe/Rome")),
+            "has_time": hh is not None, "venue": venue.strip(), "town": town.strip()}
+
+
+def _boxoffice_cards(html: str) -> dict:
+    """Shows of a BoxOffice listing page: address of the show page -> its title, day, venue and town."""
+    import html as _h
+    cards = {}
+    for block in html.split('<div class="entry event')[1:]:
+        link, title = re.search(_BOXOFFICE_LINK_RE, block), re.search(r"<h2>([\s\S]*?)</h2>", block)
+        facts = _boxoffice_facts(_clean_html_text(block[block.find(">") + 1:]))
+        if link and title and facts:
+            cards["https://boxofficesardegna.it" + _h.unescape(link.group(1))] = {**facts, "title": _clean_html_text(title.group(1))}
+    return cards
+
+
 MAX_PER_SOURCE = 12
 MAX_NEW_LINKS = 30      # new event pages read per "links" source per run
 MAX_AI_EVENTS = 60      # events kept from one AI read of a listing page (no extra AI cost)
@@ -998,6 +1025,10 @@ async def _import_one(url: str, src: dict, moods: list, admin_id: Optional[str],
                 end_dt = datetime.fromisoformat(str(ed).replace("Z", "+00:00"))
             except Exception:
                 end_dt = None
+        facts = _boxoffice_facts(page_text) if "boxofficesardegna.it/" in url else None
+        if facts:  # written on the page: no need to trust the AI
+            loc_name, place = facts["venue"], f"{facts['venue']}, {facts['town']}"
+            start_dt = facts["start"] if facts["has_time"] or start_dt is None else start_dt
         pr = p.get("price")
         is_free = not pr and _says_free(page_text)
         price = float(pr) if pr and not is_free else None
@@ -1687,6 +1718,7 @@ async def _read_towns() -> int:
 
 async def _import_scheduler():
     try:
+        await fix_boxoffice_once()
         await hide_doubles_once()
         await tidy_races_once()
         await hide_endless_once()
@@ -1979,6 +2011,44 @@ async def tidy_races_once():
         {"source_name": "Jazzino Cagliari", "title_it": {"$regex": "^STEFANO RAPONE"}}]},
         {"$set": {"status": "rejected", "hidden_reason": "double of another card"}})
     await db.app_flags.insert_one({"key": "races_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
+
+
+async def fix_boxoffice_once():
+    """One-off (1 Jan 2027): BoxOffice shows were in the wrong town (Alghero, or Cagliari for Sassari), and one had moved
+    to another day with a new page. Day, venue and town are taken again from the listing pages."""
+    if await db.app_flags.find_one({"key": "boxoffice_v1"}):
+        return
+    cards: dict = {}
+    for src in IMPORT_SOURCES:
+        if src["name"].startswith("BoxOffice"):
+            cards.update(_boxoffice_cards(await _http_get(src["url"]) or ""))
+    if not cards:
+        return  # site not answering: tried again at the next start
+    fixed = []
+    events = await db.events.find({"source": "site_import", "status": "approved", "source_name": {"$regex": "^BoxOffice"}}, {"_id": 0}).to_list(500)
+    used = {e.get("source_url") for e in events}
+    for e in events:
+        url, upd = e.get("source_url"), {}
+        if url not in cards:  # a new page for the same show in the same town
+            new = [u for u, c in cards.items() if u not in used and _title_words(c["title"]) == _title_words(e["title_it"])
+                   and c["town"].lower() in f"{e.get('location_name')} {e.get('address_complete')}".lower()]
+            if len(new) != 1:
+                continue
+            url = new[0]
+            upd = {"source_url": url, "ticket_link": url}
+        card, old = cards[url], _rome(e["start_datetime"]).astimezone(ZoneInfo("Europe/Rome"))
+        if old.date() != card["start"].date():
+            upd["start_datetime"] = card["start"].replace(hour=old.hour, minute=old.minute).isoformat()
+            upd["end_datetime"] = None
+        town = _comuni_in(card["town"])
+        if town and haversine_km(e["latitude"], e["longitude"], town[0][1], town[0][2]) > 8:
+            geo = await _locate(f"{card['venue']}, {card['town']}", card["town"])
+            if geo:
+                upd.update(latitude=geo["lat"], longitude=geo["lon"], address_complete=geo["display_name"])
+        if upd:
+            await db.events.update_one({"id": e["id"]}, {"$set": upd})
+            fixed.append({"id": e["id"], "before": {k: e.get(k) for k in upd}})  # to put them back if needed
+    await db.app_flags.insert_one({"key": "boxoffice_v1", "at": datetime.now(timezone.utc).isoformat(), "fixed": fixed})
 
 
 async def read_again_once():

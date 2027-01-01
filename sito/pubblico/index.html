@@ -11,7 +11,7 @@ try{var s=localStorage.getItem('lingua'),n=navigator,L=['it','en','de','fr','es'
 if(l!=='it'&&L.indexOf(l)>0&&!/bot|crawl|spider|slurp|preview|facebookexternal|whatsapp|lighthouse/i.test(n.userAgent))location.replace('/'+l+'/'+location.search+location.hash)}catch(e){}</script>
 <link rel="icon" href="/img/icona.png">
 <link rel="preload" href="/data/eventi.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="/stile.css?v=12">
+<link rel="stylesheet" href="/stile.css?v=13">
 <script src="/visite.js?v=2" defer></script>
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <link rel="canonical" href="https://luminerasardegna.it/">
@@ -42,6 +42,7 @@ if(l!=='it'&&L.indexOf(l)>0&&!/bot|crawl|spider|slurp|preview|facebookexternal|w
   <canvas id="isola" role="img" aria-label="Mappa della Sardegna: ogni luce è un luogo con eventi in programma. Gli stessi eventi sono nell’elenco qui sotto."></canvas>
   <p class="marca">Lumineras<br>Stelle luminose</p>
   <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
+  <a class="piu" href="https://lumi.luminerasardegna.it/create-event" aria-label="Segnala un evento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Segnala un evento</span></a>
   <details class="lingua"><summary aria-label="Lingua: Italiano">IT</summary><ul><li><a href="/" data-l="it" hreflang="it" lang="it" aria-current="true">Italiano</a></li><li><a href="/en/" data-l="en" hreflang="en" lang="en">English</a></li><li><a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a></li><li><a href="/fr/" data-l="fr" hreflang="fr" lang="fr">Français</a></li><li><a href="/es/" data-l="es" hreflang="es" lang="es">Español</a></li></ul></details>
   <form class="ricerca" role="search">
     <p>Ogni luce sull’isola è un evento. Toccane una e scopri cosa succede, paese per paese.</p>
@@ -132,7 +133,7 @@ if(l!=='it'&&L.indexOf(l)>0&&!/bot|crawl|spider|slurp|preview|facebookexternal|w
   <p class="lingue"><a href="/" data-l="it" hreflang="it" lang="it" aria-current="true">Italiano</a> <a href="/en/" data-l="en" hreflang="en" lang="en">English</a> <a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a> <a href="/fr/" data-l="fr" hreflang="fr" lang="fr">Français</a> <a href="/es/" data-l="es" hreflang="es" lang="es">Español</a></p>
 </footer>
 <script id="testi" type="application/json">{"base": "/", "giorno": "Data", "per": " per «{x}»", "loc": "it-IT", "umori": {"tradition": "Tradizioni", "culture": "Cultura e storia", "nightlife": "Nightlife", "food": "Enogastronomia", "kids": "Kids e famiglie", "cinema": "Cinema", "wild": "Wild & Active", "newyear": "Capodanno"}, "fino": "fino a ", "oggi": "oggi", "uno": "evento", "piu": "eventi", "fin": {"oggi": "oggi", "weekend": "nel weekend", "mese": "in 30 giorni", "tutto": "in programma"}, "nessuno": "Nessun evento con questi filtri. Prova un periodo più lungo.", "carico": "Carico gli eventi…", "momento": "un momento…", "errore": "Gli eventi non si sono caricati. Li trovi tutti su Lumi.", "chiudi": "Chiudi", "isola": "Sardegna"}</script>
-<script src="/sito.js?v=12"></script>
+<script src="/sito.js?v=13"></script>
 
 </body>
 </html>
