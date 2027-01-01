@@ -49,3 +49,7 @@ button.tasto{border:0;cursor:pointer}[hidden]{display:none!important}
 @media(max-width:760px){.cima summary{padding:0 11px;justify-content:center}.cima nav{position:relative}.cima details{position:static;flex:1 0 auto}.cima details div{left:0;right:0;width:auto}}
 .link{display:grid;gap:14px;max-width:520px;margin:32px 0}.link .tasto{min-height:68px;font-size:17px}
 .righe+.scelte{margin-top:40px}
+/* il "+" rosa della web app */
+.piu{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;min-height:54px;padding:0 20px 0 15px;border-radius:27px;background:#e691a8;color:var(--ink);box-shadow:0 0 0 1.5px var(--ink),0 6px 18px #0d2a1f40;font:500 14px/1 var(--mono);text-decoration:none;white-space:nowrap}.piu svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}.piu:hover{background:var(--ink);color:#e691a8}
+.piu{width:54px;padding:0}.piu span{display:none}   /* qui "Segnala un evento" è già scritto nel menu */
+@media(max-width:760px){.cima .apri{max-width:112px;padding:0 10px;text-align:center;line-height:1.25}.cima{column-gap:10px}}@media(max-width:350px){.cima .logo{font-size:38px}.cima .apri{max-width:98px;font-size:12.5px}}

@@ -281,6 +281,7 @@ const guarda=new IntersectionObserver(([x])=>{visibile=x.isIntersecting;if(visib
 {
   const nav=$('nav');let prima=scrollY;
   addEventListener('scroll',()=>{const y=scrollY,d=y-prima;if(Math.abs(d)<8)return;prima=y;nav.classList.toggle('via',d>0&&y>testa.clientHeight*.5)},{passive:true});
+  const piu=$('.piu');new IntersectionObserver(v=>piu.classList.toggle('giu',!v[0].isIntersecting)).observe(testa);   // oltre la mappa il "+" resta a portata di dito, come nella web app
   nav.addEventListener('focusin',()=>nav.classList.remove('via'));
 }
 

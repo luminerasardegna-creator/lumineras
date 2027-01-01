@@ -246,6 +246,12 @@ def app_link(lang: str, path: str = "/") -> str:
     return e(f"{APP}{path}" + ("" if lang == "it" else f"?lang={lang}"))
 
 
+def add_button(lang: str) -> str:
+    """The pink "+" of the web app, on every page of the site: opens the form to add an event."""
+    return (f'<a class="piu" href="{app_link(lang, "/create-event")}" aria-label="{e(T[lang]["submit"])}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'
+            f'<span>{e(T[lang]["submit"])}</span></a>')
+
+
 def layout(lang: str, title: str, description: str, path: str, alternates: dict, body: str, data: list = (), robots: str = "",
            image: str = None, canonical: str = None, og_type: str = "website") -> str:
     """alternates: language -> path of the same page; the Italian one is the default for everybody else."""
@@ -284,7 +290,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=4">
+<link rel="stylesheet" href="/pagine.css?v=5">
 {''.join(ld(d) for d in data)}
 </head>
 <body>
@@ -292,6 +298,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <div class="cima" role="banner">
 <a class="logo" href="{home(lang)}">LUMI</a>
 <nav aria-label="{e(w['menu'])}">{menu}</nav>
+{add_button(lang)}
 <a class="apri" href="{app_link(lang)}">{e(w['open'])}</a>
 </div>
 <main id="testo">
