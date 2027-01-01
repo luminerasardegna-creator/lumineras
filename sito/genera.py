@@ -211,15 +211,16 @@ def fai_articoli(lang: str):
 
 # --------------------- Luoghi accesi ---------------------
 
-def foto_luogo(nome: str) -> str:
-    """La foto di una storia, se c'e': img/luoghi/<nome>.webp, di Lumi o con il permesso di chi l'ha fatta. Senza, la pagina sta in piedi da sola."""
-    f = QUI / "img" / "luoghi" / f"{nome}.webp"
-    return f'<img class="foto" src="/img/luoghi/{nome}.webp?v={hashlib.md5(f.read_bytes()).hexdigest()[:8]}" alt="">' if f.exists() else ""
+def icona_luogo(nome: str, testo: bool = False) -> str:
+    """L'icona di una storia: img/luoghi/<nome>.svg (scelta di Lumi, al posto delle foto). Nell'articolo la descrive il suo <title>; nelle schede c'e' gia' il titolo accanto."""
+    dati = (QUI / "img" / "luoghi" / f"{nome}.svg").read_bytes()
+    alt = re.search(r"<title[^>]*>([^<]+)</title>", dati.decode())[1] if testo else ""   # gia' pronto per l'HTML
+    return f'<img class="icona" src="/img/luoghi/{nome}.svg?v={hashlib.md5(dati).hexdigest()[:8]}" width="240" height="240" alt="{alt}">'
 
 
 def storie(tranne: str = "") -> str:
     return '<ul class="storie">' + "".join(
-        f'<li><a href="{percorso("it", n)}">{foto_luogo(n)}<strong>{e(STORIES[n]["title"])}</strong><span>{e(STORIES[n]["summary"])}</span><em>Leggi la storia, {STORIES[n]["minutes"]} minuti</em></a></li>'
+        f'<li><a href="{percorso("it", n)}">{icona_luogo(n)}<strong>{e(STORIES[n]["title"])}</strong><span>{e(STORIES[n]["summary"])}</span><em>Leggi la storia, {STORIES[n]["minutes"]} minuti</em></a></li>'
         for n in LUOGHI if n != tranne) + "</ul>"
 
 
@@ -246,7 +247,7 @@ def fai_luoghi():
                 "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [SITE + foto_di(nome, "it", "link")], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]}, "about": isola,
                 "citation": [u.replace("&amp;", "&") for u in re.findall(r'href="(https://[^"]+)"', testo_html) if u != INSTAGRAM]}
         html = (f'<p class="briciole"><a href="/">Lumi</a> / <a href="{PATH}">{e(NAME)}</a></p>\n<article class="storia">\n<h1>{e(titolo)}</h1>\n<p class="nota">{giorno}, {s["minutes"]} minuti di lettura</p>\n'
-                f'{foto_luogo(nome)}\n{testo_html}\n</article>\n<section class="accesi"><h2>Altri {e(NAME.lower())}</h2>\n{storie(nome)}\n<p><a class="tasto luce" href="{PATH}">Tutte le storie</a></p></section>\n{condividi(nome, "it")}')
+                f'{icona_luogo(nome, True)}\n{testo_html}\n</article>\n<section class="accesi"><h2>Altri {e(NAME.lower())}</h2>\n{storie(nome)}\n<p><a class="tasto luce" href="{PATH}">Tutte le storie</a></p></section>\n{condividi(nome, "it")}')
         scrivi(path, layout("it", f"{titolo} | Lumi", desc, path, percorsi(nome), html,
                             [org, dati, crumbs([("Lumi", "/"), (NAME, PATH), (titolo, path)])], image=SITE + foto_di(nome, "it", "link"), og_type="article"))
 
