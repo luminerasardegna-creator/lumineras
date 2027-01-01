@@ -4309,10 +4309,11 @@ async def health_sources(detect: int = 0):
 
 
 @api.get("/health/comuni")
-async def health_comuni():
-    """Diagnostic: the websites of the 377 towns, the events page found for each and what was read."""
-    from comuni_web import towns_report
-    return await towns_report(db)
+async def health_comuni(town: Optional[str] = None):
+    """Diagnostic: the websites of the 377 towns, the events page found for each and what was read.
+    With ?town=Sadali: the links on its events page now, and why pages and events were not added (since the last restart)."""
+    from comuni_web import towns_report, town_report
+    return await (town_report(db, town) if town else towns_report(db))
 
 
 @api.get("/health/source-read")

@@ -79,8 +79,8 @@ Burgos|comuneburgos.it
 Busachi|comune.busachi.or.it
 Cabras|comune.cabras.or.it
 Cagliari|comune.cagliari.it
-Calangianus|comune.bussisultirino.pe.it
-Calasetta|comune.bustogarolfo.mi.it
+Calangianus|comune.calangianus.ot.it
+Calasetta|comune.calasetta.ci.it
 Capoterra|comune.capoterra.ca.it
 Carbonia|comune.carbonia.ci.it
 Cardedu|comune.cardedu.nu.it/index.asp
@@ -270,7 +270,7 @@ San Giovanni Suergiu|comune.sangiovannisuergiu.ci.it
 San Nicolò Gerrei|comune.sannicologerrei.ca.it
 San Nicolò d'Arcidano|comune.sannicolodarcidano.or.it
 San Sperate|comune.sansperate.ca.it
-San Teodoro|comune.santeodoro.me.it
+San Teodoro|comune.santeodoro.ot.it
 San Vero Milis|comune.sanveromilis.or.it
 San Vito|comune.sanvito.ca.it
 Sanluri|comune.sanluri.su.it
@@ -521,12 +521,12 @@ async def _find(town: str, http_get) -> dict:
     """Where this town lists its events: {"site", "listing"} (None when not found)."""
     for home in home_pages(town):
         html = await http_get(home)
-        if not html or not is_town_site(html, town):
+        if not html or not await asyncio.to_thread(is_town_site, html, town):
             continue
-        tried = find_listing(html, home)[:3]
+        tried = (await asyncio.to_thread(find_listing, html, home))[:3]
         for url in tried + [home + p for p in _COMMON_PATHS if home + p not in tried]:
             page = await http_get(url)
-            if page and event_links(page, url):
+            if page and await asyncio.to_thread(event_links, page, url):
                 return {"site": home, "listing": url}
         return {"site": home, "listing": tried[0] if tried else None}
     return {"site": None, "listing": None}
@@ -557,7 +557,7 @@ async def read_towns(db, moods: list, admin_id, skip: set, http_get, import_page
     for town in to_read[:READ_PER_ROUND]:
         listing, added, new = known[town]["listing"], 0, []
         page = await http_get(listing)
-        links = event_links(page, listing) if page else []
+        links = await asyncio.to_thread(event_links, page, listing) if page else []
         src = {"name": f"Comune di {town}", "url": listing, "base": known[town]["site"], "region_hint": town, "multi": True,
                "skip_re": NOTICES, "sure_year": True}
         for url in links[:60]:
@@ -579,3 +579,16 @@ async def towns_report(db) -> dict:
     rows = await db.comuni_web.find({}, {"_id": 0}).sort("town", 1).to_list(400)
     return {"towns": len(SITES), "looked_at": len(rows), "with_events_page": sum(bool(r.get("listing")) for r in rows),
             "read": sum(bool(r.get("read_at")) for r in rows), "events_added": sum(r.get("added_total", 0) for r in rows), "rows": rows}
+
+
+async def town_report(db, town: str) -> dict:
+    from importer import LAST_READ, LAST_SKIP, _http_get
+    town = next((t for t in SITES if t.lower() == town.lower()), None)
+    row = town and await db.comuni_web.find_one({"town": town}, {"_id": 0})
+    if not row:
+        return {"error": "town not found, or not looked at yet"}
+    url = row.get("listing") or row.get("site")
+    html = await _http_get(url) if url else ""
+    return {**row, "listing_chars": len(html or ""), "hrefs": list(dict.fromkeys(_hrefs(html)))[:150], "events": event_links(html, url or "")[:60],
+            "events_read": LAST_READ.get(f"Comune di {town}", []),
+            "pages_skipped": [{"url": u, **w} for u, w in list(LAST_SKIP.items()) if url and _host(u) == _host(url)][-40:]}
