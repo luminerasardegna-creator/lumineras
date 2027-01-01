@@ -59,7 +59,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|ricerca\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=15")
+    html = html.replace("?v=5", "?v=16")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
@@ -105,7 +105,7 @@ def fai_home(lang: str):
     assert '<section id="app">' in html
     html, n = re.subn(r'(<p class="oggi">.*?</p>\n)', lambda m: m[1] + "  " + add_button(lang) + "\n", html, count=1)   # dopo il conto: il "+" non deve contare come link del modulo qui sopra
     assert n == 1
-    for segno, dentro in (("  <!--ricerca-->\n", search_box(lang, True)), ("<!--eventi-->", list_path(lang)), ("<!--come-->", fixed_path(lang, "how")), ("<!--piu-->", add_button(lang))):
+    for segno, dentro in (("  <!--ricerca-->\n", search_box(lang, True)), ("<!--eventi-->", list_path(lang)), ("<!--come-->", fixed_path(lang, "how"))):
         assert html.count(segno) == 1, segno
         html = html.replace(segno, dentro)
     html = html.replace('<section id="app">', cerca + '<section id="app">', 1)

@@ -222,8 +222,8 @@ const guarda=new IntersectionObserver(([x])=>{visibile=x.isIntersecting;if(visib
   addEventListener('keydown',e=>{if(e.key==='Escape'&&m.open){m.open=false;$('summary',m).focus()}});
 }
 
-/* ---------- oltre la mappa il "+" rosa passa nel menu: ce n'è sempre uno solo sullo schermo ---------- */
-new IntersectionObserver(v=>$('nav').classList.toggle('oltre',!v[0].isIntersecting)).observe(testa);
+/* ---------- oltre la mappa il "+" rosa resta in alto a destra, come nella web app ---------- */
+new IntersectionObserver(v=>document.body.classList.toggle('oltre',!v[0].isIntersecting)).observe(testa);
 
 /* ---------- la tavola di Sa Mesa ---------- */
 {
