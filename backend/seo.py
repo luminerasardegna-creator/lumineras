@@ -26,7 +26,7 @@ from memory import release
 from recap import AREAS, SLUGS, TZ, _CINEMA, _NOT_EVENTS, _UNKNOWN, _dt, _same, comune_of, nice_title, slug
 from seo_zones import W, ZONE_OF, ZONE_PART, ZONE_TEXT, ZONE_THEMES, ZONES, zone_part
 from seo_layout import (LANGS, MONTHS, ORG, SITE, T, THEMES, WHEN, app_link, cover_path, crumbs, day_text, e, event_path, fixed_path, home, layout,
-                        list_path, slugify)
+                        list_path, results_box, search_box, slugify)
 
 router = APIRouter()
 MIN_INDEX = 3      # events needed before a list is offered to the search engines
@@ -382,8 +382,9 @@ def list_page(evs: list, kind: str, value, lang: str, today: date) -> str:
              "mainEntity": {"@type": "ItemList", "numberOfItems": len(mine), "itemListElement": [
                  {"@type": "ListItem", "position": i, "name": title_of(x, lang)[0],
                   "url": SITE + event_path(lang if title_of(x, lang)[1] else "it", title_of(x, lang)[0], x["id"])} for i, x in enumerate((coming + ongoing)[:30], 1)]}}
-    body = ('<p class="briciole">' + " / ".join(f'<a href="{e(p)}">{e(n)}</a>' for n, p in trail[:-1]) + f'</p>\n<h1>{e(h)}</h1>\n{top}'
-            f'<p class="nota">{e(w["updated"].format(d=day_text(today, lang, year=True, weekday=False)))}</p>\n' + "".join(parts) + explore(evs, lang, today) + SHARE_JS)
+    body = ('<p class="briciole">' + " / ".join(f'<a href="{e(p)}">{e(n)}</a>' for n, p in trail[:-1]) + f'</p>\n<h1>{e(h)}</h1>\n'
+            + (search_box(lang) + results_box(lang) + '<div id="calendario">\n' if kind == "all" else "") + f'{top}'
+            f'<p class="nota">{e(w["updated"].format(d=day_text(today, lang, year=True, weekday=False)))}</p>\n' + "".join(parts) + explore(evs, lang, today) + ("</div>\n" if kind == "all" else "") + SHARE_JS)
     return layout(lang, f"{short} | Lumi", description, path, {k: list_path(k, part_for(kind, value, k)) for k in LANGS}, body,
                   [{"@context": "https://schema.org", **ORG}, items, crumbs(trail)], "" if len(mine) >= MIN_INDEX else "noindex,follow")
 

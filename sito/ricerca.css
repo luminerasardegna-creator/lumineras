@@ -1,0 +1,22 @@
+
+/* la ricerca della web app: una riga per scrivere, sotto Cosa, Dove e Quando */
+.ricerca{position:absolute;z-index:2;left:var(--g);bottom:112px;width:min(460px,38vw);display:grid;gap:8px;padding:14px;background:var(--chiaro);border-radius:20px;box-shadow:0 0 0 1.5px var(--ink);transition:opacity .25s}
+.ricerca p{position:static;font:500 14px/1.4 var(--mono);margin:0 2px 2px}.ricerca .apri{display:none}
+.campo{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 16px;background:#fbfdf7;border-radius:28px;box-shadow:0 0 0 1.5px var(--ink)}
+.campo svg,.zoom svg,nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.campo input{flex:1;min-height:46px;border:0;background:none;padding:0 8px;font:500 16px/1 var(--mono);color:var(--ink);appearance:none}.campo input::placeholder{color:#0d2a1fb3;opacity:1}.campo input::-webkit-calendar-picker-indicator{display:none!important}
+.campo button{min-height:46px;padding:0 18px;border:0;border-radius:23px;background:var(--ink);color:#fff}
+.filtri3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.filtri3 label{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;padding:0 14px;border-radius:23px;background:#fbfdf7;box-shadow:inset 0 0 0 1.5px var(--ink);font:500 14px/1 var(--mono)}.filtri3 label[hidden]{display:none}
+.filtri3 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}
+.filtri3 label:not(.giorno)::after{content:"";flex:none;width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.filtri3 select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;color:var(--ink);background:#fff}
+.filtri3 .scelta{background:var(--ink);color:var(--luce)}.filtri3 label:focus-within{outline:3px solid var(--luce);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+.filtri3 .giorno{grid-column:1/-1}.giorno input{border:0;background:none;min-height:44px;font:500 16px/1 var(--mono);color:var(--ink)}
+.vicino .ricerca{opacity:0;pointer-events:none}
+main .ricerca{position:static;width:auto;max-width:680px;margin:28px 0 40px;padding:16px}main .ricerca p{margin:0}
+#risultati{scroll-margin-top:20px;min-height:50vh}#risultati[hidden]{display:none}.trovati{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;margin:0 0 20px}.trovati h2{margin:0}.trovati button{min-height:44px;border:1.5px solid var(--ink);border-radius:22px;background:none;color:inherit;padding:0 16px;font:500 14px/1 var(--mono);cursor:pointer}
+.ricerca button,.ricerca select{font-family:var(--mono);cursor:pointer}.campo button{font:500 14px/1 var(--mono)}
+
+
+@media(max-width:375px){main .ricerca{padding:12px 10px}.filtri3 label{padding:0 9px;gap:3px;font-size:13px}}

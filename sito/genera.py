@@ -17,12 +17,14 @@ from pathlib import Path
 
 QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
-from seo_layout import (EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, add_button, app_link, crumbs, day_text, e, fixed_path, home, layout,  # noqa: E402
-                        ld, list_path, root)
-from seo_zones import W, ZONE_TEXT, ZONES, zone_part  # noqa: E402
+from seo_layout import (EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, add_button, app_link, crumbs, day_text, e, fixed_path, footer, home, layout,  # noqa: E402
+                        ld, list_path, root, search_box)
+from comuni import COMUNI_POS  # noqa: E402
+from seo_zones import W, ZONE_OF, ZONE_TEXT, ZONES, zone_part  # noqa: E402
 from articoli import ARTICOLI, PAROLE, SOCIAL, copertina, leggi, riga, percorsi, percorso  # noqa: E402
-from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, L, PUBLISH  # noqa: E402
+from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, HOW, REEL, L, PUBLISH  # noqa: E402
 
+NOMI_ZONE = {"sassari": "Sassari", "gallura": "Olbia", "nuoro": "Nuoro", "oristano": "Oristano", "sud": "Cagliari"}
 FUORI = QUI / "pubblico"
 API = "https://lumi-backend-w4ic.onrender.com/api/pagine"
 CITTA = [("Cagliari", "cagliari"), ("Sassari", "sassari"), ("Alghero", "alghero"), ("Olbia", "olbia"), ("Nuoro", "nuoro"), ("Oristano", "oristano"), ("Bosa", "bosa"), ("Carbonia", "carbonia")]
@@ -55,8 +57,8 @@ def pulisci(html: str) -> str:
     html = re.sub(r'<meta name="claude:search"[^>]*>\n', "", html)
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
-    html = re.sub(r'(href|src)="(stile\.css|sito\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=13")
+    html = re.sub(r'(href|src)="(stile\.css|sito\.js|ricerca\.js|img/|data/)', r'\1="/\2', html)
+    html = html.replace("?v=5", "?v=14")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
@@ -79,26 +81,34 @@ def words_home(t: str, lang: str) -> str:
     return re.sub(r"\[(.+?)\]", lambda m: f'<a href="{list_path(lang, WHEN["weekend"][lang])}">{m[1]}</a>', e(t))
 
 
+def mappa_zone(lang: str) -> str:
+    """La Sardegna divisa nelle cinque zone: si tocca il disegno o il nome. I nomi sono i link veri; il disegno li ripete e i lettori di schermo lo saltano.
+    I confini (sito/zone.json) seguono i comuni di backend/comuni.py."""
+    z = json.loads((QUI / "zone.json").read_text(encoding="utf-8"))
+    su = {k: list_path(lang, zone_part(k, lang)) for k in ZONES}
+    ordine = sorted(ZONES, key=lambda k: z[k]["y"])
+    forme = "".join(f'<a href="{su[k]}" tabindex="-1" class="z-{k}"><path d="{z[k]["d"]}"/></a>' for k in ordine)
+    nomi = "".join(f'<text x="{z[k]["x"]}" y="{z[k]["y"]}" class="z-{k}">{NOMI_ZONE[k]}</text>' for k in ordine)
+    voci = "".join(f'<li class="z-{k}"><a href="{su[k]}">{e(ZONE_TEXT[lang][k][0])}</a><p>'
+                   + "".join(f'<a href="{list_path(lang, s)}">{n}</a>' for n, s in CITTA if ZONE_OF[COMUNI_POS[n][0]] == k) + "</p></li>\n" for k in ordine)
+    return f'<div class="zone">\n<svg viewBox="{" ".join(map(str, z["vista"]))}" aria-hidden="true">{forme}{nomi}</svg>\n<ul>\n{voci}</ul>\n</div>\n'
+
+
 def fai_home(lang: str):
     w, h = T[lang], HOME[lang]
     html = pulisci((QUI / "origine" / f'{"index" if lang == "it" else lang}.html').read_text(encoding="utf-8"))
-    html = html.replace('"base": ""', '"base": "/"', 1)
-    assert '"base": "/"' in html
-    html, n = re.subn(r'(<div class="testa">\s*<h2>).*?(</h2>)', lambda m: m[1] + e(h["h2"]) + m[2], html, count=1)
-    assert n == 1
-    voci = [(w["today"], list_path(lang, WHEN["today"][lang])), (w["weekend"], list_path(lang, WHEN["weekend"][lang])), (w["all"], list_path(lang))]
-    voci += [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()] + [(n, list_path(lang, s)) for n, s in CITTA]
-    voci += [(w["feasts"], fixed_path(lang, "feasts")), (w["articles"], fixed_path(lang, "articles"))]
-    cerca = (f'<section id="cerca">\n  <h2>{e(h["cerca"])}</h2>\n  <p>{e(h["app"])}</p>\n  <dl>' + "".join(
-        f'<div><dt><a href="{list_path(lang, zone_part(z, lang))}">{e(ZONE_TEXT[lang][z][0])}</a></dt><dd>{e(x)}</dd></div>' for z, x in zip(ZONES, h["zone"]))
-        + f'</dl>\n  <p>{words_home(h["weekend"], lang)}</p>\n  <ul>' + "".join(f'<li><a href="{p}">{e(n)}</a></li>' for n, p in voci) + "</ul>\n</section>\n\n")
+    cerca = (f'<section id="cerca" data-sez>\n  <div>\n  <h2>{e(h["h2"])}</h2>\n  <p>{e(h["app"])}</p>\n  <p>{words_home(h["weekend"], lang)}</p>\n  </div>\n'
+             f'  <h3>{e(h["cerca"])}</h3>\n  {mappa_zone(lang)}</section>\n\n')
     assert html.count('href="https://lumi.luminerasardegna.it/create-event') == 1
     html = re.sub(r'href="https://lumi\.luminerasardegna\.it/create-event[^"]*"', f'href="{fixed_path(lang, "publish")}"', html)
     assert '<section id="app">' in html
     html, n = re.subn(r'(<p class="oggi">.*?</p>\n)', lambda m: m[1] + "  " + add_button(lang) + "\n", html, count=1)   # dopo il conto: il "+" non deve contare come link del modulo qui sopra
     assert n == 1
+    for segno, dentro in (("  <!--ricerca-->\n", search_box(lang, True)), ("<!--eventi-->", list_path(lang)), ("<!--come-->", fixed_path(lang, "how")), ("<!--piu-->", add_button(lang))):
+        assert html.count(segno) == 1, segno
+        html = html.replace(segno, dentro)
     html = html.replace('<section id="app">', cerca + '<section id="app">', 1)
-    html, n = re.subn(r'(<p class="lingue">)', lambda m: '<p>' + " ".join(f'<a href="{fixed_path(lang, k)}">{e(w["submit" if k == "publish" else k])}</a>' for k in ("about", "feasts", "articles", "publish")) + '</p>\n  ' + m[1], html, count=1)
+    html, n = re.subn(r"<footer>.*?</footer>", lambda _: footer(lang, home(lang), {k: home(k) for k in LANGS}), html, count=1, flags=re.S)   # lo stesso fondo delle altre pagine
     assert n == 1
     if lang == "it":   # prima visita: si apre la lingua del telefono; i motori di ricerca restano qui
         html = html.replace('<link rel="icon"', (QUI / "origine" / "lingua.html").read_text(encoding="utf-8") + '<link rel="icon"', 1)
@@ -151,6 +161,15 @@ def fai_fisse(lang: str):
     badge = f'<p><img src="/img/badge-{lang}.png" width="240" height="72" alt="{e(W[lang]["badge_alt"])}"></p>'
     corpo = blocchi(bs).replace("<bottone></bottone>", tasto).replace("<badge></badge>", badge)
     fissa(lang, "publish", titolo, desc, f'<h1>{e(titolo)}</h1>\n<p class="intro">{testo(intro)}</p>\n{tasto}\n{corpo}')
+
+    c = HOW[lang]   # i reel: quando ci sono gli indirizzi dei post, immagine nostra con il link, mai il riquadro di Instagram (porta cookie)
+    passi = "".join(f"<li><h2>{e(a)}</h2><p>{e(b)}</p></li>" for a, b in c["voci"])
+    ig = c["ig"]
+    fissa(lang, "how", c["titolo"], c["intro"], f'<div class="come"><div>\n<h1>{e(c["titolo"])}</h1>\n<p class="intro">{e(c["intro"])}</p>\n'
+          f'<p class="tasti"><a class="tasto" href="{app_link(lang)}">{e(w["open"])}</a><a class="tasto chiaro" href="{list_path(lang)}">{e(c["cerca"])}</a></p>\n</div>\n'
+          f'<img src="/img/app-{lang}.webp?v=8" width="780" height="1400" alt="{e(c["alt"])}">\n</div>\n<ol class="passi">{passi}</ol>\n'
+          f'<section class="insta"><h2>{e(ig[0])}</h2><p>{e(ig[1])}</p><p class="tasti"><a class="tasto luce" href="{REEL}">{e(c["reel"])}</a><a class="tasto chiaro" href="{INSTAGRAM}">{e(ig[2])}</a></p></section>\n'
+          f'<p><a href="{percorso(lang, "lumi")}">{e(c["guida"])}</a></p>')
 
     i = L.index(lang)
     titolo, desc, intro, teste, avviso, fonte, ora = FEASTS[lang]
@@ -240,9 +259,10 @@ def main():
     FUORI.mkdir()
     for nome in ("data", "fonts", "img"):
         shutil.copytree(QUI / nome, FUORI / nome)
-    for nome in ("sito.js", "condividi.js", "visite.js", "pagine.css", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
+    for nome in ("sito.js", "ricerca.js", "condividi.js", "visite.js", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
         shutil.copy(QUI / nome, FUORI / nome)
-    (FUORI / "stile.css").write_text((QUI / "stile.css").read_text(encoding="utf-8") + (QUI / "cerca.css").read_text(encoding="utf-8"), encoding="utf-8")
+    (FUORI / "stile.css").write_text("".join((QUI / f"{n}.css").read_text(encoding="utf-8") for n in ("stile", "ricerca", "cerca", "fondo")), encoding="utf-8")
+    (FUORI / "pagine.css").write_text((QUI / "pagine.css").read_text(encoding="utf-8") + (QUI / "fondo.css").read_text(encoding="utf-8") + (QUI / "ricerca.css").read_text(encoding="utf-8"), encoding="utf-8")
     foto = QUI / "img" / "anteprima.jpg"
     assert foto.exists() and foto.stat().st_size > MINIMO, "manca img/anteprima.jpg (1200x630)"
     for n in ARTICOLI:

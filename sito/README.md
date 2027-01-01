@@ -29,3 +29,11 @@ Le date delle feste in `testi.py` vanno riviste ogni anno.
 - Gli indirizzi corti italiani (`/eventi-weekend-sardegna`, `/eventi-sassari`, `/concerti-sardegna`...) sono in `FLAT` di `backend/seo_layout.py`. I vecchi ci portano con un redirect scritto da `genera.py`: non toglierli.
 - Una scheda resta a `/evento/<nome>/<id>`. `/eventi/<nome>-<paese>` porta alla scheda. Le feste finite restano online e portano all'edizione nuova quando c'è; gli altri eventi, dopo 30 giorni, portano alla pagina del paese.
 - `/link` è la pagina per la bio di Instagram. Il badge per gli organizzatori è `img/badge-<lingua>.png`.
+
+## Ordine del sito (gennaio 2027, chiesto da Lumi)
+
+- Home: logo, mappa, ricerca, cinque zone, «Come funziona Lumi», poi Sa Mesa, Manifesto e inviti. Niente elenco di eventi: «Cerca» ed «Eventi» aprono la pagina degli eventi.
+- Ricerca: il modulo è `search_box()` in `backend/seo_layout.py` (parole in `SEARCH`), il comportamento è `ricerca.js`, l'aspetto `ricerca.css`; valgono per home e pagina eventi. I filtri stanno nell'indirizzo: `?q=&cosa=&dove=&quando=&giorno=`.
+- Fondo pagina: `footer()` in `backend/seo_layout.py` e `fondo.css`, uguale ovunque. Menu color vino, l'unico elemento di quel colore in alto e in basso.
+- `zone.json`: confini delle cinque zone, ricavati dai comuni di `backend/comuni.py`.
+- `LUOGHI` in `backend/seo_layout.py` accende la voce «Luoghi accesi» nel menu e nel fondo pagina, solo in italiano.

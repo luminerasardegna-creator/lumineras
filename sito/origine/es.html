@@ -18,55 +18,25 @@
   <canvas id="mare" aria-hidden="true"></canvas>
   <h1 aria-label="Lumi"><span aria-hidden="true">LU</span><span aria-hidden="true">MI</span></h1>
   <canvas id="isola" role="img" aria-label="Mapa de Cerdeña: cada luz es un lugar con eventos programados. Los mismos eventos están en la lista de abajo."></canvas>
-  <p class="marca">Lumineras<br>Estrellas luminosas</p>
+  <p class="marca"><img src="img/logo.webp" width="112" height="120" alt="Lumi"><span>Lumineras<br>Stelle luminose</span></p>
   <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
   <details class="lingua"><summary aria-label="Idioma: Español">ES</summary><ul><li><a href="index.html" data-l="it" hreflang="it" lang="it">Italiano</a></li><li><a href="en.html" data-l="en" hreflang="en" lang="en">English</a></li><li><a href="de.html" data-l="de" hreflang="de" lang="de">Deutsch</a></li><li><a href="fr.html" data-l="fr" hreflang="fr" lang="fr">Français</a></li><li><a href="es.html" data-l="es" hreflang="es" lang="es" aria-current="true">Español</a></li></ul></details>
-  <form class="ricerca" role="search">
-    <p>Cada luz de la isla es un evento. Toca una y descubre qué pasa, pueblo a pueblo.</p>
-    <div><input id="parola" type="search" placeholder="Pueblo o evento" aria-label="Buscar un pueblo o un evento" list="paesi" autocomplete="off" enterkeyhint="search"><label id="scegli"><span>Fecha</span><input id="giorno" type="date" aria-label="Elige una fecha"></label><button>Buscar</button></div>
-    <datalist id="paesi"></datalist>
-  </form>
-  <div class="quando" role="group" aria-label="Cuándo">
-    <button data-q="oggi">Hoy</button><button data-q="weekend">Finde</button><button data-q="mese">30 días</button><button data-q="tutto">Todo</button>
-  </div>
-  <div class="zoom" role="group" aria-label="Zoom del mapa"><button id="intera" hidden>Vista completa</button><button id="meno" aria-label="Reducir el mapa" disabled>−</button><button id="piuz" aria-label="Ampliar el mapa">+</button></div>
+  <!--ricerca-->
+  <div class="zoom" role="group" aria-label="Zoom del mapa"><button id="intera" hidden>Vista completa</button><button id="meno" aria-label="Reducir el mapa" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10h-6V4M14 10l6.5-6.5M4 14h6v6M10 14l-6.5 6.5"/></svg></button><button id="piuz" aria-label="Ampliar el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button></div>
   <div id="scheda" hidden></div>
 </header>
 
 <nav aria-label="Menú principal">
-  <div><a href="#mappa">Mapa</a><a href="#eventi">Eventos</a><a href="#samesa">Sa Mesa</a><a href="#manifesto">Manifiesto</a></div>
+  <div><a href="#mappa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/></svg>Mapa</a><a href="<!--eventi-->"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>Eventos</a><!--piu--><a href="#samesa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17.5 21V3c-2.5 1.5-3 5-3 9h3"/></svg>Sa Mesa</a><a href="#manifesto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 6 6.400.6-4.900 4.200L17.6 20 12 16.6 6.400 20l1.5-6.200L3 9.6 9.400 9z"/></svg>Manifiesto</a></div>
   <div><a class="ig" href="https://www.instagram.com/luminerasardegna/" aria-label="Lumineras en Instagram">IG</a><a class="apri" href="https://lumi.luminerasardegna.it/?lang=es">Abrir Lumi WebApp</a></div>
 </nav>
 
 <main>
-<section id="eventi" data-sez>
-  <div class="testa">
-    <h2>Qué pasa</h2>
-    <div class="vista" role="group" aria-label="Vista"><button data-v="elenco">Lista</button><button data-v="griglia">Cuadrícula</button></div>
-  </div>
-  <div class="filtri">
-    <div class="quando" role="group" aria-label="Cuándo">
-      <button data-q="oggi">Hoy</button><button data-q="weekend">Finde</button><button data-q="mese">30 días</button><button data-q="tutto">Todo</button>
-    </div>
-    <label for="umore">Tipo <select id="umore"><option value="">Todos</option></select></label>
-  </div>
-  <p class="trovati" role="status" hidden><span></span> <button type="button">Quitar la búsqueda</button></p>
-  <div id="lista" class="elenco" aria-live="polite"></div>
-  <p class="nota">Los títulos siguen en italiano hasta que su traducción esté lista.</p>
-  <p class="altri"><button id="piu">Mostrar más eventos</button> <a href="https://lumi.luminerasardegna.it/?lang=es">Ver todo en Lumi</a></p>
-</section>
-
 <section id="app">
   <div>
-    <h2>Toda la isla en tu bolsillo</h2>
+    <h2>Cómo funciona Lumi</h2>
     <p>Lumi se abre en el navegador, sin descargar nada. Si te gusta, añádela a la pantalla de inicio de tu móvil.</p>
-    <dl>
-      <div><dt>Qué, dónde, cuándo</dt><dd>Busca por tipo, por pueblo y por día.</dd></div>
-      <div><dt>Mapa y museos</dt><dd>Mira qué hay a tu alrededor, museos incluidos.</dd></div>
-      <div><dt>Itinerarios</dt><dd>Combina los eventos y prepara tu día.</dd></div>
-      <div><dt>Cinco idiomas</dt><dd>Italiano, inglés, alemán, francés y español.</dd></div>
-    </dl>
-    <a class="tasto" href="https://lumi.luminerasardegna.it/?lang=es">Abrir Lumi WebApp</a>
+    <p class="tasti"><a class="tasto" href="<!--come-->">Mira cómo funciona</a> <a class="tasto chiaro" href="https://lumi.luminerasardegna.it/?lang=es">Abrir Lumi WebApp</a></p>
   </div>
   <img src="img/app-es.webp" width="780" height="1400" loading="lazy" alt="La pantalla de Lumi con los eventos">
 </section>
@@ -101,8 +71,9 @@
   <p>Estrellas luminosas sobre Cerdeña, todo el año. <a href="https://www.instagram.com/luminerasardegna/">Instagram</a> <a href="https://lumi.luminerasardegna.it/?lang=es">Lumi</a> <a href="privacy-es.html">Privacidad</a> <a href="regole-es.html">Normas</a></p>
   <p class="lingue"><a href="index.html" data-l="it" hreflang="it" lang="it">Italiano</a> <a href="en.html" data-l="en" hreflang="en" lang="en">English</a> <a href="de.html" data-l="de" hreflang="de" lang="de">Deutsch</a> <a href="fr.html" data-l="fr" hreflang="fr" lang="fr">Français</a> <a href="es.html" data-l="es" hreflang="es" lang="es" aria-current="true">Español</a></p>
 </footer>
-<script id="testi" type="application/json">{"base": "", "giorno": "Fecha", "per": " para «{x}»", "loc": "es-ES", "umori": {"tradition": "Tradiciones", "culture": "Cultura e historia", "nightlife": "Vida nocturna", "food": "Gastronomía y vino", "kids": "Niños y familias", "cinema": "Cine", "wild": "Naturaleza activa", "newyear": "Nochevieja"}, "fino": "hasta el ", "oggi": "hoy", "uno": "evento", "piu": "eventos", "fin": {"oggi": "hoy", "weekend": "este finde", "mese": "en 30 días", "tutto": "próximos"}, "nessuno": "No hay eventos con estos filtros. Prueba un periodo más largo.", "carico": "Cargando los eventos…", "momento": "un momento…", "errore": "Los eventos no se han cargado. Los encuentras todos en Lumi.", "chiudi": "Cerrar", "isola": "Cerdeña"}</script>
+<script id="testi" type="application/json">{"chiudi": "Cerrar"}</script>
 <script src="foto.js"></script>
+<script src="ricerca.js?v=5"></script>
 <script src="sito.js?v=5"></script>
 <script>addEventListener('click',async e=>{const a=e.target.closest('a[href$=".html"]');if(!a)return;e.preventDefault();const r=await fetch(a.getAttribute('href')),t=await r.text();document.open();document.write(t);document.close();scrollTo(0,0)});</script>
 

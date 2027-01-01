@@ -66,6 +66,7 @@ FLAT = {"weekend": "eventi-weekend-sardegna", "provincia-sassari": "eventi-sassa
         "nuoro-barbagia-ogliastra": "eventi-nuoro-ogliastra", "provincia-oristano": "eventi-oristano", "sagre-e-tradizioni": "sagre-feste-sardegna",
         "serate-e-concerti": "concerti-sardegna", "mostre-e-cultura": "mostre-cultura-sardegna"}
 FIXED = {
+    "how": {"it": "come-funziona", "en": "how-it-works", "de": "so-funktioniert-es", "fr": "comment-ca-marche", "es": "como-funciona"},
     "about": {"it": "chi-siamo", "en": "about", "de": "ueber-uns", "fr": "a-propos", "es": "quienes-somos"},
     "feasts": {"it": "feste-in-sardegna", "en": "sardinia-festivals", "de": "feste-auf-sardinien", "fr": "fetes-en-sardaigne", "es": "fiestas-en-cerdena"},
     "publish": {"it": "segnala-evento", "en": "publish-event", "de": "veranstaltung-eintragen", "fr": "publier-un-evenement", "es": "publicar-evento"},
@@ -106,7 +107,7 @@ T = {
     "it": {
         "th_wild": "Sport, escursioni e natura in Sardegna", "s_wild": "Sport ed escursioni", "copied_code": "Codice copiato", "zones": "Zone", "kinds": "Categorie", "submit": "Segnala un evento",
         "events": "Eventi", "today": "Oggi", "weekend": "Weekend", "feasts": "Feste dell’anno", "articles": "Articoli", "about": "Chi siamo", "publish": "Pubblica un evento",
-        "open": "Apri Lumi WebApp", "home": "Lumi", "menu": "Menu principale", "language": "Lingua", "skip": "Vai al contenuto",
+        "open": "Apri Lumi WebApp", "home": "Lumi", "menu": "Menu principale", "language": "Lingua", "what": "Cosa", "how": "Come funziona Lumi", "rules": "Regole", "read": "Da leggere", "skip": "Vai al contenuto",
         "in_sardinia": "in Sardegna", "island": "Sardegna", "at": "a {x}", "in_area": "in {x}",
         "h_all": "Eventi in Sardegna", "h_today": "Eventi in Sardegna oggi, {d}", "h_weekend": "Eventi in Sardegna nel weekend, {d}",
         "h_month": "Eventi in Sardegna a {x}", "h_place": "Eventi a {x}", "h_area": "Eventi in {x}",
@@ -129,7 +130,7 @@ T = {
     "en": {
         "th_wild": "Sport, hikes and nature in Sardinia", "s_wild": "Sport and hikes", "copied_code": "Code copied", "zones": "Areas", "kinds": "Categories", "submit": "Submit an event",
         "events": "Events", "today": "Today", "weekend": "Weekend", "feasts": "Festivals of the year", "articles": "Articles", "about": "About", "publish": "Publish an event",
-        "open": "Open Lumi WebApp", "home": "Lumi", "menu": "Main menu", "language": "Language", "skip": "Skip to content",
+        "open": "Open Lumi WebApp", "home": "Lumi", "menu": "Main menu", "language": "Language", "what": "What", "how": "How Lumi works", "rules": "Rules", "read": "To read", "skip": "Skip to content",
         "in_sardinia": "in Sardinia", "island": "Sardinia", "at": "in {x}", "in_area": "in {x}",
         "h_all": "Events in Sardinia", "h_today": "Events in Sardinia today, {d}", "h_weekend": "Events in Sardinia this weekend, {d}",
         "h_month": "Events in Sardinia in {x}", "h_place": "Events in {x}, Sardinia", "h_area": "Events in {x}, Sardinia",
@@ -152,7 +153,7 @@ T = {
     "de": {
         "th_wild": "Sport, Wanderungen und Natur auf Sardinien", "s_wild": "Sport und Wanderungen", "copied_code": "Code kopiert", "zones": "Gebiete", "kinds": "Kategorien", "submit": "Veranstaltung melden",
         "events": "Veranstaltungen", "today": "Heute", "weekend": "Wochenende", "feasts": "Feste im Jahr", "articles": "Artikel", "about": "Über uns", "publish": "Veranstaltung eintragen",
-        "open": "Lumi WebApp öffnen", "home": "Lumi", "menu": "Hauptmenü", "language": "Sprache", "skip": "Zum Inhalt",
+        "open": "Lumi WebApp öffnen", "home": "Lumi", "menu": "Hauptmenü", "language": "Sprache", "what": "Was", "how": "So funktioniert Lumi", "rules": "Regeln", "read": "Zum Lesen", "skip": "Zum Inhalt",
         "in_sardinia": "auf Sardinien", "island": "Sardinien", "at": "in {x}", "in_area": "in {x}",
         "h_all": "Veranstaltungen auf Sardinien", "h_today": "Veranstaltungen auf Sardinien heute, {d}", "h_weekend": "Veranstaltungen auf Sardinien am Wochenende, {d}",
         "h_month": "Veranstaltungen auf Sardinien im {x}", "h_place": "Veranstaltungen in {x}, Sardinien", "h_area": "Veranstaltungen in {x}, Sardinien",
@@ -175,7 +176,7 @@ T = {
     "fr": {
         "th_wild": "Sport, randonnées et nature en Sardaigne", "s_wild": "Sport et randonnées", "copied_code": "Code copié", "zones": "Zones", "kinds": "Catégories", "submit": "Signaler un événement",
         "events": "Événements", "today": "Aujourd’hui", "weekend": "Week-end", "feasts": "Fêtes de l’année", "articles": "Articles", "about": "Qui sommes-nous", "publish": "Publier un événement",
-        "open": "Ouvrir Lumi WebApp", "home": "Lumi", "menu": "Menu principal", "language": "Langue", "skip": "Aller au contenu",
+        "open": "Ouvrir Lumi WebApp", "home": "Lumi", "menu": "Menu principal", "language": "Langue", "what": "Quoi", "how": "Comment marche Lumi", "rules": "Règles", "read": "À lire", "skip": "Aller au contenu",
         "in_sardinia": "en Sardaigne", "island": "Sardaigne", "at": "à {x}", "in_area": "– {x}",
         "h_all": "Événements en Sardaigne", "h_today": "Événements en Sardaigne aujourd’hui, {d}", "h_weekend": "Événements en Sardaigne ce week-end, {d}",
         "h_month": "Événements en Sardaigne en {x}", "h_place": "Événements à {x}, Sardaigne", "h_area": "Événements en Sardaigne : {x}",
@@ -198,7 +199,7 @@ T = {
     "es": {
         "th_wild": "Deporte, excursiones y naturaleza en Cerdeña", "s_wild": "Deporte y excursiones", "copied_code": "Código copiado", "zones": "Zonas", "kinds": "Categorías", "submit": "Comunica un evento",
         "events": "Eventos", "today": "Hoy", "weekend": "Fin de semana", "feasts": "Fiestas del año", "articles": "Artículos", "about": "Quiénes somos", "publish": "Publica un evento",
-        "open": "Abrir Lumi WebApp", "home": "Lumi", "menu": "Menú principal", "language": "Idioma", "skip": "Ir al contenido",
+        "open": "Abrir Lumi WebApp", "home": "Lumi", "menu": "Menú principal", "language": "Idioma", "what": "Qué", "how": "Cómo funciona Lumi", "rules": "Normas", "read": "Para leer", "skip": "Ir al contenido",
         "in_sardinia": "en Cerdeña", "island": "Cerdeña", "at": "en {x}", "in_area": "en {x}",
         "h_all": "Eventos en Cerdeña", "h_today": "Eventos en Cerdeña hoy, {d}", "h_weekend": "Eventos en Cerdeña este fin de semana, {d}",
         "h_month": "Eventos en Cerdeña en {x}", "h_place": "Eventos en {x}, Cerdeña", "h_area": "Eventos en {x}, Cerdeña",
@@ -218,6 +219,16 @@ T = {
         "cover_post": "Para una publicación", "cover_story": "Para una historia", "paste": "Enlace copiado. En la historia, añade el sticker Enlace y pégalo.",
         "d_list": "{h}: {n} con fechas, lugares y fuentes. Fiestas populares, conciertos, noches y exposiciones en Lumi, el mapa gratuito de eventos de la isla.",
     },
+}
+
+
+# The search box, the same on the home and on the events page. "js" goes to sito/ricerca.js
+SEARCH = {
+    "it": {"lights": "Ogni luce sull’isola è un evento. Toccane una e scopri cosa succede, paese per paese.", "hint": "Evento o paese", "label": "Cerca un paese o un evento", "go": "Cerca", "any": "Tutto", "anywhere": "Tutta l’isola", "when": {"oggi": "Oggi", "weekend": "Weekend", "mese": "30 giorni", "tutto": "Tutto", "data": "Scegli una data"}, "day": "Che giorno?", "clear": "Azzera i filtri", "more": "Mostra altri eventi", "js": {"loc": "it-IT", "umori": {"tradition": "Tradizioni", "culture": "Cultura e storia", "nightlife": "Nightlife", "food": "Enogastronomia", "kids": "Kids e famiglie", "cinema": "Cinema", "wild": "Wild & Active", "newyear": "Capodanno"}, "fino": "fino a ", "oggi": "oggi", "uno": "evento", "piu": "eventi", "fin": {"oggi": "oggi", "weekend": "nel weekend", "mese": "in 30 giorni", "tutto": "in programma"}, "nessuno": "Nessun evento con questi filtri. Prova un periodo più lungo.", "carico": "Carico gli eventi…", "momento": "un momento…", "errore": "Gli eventi non si sono caricati. Li trovi tutti su Lumi.", "isola": "Sardegna"}},
+    "en": {"lights": "Every light on the island is an event. Tap one to see what’s on, village by village.", "hint": "Event or town", "label": "Search for a town or an event", "go": "Search", "any": "Everything", "anywhere": "Whole island", "when": {"oggi": "Today", "weekend": "Weekend", "mese": "30 days", "tutto": "All", "data": "Pick a date"}, "day": "Which day?", "clear": "Clear filters", "more": "Show more events", "js": {"loc": "en-GB", "umori": {"tradition": "Traditions", "culture": "Culture & history", "nightlife": "Nightlife", "food": "Food & wine", "kids": "Kids & families", "cinema": "Cinema", "wild": "Wild & active", "newyear": "New Year’s Eve"}, "fino": "until ", "oggi": "today", "uno": "event", "piu": "events", "fin": {"oggi": "today", "weekend": "this weekend", "mese": "in 30 days", "tutto": "coming up"}, "nessuno": "No events match these filters. Try a longer period.", "carico": "Loading events…", "momento": "one moment…", "errore": "The events didn’t load. You’ll find them all on Lumi.", "isola": "Sardinia"}},
+    "de": {"lights": "Jedes Licht ist ein Event. Tippe eins an und entdecke, was los ist, Dorf für Dorf.", "hint": "Event oder Ort", "label": "Nach einem Ort oder Event suchen", "go": "Suchen", "any": "Alles", "anywhere": "Ganze Insel", "when": {"oggi": "Heute", "weekend": "Wochenende", "mese": "30 Tage", "tutto": "Alle", "data": "Datum wählen"}, "day": "Welcher Tag?", "clear": "Filter löschen", "more": "Mehr Events zeigen", "js": {"loc": "de-DE", "umori": {"tradition": "Traditionen", "culture": "Kultur & Geschichte", "nightlife": "Nachtleben", "food": "Essen & Wein", "kids": "Kinder & Familien", "cinema": "Kino", "wild": "Wild & aktiv", "newyear": "Silvester"}, "fino": "bis ", "oggi": "heute", "uno": "Event", "piu": "Events", "fin": {"oggi": "heute", "weekend": "am Wochenende", "mese": "in 30 Tagen", "tutto": "geplant"}, "nessuno": "Keine Events mit diesen Filtern. Versuche einen längeren Zeitraum.", "carico": "Events werden geladen…", "momento": "einen Moment…", "errore": "Die Events konnten nicht geladen werden. Du findest sie alle auf Lumi.", "isola": "Sardinien"}},
+    "fr": {"lights": "Chaque lumière est un événement. Touches-en une et découvre l’île, village par village.", "hint": "Événement, lieu", "label": "Chercher une commune ou un événement", "go": "Chercher", "any": "Tout", "anywhere": "Toute l’île", "when": {"oggi": "Aujourd’hui", "weekend": "Week-end", "mese": "30 jours", "tutto": "Tout", "data": "Choisir une date"}, "day": "Quel jour ?", "clear": "Effacer les filtres", "more": "Afficher plus d’événements", "js": {"loc": "fr-FR", "umori": {"tradition": "Traditions", "culture": "Culture et histoire", "nightlife": "Vie nocturne", "food": "Gastronomie et vin", "kids": "Enfants et familles", "cinema": "Cinéma", "wild": "Nature et sport", "newyear": "Réveillon"}, "fino": "jusqu’au ", "oggi": "aujourd’hui", "uno": "date", "piu": "dates", "fin": {"oggi": "aujourd’hui", "weekend": "ce week-end", "mese": "en 30 jours", "tutto": "à venir"}, "nessuno": "Aucun événement avec ces filtres. Essaie une période plus longue.", "carico": "Chargement des événements…", "momento": "un instant…", "errore": "Les événements ne se sont pas chargés. Tu les trouves tous sur Lumi.", "isola": "Sardaigne"}},
+    "es": {"lights": "Cada luz de la isla es un evento. Toca una y descubre qué pasa, pueblo a pueblo.", "hint": "Evento o pueblo", "label": "Buscar un pueblo o un evento", "go": "Buscar", "any": "Todo", "anywhere": "Toda la isla", "when": {"oggi": "Hoy", "weekend": "Finde", "mese": "30 días", "tutto": "Todo", "data": "Elegir fecha"}, "day": "¿Qué día?", "clear": "Quitar filtros", "more": "Mostrar más eventos", "js": {"loc": "es-ES", "umori": {"tradition": "Tradiciones", "culture": "Cultura e historia", "nightlife": "Vida nocturna", "food": "Gastronomía y vino", "kids": "Niños y familias", "cinema": "Cine", "wild": "Naturaleza activa", "newyear": "Nochevieja"}, "fino": "hasta el ", "oggi": "hoy", "uno": "evento", "piu": "eventos", "fin": {"oggi": "hoy", "weekend": "este finde", "mese": "en 30 días", "tutto": "próximos"}, "nessuno": "No hay eventos con estos filtros. Prueba un periodo más largo.", "carico": "Cargando los eventos…", "momento": "un momento…", "errore": "Los eventos no se han cargado. Los encuentras todos en Lumi.", "isola": "Cerdeña"}},
 }
 
 
@@ -252,6 +263,53 @@ def add_button(lang: str) -> str:
             f'<span>{e(T[lang]["submit"])}</span></a>')
 
 
+def search_box(lang: str, on_map: bool = False) -> str:
+    """Search by words, then What, Where and When as in the web app. It works as a plain form too: the events page reads the filters from its address."""
+    w, x = T[lang], SEARCH[lang]
+    when = "".join(f'<option value="{k}"{" selected" if k == "mese" else ""}>{e(v)}</option>' for k, v in x["when"].items())
+    picks = "".join(f'<label><span>{e(n)}</span><select name="{k}" aria-label="{e(n)}">{o}</select></label>' for k, n, o in (
+        ("cosa", w["what"], f'<option value="">{e(x["any"])}</option>' + "".join(f'<option value="{k}">{e(v)}</option>' for k, v in x["js"]["umori"].items())),
+        ("dove", w["where"], f'<option value="">{e(x["anywhere"])}</option>'), ("quando", w["when"], when)))
+    words = json.dumps({**x["js"], "evento": f"{root(lang)}/{ONE[lang]}/"}, ensure_ascii=False).replace("<", "\\u003c")
+    return (f'<form class="ricerca" role="search" action="{list_path(lang)}">\n' + (f'<p>{e(x["lights"])}</p>\n' if on_map else "")
+            + '<div class="campo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>'
+            + f'<input name="q" type="search" placeholder="{e(x["hint"])}" aria-label="{e(x["label"])}" list="paesi" autocomplete="off" enterkeyhint="search"><button>{e(x["go"])}</button></div>\n'
+            + f'<datalist id="paesi"></datalist>\n<div class="filtri3">{picks}<label class="giorno" hidden>{e(x["day"])} <input name="giorno" type="date" disabled></label></div>\n'
+            + (f'<a class="apri" href="{app_link(lang)}">{e(w["open"])}</a>\n' if on_map else "")
+            + f'</form>\n<script id="testi-ricerca" type="application/json">{words}</script>\n')
+
+
+def results_box(lang: str) -> str:
+    """Where sito/ricerca.js writes the events found."""
+    x = SEARCH[lang]
+    return (f'<section id="risultati" hidden>\n<div class="trovati"><h2 role="status"></h2><button type="button" data-azzera>{e(x["clear"])}</button></div>\n<ul class="righe"></ul>\n'
+            f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=1" defer></script>\n')
+
+
+LUOGHI = None   # ("Luoghi accesi", "/luoghi-accesi") when that section is online: it turns on the link in the menu and in the footer, Italian only
+
+
+def footer(lang: str, path: str, alternates: dict) -> str:
+    """The bottom of every page of the site, home included: links in groups with a heading. Its style is sito/fondo.css."""
+    w = T[lang]
+
+    def group(head: str, links: list, css: str = "") -> str:
+        rows = "".join(f'<li><a href="{e(p)}"{" aria-current=page" if p == path else ""}>{e(n)}</a></li>' for n, p in links)
+        return f'<div{css}><h2>{e(head)}</h2><ul>{rows}</ul></div>\n'
+
+    when = [(w["all"], list_path(lang)), (w["today"], list_path(lang, WHEN["today"][lang])), (w["weekend"], list_path(lang, WHEN["weekend"][lang])), (w["feasts"], fixed_path(lang, "feasts"))]
+    lumi = [(w["how"], fixed_path(lang, "how")), (w["about"], fixed_path(lang, "about")), (w["articles"], fixed_path(lang, "articles")), (w["submit"], fixed_path(lang, "publish")), ("Instagram", INSTAGRAM)]
+    if LUOGHI and lang == "it":
+        lumi.insert(0, LUOGHI)
+    zones = [(ZONE_TEXT[lang][z][0], list_path(lang, zone_part(z, lang))) for z in ZONES]
+    themes = [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()]
+    langs = "".join(f'<li><a href="{e(alternates.get(k) or list_path(k))}" hreflang="{k}" lang="{k}"{" aria-current=true" if k == lang else ""}>{NAMES[k]}</a></li>' for k in LANGS)
+    return (f'<footer>\n<p class="grande">Lumineras</p>\n<p class="motto">{e(w["foot"])}</p>\n<nav class="gruppi" aria-label="Lumineras">\n'
+            + group(w["events"], when) + group("Lumi", lumi) + group(w["zones"], zones) + group(w["kinds"], themes)
+            + f'<div class="lingue"><h2>{e(w["language"])}</h2><ul>{langs}</ul></div>\n</nav>\n'
+            + f'<p class="note"><a href="{root(lang)}/privacy.html">Privacy</a><a href="{root(lang)}/regole.html">{e(w["rules"])}</a></p>\n</footer>')
+
+
 def layout(lang: str, title: str, description: str, path: str, alternates: dict, body: str, data: list = (), robots: str = "",
            image: str = None, canonical: str = None, og_type: str = "website") -> str:
     """alternates: language -> path of the same page; the Italian one is the default for everybody else."""
@@ -260,16 +318,13 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
     if alternates:
         # someone who reads none of the five languages gets English when there is one
         alt += f'<link rel="alternate" hreflang="x-default" href="{SITE}{e(alternates.get("en") or alternates.get("it") or path)}">\n'
-    langs = "".join(f'<a href="{e(alternates.get(k) or list_path(k))}" hreflang="{k}" lang="{k}"{" aria-current=true" if k == lang else ""}>{NAMES[k]}</a>' for k in LANGS)
     def link(name, p):
         return f'<a href="{p}"{" aria-current=page" if p == path else ""}>{e(name)}</a>'
     zones = "".join(link(ZONE_TEXT[lang][z][0], list_path(lang, zone_part(z, lang))) for z in ZONES)
     themes = "".join(link(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items())
     weekend, about = link(w["weekend"], list_path(lang, WHEN["weekend"][lang])), link(w["about"], fixed_path(lang, "about"))
-    menu = (link(w["events"], list_path(lang)) + weekend + "".join(f'<details name="menu"><summary>{e(n)}</summary><div>{x}</div></details>' for n, x in ((w["zones"], zones), (w["kinds"], themes)))
-            + about + link(w["submit"], fixed_path(lang, "publish")))
-    links = (link(w["events"], list_path(lang)) + link(w["today"], list_path(lang, WHEN["today"][lang])) + weekend + link(w["feasts"], fixed_path(lang, "feasts")) + about
-             + link(w["submit"], fixed_path(lang, "publish")))
+    lists = "".join(f'<details name="menu"><summary>{e(n)}</summary><div>{x}</div></details>' for n, x in ((w["zones"], zones), (w["kinds"], themes)))
+    menu = link(w["events"], list_path(lang)) + weekend + about + lists + (link(LUOGHI[0], LUOGHI[1]) if LUOGHI and lang == "it" else "")   # to publish an event there is the "+"
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
@@ -290,13 +345,13 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=5">
+<link rel="stylesheet" href="/pagine.css?v=6">
 {''.join(ld(d) for d in data)}
 </head>
 <body>
 <a class="salta" href="#testo">{e(w['skip'])}</a>
 <div class="cima" role="banner">
-<a class="logo" href="{home(lang)}">LUMI</a>
+<a class="logo" href="{home(lang)}"><img src="/img/logo.webp" width="112" height="120" alt="Lumi"></a>
 <nav aria-label="{e(w['menu'])}">{menu}</nav>
 {add_button(lang)}
 <a class="apri" href="{app_link(lang)}">{e(w['open'])}</a>
@@ -304,14 +359,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <main id="testo">
 {body}
 </main>
-<footer>
-<p class="grande">Lumineras</p>
-<p>{e(w['foot'])}</p>
-<p class="fila">{zones}</p>
-<p class="fila">{themes}</p>
-<p class="fila">{links}<a href="{fixed_path(lang, "articles")}"{" aria-current=page" if fixed_path(lang, "articles") == path else ""}>{e(w["articles"])}</a><a href="{INSTAGRAM}">Instagram</a><a href="{root(lang)}/privacy.html">Privacy</a></p>
-<p class="fila" aria-label="{e(w['language'])}">{langs}</p>
-</footer>
+{footer(lang, path, alternates)}
 </body>
 </html>
 """

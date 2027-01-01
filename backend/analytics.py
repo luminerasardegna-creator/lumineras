@@ -45,7 +45,7 @@ SCREENS = {
 # pages of the public site, kept apart from the screens of the app
 SITE_SCREENS = {
     "site-home": "Sito: home", "site-list": "Sito: elenchi eventi", "site-event": "Sito: scheda evento", "site-article": "Sito: articoli",
-    "site-feasts": "Sito: feste dell'anno", "site-about": "Sito: chi siamo", "site-publish": "Sito: pubblica un evento", "site-privacy": "Sito: privacy", "site-link": "Sito: link per Instagram",
+    "site-feasts": "Sito: feste dell'anno", "site-how": "Sito: come funziona", "site-about": "Sito: chi siamo", "site-publish": "Sito: pubblica un evento", "site-privacy": "Sito: privacy", "site-link": "Sito: link per Instagram",
 }
 _FLAT = {v: k for k, v in FLAT.items()}
 _BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|python|monitor|uptime", re.I)
