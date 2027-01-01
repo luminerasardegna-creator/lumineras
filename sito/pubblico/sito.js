@@ -27,7 +27,10 @@ let caricati=false,eventi=[],costa=[[[8.368,40.496],[8.338,40.5],[8.339,40.507],
   luci=[],perNome=[],finestra='mese',umore='',quanti=10,scelta=null,sopra=null;
 let vista='elenco';try{vista=localStorage.getItem('vista')==='griglia'?'griglia':'elenco'}catch{}
 const prepara=l=>l.map(e=>({...e,t:e.t.replace(/'/g,'\u2019'),g1:giorno(e.s),g2:giorno(e.e||e.s)})).map(e=>e.g2<e.g1?{...e,g2:e.g1}:e).filter(e=>e.g2>=oggi).sort((a,b)=>a.s<b.s?-1:1);
-const dentro=(e,f=finestra)=>e.g1<=FINESTRE[f][1]&&e.g2>=FINESTRE[f][0];
+let parola='',data='';                                         // la ricerca: parole (paese, titolo, luogo) e un giorno preciso
+const piano=s=>s.normalize('NFD').replace(/[\u0300-\u036f\u2019']/g,' ').replace(/ +/g,' ').toLowerCase().trim();
+const cercato=e=>!parola||(e.testo??=piano([e.t,e.p,e.c].filter(Boolean).join(' ')),piano(parola).split(' ').every(x=>e.testo.includes(x)));
+const dentro=(e,f=finestra)=>!cercato(e)?false:data?e.g1<=data&&e.g2>=data:e.g1<=FINESTRE[f][1]&&e.g2>=FINESTRE[f][0];
 
 /* ---------- mappa ---------- */
 const K=Math.cos(40*Math.PI/180), X=lo=>(lo-8.98)*K, Y=la=>40.07-la;   // unità: gradi di latitudine, centro isola
@@ -46,7 +49,7 @@ function misura(){
   const a1=ia.w,b1=ib.w;let fs,riga,orlo;
   if(stretto){
     // LU e MI ai lati dell'isola: si cerca l'altezza dove la costa lascia più posto alle lettere
-    const alto=68,spazio=H-206-alto;S=Math.min(spazio/2.5,W*.42);CY=alto+spazio/2;let meta;fs=0;
+    const alto=68,spazio=H-262-alto;S=Math.min(spazio/2.5,W*.42);CY=alto+spazio/2;let meta;fs=0;
     for(let ys=-.25;ys<.16;ys+=.05){
       let f=Math.min(150,H*.2)/cap,o,e;
       for(let i=0;i<8;i++){
@@ -173,13 +176,24 @@ function mostra(){
   box.replaceChildren(...l.slice(0,quanti).map(e=>h('a',{href:link(e)},h('time',{datetime:e.g1},quando(e)),h('strong',{},e.t),h('span',{},luogo(e)))));
   if(!l.length)box.append(h('p',{class:'vuoto'},caricati?TX.nessuno:TX.carico));
   $('#piu').hidden=l.length<=quanti;
-  $$('[data-q]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q===finestra));
+  $$('[data-q]').forEach(b=>b.setAttribute('aria-pressed',!data&&b.dataset.q===finestra));
   $$('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vista));
-  const n=l.length;$('#conto').textContent=!caricati?TX.momento:n+' '+(n===1?TX.uno:TX.piu)+' '+TX.fin[finestra];
+  const n=l.length;$('#conto').textContent=!caricati?TX.momento:n+' '+(n===1?TX.uno:TX.piu)+' '+(data?breve(data):TX.fin[finestra]);
+  const r=$('.trovati');r.hidden=!parola&&!data;
+  r.firstElementChild.textContent=n+' '+(n===1?TX.uno:TX.piu)+(parola?TX.per.replace('{x}',()=>parola):'')+(data?', '+breve(data):'');
 }
 const aggiorna=()=>{accendi();mostra();if(fermo.matches&&W)disegna(0)};
-$$('[data-q]').forEach(b=>b.onclick=()=>{finestra=b.dataset.q;quanti=10;aggiorna()});
+$$('[data-q]').forEach(b=>b.onclick=()=>{finestra=b.dataset.q;data=$('#giorno').value='';etichetta();quanti=10;aggiorna()});
 $$('[data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;try{localStorage.setItem('vista',vista)}catch{}mostra()});
+const etichetta=()=>{$('#scegli span').textContent=data?breve(data):TX.giorno;$('#scegli').classList.toggle('scelta',!!data)};
+const cerca=()=>{
+  const nuova=$('#parola').value.trim();if(nuova&&!parola)finestra='tutto';if(!nuova&&parola)finestra='mese';
+  parola=nuova;data=$('#giorno').value;etichetta();quanti=10;chiudi();aggiorna();
+};
+$('#parola').oninput=$('#giorno').onchange=cerca;$('#giorno').min=oggi;
+$('#scegli').onclick=()=>{try{$('#giorno').showPicker()}catch{}};
+$('.ricerca').onsubmit=e=>{e.preventDefault();document.activeElement.blur();cerca();$('#eventi').scrollIntoView()};
+$('.trovati button').onclick=()=>{$('#parola').value=$('#giorno').value='';cerca()};
 $('#umore').append(...Object.entries(UMORI).map(([k,v])=>h('option',{value:k},v)));
 $('#umore').onchange=e=>{umore=e.target.value;quanti=10;aggiorna()};
 $('#piu').onclick=()=>{quanti+=10;mostra()};
@@ -301,7 +315,7 @@ Promise.race([document.fonts.load('900 200px "Big Shoulders"','LUMI').catch(()=>
   addEventListener('cambia-font',()=>{misura();avanti()});
   new ResizeObserver(()=>{misura();chiudi();avanti()}).observe(testa);
 });
-const arrivano=l=>{eventi=l;caricati=true;aggiorna()};
+const arrivano=l=>{eventi=l;caricati=true;$('#paesi').replaceChildren(...[...new Set(l.map(e=>e.c).filter(c=>c&&c.length<30))].sort().map(c=>h('option',{value:c})));aggiorna()};
 const salvati=()=>json(BASE+'data/eventi.json');
 salvati().catch(()=>attesa(1500).then(salvati)).then(l=>{COMUNI.push(...l.filter(e=>e.c&&e.la));arrivano(prepara(l))}).catch(e=>console.warn('eventi salvati',e))
   .then(()=>json(API,{signal:AbortSignal.timeout?.(90000)})).then(n=>{const nuovi=Array.isArray(n)?prepara(daLumi(n)):[];if(nuovi.length)arrivano(nuovi)}).catch(()=>{})

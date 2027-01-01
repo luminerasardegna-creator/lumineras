@@ -106,7 +106,7 @@ T = {
     "it": {
         "th_wild": "Sport, escursioni e natura in Sardegna", "s_wild": "Sport ed escursioni", "copied_code": "Codice copiato", "zones": "Zone", "kinds": "Categorie", "submit": "Segnala un evento",
         "events": "Eventi", "today": "Oggi", "weekend": "Weekend", "feasts": "Feste dell’anno", "articles": "Articoli", "about": "Chi siamo", "publish": "Pubblica un evento",
-        "open": "Apri Lumi", "home": "Lumi", "menu": "Menu principale", "language": "Lingua", "skip": "Vai al contenuto",
+        "open": "Apri Lumi WebApp", "home": "Lumi", "menu": "Menu principale", "language": "Lingua", "skip": "Vai al contenuto",
         "in_sardinia": "in Sardegna", "island": "Sardegna", "at": "a {x}", "in_area": "in {x}",
         "h_all": "Eventi in Sardegna", "h_today": "Eventi in Sardegna oggi, {d}", "h_weekend": "Eventi in Sardegna nel weekend, {d}",
         "h_month": "Eventi in Sardegna a {x}", "h_place": "Eventi a {x}", "h_area": "Eventi in {x}",
@@ -129,7 +129,7 @@ T = {
     "en": {
         "th_wild": "Sport, hikes and nature in Sardinia", "s_wild": "Sport and hikes", "copied_code": "Code copied", "zones": "Areas", "kinds": "Categories", "submit": "Submit an event",
         "events": "Events", "today": "Today", "weekend": "Weekend", "feasts": "Festivals of the year", "articles": "Articles", "about": "About", "publish": "Publish an event",
-        "open": "Open Lumi", "home": "Lumi", "menu": "Main menu", "language": "Language", "skip": "Skip to content",
+        "open": "Open Lumi WebApp", "home": "Lumi", "menu": "Main menu", "language": "Language", "skip": "Skip to content",
         "in_sardinia": "in Sardinia", "island": "Sardinia", "at": "in {x}", "in_area": "in {x}",
         "h_all": "Events in Sardinia", "h_today": "Events in Sardinia today, {d}", "h_weekend": "Events in Sardinia this weekend, {d}",
         "h_month": "Events in Sardinia in {x}", "h_place": "Events in {x}, Sardinia", "h_area": "Events in {x}, Sardinia",
@@ -152,7 +152,7 @@ T = {
     "de": {
         "th_wild": "Sport, Wanderungen und Natur auf Sardinien", "s_wild": "Sport und Wanderungen", "copied_code": "Code kopiert", "zones": "Gebiete", "kinds": "Kategorien", "submit": "Veranstaltung melden",
         "events": "Veranstaltungen", "today": "Heute", "weekend": "Wochenende", "feasts": "Feste im Jahr", "articles": "Artikel", "about": "Über uns", "publish": "Veranstaltung eintragen",
-        "open": "Lumi öffnen", "home": "Lumi", "menu": "Hauptmenü", "language": "Sprache", "skip": "Zum Inhalt",
+        "open": "Lumi WebApp öffnen", "home": "Lumi", "menu": "Hauptmenü", "language": "Sprache", "skip": "Zum Inhalt",
         "in_sardinia": "auf Sardinien", "island": "Sardinien", "at": "in {x}", "in_area": "in {x}",
         "h_all": "Veranstaltungen auf Sardinien", "h_today": "Veranstaltungen auf Sardinien heute, {d}", "h_weekend": "Veranstaltungen auf Sardinien am Wochenende, {d}",
         "h_month": "Veranstaltungen auf Sardinien im {x}", "h_place": "Veranstaltungen in {x}, Sardinien", "h_area": "Veranstaltungen in {x}, Sardinien",
@@ -175,7 +175,7 @@ T = {
     "fr": {
         "th_wild": "Sport, randonnées et nature en Sardaigne", "s_wild": "Sport et randonnées", "copied_code": "Code copié", "zones": "Zones", "kinds": "Catégories", "submit": "Signaler un événement",
         "events": "Événements", "today": "Aujourd’hui", "weekend": "Week-end", "feasts": "Fêtes de l’année", "articles": "Articles", "about": "Qui sommes-nous", "publish": "Publier un événement",
-        "open": "Ouvrir Lumi", "home": "Lumi", "menu": "Menu principal", "language": "Langue", "skip": "Aller au contenu",
+        "open": "Ouvrir Lumi WebApp", "home": "Lumi", "menu": "Menu principal", "language": "Langue", "skip": "Aller au contenu",
         "in_sardinia": "en Sardaigne", "island": "Sardaigne", "at": "à {x}", "in_area": "– {x}",
         "h_all": "Événements en Sardaigne", "h_today": "Événements en Sardaigne aujourd’hui, {d}", "h_weekend": "Événements en Sardaigne ce week-end, {d}",
         "h_month": "Événements en Sardaigne en {x}", "h_place": "Événements à {x}, Sardaigne", "h_area": "Événements en Sardaigne : {x}",
@@ -198,7 +198,7 @@ T = {
     "es": {
         "th_wild": "Deporte, excursiones y naturaleza en Cerdeña", "s_wild": "Deporte y excursiones", "copied_code": "Código copiado", "zones": "Zonas", "kinds": "Categorías", "submit": "Comunica un evento",
         "events": "Eventos", "today": "Hoy", "weekend": "Fin de semana", "feasts": "Fiestas del año", "articles": "Artículos", "about": "Quiénes somos", "publish": "Publica un evento",
-        "open": "Abrir Lumi", "home": "Lumi", "menu": "Menú principal", "language": "Idioma", "skip": "Ir al contenido",
+        "open": "Abrir Lumi WebApp", "home": "Lumi", "menu": "Menú principal", "language": "Idioma", "skip": "Ir al contenido",
         "in_sardinia": "en Cerdeña", "island": "Cerdeña", "at": "en {x}", "in_area": "en {x}",
         "h_all": "Eventos en Cerdeña", "h_today": "Eventos en Cerdeña hoy, {d}", "h_weekend": "Eventos en Cerdeña este fin de semana, {d}",
         "h_month": "Eventos en Cerdeña en {x}", "h_place": "Eventos en {x}, Cerdeña", "h_area": "Eventos en {x}, Cerdeña",

@@ -49,7 +49,7 @@ function misura(){
   const a1=ia.w,b1=ib.w;let fs,riga,orlo;
   if(stretto){
     // LU e MI ai lati dell'isola: si cerca l'altezza dove la costa lascia più posto alle lettere
-    const alto=68,spazio=H-206-alto;S=Math.min(spazio/2.5,W*.42);CY=alto+spazio/2;let meta;fs=0;
+    const alto=68,spazio=H-262-alto;S=Math.min(spazio/2.5,W*.42);CY=alto+spazio/2;let meta;fs=0;
     for(let ys=-.25;ys<.16;ys+=.05){
       let f=Math.min(150,H*.2)/cap,o,e;
       for(let i=0;i<8;i++){
@@ -180,12 +180,12 @@ function mostra(){
   $$('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vista));
   const n=l.length;$('#conto').textContent=!caricati?TX.momento:n+' '+(n===1?TX.uno:TX.piu)+' '+(data?breve(data):TX.fin[finestra]);
   const r=$('.trovati');r.hidden=!parola&&!data;
-  r.firstElementChild.textContent=n+' '+(n===1?TX.uno:TX.piu)+(parola?' per \u00ab'+parola+'\u00bb':'')+(data?', '+breve(data):'');
+  r.firstElementChild.textContent=n+' '+(n===1?TX.uno:TX.piu)+(parola?TX.per.replace('{x}',()=>parola):'')+(data?', '+breve(data):'');
 }
 const aggiorna=()=>{accendi();mostra();if(fermo.matches&&W)disegna(0)};
 $$('[data-q]').forEach(b=>b.onclick=()=>{finestra=b.dataset.q;data=$('#giorno').value='';etichetta();quanti=10;aggiorna()});
 $$('[data-v]').forEach(b=>b.onclick=()=>{vista=b.dataset.v;try{localStorage.setItem('vista',vista)}catch{}mostra()});
-const etichetta=()=>{$('#scegli span').textContent=data?breve(data):'Data';$('#scegli').classList.toggle('scelta',!!data)};
+const etichetta=()=>{$('#scegli span').textContent=data?breve(data):TX.giorno;$('#scegli').classList.toggle('scelta',!!data)};
 const cerca=()=>{
   const nuova=$('#parola').value.trim();if(nuova&&!parola)finestra='tutto';if(!nuova&&parola)finestra='mese';
   parola=nuova;data=$('#giorno').value;etichetta();quanti=10;chiudi();aggiorna();

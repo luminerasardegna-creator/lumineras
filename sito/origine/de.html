@@ -21,7 +21,11 @@
   <p class="marca">Lumineras<br>Leuchtende Sterne</p>
   <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
   <details class="lingua"><summary aria-label="Sprache: Deutsch">DE</summary><ul><li><a href="index.html" data-l="it" hreflang="it" lang="it">Italiano</a></li><li><a href="en.html" data-l="en" hreflang="en" lang="en">English</a></li><li><a href="de.html" data-l="de" hreflang="de" lang="de" aria-current="true">Deutsch</a></li><li><a href="fr.html" data-l="fr" hreflang="fr" lang="fr">Français</a></li><li><a href="es.html" data-l="es" hreflang="es" lang="es">Español</a></li></ul></details>
-  <p class="lead">Jedes Licht ist ein Event. Tippe eins an und entdecke, was los ist, Dorf für Dorf.</p>
+  <form class="ricerca" role="search">
+    <p>Jedes Licht ist ein Event. Tippe eins an und entdecke, was los ist, Dorf für Dorf.</p>
+    <div><input id="parola" type="search" placeholder="Ort oder Event" aria-label="Nach einem Ort oder Event suchen" list="paesi" autocomplete="off" enterkeyhint="search"><label id="scegli"><span>Datum</span><input id="giorno" type="date" aria-label="Datum wählen"></label><button>Suchen</button></div>
+    <datalist id="paesi"></datalist>
+  </form>
   <div class="quando" role="group" aria-label="Wann">
     <button data-q="oggi">Heute</button><button data-q="weekend">Wochenende</button><button data-q="mese">30 Tage</button><button data-q="tutto">Alle</button>
   </div>
@@ -31,7 +35,7 @@
 
 <nav aria-label="Hauptmenü">
   <div><a href="#mappa">Karte</a><a href="#eventi">Events</a><a href="#samesa">Sa Mesa</a><a href="#manifesto">Manifest</a></div>
-  <div><a class="ig" href="https://www.instagram.com/luminerasardegna/" aria-label="Lumineras auf Instagram">IG</a><a class="apri" href="https://lumi.luminerasardegna.it/?lang=de">Lumi öffnen</a></div>
+  <div><a class="ig" href="https://www.instagram.com/luminerasardegna/" aria-label="Lumineras auf Instagram">IG</a><a class="apri" href="https://lumi.luminerasardegna.it/?lang=de">Lumi WebApp öffnen</a></div>
 </nav>
 
 <main>
@@ -46,6 +50,7 @@
     </div>
     <label for="umore">Art <select id="umore"><option value="">Alle</option></select></label>
   </div>
+  <p class="trovati" role="status" hidden><span></span> <button type="button">Suche löschen</button></p>
   <div id="lista" class="elenco" aria-live="polite"></div>
   <p class="nota">Titel bleiben auf Italienisch, bis ihre Übersetzung fertig ist.</p>
   <p class="altri"><button id="piu">Mehr Events zeigen</button> <a href="https://lumi.luminerasardegna.it/?lang=de">Alles auf Lumi ansehen</a></p>
@@ -61,7 +66,7 @@
       <div><dt>Routen</dt><dd>Stell dir aus den Events deinen Tag zusammen.</dd></div>
       <div><dt>Fünf Sprachen</dt><dd>Italienisch, Englisch, Deutsch, Französisch und Spanisch.</dd></div>
     </dl>
-    <a class="tasto" href="https://lumi.luminerasardegna.it/?lang=de">Lumi öffnen</a>
+    <a class="tasto" href="https://lumi.luminerasardegna.it/?lang=de">Lumi WebApp öffnen</a>
   </div>
   <img src="img/app-de.webp" width="780" height="1400" loading="lazy" alt="Der Lumi-Bildschirm mit den Events">
 </section>
@@ -96,7 +101,7 @@
   <p>Leuchtende Sterne über Sardinien, das ganze Jahr. <a href="https://www.instagram.com/luminerasardegna/">Instagram</a> <a href="https://lumi.luminerasardegna.it/?lang=de">Lumi</a> <a href="privacy-de.html">Datenschutz</a> <a href="regole-de.html">Regeln</a></p>
   <p class="lingue"><a href="index.html" data-l="it" hreflang="it" lang="it">Italiano</a> <a href="en.html" data-l="en" hreflang="en" lang="en">English</a> <a href="de.html" data-l="de" hreflang="de" lang="de" aria-current="true">Deutsch</a> <a href="fr.html" data-l="fr" hreflang="fr" lang="fr">Français</a> <a href="es.html" data-l="es" hreflang="es" lang="es">Español</a></p>
 </footer>
-<script id="testi" type="application/json">{"base": "", "loc": "de-DE", "umori": {"tradition": "Traditionen", "culture": "Kultur & Geschichte", "nightlife": "Nachtleben", "food": "Essen & Wein", "kids": "Kinder & Familien", "cinema": "Kino", "wild": "Wild & aktiv", "newyear": "Silvester"}, "fino": "bis ", "oggi": "heute", "uno": "Event", "piu": "Events", "fin": {"oggi": "heute", "weekend": "am Wochenende", "mese": "in 30 Tagen", "tutto": "geplant"}, "nessuno": "Keine Events mit diesen Filtern. Versuche einen längeren Zeitraum.", "carico": "Events werden geladen…", "momento": "einen Moment…", "errore": "Die Events konnten nicht geladen werden. Du findest sie alle auf Lumi.", "chiudi": "Schließen", "isola": "Sardinien"}</script>
+<script id="testi" type="application/json">{"base": "", "giorno": "Datum", "per": " für „{x}“", "loc": "de-DE", "umori": {"tradition": "Traditionen", "culture": "Kultur & Geschichte", "nightlife": "Nachtleben", "food": "Essen & Wein", "kids": "Kinder & Familien", "cinema": "Kino", "wild": "Wild & aktiv", "newyear": "Silvester"}, "fino": "bis ", "oggi": "heute", "uno": "Event", "piu": "Events", "fin": {"oggi": "heute", "weekend": "am Wochenende", "mese": "in 30 Tagen", "tutto": "geplant"}, "nessuno": "Keine Events mit diesen Filtern. Versuche einen längeren Zeitraum.", "carico": "Events werden geladen…", "momento": "einen Moment…", "errore": "Die Events konnten nicht geladen werden. Du findest sie alle auf Lumi.", "chiudi": "Schließen", "isola": "Sardinien"}</script>
 <script src="foto.js"></script>
 <script src="sito.js?v=5"></script>
 <script>addEventListener('click',async e=>{const a=e.target.closest('a[href$=".html"]');if(!a)return;e.preventDefault();const r=await fetch(a.getAttribute('href')),t=await r.text();document.open();document.write(t);document.close();scrollTo(0,0)});</script>

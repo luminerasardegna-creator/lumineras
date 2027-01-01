@@ -22,8 +22,8 @@
   <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
   <details class="lingua"><summary aria-label="Lingua: Italiano">IT</summary><ul><li><a href="index.html" data-l="it" hreflang="it" lang="it" aria-current="true">Italiano</a></li><li><a href="en.html" data-l="en" hreflang="en" lang="en">English</a></li><li><a href="de.html" data-l="de" hreflang="de" lang="de">Deutsch</a></li><li><a href="fr.html" data-l="fr" hreflang="fr" lang="fr">Français</a></li><li><a href="es.html" data-l="es" hreflang="es" lang="es">Español</a></li></ul></details>
   <form class="ricerca" role="search">
-    <p>Eventi in Sardegna</p>
-    <div><input id="parola" type="search" placeholder="Paese o evento" aria-label="Cerca un paese, una sagra o un artista" list="paesi" autocomplete="off" enterkeyhint="search"><label id="scegli"><span>Data</span><input id="giorno" type="date" aria-label="Scegli una data"></label><button>Cerca</button></div>
+    <p>Ogni luce sull’isola è un evento. Toccane una e scopri cosa succede, paese per paese.</p>
+    <div><input id="parola" type="search" placeholder="Paese o evento" aria-label="Cerca un paese o un evento" list="paesi" autocomplete="off" enterkeyhint="search"><label id="scegli"><span>Data</span><input id="giorno" type="date" aria-label="Scegli una data"></label><button>Cerca</button></div>
     <datalist id="paesi"></datalist>
   </form>
   <div class="quando" role="group" aria-label="Quando">
@@ -35,7 +35,7 @@
 
 <nav aria-label="Menu principale">
   <div><a href="#mappa">Mappa</a><a href="#eventi">Eventi</a><a href="#samesa">Sa Mesa</a><a href="#manifesto">Manifesto</a></div>
-  <div><a class="ig" href="https://www.instagram.com/luminerasardegna/" aria-label="Lumineras su Instagram">IG</a><a class="apri" href="https://lumi.luminerasardegna.it/">Apri Lumi</a></div>
+  <div><a class="ig" href="https://www.instagram.com/luminerasardegna/" aria-label="Lumineras su Instagram">IG</a><a class="apri" href="https://lumi.luminerasardegna.it/">Apri Lumi WebApp</a></div>
 </nav>
 
 <main>
@@ -65,7 +65,7 @@
       <div><dt>Itinerari</dt><dd>Metti insieme gli eventi e ti prepari la giornata.</dd></div>
       <div><dt>Cinque lingue</dt><dd>Italiano, inglese, tedesco, francese e spagnolo.</dd></div>
     </dl>
-    <a class="tasto" href="https://lumi.luminerasardegna.it/">Apri Lumi</a>
+    <a class="tasto" href="https://lumi.luminerasardegna.it/">Apri Lumi WebApp</a>
   </div>
   <img src="img/app-it.webp" width="780" height="1400" loading="lazy" alt="La schermata di Lumi con gli eventi">
 </section>
@@ -100,7 +100,7 @@
   <p>Stelle luminose sulla Sardegna, tutto l’anno. <a href="https://www.instagram.com/luminerasardegna/">Instagram</a> <a href="https://lumi.luminerasardegna.it/">Lumi</a> <a href="privacy-it.html">Privacy</a> <a href="regole-it.html">Regole</a></p>
   <p class="lingue"><a href="index.html" data-l="it" hreflang="it" lang="it" aria-current="true">Italiano</a> <a href="en.html" data-l="en" hreflang="en" lang="en">English</a> <a href="de.html" data-l="de" hreflang="de" lang="de">Deutsch</a> <a href="fr.html" data-l="fr" hreflang="fr" lang="fr">Français</a> <a href="es.html" data-l="es" hreflang="es" lang="es">Español</a></p>
 </footer>
-<script id="testi" type="application/json">{"base": "", "loc": "it-IT", "umori": {"tradition": "Tradizioni", "culture": "Cultura e storia", "nightlife": "Nightlife", "food": "Enogastronomia", "kids": "Kids e famiglie", "cinema": "Cinema", "wild": "Wild & Active", "newyear": "Capodanno"}, "fino": "fino a ", "oggi": "oggi", "uno": "evento", "piu": "eventi", "fin": {"oggi": "oggi", "weekend": "nel weekend", "mese": "in 30 giorni", "tutto": "in programma"}, "nessuno": "Nessun evento con questi filtri. Prova un periodo più lungo.", "carico": "Carico gli eventi…", "momento": "un momento…", "errore": "Gli eventi non si sono caricati. Li trovi tutti su Lumi.", "chiudi": "Chiudi", "isola": "Sardegna"}</script>
+<script id="testi" type="application/json">{"base": "", "giorno": "Data", "per": " per «{x}»", "loc": "it-IT", "umori": {"tradition": "Tradizioni", "culture": "Cultura e storia", "nightlife": "Nightlife", "food": "Enogastronomia", "kids": "Kids e famiglie", "cinema": "Cinema", "wild": "Wild & Active", "newyear": "Capodanno"}, "fino": "fino a ", "oggi": "oggi", "uno": "evento", "piu": "eventi", "fin": {"oggi": "oggi", "weekend": "nel weekend", "mese": "in 30 giorni", "tutto": "in programma"}, "nessuno": "Nessun evento con questi filtri. Prova un periodo più lungo.", "carico": "Carico gli eventi…", "momento": "un momento…", "errore": "Gli eventi non si sono caricati. Li trovi tutti su Lumi.", "chiudi": "Chiudi", "isola": "Sardegna"}</script>
 <script src="foto.js"></script>
 <script src="sito.js?v=5"></script>
 <script>addEventListener('click',async e=>{const a=e.target.closest('a[href$=".html"]');if(!a)return;e.preventDefault();const r=await fetch(a.getAttribute('href')),t=await r.text();document.open();document.write(t);document.close();scrollTo(0,0)});</script>
