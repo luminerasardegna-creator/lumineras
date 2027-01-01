@@ -16,6 +16,8 @@ import Sheet from "@/src/components/Sheet";
 import { toLights, Light } from "@/src/island/lights";
 import { TOWN_POINTS } from "@/src/island/towns";
 import { useAuth } from "@/src/auth";
+import { openOut } from "@/src/open-out";
+import { findTrails, trailFacts, Trail } from "@/src/sentieri";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
@@ -97,6 +99,7 @@ export default function DiscoverScreen() {
   const [search, setSearch] = useState("");
   const [debouncedQ, setDebouncedQ] = useState("");
   const [poiResults, setPoiResults] = useState<any[]>([]);
+  const [trails, setTrails] = useState<Trail[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [calMonth, setCalMonth] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
   const [weekCount, setWeekCount] = useState<number | null>(null);
@@ -219,6 +222,15 @@ export default function DiscoverScreen() {
       } catch { /* silent */ }
     })();
   }, [debouncedQ, loc.lat, loc.lon, apiFetch]);
+
+  // trails with the words of the search, next to the places
+  useEffect(() => {
+    setTrails([]);
+    if (debouncedQ.length < 3) return;
+    let on = true;
+    findTrails(debouncedQ, false).then((f) => { if (on) setTrails([...f.trails, ...f.near]); }).catch(() => { /* the events stay */ });
+    return () => { on = false; };
+  }, [debouncedQ]);
 
   useDropDeleted(useCallback((keep) => {
     setOpenLight((p) => p && { ...p, events: p.events.filter(keep) });
@@ -473,6 +485,25 @@ export default function DiscoverScreen() {
     </View>
   ) : null;
 
+  const trailsHeader = debouncedQ && trails.length > 0 ? (
+    <View style={[styles.section, { backgroundColor: "#EEF3E9" }]} testID="search-trails">
+      <View style={styles.inner}>
+        <TitleText style={styles.h2}>{t(lang, "trail_title")}</TitleText>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rowWrap} contentContainerStyle={styles.row}>
+          {trails.slice(0, 10).map((x) => (
+            <Pressable key={x.url} onPress={() => openOut(x.url)} accessibilityRole="link" style={[styles.miniCard, styles.placeCard, { backgroundColor: "#FFFFFF" }]} testID="home-trail">
+              <Text style={styles.cardTitle} numberOfLines={3}>{x.title}</Text>
+              <Text style={styles.meta}>{x.closed ? t(lang, "trail_closed") : trailFacts(x, LOCALE)}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <Pressable onPress={() => router.push({ pathname: "/itinerari", params: { q: debouncedQ } })} style={styles.share} testID="home-trails-all">
+          <Text style={styles.shareText}>{t(lang, "trail_see_all")}</Text><Ionicons name="chevron-forward" size={14} color={INK} />
+        </Pressable>
+      </View>
+    </View>
+  ) : null;
+
   const recapHeader = recap && recap.towns.length + recap.areas.length > 0 ? (
     <View style={styles.section} testID="home-recap">
       <View style={styles.inner}>
@@ -565,7 +596,7 @@ export default function DiscoverScreen() {
     </View>
   );
 
-  const listHeader = <>{hero}{loading ? null : <>{placesHeader}{debouncedQ || filtersActive ? null : <>{recapHeader}{festiveHeader}</>}{debouncedQ ? null : recoHeader}{listTop}</>}</>;
+  const listHeader = <>{hero}{loading ? null : <>{placesHeader}{trailsHeader}{debouncedQ || filtersActive ? null : <>{recapHeader}{festiveHeader}</>}{debouncedQ ? null : recoHeader}{listTop}</>}</>;
 
   // rows are built here (not with numColumns) so that switching grid and list never redraws the island
   const rows = useMemo(() => {
