@@ -17,10 +17,12 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="LUMI" />
     <meta name="theme-color" content="#FCEFF2" />
+    <meta name="color-scheme" content="only light" />
     <!-- Expo's default reset for single-page web output -->
     <style id="expo-reset">
       html,
       body {
+        background: #FCEFF2;
         height: 100%;
       }
       body {
@@ -35,6 +37,9 @@
         text-align: center; font: 16px/1.5 system-ui, sans-serif; transition: opacity .35s;
       }
       #lumi-splash img { width: 250px; height: auto; animation: lumipulse 1.8s ease-in-out infinite; }
+      /* Installed app: the phone first shows the same picture, smaller (192 px icon). Starting from that size it looks like one logo that grows. */
+      @media (display-mode: standalone) { #lumi-splash img { animation: lumigrow .7s .1s ease-out both, lumipulse 1.8s .8s ease-in-out infinite; } }
+      @keyframes lumigrow { from { transform: scale(.72); } to { transform: scale(.97); } }
       #lumi-splash.fermo img { animation: none; width: 190px; }
       #lumi-splash.via { opacity: 0; pointer-events: none; }
       #lumi-splash p { margin: 0 32px; max-width: 320px; }
@@ -43,7 +48,7 @@
       #lumi-aiuto[hidden] { display: none; }
       #lumi-aiuto div { margin-top: 18px; }
       @keyframes lumipulse { 0%,100% { transform: scale(.97); } 50% { transform: scale(1); } }
-      @media (prefers-reduced-motion: reduce) { #lumi-splash img { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { #lumi-splash img { animation: none !important; } }
       #root {
         display: flex;
         height: 100%;

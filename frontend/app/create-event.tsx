@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { colors, spacing, radius, font, moodColor, titleFont, INK, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
@@ -19,7 +19,7 @@ type Suggestion = { display_name: string; lat: number; lon: number };
 
 export default function CreateEventScreen() {
   const router = useRouter();
-  const { user, lang, apiFetch } = useAuth();
+  const { user, lang, apiFetch, loading: checking } = useAuth();
   const [moods, setMoods] = useState<Mood[]>([]);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
@@ -90,23 +90,8 @@ export default function CreateEventScreen() {
     }
   };
 
-  if (!user) {
-    return (
-      <SafeAreaView style={styles.container} testID="create-guest">
-        <View style={styles.headerBar}>
-          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.closeBtn} testID="create-close"><Ionicons name="close" size={22} color={colors.onSurface} /></Pressable>
-          <Text style={styles.headerTitle}>{t(lang, "submit_title")}</Text>
-          <View style={{ width: 40 }} />
-        </View>
-        <View style={styles.guestBox}>
-          <Ionicons name="lock-closed-outline" size={48} color={colors.muted} />
-          <Text style={styles.guestTitle}>{t(lang, "login_required")}</Text>
-          <Text style={styles.guestHint}>{t(lang, "guest_hint")}</Text>
-          <Pressable onPress={() => router.push("/auth")} style={styles.guestBtn} testID="create-guest-login"><Text style={styles.guestBtnText}>{t(lang, "login")}</Text></Pressable>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  if (!user && checking) return <SafeAreaView style={styles.container} />;   // opened from the website: the login is being checked
+  if (!user) return <Redirect href="/auth?next=/create-event" />;
 
   return (
     <SafeAreaView style={styles.container} testID="create-event-screen">
@@ -253,11 +238,6 @@ const styles = StyleSheet.create({
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   publishBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
   publishText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },
-  guestBox: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, gap: spacing.md },
-  guestTitle: { fontFamily: font(500), fontSize: 18, color: colors.onSurface },
-  guestHint: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, textAlign: "center" },
-  guestBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.xl, paddingVertical: spacing.md, borderRadius: radius.pill, marginTop: spacing.md },
-  guestBtnText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 14 },
   toast: { padding: spacing.md, borderRadius: radius.md, marginTop: spacing.md },
   toastText: { color: "#fff", fontFamily: font(500), fontSize: 13, textAlign: "center" },
 });

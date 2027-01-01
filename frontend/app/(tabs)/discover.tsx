@@ -391,14 +391,15 @@ export default function DiscoverScreen() {
   );
 
   const wide = winW > 760;
+  const addEvent = () => router.push(user ? "/create-event" : "/auth?next=/create-event");
   const hero = (
     <View onLayout={(e) => setHeroH(e.nativeEvent.layout.height)} testID="discover-hero">
       <View style={{ height: Math.max(wide ? 460 : 350, winH - 282) }}>
         <LumiIsland lights={loading ? null : lights} focus={focus} replay={replay} reset={resetMap} label={t(lang, "home_map_label")} onZoomed={setZoomed}
           onSelect={(key) => setOpenLight(lights.find((l) => l.key === key) || null)} />
-        <Pressable style={[styles.brand, { maxWidth: Math.min(222, winW - 164) }]} onPress={() => { setCity(null); setReplay((n) => n + 1); }} accessibilityLabel="LUMI" testID="header-brand">
+        <Pressable style={[styles.brand, { maxWidth: Math.min(222, winW - 180) }]} onPress={() => { setCity(null); setReplay((n) => n + 1); }} accessibilityLabel="LUMI" testID="header-brand">
           <Image source={LOGO_SMALL} style={styles.logo} contentFit="contain" testID="header-logo" />
-          <Text style={styles.brandText} testID="header-tagline">{t(lang, "home_tagline")}</Text>
+          <Text style={[styles.brandText, winW < 390 && { fontSize: 13.5, lineHeight: 17 }]} testID="header-tagline">{t(lang, "home_tagline")}</Text>
         </Pressable>
         <View style={styles.topBtns}>
           <Pressable onPress={() => setLangOpen(true)} style={styles.topBtn} accessibilityLabel={t(lang, "language")} testID="header-lang-btn">
@@ -412,6 +413,10 @@ export default function DiscoverScreen() {
             {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
           </Pressable>
         </View>
+        <Pressable onPress={addEvent} style={styles.addBtn} accessibilityRole="button" testID="hero-add-event">
+          <Ionicons name="add" size={24} color={INK} />
+          <Text style={styles.addText}>{t(lang, "add_event")}</Text>
+        </Pressable>
         {!loading && (
           <View style={styles.count} pointerEvents="none" testID="hero-week-count">
             <CountUp value={shownCount} />
@@ -637,7 +642,7 @@ export default function DiscoverScreen() {
       )}
 
       {stuck && (
-        <Pressable onPress={() => router.push(user ? "/create-event" : "/auth?next=/create-event")} style={styles.fab} accessibilityLabel={t(lang, "create_event")} testID="discover-fab-create">
+        <Pressable onPress={addEvent} style={styles.fab} accessibilityRole="button" accessibilityLabel={t(lang, "add_event")} testID="discover-fab-create">
           <Ionicons name="add" size={30} color={INK} />
         </Pressable>
       )}
@@ -726,6 +731,8 @@ const styles = StyleSheet.create({
   brandText: { flexShrink: 1, fontFamily: mottoFont(), fontSize: 15, lineHeight: 19, color: INK },
   topBtns: { position: "absolute", right: 8, top: 8, flexDirection: "row", gap: 4 },
   topBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  addBtn: { position: "absolute", right: 8, top: 60, height: 46, flexDirection: "row", alignItems: "center", gap: 3, paddingLeft: 9, paddingRight: 14, borderRadius: 23, backgroundColor: "#E691A8", borderWidth: 1.5, borderColor: INK, boxShadow: "0px 3px 12px rgba(20,58,104,0.25)" },
+  addText: { fontFamily: font(600), fontSize: 14, lineHeight: 20, color: INK },
   topBtnText: { fontFamily: monoFont(), fontSize: 14, color: INK },
   badgeDot: { position: "absolute", top: 8, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: LUCE, borderWidth: 1, borderColor: INK },
   count: { position: "absolute", left: 8, bottom: 8, maxWidth: 114, backgroundColor: "#FFFFFF", borderRadius: 14, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 9 },
@@ -801,5 +808,5 @@ const styles = StyleSheet.create({
   menuBadgeText: { fontFamily: font(600), fontSize: 12, color: LUCE },
   emptyWrap: { alignItems: "center", justifyContent: "center", padding: spacing.xl },
   emptyText: { fontFamily: font(400), fontSize: 16, lineHeight: 24, color: colors.onSurfaceTertiary, textAlign: "center", maxWidth: 420 },
-  fab: { position: "absolute", right: 14, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: "#E691A8", alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 16px rgba(20,58,104,0.22)", elevation: 6 },
+  fab: { position: "absolute", right: 14, top: 70, zIndex: 5, width: 56, height: 56, borderRadius: 28, backgroundColor: "#E691A8", borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 16px rgba(20,58,104,0.22)", elevation: 6 },
 });

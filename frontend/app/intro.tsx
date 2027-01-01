@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Redirect, useRouter } from "expo-router";
-import { colors, spacing, radius, font, oswald, displayFont, titleFont, LOGO, BRAND_GREEN, INK, LUCE, monoFont } from "@/src/theme";
+import { colors, spacing, radius, font, oswald, displayFont, titleFont, LOGO, BRAND_GREEN, INK, LUCE, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { getIntroSeen, setIntroSeen } from "@/src/intro";
 import TitleText from "@/src/components/TitleText";
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   content: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xxl, alignItems: "center", justifyContent: "center", flexGrow: 1 },
   logo: { width: 150, height: 150 },
-  sub: { fontFamily: monoFont(), fontSize: 15, lineHeight: 21, color: INK, textAlign: "center", marginTop: spacing.sm, maxWidth: 300 },
+  sub: { fontFamily: mottoFont(), fontSize: 18, lineHeight: 24, color: INK, textAlign: "center", marginTop: spacing.sm, maxWidth: 300 },
   aboutTag: { fontFamily: displayFont(), fontSize: 24, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
   what: { fontFamily: font(400), fontSize: 15, lineHeight: 23, color: INK, textAlign: "center", marginTop: spacing.md },
   divider: { width: 56, height: 3, borderRadius: 2, backgroundColor: INK, marginVertical: spacing.lg },
