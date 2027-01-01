@@ -4308,6 +4308,13 @@ async def health_sources(detect: int = 0):
     return {"summary": summary, "sources": rep}
 
 
+@api.get("/health/comuni")
+async def health_comuni():
+    """Diagnostic: the websites of the 377 towns, the events page found for each and what was read."""
+    from comuni_web import towns_report
+    return await towns_report(db)
+
+
 @api.get("/health/source-read")
 async def health_source_read(name: str):
     """Diagnostic: what the last automatic reading of a source found, and why pages or events were not added

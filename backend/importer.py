@@ -13,6 +13,7 @@ from scraping import _ai_extract_events, _build_pending_event, _geocode, _fetch_
 from translate import translate_event_bg
 from llm import BACKGROUND
 from comuni import COMUNI_POS
+import comuni_web
 from ai import city_coords
 from structured import (all_jsonld_events, find_ics_links, find_feed_links, fetch_tribe_events,
                         fetch_text, feed_item_links, trim_for_ai)
@@ -201,6 +202,34 @@ for _slug, _hint in [("oristano", "Oristano"), ("nuoro", "Nuoro"), ("sassari", "
         "link_re": rf'href="((?:https://www\.mentelocale\.it)?/{_slug}/[0-9]+-[a-z0-9\-]+\.htm)"',
         "maps_link": True,
     })
+# Local sites: each event or announcement has its own page
+IMPORT_SOURCES += [
+    {
+        "name": "ViviSassari", "mode": "links", "url": "https://www.vivisassari.it/eventi/", "base": "https://www.vivisassari.it",
+        "link_re": r'href="((?:https://www\.vivisassari\.it)?/eventi/(?!page/|feed)(?!pranzo-d)[a-z0-9\-]{8,})/?"',
+        "more_urls": [f"https://www.vivisassari.it/eventi/page/{n}/" for n in range(2, 6)], "multi": True, "region_hint": "Sassari",
+    },
+    {
+        "name": "Gallura Oggi", "mode": "links", "url": "https://www.galluraoggi.it/tutti-gli-eventi-gallura/", "base": "https://www.galluraoggi.it",
+        "link_re": r'href="((?:https://www\.galluraoggi\.it)?/eventi-gallura/(?!page/)[a-z0-9\-]{8,})/?"', "multi": True, "region_hint": "Sardegna",
+    },
+    {
+        # Medio Campidano: San Gavino, Sardara, Collinas, Villacidro, Sanluri... (licence Creative Commons BY)
+        "name": "San Gavino Monreale . Net", "mode": "links", "url": "https://www.sangavinomonreale.net/category/news/eventi-san-gavino/",
+        "base": "https://www.sangavinomonreale.net", "max_new": 15, "multi": True, "region_hint": "San Gavino Monreale",
+        "link_re": r'href="((?:https://www\.sangavinomonreale\.net)?/20[0-9]{2}/[0-9]{2}/[0-9]{2}/[a-z0-9\-%]+)/?"',
+    },
+    {
+        "name": "La Provincia del Sulcis Iglesiente", "mode": "links", "url": "https://www.laprovinciadelsulcisiglesiente.com/category/spettacolo/eventi/",
+        "base": "https://www.laprovinciadelsulcisiglesiente.com", "max_new": 15, "multi": True, "region_hint": "Carbonia",
+        "link_re": r'href="((?:https://www\.laprovinciadelsulcisiglesiente\.com)?/20[0-9]{2}/[0-9]{2}/[a-z0-9\-%]{12,})/?"',
+    },
+    {
+        # ticket office: clubs of Cagliari (Jazzino, InOut...) and shows
+        "name": "Sardinia Ticket", "mode": "links", "url": "https://sardiniaticket.com/eventi/", "base": "https://sardiniaticket.com",
+        "link_re": r'href="((?:https://sardiniaticket\.com)?/events/(?!category|tag|page)[a-z0-9\-]{5,})/?"', "multi": True, "region_hint": "Cagliari",
+    },
+]
 # Town councils: the event pages linked from the list. Two web platforms: /it/vivere/eventi and /it/events
 for _town, _url in [("Orosei", "https://www.comune.orosei.nu.it/it/vivere/eventi"), ("Mamoiada", "https://www.comune.mamoiada.nu.it/it/vivere/eventi"),
                     ("Siniscola", "https://www.comune.siniscola.nu.it/it/vivere/eventi"), ("Tortolì", "https://comune.tortoli.og.it/it/events"),
@@ -426,6 +455,8 @@ def _find_links(src: dict, html: str) -> list:
 async def _source_urls(src: dict, listing: str) -> list:
     """Every event page linked by a "links" source: coming weeks and further pages included, no repeats."""
     raw = _find_links(src, listing)
+    for more in src.get("more_urls") or []:  # the next pages of the list
+        raw = list(dict.fromkeys(raw + _find_links(src, await _http_get(more) or "")))
     if src.get("week_param"):
         raw = list(dict.fromkeys(await _listing_weeks(src) + raw))
     # paginated listings ("Mostra altro"): follow ?page=1,2,... until a page adds no new links
@@ -472,6 +503,10 @@ async def _import_page(url: str, src: dict, moods: list, admin_id: Optional[str]
         html = await _http_get(url)
         if html:
             meta = await _fetch_url_meta(url, max_chars=60000, html=html)
+            if src.get("sure_year") and not comuni_web.worth_reading(meta.get("text") or "", datetime.now(ZoneInfo("Europe/Rome")).date()):
+                _skip(url, "only past dates")
+                await _mark_url_seen(url)
+                return 0
             try:
                 created = await _ai_store_from_text(meta.get("text") or "", {**src, "source_url": url}, moods, admin_id,
                                                     meta.get("image"), meta.get("images"))
@@ -1307,6 +1342,9 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
             if _year_missing(text, start, now):
                 row["result"] = "the year is not written: probably a past event"
                 continue
+            if src.get("sure_year") and not comuni_web.year_is_sure(text, start, now.astimezone(ZoneInfo("Europe/Rome")).date()):
+                row["result"] = "the year is not sure"
+                continue
             # a date without time counts until the end of that day
             over = end or (start + timedelta(days=1) if start.hour == start.minute == 0 else start + timedelta(hours=6))
             if over < now:
@@ -1597,6 +1635,17 @@ async def run_site_import(due_only: bool = False) -> dict:
         _import_state["running"] = False
 
 
+async def _read_towns() -> int:
+    """A few town websites (comuni_web). Returns how many are still waiting."""
+    BACKGROUND.set(True)
+    moods = await db.moods.find({}, {"_id": 0}).to_list(50)
+    admin = await db.users.find_one({"email": "admin@lumi.app"}) or {}
+    custom = await db.import_sources.find({}, {"_id": 0, "name": 1}).to_list(200)
+    own = {t for s in IMPORT_SOURCES + custom for t in comuni_web.SITES if s["name"].lower() == f"comune di {t}".lower()}
+    res = await comuni_web.read_towns(db, moods, admin.get("id"), own, _http_get, _import_page, _seen_lately)
+    return res["left"]
+
+
 async def _import_scheduler():
     try:
         await tidy_first_night_once()
@@ -1609,16 +1658,19 @@ async def _import_scheduler():
         LAST_SKIP["fix_alghero_pins"] = {"reason": f"{type(e).__name__} {e}"[:200], "transient": True}
     await asyncio.sleep(60)  # let startup + seeding settle
     while True:
+        towns_left = 0
         try:
             # wakes up hourly; each source has its own interval (see source_every_hours)
             await run_site_import(due_only=True)
+            towns_left = await _read_towns()
             await tag_new_year_events()
             await tag_kids_events()
             await remove_excluded_events()
             await tag_culture_events()
         except Exception as e:
             log.warning(f"import scheduler error: {e}")
-        await asyncio.sleep(SCHEDULER_TICK_HOURS * 3600)
+        # the first tour of the 377 town sites goes on without waiting for the next hour
+        await asyncio.sleep(300 if towns_left else SCHEDULER_TICK_HOURS * 3600)
 
 
 
