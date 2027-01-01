@@ -78,9 +78,9 @@ export default function DiscoverScreen() {
   const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
   const [city, setCity] = useState<string | null>(null);
   const [recos, setRecos] = useState<any[]>([]);
-  // holiday season (until 1 January): New Year section on the home, and it opens the "what" filter
+  // holiday season: New Year section on the home, and it opens the "what" filter
   const now0 = new Date();
-  const festive = now0.getMonth() === 11 || (now0.getMonth() === 0 && now0.getDate() === 1);
+  const festive = now0.getMonth() === 11;   // "Verso Capodanno" shows in December only and comes back by itself every year
   const [nye, setNye] = useState<any[]>([]);
   useEffect(() => {
     if (!festive) return;
