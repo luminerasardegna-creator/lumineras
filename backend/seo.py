@@ -278,7 +278,8 @@ def rows(evs: list, lang: str, today: date) -> str:
 
 
 def _chips(name: str, links: list) -> str:
-    return f'<div class="scelte"><h2{' id="zone"' if name in (T[k]["by_area"] for k in LANGS) else ''}>{e(name)}</h2><p>' + "".join(f'<a href="{e(p)}">{e(n)}{f" <small>{c}</small>" if c else ""}</a>' for n, p, c in links) + "</p></div>" if links else ""
+    mark = ' id="zone"' if name in [T[k]["by_area"] for k in LANGS] else ""
+    return f'<div class="scelte"><h2{mark}>{e(name)}</h2><p>' + "".join(f'<a href="{e(p)}">{e(n)}{f" <small>{c}</small>" if c else ""}</a>' for n, p, c in links) + "</p></div>" if links else ""
 
 
 def explore(evs: list, lang: str, today: date) -> str:

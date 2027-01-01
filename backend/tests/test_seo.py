@@ -190,3 +190,18 @@ def test_covers_are_drawn_one_at_a_time(monkeypatch):
         return await asyncio.gather(*(seo.seo_cover("it", "a", "post.jpg") for _ in range(6)))
     assert [r.body for r in asyncio.run(many())] == [b"jpg"] * 6
     assert most[0] == 1
+
+
+def test_python_of_the_server():
+    """Render runs Python 3.11: newer f-strings stop the deploy (1 January 2027). When 3.11 is not here the check is skipped."""
+    import glob
+    import shutil
+    import subprocess
+
+    import pytest
+    py = shutil.which("python3.11")
+    if not py:
+        pytest.skip("no python3.11")
+    here = os.path.join(os.path.dirname(__file__), "..")
+    code = "import sys\nfor f in sys.argv[1:]: compile(open(f, encoding='utf-8').read(), f, 'exec')"
+    assert subprocess.run([py, "-c", code, *glob.glob(here + "/*.py")]).returncode == 0
