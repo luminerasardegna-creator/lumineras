@@ -231,12 +231,6 @@ IMPORT_SOURCES += [
         "more_urls": ["https://www.sassarioggi.it/eventi/?fo_events_page_85=2"], "multi": True, "region_hint": "Sassari",
     },
     {
-        # Magazine for the whole island: festivals, village programmes, concerts
-        "name": "S&H Magazine", "mode": "links", "url": "https://www.shmag.it/eventi/", "base": "https://www.shmag.it",
-        "link_re": r'href="((?:https://www\.shmag\.it)?/(?:eventi|show/musica)/[0-9]{2}_[0-9]{2}_20[0-9]{2}/(?![^"]*(?:navette|varchi|ingressi))[a-z0-9\-]{8,})/?"',
-        "more_urls": ["https://www.shmag.it/eventi/page/2/", "https://www.shmag.it/show/musica/"], "max_new": 20, "multi": True, "region_hint": "Sardegna",
-    },
-    {
         "name": "Sardegna Ieri Oggi Domani", "mode": "links", "url": "https://www.sardegnaierioggidomani.com/category/eventi/",
         "base": "https://www.sardegnaierioggidomani.com", "max_new": 15, "multi": True, "region_hint": "Sardegna",
         "link_re": r'href="((?:https://www\.sardegnaierioggidomani\.com)?/eventi/(?!page/|feed)(?![^"]*(?:cent-?anni|poste-italiane|cala-il-sipario))[a-z0-9\-]{8,})/?"',
@@ -252,13 +246,13 @@ IMPORT_SOURCES += [
     {
         # Running and trail races of the year, one table with date, town and name
         "name": "Atletica Sardegna", "mode": "ai_listing", "url": f"https://atleticasardegna.altervista.org/calendario-{datetime.now().year}/",
-        "region_hint": "Sardegna", "every_hours": 72,
+        "region_hint": "Sardegna", "every_hours": 72, "no_times": True,
     },
     {
         "name": "Musei Civici Cagliari", "mode": "ai_listing", "url": "https://sistemamuseale.museicivicicagliari.it/",
         "region_hint": "Cagliari", "every_hours": 72,
     },
-    # not added: sardiniaticket.com (ticket office of the clubs of Cagliari) refuses the server
+    # not added: sardiniaticket.com (ticket office of the clubs of Cagliari) and shmag.it refuse the server
 ]
 # Town councils: the event pages linked from the list. Two web platforms: /it/vivere/eventi and /it/events
 for _town, _url in [("Orosei", "https://www.comune.orosei.nu.it/it/vivere/eventi"), ("Mamoiada", "https://www.comune.mamoiada.nu.it/it/vivere/eventi"),
@@ -740,6 +734,8 @@ def _no_accents(t: Optional[str]) -> str:
 def _comuni_in(text: str) -> list:
     """Sardinian towns named in a place ("Chiesa di Santa Maria, Abbasanta"), as (name, lat, lon)."""
     found, text = [], _no_accents(text)
+    # "Via Carloforte 74, Cagliari" is in Cagliari
+    text = re.sub(r"(?<!\w)(?:via|viale|vico|corso|largo)\s+[^,(]*", lambda m: " ".join(m.group().split()[2:]) if re.search(r",|\(", text) else m.group(), text, flags=re.I)
     for name, (_, lat, lon) in COMUNI_POS.items():
         short = "|Quartu" if name == "Quartu Sant'Elena" else ""
         if re.search(rf"(?<!\w)(?:{re.escape(_no_accents(name))}{short})(?!\w)", text):
@@ -831,7 +827,8 @@ async def _twin_nearby(title: str, start: datetime, lat: float, lon: float, end:
             first = day(c["start_datetime"])
             last = day(c["end_datetime"]) if c.get("end_datetime") else first
             run = mine_last > mine and last > first  # both last some days: a run at the theatre, an exhibition
-            if not (first <= mine <= last or run and last == mine_last) or haversine_km(lat, lon, c["latitude"], c["longitude"]) > 20:
+            both = run and min(last, mine_last) >= max(first, mine) and (last - first).days >= 3  # an exhibition, with another first day
+            if not (first <= mine <= last or both or run and last == mine_last) or haversine_km(lat, lon, c["latitude"], c["longitude"]) > 20:
                 continue
             other = plain(c.get("title_it") or "")
             if run and (first == mine or last == mine_last):
@@ -1374,6 +1371,10 @@ async def _ai_store_from_text(text: str, src: dict, moods: list, admin_id: Optio
             if start is None:
                 row["result"] = "date not valid"
                 continue
+            if src.get("no_times"):  # the page has only the days: no invented "08:00"
+                start = start.replace(hour=0, minute=0)
+                end = end.replace(hour=0, minute=0) if end else None
+                parsed["end_datetime"] = end.isoformat() if end else None
             parsed["start_datetime"] = start.isoformat()
             if end and end - start > timedelta(days=400):
                 end = parsed["end_datetime"] = None  # "31/12/2031" is the expiry of the web page, not of the event
@@ -1687,6 +1688,7 @@ async def _read_towns() -> int:
 async def _import_scheduler():
     try:
         await hide_doubles_once()
+        await tidy_races_once()
         await hide_endless_once()
         await tidy_first_night_once()
         await hide_seulo_once()
@@ -1963,6 +1965,20 @@ async def hide_doubles_once():
         {"source_name": "Comune di Sanluri", "title_it": "Festa dell'Epifania a Sanluri"}]},
         {"$set": {"status": "rejected", "hidden_reason": "double of another card"}})
     await db.app_flags.insert_one({"key": "doubles_v2", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
+
+
+async def tidy_races_once():
+    """One-off (1 Jan 2027): the races had an invented "08:00"; two doubles from the new sources."""
+    if await db.app_flags.find_one({"key": "races_v1"}):
+        return
+    async for e in db.events.find({"source_name": "Atletica Sardegna", "start_datetime": {"$regex": "T08:00"}}, {"_id": 0, "id": 1, "start_datetime": 1, "end_datetime": 1}):
+        upd = {k: _rome(e[k]).replace(hour=0, minute=0).isoformat() for k in ("start_datetime", "end_datetime") if e.get(k)}
+        await db.events.update_one({"id": e["id"]}, {"$set": upd})
+    res = await db.events.update_many({"source": "site_import", "status": "approved", "$or": [
+        {"source_name": "Sassari Oggi", "title_it": {"$regex": "^(Tutankhamon|Concerto Lumen)"}},
+        {"source_name": "Jazzino Cagliari", "title_it": {"$regex": "^STEFANO RAPONE"}}]},
+        {"$set": {"status": "rejected", "hidden_reason": "double of another card"}})
+    await db.app_flags.insert_one({"key": "races_v1", "at": datetime.now(timezone.utc).isoformat(), "hidden": res.modified_count})
 
 
 async def read_again_once():

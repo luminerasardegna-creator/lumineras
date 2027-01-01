@@ -253,3 +253,20 @@ def test_same_befana_and_same_exhibition(monkeypatch):
     assert not _twin(monkeypatch, [_ev("Arriva la Befana in piazza", day.replace(hour=10), 40.0, 9.0)], "Aspettando la Befana con le calze", day, 40.0, 9.0)
     show = _ev("Lindsay Kemp – For You! Un sogno verso l'Oriente", day - timedelta(days=3), 40.73, 8.56, day + timedelta(days=30))
     assert _twin(monkeypatch, [show], "Mostra su Lindsay Kemp a Palazzo Ducale", day, 40.73, 8.56)
+
+
+def test_street_named_after_a_town():
+    assert [t[0] for t in importer._comuni_in("Jazzino, Via Carloforte 74, 09123 Cagliari")] == ["Cagliari"]
+    assert [t[0] for t in importer._comuni_in("Corso Umberto, Olbia")] == ["Olbia"]
+    assert [t[0] for t in importer._comuni_in("Teatro Comunale, Oristano")] == ["Oristano"]
+    assert [t[0] for t in importer._comuni_in("via Roma 12 Sassari")] == ["Sassari"]
+
+
+def test_same_exhibition_with_another_first_day(monkeypatch):
+    day = datetime(2026, 12, 5, 10, 0, tzinfo=ROME)
+    known = _ev("Tutankhamon – la tomba, il tesoro, la scoperta a Sassari", day, 40.72, 8.56, day + timedelta(days=180))
+    title = "Tutankhamon. La tomba, il tesoro, la scoperta"
+    monkeypatch.setattr(importer, "db", FakeDb([known]))
+    start, end = day - timedelta(days=4), day + timedelta(days=200)
+    assert asyncio.run(importer._twin_nearby(title, start, 40.73, 8.56, end))
+    assert not asyncio.run(importer._twin_nearby("Paesaggi dell'Ottocento", start, 40.73, 8.56, end))
