@@ -224,6 +224,40 @@ IMPORT_SOURCES += [
         "base": "https://www.laprovinciadelsulcisiglesiente.com", "max_new": 15, "multi": True, "region_hint": "Carbonia",
         "link_re": r'href="((?:https://www\.laprovinciadelsulcisiglesiente\.com)?/20[0-9]{2}/[0-9]{2}/[a-z0-9\-%]{12,})/?"',
     },
+    {
+        # Same publisher as Gallura Oggi: Sassari, Sorso, Castelsardo, Bonorva
+        "name": "Sassari Oggi", "mode": "links", "url": "https://www.sassarioggi.it/eventi/", "base": "https://www.sassarioggi.it",
+        "link_re": r'href="((?:https://www\.sassarioggi\.it)?/eventi-sassari/(?!page/)[a-z0-9\-]{8,})/?"',
+        "more_urls": ["https://www.sassarioggi.it/eventi/?fo_events_page_85=2"], "multi": True, "region_hint": "Sassari",
+    },
+    {
+        # Magazine for the whole island: festivals, village programmes, concerts
+        "name": "S&H Magazine", "mode": "links", "url": "https://www.shmag.it/eventi/", "base": "https://www.shmag.it",
+        "link_re": r'href="((?:https://www\.shmag\.it)?/(?:eventi|show/musica)/[0-9]{2}_[0-9]{2}_20[0-9]{2}/(?![^"]*(?:navette|varchi|ingressi))[a-z0-9\-]{8,})/?"',
+        "more_urls": ["https://www.shmag.it/eventi/page/2/", "https://www.shmag.it/show/musica/"], "max_new": 20, "multi": True, "region_hint": "Sardegna",
+    },
+    {
+        "name": "Sardegna Ieri Oggi Domani", "mode": "links", "url": "https://www.sardegnaierioggidomani.com/category/eventi/",
+        "base": "https://www.sardegnaierioggidomani.com", "max_new": 15, "multi": True, "region_hint": "Sardegna",
+        "link_re": r'href="((?:https://www\.sardegnaierioggidomani\.com)?/eventi/(?!page/|feed)(?![^"]*(?:cent-?anni|poste-italiane|cala-il-sipario))[a-z0-9\-]{8,})/?"',
+    },
+    {
+        "name": "Jazzino Cagliari", "mode": "links", "url": "https://www.jazzino.it/it-IT/jazzino-eventi", "base": "https://www.jazzino.it",
+        "link_re": r'href="((?:https://www\.jazzino\.it)?/it-IT/dettaglio-evento-jazzino/[a-z0-9]+)"', "region_hint": "Cagliari",
+    },
+    {
+        "name": "Visit Sant'Antioco", "mode": "links", "url": "https://visitsantantioco.info/eventi/", "base": "https://visitsantantioco.info",
+        "link_re": r'href="((?:https://visitsantantioco\.info)?/eventi/(?!cibo-vino/mercato)[a-z\-]+/[a-z0-9\-]{8,})/?"', "region_hint": "Sant'Antioco",
+    },
+    {
+        # Running and trail races of the year, one table with date, town and name
+        "name": "Atletica Sardegna", "mode": "ai_listing", "url": f"https://atleticasardegna.altervista.org/calendario-{datetime.now().year}/",
+        "region_hint": "Sardegna", "every_hours": 72,
+    },
+    {
+        "name": "Musei Civici Cagliari", "mode": "ai_listing", "url": "https://sistemamuseale.museicivicicagliari.it/",
+        "region_hint": "Cagliari", "every_hours": 72,
+    },
     # not added: sardiniaticket.com (ticket office of the clubs of Cagliari) refuses the server
 ]
 # Town councils: the event pages linked from the list. Two web platforms: /it/vivere/eventi and /it/events
