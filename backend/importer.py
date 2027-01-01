@@ -224,11 +224,7 @@ IMPORT_SOURCES += [
         "base": "https://www.laprovinciadelsulcisiglesiente.com", "max_new": 15, "multi": True, "region_hint": "Carbonia",
         "link_re": r'href="((?:https://www\.laprovinciadelsulcisiglesiente\.com)?/20[0-9]{2}/[0-9]{2}/[a-z0-9\-%]{12,})/?"',
     },
-    {
-        # ticket office: clubs of Cagliari (Jazzino, InOut...) and shows
-        "name": "Sardinia Ticket", "mode": "links", "url": "https://sardiniaticket.com/eventi/", "base": "https://sardiniaticket.com",
-        "link_re": r'href="((?:https://sardiniaticket\.com)?/events/(?!category|tag|page)[a-z0-9\-]{5,})/?"', "multi": True, "region_hint": "Cagliari",
-    },
+    # not added: sardiniaticket.com (ticket office of the clubs of Cagliari) refuses the server
 ]
 # Town councils: the event pages linked from the list. Two web platforms: /it/vivere/eventi and /it/events
 for _town, _url in [("Orosei", "https://www.comune.orosei.nu.it/it/vivere/eventi"), ("Mamoiada", "https://www.comune.mamoiada.nu.it/it/vivere/eventi"),
