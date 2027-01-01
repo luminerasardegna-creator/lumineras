@@ -100,6 +100,15 @@
         "north-shore-sardinia-spiaggia.webp",
         "Una kiter di spalle sulla spiaggia, con il kite in aria"
       ]
+    ],
+    "services": [
+      "sport",
+      "mare"
+    ],
+    "grow": [
+      "Insegna a vivere il mare con il vento, da Valledoria a Cala Tinnari, e non solo in piena estate: le gite partono già ad aprile.",
+      "Forma nuovi istruttori di kitesurf nel nord Sardegna.",
+      "Porta in barca poche persone alla volta, al massimo 8."
     ]
   },
   {
@@ -174,6 +183,15 @@
     ],
     "instagram": "https://www.instagram.com/bea_performance/",
     "facebook": "https://www.facebook.com/bea.performance",
-    "photos": []
+    "photos": [],
+    "services": [
+      "sport",
+      "lavoro"
+    ],
+    "grow": [
+      "Dà una sede a professionisti e aziende a Osilo, in un paese e non solo in città.",
+      "Segue i giovani atleti della zona, dai 12 ai 21 anni, con test e programmi su misura.",
+      "Porta test e allenamento nei campi di Sassari e dei paesi vicini."
+    ]
   }
 ]

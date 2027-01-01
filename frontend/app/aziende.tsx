@@ -10,7 +10,7 @@ import { useRouter } from "expo-router";
 import { colors, spacing, radius, font, TITLE, INK, titleFont, LIME, accentFont, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
-import { BUSINESSES } from "@/src/aziende";
+import { BUSINESSES, SERVICES } from "@/src/aziende";
 
 type Plan = { id: string; name: string; tagline: string; features: string[] };
 
@@ -19,6 +19,7 @@ export default function AziendeScreen() {
   const { lang, apiFetch } = useAuth();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [service, setService] = useState("");
   const [selectedPlan, setSelectedPlan] = useState<string>("");
   const [company, setCompany] = useState("");
   const [contact, setContact] = useState("");
@@ -53,12 +54,29 @@ export default function AziendeScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="aziende-screen">
       <View style={styles.header}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="aziende-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
-        <Text style={styles.title}>{t(lang, "for_business")}</Text>
+        <Text style={styles.title}>{t(lang, "biz_title")}</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+          <View style={styles.services}>
+            {["", ...SERVICES].map((s) => (
+              <Pressable key={s || "all"} onPress={() => setService(s)} style={[styles.service, service === s && styles.serviceOn]} accessibilityState={{ selected: service === s }} testID={`service-${s || "all"}`}>
+                <Text style={[styles.serviceText, service === s && { color: "#FFFFFF" }]}>{t(lang, s ? `biz_${s}` : "biz_all")}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {BUSINESSES.filter((b) => !service || b.services.includes(service)).map((b) => (
+            <Pressable key={b.id} onPress={() => router.push({ pathname: "/azienda/[id]", params: { id: b.id } })} style={[styles.planCard, styles.planHead, { marginTop: 0, marginBottom: spacing.md, marginHorizontal: spacing.lg, alignItems: "center" }]} testID={`business-${b.id}`}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.planName}>{b.name}</Text>
+                <Text style={styles.planTagline}>{b.kind}, {b.town}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          ))}
+
           <LinearGradient colors={[colors.brandPrimary, "#0A6875"]} style={styles.hero}>
             <Ionicons name="business-outline" size={26} color="#fff" />
             <Text style={styles.heroTitle}>{t(lang, "business_title")}</Text>
@@ -70,17 +88,6 @@ export default function AziendeScreen() {
             <Text style={styles.soonText}>{t(lang, "biz_soon_text")}</Text>
             <Text style={styles.soonText}>{t(lang, "biz_free")}</Text>
           </View>
-
-          <Text style={styles.sectionTitle}>{t(lang, "biz_already")}</Text>
-          {BUSINESSES.map((b) => (
-            <Pressable key={b.id} onPress={() => router.push({ pathname: "/azienda/[id]", params: { id: b.id } })} style={[styles.planCard, styles.planHead, { marginTop: 0, marginHorizontal: spacing.lg, alignItems: "center" }]} testID={`business-${b.id}`}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.planName}>{b.name}</Text>
-                <Text style={styles.planTagline}>{b.kind}, {b.town}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-            </Pressable>
-          ))}
 
           {loading ? (
             <View style={{ paddingVertical: spacing.xxl }}><ActivityIndicator color={colors.brandPrimary} /></View>
@@ -138,6 +145,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
+  services: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+  service: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: INK },
+  serviceOn: { backgroundColor: INK },
+  serviceText: { fontFamily: font(500), fontSize: 14, color: INK },
   hero: { margin: spacing.lg, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, alignItems: "flex-start" },
   heroTitle: { fontFamily: font(500), fontSize: 22, color: "#fff" },
   heroSub: { fontFamily: mottoFont(), fontSize: 15, color: "#fff", opacity: 0.9 },

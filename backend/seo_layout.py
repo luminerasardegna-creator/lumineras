@@ -286,7 +286,7 @@ def results_box(lang: str) -> str:
             f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=2" defer></script>\n')
 
 
-AZIENDE = ("Aziende", "/aziende")   # in the footer, Italian only: pages written by sito/aziende.py
+AZIENDE = ("Aziende del territorio", "/aziende")   # among the categories of the menu and of the footer, Italian only: pages written by sito/aziende.py
 LUOGHI = ("Luoghi accesi", "/luoghi-accesi")   # in the menu and in the footer, Italian only until the translations are approved
 
 
@@ -302,10 +302,8 @@ def footer(lang: str, path: str, alternates: dict) -> str:
     lumi = [(w["how"], fixed_path(lang, "how")), (w["about"], fixed_path(lang, "about")), (w["articles"], fixed_path(lang, "articles")), (w["submit"], fixed_path(lang, "publish")), ("Instagram", INSTAGRAM)]
     if LUOGHI and lang == "it":
         lumi.insert(0, LUOGHI)
-    if AZIENDE and lang == "it":
-        lumi.insert(-2, AZIENDE)
     zones = [(ZONE_TEXT[lang][z][0], list_path(lang, zone_part(z, lang))) for z in ZONES]
-    themes = [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()]
+    themes = [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()] + ([AZIENDE] if AZIENDE and lang == "it" else [])
     langs = "".join(f'<li><a href="{e(alternates.get(k) or list_path(k))}" hreflang="{k}" lang="{k}"{" aria-current=true" if k == lang else ""}>{NAMES[k]}</a></li>' for k in LANGS)
     return (f'<footer>\n<p class="grande">Lumineras</p>\n<p class="motto">{e(w["foot"])}</p>\n<nav class="gruppi" aria-label="Lumineras">\n'
             + group(w["events"], when) + group("Lumi", lumi) + group(w["zones"], zones) + group(w["kinds"], themes)
@@ -324,7 +322,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
     def link(name, p):
         return f'<a href="{p}"{" aria-current=page" if p == path else ""}>{e(name)}</a>'
     zones = "".join(link(ZONE_TEXT[lang][z][0], list_path(lang, zone_part(z, lang))) for z in ZONES)
-    themes = "".join(link(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items())
+    themes = "".join(link(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()) + (link(*AZIENDE) if AZIENDE and lang == "it" else "")
     weekend, about = link(w["weekend"], list_path(lang, WHEN["weekend"][lang])), link(w["about"], fixed_path(lang, "about"))
     lists = "".join(f'<details name="menu"><summary>{e(n)}</summary><div>{x}</div></details>' for n, x in ((w["zones"], zones), (w["kinds"], themes)))
     menu = link(w["events"], list_path(lang)) + weekend + about + lists + (link(LUOGHI[0], LUOGHI[1]) if LUOGHI and lang == "it" else "")   # to publish an event there is the "+"
@@ -348,7 +346,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=8">
+<link rel="stylesheet" href="/pagine.css?v=9">
 {''.join(ld(d) for d in data)}
 </head>
 <body>

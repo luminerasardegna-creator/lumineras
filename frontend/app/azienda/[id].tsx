@@ -43,6 +43,7 @@ export default function BusinessCard() {
             <Text style={styles.name}>{b.name}</Text>
             <Text style={styles.kind}>{b.kind}</Text>
             <Text style={styles.town}>{b.town}</Text>
+            <Text style={styles.town}>{b.services.map((s) => t(lang, `biz_${s}`)).join(" · ")}</Text>
           </View>
 
           {b.photos.length > 0 && (
@@ -68,6 +69,11 @@ export default function BusinessCard() {
             <Text style={styles.section}>{t(lang, "biz_do")}</Text>
             {b.offers.map((o) => (
               <View key={o.name} style={styles.offer}><Text style={styles.offerName}>{o.name}</Text><Text style={styles.text}>{o.text}</Text></View>
+            ))}
+
+            <Text style={styles.section}>{t(lang, "biz_grow")}</Text>
+            {b.grow.map((g) => (
+              <View key={g} style={styles.growRow}><Ionicons name="leaf-outline" size={18} color={colors.success} style={{ marginTop: 3 }} /><Text style={[styles.text, { flex: 1 }]}>{g}</Text></View>
             ))}
 
             <Text style={styles.section}>{t(lang, "biz_places")}</Text>
@@ -122,6 +128,7 @@ const styles = StyleSheet.create({
   mainBtnText: { fontFamily: font(500), fontSize: 14, color: "#FFFFFF" },
   btn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 46, paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: INK },
   btnText: { fontFamily: font(500), fontSize: 14, color: INK },
+  growRow: { flexDirection: "row", gap: spacing.sm },
   offer: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md, gap: 2 },
   offerName: { fontFamily: font(600), fontSize: 16, color: INK },
   stop: { flexDirection: "row", gap: spacing.md },

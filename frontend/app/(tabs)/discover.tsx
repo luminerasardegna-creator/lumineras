@@ -341,6 +341,7 @@ export default function DiscoverScreen() {
         <View style={styles.opts}>
           {chip(t(lang, "all_moods"), selectedMoods.length === 0, () => { setSelectedMoods([]); setActiveFilter(null); }, "opt-cosa-all")}
           {shownMoods.map((m) => chip(localizedMood(lang as Lang, m), selectedMoods.includes(m.id), () => { toggleMood(m.id); setActiveFilter(null); goTop(); }, `opt-cosa-${m.id}`, { dot: moodColor(m.id) }))}
+          {chip(t(lang, "biz_title"), false, () => { setActiveFilter(null); router.push("/aziende"); }, "opt-cosa-aziende", { dot: INK })}
         </View>
       )}
       {activeFilter === "dove" && (
@@ -619,6 +620,7 @@ export default function DiscoverScreen() {
         {menuItem("notifications-outline", t(lang, "notifications"), user ? "/notifications" : "/auth", "menu-notifications-btn", user ? unreadCount : 0)}
         {menuItem("sparkles-outline", t(lang, "ai_assistant"), "/assistant", "menu-assistant-btn")}
         {menuItem("compass-outline", t(lang, "perc_title"), "/itinerari", "menu-itinerari-btn")}
+        {menuItem("business-outline", t(lang, "biz_title"), "/aziende", "menu-aziende-btn")}
         {menuItem("library-outline", t(lang, "cult_title"), "/cultura", "menu-cultura-btn")}
         {menuItem("trail-sign-outline", t(lang, "ai_itinerary"), "/itinerary", "menu-itinerary-btn")}
       </Sheet>

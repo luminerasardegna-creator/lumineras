@@ -4,6 +4,17 @@
   const prova = location.hostname.match(/^sito-lumineras-git-(.+\.vercel\.app)$/);
   if (prova) document.querySelectorAll('main a[href^="https://lumi.luminerasardegna.it"]').forEach(a => { a.host = 'lumineras-frontend-git-' + prova[1]; });
 
+  const filtri = document.querySelector('.servizi');
+  if (filtri) {
+    filtri.hidden = false;
+    filtri.addEventListener('click', x => {
+      const b = x.target.closest('button');
+      if (!b) return;
+      filtri.querySelectorAll('button').forEach(t => t.setAttribute('aria-pressed', t === b));
+      document.querySelectorAll('.schede li').forEach(li => { li.hidden = !!b.dataset.servizio && !li.dataset.servizi.split(' ').includes(b.dataset.servizio); });
+    });
+  }
+
   const sez = document.querySelector('.vicini');
   if (!sez) return;
   const punti = JSON.parse(sez.dataset.punti), r = Math.PI / 180;
