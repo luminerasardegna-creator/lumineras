@@ -50,6 +50,7 @@ from analytics import router as visits_router, init_visits, _BOT, KEEP_DAYS
 from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from recap import router as recap_router
 from seo import router as seo_router
+import luoghi
 from push import page_of, push_keys, push_later, push_now, save_phone, allowed_endpoint
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
@@ -3022,7 +3023,7 @@ async def sustainability(lang: str = "it"):
     ]
     tips = [{"icon": t["icon"], "title": L(t["title"]), "text": L(t["text"])} for t in tips_src]
     articles = [{"title": L(a["title"]), "source": a["source"], "summary": L(a["summary"]), "url": a["url"], "category": L(a["category"])} for a in articles_src]
-    return {"tips": tips, "articles": articles}
+    return {"tips": tips, "articles": articles, "stories": luoghi.cards(lang)}
 
 
 class MesaMessageIn(BaseModel):
@@ -3582,7 +3583,7 @@ _PLANS = [
      "name": ("Scheda partner", "Partner profile", "Partnerprofil", "Fiche partenaire", "Ficha de socio"),
      "tagline": ("Per ristoranti, cantine, agriturismi e botteghe", "For restaurants, wineries, farm stays and shops", "Für Restaurants, Weingüter, Agriturismi und Läden", "Pour restaurants, caves, agritourismes et boutiques", "Para restaurantes, bodegas, agroturismos y tiendas"),
      "features": [
-         ("Una scheda curata in Sa Mesa o Sostenibile", "A curated profile in Sa Mesa or Sustainable", "Ein gepflegtes Profil in Sa Mesa oder Nachhaltig", "Une fiche soignée dans Sa Mesa ou Durable", "Una ficha cuidada en Sa Mesa o Sostenible"),
+         ("Una scheda curata in Sa Mesa o Luoghi accesi", "A curated profile in Sa Mesa or Sustainable", "Ein gepflegtes Profil in Sa Mesa oder Nachhaltig", "Une fiche soignée dans Sa Mesa ou Durable", "Una ficha cuidada en Sa Mesa o Sostenible"),
          ("Un post al mese", "One post per month", "Ein Post pro Monat", "Un post par mois", "Una publicación al mes"),
          ("Un breve resoconto mensile", "A short monthly report", "Ein kurzer Monatsbericht", "Un bref bilan mensuel", "Un breve informe mensual"),
      ]},

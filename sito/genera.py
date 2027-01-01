@@ -19,8 +19,9 @@ QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
 from seo_layout import (EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, add_button, app_link, crumbs, day_text, e, fixed_path, home, layout,  # noqa: E402
                         ld, list_path, root)
+from luoghi import MOTTO, NAME, PATH, STORIES  # noqa: E402
 from seo_zones import W, ZONE_TEXT, ZONES, zone_part  # noqa: E402
-from articoli import ARTICOLI, PAROLE, SOCIAL, copertina, leggi, riga, percorsi, percorso  # noqa: E402
+from articoli import ARTICOLI, GUIDE, LUOGHI, PAROLE, SOCIAL, copertina, leggi, lingue, riga, percorsi, percorso  # noqa: E402
 from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, L, PUBLISH  # noqa: E402
 
 FUORI = QUI / "pubblico"
@@ -172,22 +173,27 @@ def fai_link():
 # --------------------- articoli ---------------------
 
 def elenco(lang: str, tranne: str = "") -> str:
-    return '<ul class="righe">' + "".join(f'<li><a href="{percorso(lang, n)}"><strong>{e(leggi(n, lang)[0])}</strong><span>{e(leggi(n, lang)[1])}</span></a></li>' for n in ARTICOLI if n != tranne) + "</ul>"
+    return '<ul class="righe">' + "".join(f'<li><a href="{percorso(lang, n)}"><strong>{e(leggi(n, lang)[0])}</strong><span>{e(leggi(n, lang)[1])}</span></a></li>' for n in GUIDE if n != tranne) + "</ul>"
 
 
 def condividi(nome: str, lang: str) -> str:
     s = SOCIAL[lang]
+    come = s["come"] if nome in GUIDE else "Manda la storia a chi ci si riconoscerebbe, oppure usa una delle copertine. Nelle storie di Instagram aggiungi l’adesivo Link e incolla l’indirizzo."
     foto = "".join(f'<a href="{foto_di(nome, lang, f)}" download="lumi-{ARTICOLI[nome]["slug"][lang]}-{f}.jpg"><img src="{foto_di(nome, lang, f)}" width="1080" height="{h}" alt="" loading="lazy">{e(s[f])}</a>'
                    for f, h in (("post", 1350), ("storia", 1920)))
-    return (f'<section class="condividi" data-copiato="{e(s["copiato"])}">\n<h2>{e(s["invito"])}</h2>\n<p>{e(s["come"])}</p>\n'
+    return (f'<section class="condividi" data-copiato="{e(s["copiato"])}">\n<h2>{e(s["invito"])}</h2>\n<p>{e(come)}</p>\n'
             f'<p class="tasti"><button class="tasto" type="button" data-condividi hidden>{e(s["condividi"])}</button><button class="tasto chiaro" type="button" data-copia hidden>{e(s["copia"])}</button></p>\n'
             f'<p class="nota" role="status"></p>\n<div class="copertine">{foto}</div>\n</section>\n<script src="/condividi.js?v=3" defer></script>')
 
 
 def fai_articoli(lang: str):
     w, p = T[lang], PAROLE[lang]
-    fissa(lang, "articles", p["titolo"], p["desc"], f'<h1>{e(p["titolo"])}</h1>\n<p class="intro">{e(p["intro"])}</p>\n{elenco(lang)}', "CollectionPage")
-    for nome, a in ARTICOLI.items():
+    luoghi = (f'\n<section class="accesi"><h2><a href="{PATH}">{e(NAME)}</a></h2>\n<p class="motto">{e(MOTTO)}</p>\n{storie()}\n<p><a class="tasto luce" href="{PATH}">Entra in {e(NAME)}</a></p></section>\n'
+              if lang == "it" else "")
+    guide = f'<h2>Guide alle feste</h2>\n{elenco(lang)}' if luoghi else elenco(lang)
+    fissa(lang, "articles", p["titolo"], p["desc"], f'<h1>{e(p["titolo"])}</h1>\n<p class="intro">{e(p["intro"])}</p>\n{guide}{luoghi}', "CollectionPage")
+    for nome in GUIDE:
+        a = ARTICOLI[nome]
         titolo, desc, corpo = leggi(nome, lang)
         path, su = percorso(lang, nome), fixed_path(lang, "articles")
         dati = {"@context": "https://schema.org", "@type": "Article", "headline": titolo, "description": desc, "url": SITE + path, "mainEntityOfPage": SITE + path, "inLanguage": lang,
@@ -203,17 +209,59 @@ def fai_articoli(lang: str):
                             [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (w["articles"], su), (titolo, path)])], image=SITE + foto_di(nome, lang, "link"), og_type="article"))
 
 
+# --------------------- Luoghi accesi ---------------------
+
+def foto_luogo(nome: str) -> str:
+    """La foto di una storia, se c'e': img/luoghi/<nome>.webp, di Lumi o con il permesso di chi l'ha fatta. Senza, la pagina sta in piedi da sola."""
+    f = QUI / "img" / "luoghi" / f"{nome}.webp"
+    return f'<img class="foto" src="/img/luoghi/{nome}.webp?v={hashlib.md5(f.read_bytes()).hexdigest()[:8]}" alt="">' if f.exists() else ""
+
+
+def storie(tranne: str = "") -> str:
+    return '<ul class="storie">' + "".join(
+        f'<li><a href="{percorso("it", n)}">{foto_luogo(n)}<strong>{e(STORIES[n]["title"])}</strong><span>{e(STORIES[n]["summary"])}</span><em>Leggi la storia, {STORIES[n]["minutes"]} minuti</em></a></li>'
+        for n in LUOGHI if n != tranne) + "</ul>"
+
+
+def fai_luoghi():
+    """La sezione e le sue storie, per ora solo in italiano."""
+    isola = {"@type": "Place", "name": T["it"]["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}
+    org = {"@context": "https://schema.org", **ORG}
+    desc = "Storie e pratiche di chi rigenera il territorio in Sardegna: chi resta, chi torna e chi si prende cura dei paesi, con esempi veri e fonti."
+    corpo = (f'<p class="briciole"><a href="/">Lumi</a></p>\n<section class="accesi apertura"><h1>{e(NAME)}</h1>\n<p class="motto">{e(MOTTO)}</p>\n'
+             '<p>Sulla mappa di Lumi ogni luce è un evento. Qui ogni luce è un luogo tenuto vivo da qualcuno: chi accende il forno prima dell’alba, chi rimette a posto un muro, chi spegne le luci per ultimo quando la festa è finita.</p>\n'
+             '<p>A questi luoghi non chiediamo che cosa hanno da mostrare. Chiediamo a chi ci vive: <strong>che cosa ti fa stare bene qui?</strong></p>\n'
+             f'{storie()}</section>\n<p class="intro dopo">Se abiti in Sardegna, parliamo prima di tutto a te. Se arrivi da fuori, sei il benvenuto: entra piano, e fatti raccontare.</p>\n'
+             f'<h2>Guide alle feste</h2>\n{elenco("it")}')
+    dati = {"@context": "https://schema.org", "@type": "CollectionPage", "name": NAME, "description": desc, "url": SITE + PATH, "inLanguage": "it", "publisher": {"@id": ORG["@id"]}, "about": isola,
+            "hasPart": [{"@type": "Article", "headline": STORIES[n]["title"], "url": SITE + percorso("it", n)} for n in LUOGHI]}
+    scrivi(PATH, layout("it", f"{NAME}, storie di chi rigenera il territorio | Lumi", desc, PATH, {"it": PATH}, corpo, [org, dati, crumbs([("Lumi", "/"), (NAME, PATH)])]))
+    for nome in LUOGHI:
+        a, s = ARTICOLI[nome], STORIES[nome]
+        titolo, desc, testo_html = leggi(nome, "it")
+        assert (titolo, desc) == (s["title"], s["summary"]), f"{nome}: titolo o sommario diversi tra it.md e backend/luoghi.py"
+        path = percorso("it", nome)
+        giorno = day_text(date.fromisoformat(a["aggiornato"]), "it", year=True, weekday=False)
+        dati = {"@context": "https://schema.org", "@type": "Article", "headline": titolo, "description": desc, "url": SITE + path, "mainEntityOfPage": SITE + path, "inLanguage": "it", "articleSection": NAME,
+                "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [SITE + foto_di(nome, "it", "link")], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]}, "about": isola,
+                "citation": [u.replace("&amp;", "&") for u in re.findall(r'href="(https://[^"]+)"', testo_html) if u != INSTAGRAM]}
+        html = (f'<p class="briciole"><a href="/">Lumi</a> / <a href="{PATH}">{e(NAME)}</a></p>\n<article class="storia">\n<h1>{e(titolo)}</h1>\n<p class="nota">{giorno}, {s["minutes"]} minuti di lettura</p>\n'
+                f'{foto_luogo(nome)}\n{testo_html}\n</article>\n<section class="accesi"><h2>Altri {e(NAME.lower())}</h2>\n{storie(nome)}\n<p><a class="tasto luce" href="{PATH}">Tutte le storie</a></p></section>\n{condividi(nome, "it")}')
+        scrivi(path, layout("it", f"{titolo} | Lumi", desc, path, percorsi(nome), html,
+                            [org, dati, crumbs([("Lumi", "/"), (NAME, PATH), (titolo, path)])], image=SITE + foto_di(nome, "it", "link"), og_type="article"))
+
+
 # --------------------- file per i motori di ricerca e per Vercel ---------------------
 
 def fai_servizio():
-    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED] + [percorsi(n) for n in ARTICOLI]
+    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED] + [{"it": PATH}] + [percorsi(n) for n in ARTICOLI]
     urls = "".join(f"<url><loc>{SITE}{p}</loc><lastmod>{date.today()}</lastmod>" + "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{SITE}{q}"/>' for k, q in g.items()) + "</url>\n"
                    for g in gruppi for p in g.values())
     scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + "</urlset>\n")
     scrivi("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\nSitemap: {SITE}/sitemap-eventi.xml\n")
     voci = [("Eventi in Sardegna, prossimi 30 giorni", list_path("it")), ("Eventi di oggi", list_path("it", "oggi")), ("Eventi del weekend", list_path("it", "weekend")),
             *[("Eventi " + ZONE_TEXT["it"][z][0], list_path("it", zone_part(z, "it"))) for z in ZONES],
-            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), *[(leggi(n, "it")[0], percorso("it", n)) for n in ARTICOLI], ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
+            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), (f"{NAME}: {MOTTO.lower()}", PATH), *[(leggi(n, "it")[0], percorso("it", n)) for n in ARTICOLI], ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
             ("Events in Sardinia (English)", list_path("en")), ("Veranstaltungen auf Sardinien (Deutsch)", list_path("de")), ("Événements en Sardaigne (Français)", list_path("fr")), ("Eventos en Cerdeña (Español)", list_path("es"))]
     scrivi("llms.txt", "# Lumi\n\n> Lumi è la mappa gratuita degli eventi in Sardegna: sagre, serate, concerti, mostre e feste, paese per paese, in cinque lingue. Fa parte della rete Lumineras.\n\n"
            "Ogni evento ha una pagina con data, luogo e fonte. Ogni comune ha una pagina all'indirizzo /eventi/nome-del-comune.\n\n## Pagine\n\n"
@@ -246,7 +294,7 @@ def main():
     foto = QUI / "img" / "anteprima.jpg"
     assert foto.exists() and foto.stat().st_size > MINIMO, "manca img/anteprima.jpg (1200x630)"
     for n in ARTICOLI:
-        for k in LANGS:
+        for k in lingue(n):
             assert (QUI / copertina(n, k, "link").lstrip("/")).exists(), f"manca la copertina di {n}: python3 sito/copertine.py {n}"
     for k in LANGS:
         fai_home(k)
@@ -254,6 +302,7 @@ def main():
         fai_legale(k, "regole")
         fai_fisse(k)
         fai_articoli(k)
+    fai_luoghi()
     fai_link()
     fai_servizio()
     print(sum(1 for f in FUORI.rglob("*") if f.is_file()), "file in", FUORI)
