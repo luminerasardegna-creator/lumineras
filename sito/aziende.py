@@ -9,6 +9,7 @@ from seo_layout import APP, ORG, SITE, crumbs, e, fixed_path, layout, list_path
 
 AZIENDE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data" / "aziende.json").read_text(encoding="utf-8"))
 SU = "/aziende"
+LENTA = ' loading="lazy"'
 LARGO, ALTO, BORDO = 480, 480, 48
 
 
@@ -42,6 +43,7 @@ def _pagina(a: dict) -> tuple:
     su, n = percorso_azienda(a), a["address"]
     wa = f'https://wa.me/{a["phone"].lstrip("+")}'
     numero = f'{a["phone"][:3]} {a["phone"][3:6]} {a["phone"][6:9]} {a["phone"][9:]}'
+    foto = "".join(f'<img src="/img/aziende/{f}" width="1004" height="665" alt="{e(alt)}"{"" if not i else LENTA}>' for i, (f, alt) in enumerate(a["photos"]))   # foto date dall'azienda
     offerte = "".join(f'<li><h3>{e(o["name"])}</h3><p>{e(o["text"])}</p></li>' for o in a["offers"])
     luoghi = "".join(f'<li{" class=base" if p.get("base") else ""}><strong>{e(p["name"])}</strong><span>{e(p["text"])}</span></li>' for p in a["places"])
     paesi = "".join(f'<a class="tasto chiaro" href="{list_path("it", s)}">Eventi a {e(nome)}</a>' for nome, s in a["towns"])
@@ -50,7 +52,7 @@ def _pagina(a: dict) -> tuple:
     corpo = (f'<p class="briciole"><a href="/">Lumi</a> / <a href="{SU}">Aziende</a></p>\n'
              f'<section class="azienda"><div>\n<h1>{e(a["name"])}</h1>\n<p class="motto">{e(a["kind"])}, {e(a["town"])}</p>\n'
              f'<p class="tasti"><a class="tasto luce" href="{wa}">Scrivi su WhatsApp</a><a class="tasto chiaro" href="{APP}/map?azienda={a["id"]}">Vedi sulla mappa</a></p>\n</div>\n{trattino(a)}</section>\n'
-             + "".join(f'<p class="intro">{e(p)}</p>\n' for p in a["about"])
+             + (f'<div class="foto">{foto}</div>\n' if foto else "") + "".join(f'<p class="intro">{e(p)}</p>\n' for p in a["about"])
              + f'<h2>Cosa puoi fare</h2>\n<ul class="offerte">{offerte}</ul>\n'
              f'<h2>I luoghi che unisce</h2>\n<ol class="fermate">{luoghi}</ol>\n'
              f'<section class="vicini" data-punti="{e(punti)}"><h2>Eventi in zona</h2>\n<ul class="righe" hidden></ul>\n<p class="tasti">{paesi}</p></section>\n'
@@ -61,6 +63,7 @@ def _pagina(a: dict) -> tuple:
     dati = {"@context": "https://schema.org", "@type": "LocalBusiness", "name": a["name"], "description": a["summary"], "url": a["website"], "mainEntityOfPage": SITE + su,
             "telephone": a["phone"], "email": a["email"], "geo": {"@type": "GeoCoordinates", "latitude": base["lat"], "longitude": base["lon"]},
             "address": {"@type": "PostalAddress", "streetAddress": n["street"], "postalCode": n["zip"], "addressLocality": n["town"], "addressRegion": n["province"], "addressCountry": "IT"},
+            **({"image": [f"{SITE}/img/aziende/{f}" for f, _ in a["photos"]]} if a["photos"] else {}),
             "sameAs": [a["instagram"], a["facebook"], *[u for _, u in a["more"]]]}
     return corpo, dati
 

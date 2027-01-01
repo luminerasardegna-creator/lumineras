@@ -413,6 +413,8 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 .mpin{width:30px;height:30px;border-radius:50%;background:#7DC8C4;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;}
 .bizname{background:#143A68;color:#FFF0A6;border:0;border-radius:8px;padding:3px 7px;font:600 11px/1.3 LumiMono,monospace;box-shadow:none}
 .bizname:before{display:none}
+.bizhit{width:56px;height:44px;display:flex;align-items:center;justify-content:center}
+.bizdash{width:46px;height:9px;border-radius:6px;background:#143A68;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 12px 5px rgba(255,240,166,.9)}
 .star{filter:drop-shadow(0 0 7px rgba(255,240,166,.95));}
 .you{background:#143A68;width:16px;height:16px;border-radius:50%;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 16px 8px rgba(255,240,166,.7);}
 </style></head><body>
@@ -423,7 +425,7 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
 var circle=L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#0A6875',weight:1,fillColor:'#0A6875',fillOpacity:0.06}).addTo(map);
-map.fitBounds(circle.getBounds(),{padding:[24,24]});
+map.fitBounds(circle.getBounds(),{padding:[24,24],animate:${!lit}});
 L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
 var cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
 var data=${JSON.stringify(markers)};
@@ -470,21 +472,37 @@ lines.forEach(function(b){
   var glow=L.polyline(way,{color:'#FFF0A6',weight:11,opacity:.95,lineCap:'round',interactive:false}).addTo(map);
   var line=L.polyline(way,{color:'#143A68',weight:5,lineCap:'round',interactive:false}).addTo(map);
   var hand=L.polyline(way,{weight:34,opacity:0,lineCap:'round',bubblingMouseEvents:false}).addTo(map);
+  // from far away the real line would be a speck under the events: a dash of fixed length takes its place, with the same slope
+  var dash=null,shown=null;
+  function sizeUp(){
+    var a=map.latLngToLayerPoint(pts[0]),z=map.latLngToLayerPoint(pts[pts.length-1]),small=a.distanceTo(z)<70;
+    if(dash){map.removeLayer(dash);dash=null;}
+    [glow,line,hand].forEach(function(l){if(small)map.removeLayer(l);else if(!map.hasLayer(l))l.addTo(map);});
+    if(shown)shown.eachLayer(function(l){if(l.bringToFront)l.bringToFront();});
+    if(!small)return;
+    var deg=Math.atan2(z.y-a.y,z.x-a.x)*180/Math.PI;
+    dash=L.marker(map.layerPointToLatLng(a.add(z).divideBy(2)),{zIndexOffset:1500,bubblingMouseEvents:false,icon:L.divIcon({className:'',html:'<div class="bizhit"><div class="bizdash" style="transform:rotate('+deg+'deg)"></div></div>',iconSize:[56,44],iconAnchor:[28,22]})}).addTo(map);
+    dash.on('click',function(){light(true);});
+  }
   function light(say){
     dark();
-    var g=L.layerGroup().addTo(map),all=pts.slice();
+    var g=shown=L.layerGroup().addTo(map),all=pts.slice();
     glow.setStyle({weight:20});
     b.near.forEach(function(s){all.push(s[1]);L.polyline(s,{color:'#A63A5E',weight:3,dashArray:'1 8',lineCap:'round',interactive:false}).addTo(g);
       L.circleMarker(s[1],{radius:7,color:'#FFFFFF',weight:2,fillColor:'#A63A5E',fillOpacity:1,interactive:false}).addTo(g);});
+    var mid=L.latLngBounds(pts).getCenter().lng;
     b.places.forEach(function(p,i){
+      var far=pts.length>2&&i===0,side=far?'bottom':p.lon<mid?'right':'left';
       L.circleMarker([p.lat,p.lon],{radius:p.base?9:6,color:'#143A68',weight:3,fillColor:p.base?'#FFF0A6':'#FFFFFF',fillOpacity:1,interactive:false})
-        .bindTooltip(esc(p.name),{permanent:true,direction:i%2?'right':'left',offset:[i%2?8:-8,0],className:'bizname'}).addTo(g);
+        .bindTooltip(esc(p.name),{permanent:true,direction:side,offset:far?[0,8]:[side==='right'?10:-10,0],className:'bizname'}).addTo(g);
     });
-    map.fitBounds(all,{paddingTopLeft:[70,90],paddingBottomRight:[70,230],maxZoom:13});
-    off=function(){map.removeLayer(g);glow.setStyle({weight:11});};
+    var h=map.getSize().y;
+    map.fitBounds(all,{paddingTopLeft:[50,Math.min(90,h*.18)],paddingBottomRight:[50,Math.min(230,h*.46)],maxZoom:13,animate:say});
+    off=function(){map.removeLayer(g);shown=null;glow.setStyle({weight:11});};
     if(say)window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:'biz:'+b.id}));
   }
   hand.on('click',function(){light(true);});
+  map.on('zoomend',sizeUp);sizeUp();
   if(b.id===${JSON.stringify(lit)})light(false);
 });
 map.on('click',function(){if(off){dark();window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:'none'}));}});

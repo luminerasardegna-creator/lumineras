@@ -86,7 +86,21 @@
     "website": "https://it.kiteschoolsardinia.com/",
     "instagram": "https://www.instagram.com/northshore_sardinia/",
     "facebook": "https://www.facebook.com/KiteSchoolSardinia/",
-    "more": []
+    "more": [],
+    "photos": [
+      [
+        "north-shore-sardinia-laguna.webp",
+        "Due persone in muta sulla riva della laguna, con un kite verde sull’acqua"
+      ],
+      [
+        "north-shore-sardinia-kite.webp",
+        "Un kitesurfer corre sull’acqua tra gli spruzzi"
+      ],
+      [
+        "north-shore-sardinia-spiaggia.webp",
+        "Una kiter di spalle sulla spiaggia, con il kite in aria"
+      ]
+    ]
   },
   {
     "id": "be-a-osilo",
@@ -159,6 +173,7 @@
       ]
     ],
     "instagram": "https://www.instagram.com/bea_performance/",
-    "facebook": "https://www.facebook.com/bea.performance"
+    "facebook": "https://www.facebook.com/bea.performance",
+    "photos": []
   }
 ]

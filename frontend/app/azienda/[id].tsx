@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Linking } from "react-native";
+import { View, Text, Image, StyleSheet, ScrollView, Pressable, Linking, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,6 +9,9 @@ import { EventDay } from "@/src/components/EventText";
 import { businessOf, eventsAround } from "@/src/aziende";
 import { openOut } from "@/src/open-out";
 import { t, localizedTitle, Lang } from "@/src/i18n";
+
+// the same pictures are in public/foto-aziende (copied there by sito/genera.py) and on the site
+const PHOTOS = Platform.OS === "web" ? "/foto-aziende/" : "https://luminerasardegna.it/img/aziende/";
 
 /** Card of a business: what it does, the places it joins, the events around, how to reach it. */
 export default function BusinessCard() {
@@ -41,6 +44,12 @@ export default function BusinessCard() {
             <Text style={styles.kind}>{b.kind}</Text>
             <Text style={styles.town}>{b.town}</Text>
           </View>
+
+          {b.photos.length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
+              {b.photos.map(([file, alt]) => <Image key={file} source={{ uri: `${PHOTOS}${file}` }} accessibilityLabel={alt} style={styles.photo} />)}
+            </ScrollView>
+          )}
 
           <View style={styles.body}>
             {b.about.map((p) => <Text key={p} style={styles.text}>{p}</Text>)}
@@ -102,6 +111,8 @@ const styles = StyleSheet.create({
   name: { fontFamily: titleFont(700), fontSize: 32, lineHeight: 38, color: LUCE },
   kind: { fontFamily: mottoFont(), fontSize: 17, lineHeight: 24, color: ON_DARK },
   town: { fontFamily: font(400), fontSize: 14, color: ON_DARK },
+  photos: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.sm },
+  photo: { width: 264, height: 176, borderRadius: radius.lg, backgroundColor: colors.surfaceTertiary },
   body: { padding: spacing.lg, gap: spacing.md },
   text: { fontFamily: font(400), fontSize: 15, lineHeight: 23, color: colors.onSurface },
   soft: { fontFamily: font(400), fontSize: 13, lineHeight: 19, color: colors.onSurfaceTertiary },

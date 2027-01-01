@@ -329,6 +329,7 @@ def main():
         fai_articoli(k)
     fai_luoghi()
     fai_aziende(scrivi)
+    shutil.copytree(QUI / "img" / "aziende", QUI.parent / "frontend" / "public" / "foto-aziende", dirs_exist_ok=True)   # le stesse foto nella web app
     fai_link()
     fai_servizio()
     print(sum(1 for f in FUORI.rglob("*") if f.is_file()), "file in", FUORI)

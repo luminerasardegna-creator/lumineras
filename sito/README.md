@@ -19,6 +19,7 @@
 ## Grafica scelta da Lumi, da non cambiare
 - Solo due font: Big Shoulders per titoli e scritta, Spline Sans Mono per tutto il resto. Niente Poppins.
 - `img/app-xx.webp`: la schermata della web app, una per lingua, 780x1400. Quando cambia, aumentare `?v=` in `pulisci()`.
+- Le aziende possono avere foto proprie (`img/aziende/`), date da loro: lo ha deciso Lumi il 2/1/2027.
 - Niente foto o locandine di altri (scelta di Lumi, 31/12/2026): gli eventi si mostrano solo con le scritte. Restano le copertine da condividere, disegnate da noi.
 - `origine/lingua.html`: alla prima visita apre la home nella lingua del telefono.
 

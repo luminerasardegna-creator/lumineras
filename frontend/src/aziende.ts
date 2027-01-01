@@ -7,7 +7,7 @@ export type BizPlace = { name: string; text: string; lat: number; lon: number; b
 export type Business = {
   id: string; name: string; kind: string; town: string; summary: string; about: string[];
   offers: { name: string; text: string }[]; places: BizPlace[]; towns: string[][]; events: string[];
-  phone: string; email: string; website: string; more: string[][]; instagram: string; facebook: string;
+  phone: string; email: string; website: string; more: string[][]; photos: string[][]; instagram: string; facebook: string;
 };
 type Placed = { id: string; latitude: number; longitude: number; start_datetime: string };
 
