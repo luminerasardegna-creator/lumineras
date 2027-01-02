@@ -29,7 +29,7 @@ export default function AdminLeadsScreen() {
     <SafeAreaView edges={["top"]} style={styles.container} testID="admin-leads-screen">
       <View style={styles.header}>
         <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/admin"))} style={styles.iconBtn} accessibilityLabel="Indietro"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
-        <Text style={styles.title}>Richieste dalle aziende</Text>
+        <Text style={styles.title}>Richieste dai partner</Text>
         <View style={{ width: 40 }} />
       </View>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 60 }}>

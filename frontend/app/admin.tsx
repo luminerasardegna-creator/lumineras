@@ -12,7 +12,7 @@ import { t, localizedTitle, Lang } from "@/src/i18n";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
-const ADMIN_PAGES = [["reports", "flag-outline", "Segnalazioni"], ["leads", "business-outline", "Aziende"], ["visits", "stats-chart", "Affluenza"], ["events", "albums-outline", "Eventi"], ["places", "location", "Luoghi"]];
+const ADMIN_PAGES = [["reports", "flag-outline", "Segnalazioni"], ["leads", "business-outline", "Partner"], ["visits", "stats-chart", "Affluenza"], ["events", "albums-outline", "Eventi"], ["places", "location", "Luoghi"]];
 
 export default function AdminScreen() {
   const router = useRouter();
