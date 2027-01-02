@@ -4,15 +4,18 @@
   const prova = location.hostname.match(/^sito-lumineras-git-(.+\.vercel\.app)$/);
   if (prova) document.querySelectorAll('main a[href^="https://lumi.luminerasardegna.it"]').forEach(a => { a.host = 'lumineras-frontend-git-' + prova[1]; });
 
-  const filtri = document.querySelector('.servizi');
-  if (filtri) {
-    filtri.hidden = false;
-    filtri.addEventListener('click', x => {
-      const b = x.target.closest('button');
-      if (!b) return;
-      filtri.querySelectorAll('button').forEach(t => t.setAttribute('aria-pressed', t === b));
-      document.querySelectorAll('.schede li').forEach(li => { li.hidden = !!b.dataset.servizio && !li.dataset.servizi.split(' ').includes(b.dataset.servizio); });
-    });
+  // il menu delle categorie, uguale a Cosa, Dove e Quando della ricerca (aspetto in ricerca.css)
+  const menu = document.querySelector('.servizi');
+  if (menu) {
+    const s = menu.querySelector('select'), l = s.parentNode;
+    const filtra = () => {
+      l.classList.toggle('scelta', !!s.value);
+      l.firstElementChild.textContent = s.value ? s.selectedOptions[0].textContent : s.getAttribute('aria-label');
+      document.querySelectorAll('.schede li').forEach(li => { li.hidden = !!s.value && !li.dataset.servizi.split(' ').includes(s.value); });
+    };
+    menu.hidden = false;
+    s.addEventListener('change', filtra);
+    filtra();
   }
 
   const sez = document.querySelector('.vicini');

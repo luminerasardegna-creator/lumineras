@@ -135,7 +135,7 @@ def _pagina(a: dict) -> tuple:
              f'<section class="vicini" data-punti="{e(punti)}" data-suoi="{e(" ".join(a["events"]))}"><div class="suoi" hidden><h2>I suoi eventi</h2>\n<ul class="righe"></ul></div><h2>Eventi in zona</h2>\n<ul class="righe" hidden></ul>\n<p class="tasti">{paesi}</p></section>\n'
              + proposte(a["id"]) + f'<h2>Contatti</h2>\n<dl><div><dt>Dove</dt><dd>{e(n["street"]) + ", " if n["street"] else ""}{n["zip"]} {e(n["town"])} ({n["province"]})</dd></div>'
              f'<div><dt>Telefono</dt><dd><a href="tel:{a["phone"]}">{numero}</a></dd></div>' + (f'<div><dt>Email</dt><dd><a href="mailto:{a["email"]}">{a["email"]}</a></dd></div>' if a["email"] else "") + '</dl>\n'
-             f'<ul class="siti">{siti}</ul>\n<script src="/aziende.js?v=3" defer></script>')
+             f'<ul class="siti">{siti}</ul>\n<script src="/aziende.js?v=4" defer></script>')
     base = next(p for p in a["places"] if p.get("base"))
     dati = {"@context": "https://schema.org", "@type": "LocalBusiness", "name": a["name"], "description": a["summary"], "url": a["website"] or SITE + su, "mainEntityOfPage": SITE + su,
             "telephone": a["phone"], **({"email": a["email"]} if a["email"] else {}), "geo": {"@type": "GeoCoordinates", "latitude": base["lat"], "longitude": base["lon"]},
@@ -150,13 +150,12 @@ def fai_aziende(scrivi):
     org = {"@context": "https://schema.org", **ORG}
     desc = "Le aziende sarde su Lumi: che cosa fanno, quali luoghi uniscono e quali eventi hanno intorno."
     schede = "".join(f'<li data-servizi="{" ".join(a["services"])}"><a href="{percorso_azienda(a)}"><em>{", ".join(SERVIZI[x] for x in a["services"])}</em>{trattino(a)}<strong>{e(a["name"])}</strong><span>{e(a["kind"])}, {e(a["town"])}</span></a></li>' for a in AZIENDE)
-    filtri = '<button class="tasto" type="button" data-servizio="" aria-pressed="true">Tutte</button>' + "".join(
-        f'<button class="tasto" type="button" data-servizio="{k}" aria-pressed="false">{e(n)}</button>' for k, n in SERVIZI.items() if any(k in a["services"] for a in AZIENDE))
+    filtri = '<option value="">Tutte le categorie</option>' + "".join(f'<option value="{k}">{e(n)}</option>' for k, n in SERVIZI.items() if any(k in a["services"] for a in AZIENDE))
     corpo = ('<p class="briciole"><a href="/">Lumi</a></p>\n<h1>Partner del territorio</h1>\n'
              '<p class="intro">Sulla mappa di Lumi un evento è un punto. Un’azienda è un filo: unisce i luoghi dove lavora e, quando lo tocchi, arriva agli eventi che ha intorno. Quando due aziende partecipano allo stesso evento, i fili si incontrano lì.</p>\n'
-             f'<p class="tasti servizi" hidden>{filtri}</p>\n<ul class="schede">{schede}</ul>\n'
+             f'<div class="filtri3 servizi" hidden><label><span>Categorie</span><select aria-label="Categorie" autocomplete="off">{filtri}</select></label></div>\n<ul class="schede">{schede}</ul>\n'
              + proposte() + f'<h2>Hai un’azienda in Sardegna?</h2>\n<p>Raccontaci che cosa fai e quali luoghi unisci. Pubblicare eventi resta gratuito per enti e associazioni.</p>\n<p class="tasti"><a class="tasto" href="{APP}/aziende">Lascia il tuo contatto</a>'
-             f'<a class="tasto chiaro" href="{fixed_path("it", "publish")}">Segnala un evento</a></p>\n<script src="/aziende.js?v=3" defer></script>')
+             f'<a class="tasto chiaro" href="{fixed_path("it", "publish")}">Segnala un evento</a></p>\n<script src="/aziende.js?v=4" defer></script>')
     dati = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Partner del territorio", "description": desc, "url": SITE + SU, "inLanguage": "it", "publisher": {"@id": ORG["@id"]}}
     scrivi(SU, layout("it", "Partner del territorio in Sardegna | Lumi", desc, SU, {"it": SU}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Partner del territorio", SU)])]))
     for a in AZIENDE:
