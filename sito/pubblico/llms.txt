@@ -25,7 +25,7 @@ Ogni evento ha una pagina con data, luogo e fonte. Ogni comune ha una pagina all
 - [Un luogo è acceso quando qualcuno lo abita](https://luminerasardegna.it/articoli/luoghi-accesi)
 - [Quando sei stato turista a casa tua?](https://luminerasardegna.it/articoli/turista-a-casa-tua)
 - [Sostenibile non basta più](https://luminerasardegna.it/articoli/sostenibile-non-basta)
-- [Aziende del territorio](https://luminerasardegna.it/aziende)
+- [Partner del territorio](https://luminerasardegna.it/aziende)
 - [North Shore Sardinia, Valledoria e Badesi](https://luminerasardegna.it/aziende/north-shore-sardinia)
 - [be-A, Osilo](https://luminerasardegna.it/aziende/be-a-osilo)
 - [Faidu Handmade, Sorso](https://luminerasardegna.it/aziende/faidu-handmade)

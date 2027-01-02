@@ -88,7 +88,7 @@ def _pagina(a: dict) -> tuple:
     paesi = "".join(f'<a class="tasto chiaro" href="{list_path("it", s)}">Eventi a {e(nome)}</a>' for nome, s in a["towns"])
     punti = json.dumps([[p["lat"], p["lon"]] for p in a["places"] if not p.get("area")])
     siti = "".join(f'<li><a href="{e(u)}">{e(nome)}</a></li>' for nome, u in [["Sito", a["website"]], *a["more"], ["Instagram", a["instagram"]], ["Facebook", a["facebook"]]] if u)
-    corpo = (f'<p class="briciole"><a href="/">Lumi</a> / <a href="{SU}">Aziende del territorio</a></p>\n'
+    corpo = (f'<p class="briciole"><a href="/">Lumi</a> / <a href="{SU}">Partner del territorio</a></p>\n'
              f'<section class="azienda"><div>\n<h1>{e(a["name"])}</h1>\n<p class="motto">{e(a["kind"])}, {e(a["town"])}</p>\n'
              f'<p class="tasti"><a class="tasto luce" href="{wa}">Scrivi su WhatsApp</a><a class="tasto chiaro" href="{APP}/map?azienda={a["id"]}">Vedi sulla mappa</a></p>\n</div>\n{trattino(a)}</section>\n'
              + (f'<div class="foto">{foto}</div>\n' if foto else "") + "".join(f'<p class="intro">{e(p)}</p>\n' for p in a["about"])
@@ -114,14 +114,14 @@ def fai_aziende(scrivi):
     schede = "".join(f'<li data-servizi="{" ".join(a["services"])}"><a href="{percorso_azienda(a)}"><em>{", ".join(SERVIZI[x] for x in a["services"])}</em>{trattino(a)}<strong>{e(a["name"])}</strong><span>{e(a["kind"])}, {e(a["town"])}</span></a></li>' for a in AZIENDE)
     filtri = '<button class="tasto" type="button" data-servizio="" aria-pressed="true">Tutte</button>' + "".join(
         f'<button class="tasto" type="button" data-servizio="{k}" aria-pressed="false">{e(n)}</button>' for k, n in SERVIZI.items() if any(k in a["services"] for a in AZIENDE))
-    corpo = ('<p class="briciole"><a href="/">Lumi</a></p>\n<h1>Aziende del territorio</h1>\n'
+    corpo = ('<p class="briciole"><a href="/">Lumi</a></p>\n<h1>Partner del territorio</h1>\n'
              '<p class="intro">Sulla mappa di Lumi un evento è un punto. Un’azienda è un filo: unisce i luoghi dove lavora e, quando lo tocchi, arriva agli eventi che ha intorno. Quando due aziende partecipano allo stesso evento, i fili si incontrano lì.</p>\n'
              f'<p class="tasti servizi" hidden>{filtri}</p>\n<ul class="schede">{schede}</ul>\n'
              + proposte() + f'<h2>Hai un’azienda in Sardegna?</h2>\n<p>Raccontaci che cosa fai e quali luoghi unisci. Pubblicare eventi resta gratuito per enti e associazioni.</p>\n<p class="tasti"><a class="tasto" href="{APP}/aziende">Lascia il tuo contatto</a>'
              f'<a class="tasto chiaro" href="{fixed_path("it", "publish")}">Segnala un evento</a></p>\n<script src="/aziende.js?v=3" defer></script>')
-    dati = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Aziende del territorio", "description": desc, "url": SITE + SU, "inLanguage": "it", "publisher": {"@id": ORG["@id"]}}
-    scrivi(SU, layout("it", "Aziende del territorio in Sardegna | Lumi", desc, SU, {"it": SU}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Aziende del territorio", SU)])]))
+    dati = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Partner del territorio", "description": desc, "url": SITE + SU, "inLanguage": "it", "publisher": {"@id": ORG["@id"]}}
+    scrivi(SU, layout("it", "Partner del territorio in Sardegna | Lumi", desc, SU, {"it": SU}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Partner del territorio", SU)])]))
     for a in AZIENDE:
         su = percorso_azienda(a)
         corpo, dati = _pagina(a)
-        scrivi(su, layout("it", f'{a["name"]}, {a["kind"].lower()} a {a["town"]} | Lumi', a["summary"], su, {"it": su}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Aziende del territorio", SU), (a["name"], su)])]))
+        scrivi(su, layout("it", f'{a["name"]}, {a["kind"].lower()} a {a["town"]} | Lumi', a["summary"], su, {"it": su}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Partner del territorio", SU), (a["name"], su)])]))
