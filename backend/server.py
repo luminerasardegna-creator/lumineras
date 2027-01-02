@@ -50,6 +50,7 @@ from mailer import MAIL_ENABLED, send_lead_email, send_reset_email, send_mesa_em
 from analytics import router as visits_router, init_visits, _BOT, KEEP_DAYS
 from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from recap import router as recap_router
+from instagram import router as instagram_router
 from paragraphs import with_breaks
 from seo import router as seo_router, weekend_of
 from seo_layout import SITE, slugify
@@ -4684,6 +4685,7 @@ async def ai_chat(body: ChatIn, user: dict = Depends(require_adult)):
 api.include_router(visits_router)
 api.include_router(screenshots_router)
 api.include_router(recap_router)
+api.include_router(instagram_router)
 api.include_router(seo_router)
 app.include_router(api)
 

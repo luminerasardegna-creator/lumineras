@@ -389,6 +389,14 @@ export default function AdminScreen() {
               </View>
               <Ionicons name="chevron-forward" size={18} color="#fff" />
             </Pressable>
+            <Pressable onPress={() => router.push("/admin-instagram")} style={styles.shotsBtn} testID="admin-instagram-btn">
+              <Ionicons name="logo-instagram" size={22} color="#fff" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.shotsTitle}>Prova Instagram</Text>
+                <Text style={styles.shotsHint}>Eventi letti dai profili di 5 locali</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#fff" />
+            </Pressable>
             <View style={styles.siteBox} testID="site-import-box">
               <View style={styles.importHead}>
                 <Ionicons name="globe-outline" size={16} color={colors.moodWild} />

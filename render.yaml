@@ -40,3 +40,7 @@ services:
         sync: false
       - key: SEED_ADMIN_PASSWORD
         sync: false
+      - key: INSTAGRAM_TOKEN    # facoltativa: eventi dai profili dei locali (token di Meta, mai nel codice)
+        sync: false
+      - key: INSTAGRAM_USER_ID  # facoltativa: ID del nostro account Instagram, solo se la prova lo chiede
+        sync: false
