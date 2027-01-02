@@ -39,14 +39,15 @@ async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
 
     Returns "" when AI is not configured. Raises on network/API errors so callers
     can decide how to handle them (most wrap this in try/except).
-    seconds: how long to wait for the main model and then for the other one, retries included.
+    seconds: how long to wait for the first model and then for the other one. Somebody is watching the screen:
+    no second try on the same model, and little thinking.
     """
     if GEMINI_API_KEY:
         interactive = is_interactive(session_prefix)
         # background work (import, translations) uses the cheaper lite model
         first = model or (GEMINI_MODEL if interactive else GEMINI_BG_MODEL)
         try:
-            return await asyncio.wait_for(_gemini_direct(system, prompt, image_b64, image_mime, first, interactive=interactive), seconds and seconds[0])
+            return await asyncio.wait_for(_gemini_direct(system, prompt, image_b64, image_mime, first, interactive=interactive, fast=bool(seconds)), seconds and seconds[0])
         except Exception as e:
             # quota finished on the main model -> use the cheaper model (separate quota);
             # model missing/retired -> use Google's always-current alias
@@ -61,13 +62,13 @@ async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
             if alt == first:
                 raise
             log.warning(f"gemini model {first} failed ({str(e)[:120] or type(e).__name__}); retrying with {alt}")
-            return await asyncio.wait_for(_gemini_direct(system, prompt, image_b64, image_mime, alt, interactive=interactive), seconds and seconds[1])
+            return await asyncio.wait_for(_gemini_direct(system, prompt, image_b64, image_mime, alt, interactive=interactive, fast=bool(seconds)), seconds and seconds[1])
     if EMERGENT_LLM_KEY:
         return await _emergent_fallback(system, prompt, image_b64, session_prefix)
     return ""
 
 
-async def _gemini_direct(system, prompt, image_b64, image_mime, model, interactive=False) -> str:
+async def _gemini_direct(system, prompt, image_b64, image_mime, model, interactive=False, fast=False) -> str:
     parts = [{"text": prompt}]
     if image_b64:
         parts.append({"inline_data": {"mime_type": image_mime, "data": image_b64}})
@@ -75,8 +76,10 @@ async def _gemini_direct(system, prompt, image_b64, image_mime, model, interacti
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": parts}],
     }
+    if fast and "lite" not in model:   # the lite models already think as little as possible
+        body["generationConfig"] = {"thinkingConfig": {"thinkingLevel": "low"}}
     # People waiting get a separate, larger lane and only one quick retry.
-    retries = 1 if interactive else _MAX_429_RETRIES
+    retries = 0 if fast else 1 if interactive else _MAX_429_RETRIES
     async with (_SEM_USER if interactive else _SEM):
         for attempt in range(retries + 1):
             async with httpx.AsyncClient(timeout=90.0) as client:

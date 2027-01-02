@@ -4206,7 +4206,9 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(require_adult)):
            + (", e completa con gli eventi" if events else "") + ". Per i luoghi usa il place_id reale ed event_id null, e nella descrizione "
            "spiega in una frase perché vale la sosta, usando solo le informazioni date. Non inventare orari o prezzi e non ripetere lo stesso luogo." if places else "")
     )
-    raw = await _gemini_ask(system, prompt, "itinerary", seconds=(25, 15))
+    # the lite model first: the main one thinks at length before writing, and here it only has to choose from a list
+    from core import GEMINI_BG_MODEL
+    raw = await _gemini_ask(system, prompt, "itinerary", seconds=(10, 8), model=GEMINI_BG_MODEL)
     data = _extract_json(raw)
     if isinstance(data, list):   # only the stops, without the summary around them
         data = {"itinerary": data}
@@ -4390,9 +4392,10 @@ async def health_ai():
     result = {"key_configured": bool(_K), "key_prefix_ok": _K.startswith("AIza"),
               "key_length": len(_K), "key_has_spaces": _K != _K.strip(), "models": {}}
     for m in dict.fromkeys([_M, _BG, FALLBACK_MODEL]):
+        t0 = _t.time()
         try:
             out = await _gemini_direct("Reply with one word.", "Say OK", None, "image/jpeg", m, interactive=True)
-            result["models"][m] = {"ok": True, "reply": out[:40]}
+            result["models"][m] = {"ok": True, "reply": out[:40], "seconds": round(_t.time() - t0, 1)}
         except Exception as e:
             result["models"][m] = {"ok": False, "error": str(e)[:400].replace(_K, "***") if _K else str(e)[:400]}
     _ai_health_cache.update(at=_t.time(), result=result)
