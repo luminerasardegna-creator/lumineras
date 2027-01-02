@@ -11,6 +11,8 @@ import { t, localizedTitle, Lang } from "@/src/i18n";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
+const ADMIN_PAGES = [["reports", "flag-outline", "Segnalazioni"], ["leads", "business-outline", "Aziende"], ["visits", "stats-chart", "Affluenza"], ["events", "albums-outline", "Eventi"], ["places", "location", "Luoghi"]];
+
 export default function AdminScreen() {
   const router = useRouter();
   const { user, lang, apiFetch, token } = useAuth();
@@ -320,7 +322,7 @@ export default function AdminScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.center}>
-          <Text style={styles.errorText}>Admin only</Text>
+          <Text style={styles.errorText}>Pagina riservata a chi amministra LUMI</Text>
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.backBtn}><Text style={styles.backText}>{t(lang, "close")}</Text></Pressable>
         </View>
       </SafeAreaView>
@@ -330,28 +332,23 @@ export default function AdminScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="admin-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="admin-back">
-          <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{t(lang, "admin_panel")}</Text>
-          <Text style={styles.subtitle}>{events.length} pending</Text>
+        <View style={styles.headTop}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} accessibilityLabel={t(lang, "close")} testID="admin-back">
+            <Ionicons name="chevron-back" size={22} color={colors.onSurface} />
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title} numberOfLines={1}>{t(lang, "admin_panel")}</Text>
+            <Text style={styles.subtitle}>{loading ? " " : events.length === 1 ? "1 evento in attesa" : `${events.length} eventi in attesa`}</Text>
+          </View>
         </View>
-        <Pressable onPress={() => router.push("/admin-reports")} style={styles.iconBtn} accessibilityLabel="Segnalazioni" testID="admin-reports-btn">
-          <Ionicons name="flag-outline" size={18} color={colors.brandPrimary} />
-        </Pressable>
-        <Pressable onPress={() => router.push("/admin-leads")} style={styles.iconBtn} accessibilityLabel="Richieste dalle aziende" testID="admin-leads-btn">
-          <Ionicons name="business-outline" size={18} color={colors.brandPrimary} />
-        </Pressable>
-        <Pressable onPress={() => router.push("/admin-visits")} style={styles.iconBtn} accessibilityLabel="Affluenza" testID="admin-visits-btn">
-          <Ionicons name="stats-chart" size={18} color={colors.brandPrimary} />
-        </Pressable>
-        <Pressable onPress={() => router.push("/admin-events")} style={styles.iconBtn} testID="admin-events-btn">
-          <Ionicons name="albums-outline" size={20} color={colors.brandPrimary} />
-        </Pressable>
-        <Pressable onPress={() => router.push("/admin-places")} style={styles.iconBtn} testID="admin-places-btn">
-          <Ionicons name="location" size={20} color={colors.brandPrimary} />
-        </Pressable>
+        <View style={styles.headLinks}>
+          {ADMIN_PAGES.map(([name, icon, label]) => (
+            <Pressable key={name} onPress={() => router.push(`/admin-${name}` as any)} style={styles.headLink} accessibilityRole="button" testID={`admin-${name}-btn`}>
+              <View style={styles.iconBtn}><Ionicons name={icon as any} size={19} color={colors.brandPrimary} /></View>
+              <Text style={styles.headLinkText} numberOfLines={1}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
@@ -725,9 +722,13 @@ const styles = StyleSheet.create({
   shotsTitle: { fontFamily: font(600), fontSize: 16, color: "#fff" },
   shotsHint: { fontFamily: font(400), fontSize: 13, color: "#fff" },
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 4, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
+  header: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { fontFamily: titleFont(700), fontSize: 17, lineHeight: 24, color: INK },
+  headTop: { flexDirection: "row", alignItems: "center", gap: 10 },
+  headLinks: { flexDirection: "row", marginTop: 12 },
+  headLink: { flex: 1, minWidth: 0, alignItems: "center", gap: 4 },
+  headLinkText: { fontFamily: font(500), fontSize: 11.5, lineHeight: 15, color: INK },
+  title: { fontFamily: titleFont(700), fontSize: 26, lineHeight: 32, color: INK },
   subtitle: { fontFamily: mottoFont(), fontSize: 13, color: HEAD_SOFT},
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.xxxl },

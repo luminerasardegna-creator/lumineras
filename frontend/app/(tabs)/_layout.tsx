@@ -72,6 +72,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="aziende"
+        options={{
+          title: t(lang, "tab_biz"),
+          tabBarIcon: ({ color, focused }) => <TabIcon name="storefront" color={color} on={focused} />,
+          tabBarButtonTestID: "tab-aziende",
+        }}
+      />
+      <Tabs.Screen
         name="sostenibile"
         options={{
           title: t(lang, "tab_sustain"),

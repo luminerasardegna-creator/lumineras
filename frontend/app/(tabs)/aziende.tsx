@@ -53,13 +53,11 @@ export default function AziendeScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="aziende-screen">
       <View style={styles.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/discover"))} style={styles.iconBtn} testID="aziende-back"><Ionicons name="chevron-back" size={22} color={colors.onSurface} /></Pressable>
         <Text style={styles.title}>{t(lang, "biz_title")}</Text>
-        <View style={{ width: 40 }} />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
           <View style={styles.services}>
             {["", ...SERVICES].map((s) => (
               <Pressable key={s || "all"} onPress={() => setService(s)} style={[styles.service, service === s && styles.serviceOn]} accessibilityState={{ selected: service === s }} testID={`service-${s || "all"}`}>
@@ -143,8 +141,7 @@ export default function AziendeScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
-  iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
+  title: { flex: 1, fontFamily: titleFont(700), fontSize: 30, lineHeight: 44, color: INK },
   services: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   service: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: INK },
   serviceOn: { backgroundColor: INK },

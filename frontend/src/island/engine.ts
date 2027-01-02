@@ -29,7 +29,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   const lamps = new Map<string, Lamp>();
   const at = (lon: number, lat: number): [number, number] => [CX + X(lon) * S, CY + Y(lat) * S];
 
-  const net = makeNet(at, glow, NIGHT_INK);   // the businesses
+  const net = makeNet(at);   // the businesses
 
   function measure() {
     W = root.clientWidth; H = root.clientHeight; if (!W || !H) return;
@@ -38,7 +38,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
     const a = cx.measureText("LU"), b = cx.measureText("MI");
     const wa = (a.actualBoundingBoxLeft + a.actualBoundingBoxRight) / 100, wb = (b.actualBoundingBoxLeft + b.actualBoundingBoxRight) / 100;
     const cap = b.actualBoundingBoxAscent / 100, mid = 0.5 + (b.fontBoundingBoxAscent - b.fontBoundingBoxDescent) / 200;
-    const wide = W > 760, top = wide ? 24 : 94, room = H - top - 12, edge = wide ? W * 0.06 : 10, air = wide ? 34 : 9;
+    const wide = W > 760, top = wide ? 24 : 110, room = H - top - 12, edge = wide ? W * 0.06 : 10, air = wide ? 34 : 9;
     const s = Math.min(room / 2.44, (W * 0.5) / 1.35), cy = top + room / 2, line = cy + s * (wide ? 0.16 : 0.1);
     // the letters are as large as the space between the coast, at their height, and the sides
     let x = W / 2, fs = (H * (wide ? 0.32 : 0.4)) / cap, west = 0, east = 0;
@@ -98,7 +98,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
       if (l.level > 0.5 && l.goal) names.push(l);
     }
     cx.globalAlpha = 1;
-    net.draw(cx, t, still.matches);
+    net.draw(cx);
     if (Z < 2) return;
     // from close up the towns show their names, without overlapping
     const taken: number[][] = []; cx.font = `13px ${LABEL_FONT}, monospace`; cx.lineJoin = "round"; cx.lineWidth = 4; cx.strokeStyle = NIGHT_INK; cx.fillStyle = LUCE;
@@ -168,7 +168,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   for (const n of ["touchend", "touchcancel"] as const) map.addEventListener(n, (e) => { hand = read(e); });
   const near = (e: MouseEvent, max: number) => { const b = map.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let m = max, k: Lamp | null = null; for (const l of lamps.values()) { if (!l.goal) continue; const d = Math.hypot(l.x - x, l.y - y); if (d < m) { m = d; k = l; } } return k; };
   // between a light and a dash the closer one wins
-  const pick = (e: MouseEvent, max: number) => { const b = map.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, l = near(e, max), d = net.near(x, y, 18); return d && (!l || d.d < Math.hypot(l.x - x, l.y - y)) ? `biz:${d.id}` : l?.key; };
+  const pick = (e: MouseEvent, max: number) => { const b = map.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, l = near(e, max), d = net.near(x, y, 11); return d && (!l || d.d < Math.hypot(l.x - x, l.y - y)) ? `biz:${d.id}` : l?.key; };
   map.addEventListener("click", (e) => { const k = pick(e, 32); if (k) on.select(k); });
   map.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") map.style.cursor = pick(e, 22) ? "pointer" : ""; });
 

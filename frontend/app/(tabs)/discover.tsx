@@ -407,7 +407,7 @@ export default function DiscoverScreen() {
   const addEvent = () => router.push(user ? "/create-event" : "/auth?next=/create-event");
   const hero = (
     <View onLayout={(e) => setHeroH(e.nativeEvent.layout.height)} testID="discover-hero">
-      <View style={{ height: Math.max(wide ? 460 : 350, winH - 282) }}>
+      <View style={{ height: Math.max(wide ? 460 : 350, winH - 300) }}>
         <LumiIsland lights={loading ? null : lights} focus={focus} replay={replay} reset={resetMap} label={t(lang, "home_map_label")} onZoomed={setZoomed}
           onSelect={(key) => key.startsWith("biz:") ? router.push({ pathname: "/azienda/[id]", params: { id: key.slice(4) } }) : setOpenLight(lights.find((l) => l.key === key) || null)} />
         <Pressable style={[styles.brand, { maxWidth: Math.min(222, winW - 180) }]} onPress={() => { setCity(null); setReplay((n) => n + 1); }} accessibilityLabel="LUMI" testID="header-brand">
@@ -442,9 +442,9 @@ export default function DiscoverScreen() {
           </Pressable>
         )}
         {installEvt && !zoomed && !city && (
-          <Pressable onPress={doInstall} style={styles.wholeBtn} testID="header-install-btn">
-            <Ionicons name="download-outline" size={16} color={INK} />
-            <Text style={styles.wholeText}>{t(lang, "install_app")}</Text>
+          <Pressable onPress={doInstall} style={styles.installBtn} accessibilityRole="button" testID="header-install-btn">
+            <Ionicons name="download-outline" size={18} color={INK} />
+            <Text style={styles.installText}>{t(lang, "install_app")}</Text>
           </Pressable>
         )}
       </View>
@@ -506,7 +506,7 @@ export default function DiscoverScreen() {
   ) : null;
 
   const recapHeader = recap && recap.towns.length + recap.areas.length > 0 ? (
-    <View style={styles.section} testID="home-recap">
+    <View style={[styles.section, { paddingTop: 14 }]} testID="home-recap">
       <View style={styles.inner}>
         <TitleText style={styles.h2}>{t(lang, "recap_title")}</TitleText>
         <Text style={styles.sub}>{t(lang, "recap_sub")}</Text>
@@ -617,10 +617,10 @@ export default function DiscoverScreen() {
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="discover-screen">
       <Sheet open={menuOpen} title="Menu" onClose={() => setMenuOpen(false)} testID="header-menu">
+        {menuItem("business-outline", t(lang, "biz_title"), "/aziende", "menu-aziende-btn")}
         {menuItem("notifications-outline", t(lang, "notifications"), user ? "/notifications" : "/auth", "menu-notifications-btn", user ? unreadCount : 0)}
         {menuItem("sparkles-outline", t(lang, "ai_assistant"), "/assistant", "menu-assistant-btn")}
         {menuItem("compass-outline", t(lang, "perc_title"), "/itinerari", "menu-itinerari-btn")}
-        {menuItem("business-outline", t(lang, "biz_title"), "/aziende", "menu-aziende-btn")}
         {menuItem("library-outline", t(lang, "cult_title"), "/cultura", "menu-cultura-btn")}
         {menuItem("trail-sign-outline", t(lang, "ai_itinerary"), "/itinerary", "menu-itinerary-btn")}
       </Sheet>
@@ -772,6 +772,8 @@ const styles = StyleSheet.create({
   countN: { fontFamily: titleFont(), fontSize: 30, lineHeight: 38, color: INK },
   countText: { fontFamily: monoFont(), fontSize: 13, lineHeight: 17, color: INK },
   wholeBtn: { position: "absolute", right: 10, bottom: 12, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 16, borderRadius: 22, backgroundColor: LUCE, borderWidth: 1, borderColor: INK },
+  installBtn: { position: "absolute", right: 8, bottom: 8, width: 84, minHeight: 72, justifyContent: "center", gap: 3, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 14, backgroundColor: LUCE },
+  installText: { fontFamily: monoFont(), fontSize: 13, lineHeight: 17, color: INK },
   wholeText: { fontFamily: monoFont(), fontSize: 14, color: INK },
   bar: { backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8", paddingHorizontal: 14, paddingTop: 16, paddingBottom: 18 },
   invite: { fontFamily: titleFont(), fontSize: 21, lineHeight: 27, color: INK, marginBottom: 10 },

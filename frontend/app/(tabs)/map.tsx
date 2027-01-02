@@ -12,8 +12,8 @@ import { useAuth } from "@/src/auth";
 import { EventDay } from "@/src/components/EventText";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
-import { BUSINESSES, Business, businessOf, closestPlace, eventsAround, lineOf } from "@/src/aziende";
-import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
+import { BUSINESSES, TIES, Business, businessOf, closestPlace, eventsAround, lineOf } from "@/src/aziende";
+import { t, localizedTitle, localizedMood, Lang } from "@/src/i18n";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
 
@@ -216,6 +216,7 @@ export default function MapScreen() {
           showsHorizontalScrollIndicator={false}
           data={moods}
           keyExtractor={(m) => m.id}
+          style={styles.catList}
           contentContainerStyle={styles.catRow}
           ListHeaderComponent={
             <View style={{ flexDirection: "row" }}>
@@ -230,7 +231,7 @@ export default function MapScreen() {
             </Pressable>
             <Pressable
               onPress={() => setShowMuseums((v) => !v)}
-              style={[styles.catChip, { marginRight: spacing.sm }, showMuseums && styles.catOn]}
+              style={[styles.catChip, showMuseums && styles.catOn]}
               testID="cat-museums"
             >
               <Ionicons name={showMuseums ? "checkbox" : "square-outline"} size={15} color={showMuseums ? "#FFFFFF" : INK} />
@@ -245,7 +246,7 @@ export default function MapScreen() {
               <Pressable onPress={() => toggleMood(item.id)} style={[styles.catChip, on && styles.catOn]} testID={`cat-${item.id}`}>
                 <Ionicons name={on ? "checkbox" : "square-outline"} size={15} color={on ? "#FFFFFF" : INK} />
                 <Ionicons name={item.icon as any} size={13} color={on ? LUCE : INK} />
-                <Text style={[styles.catText, on && { color: "#FFFFFF" }]}>{moodLabelStacked(localizedMood(lang as Lang, item))}</Text>
+                <Text style={[styles.catText, on && { color: "#FFFFFF" }]}>{localizedMood(lang as Lang, item)}</Text>
               </Pressable>
             );
           }}
@@ -404,6 +405,8 @@ function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT
     id: b.id, name: b.name, places: b.places, line: lineOf(b),
     near: eventsAround(b, [...featured, ...events]).map((e) => { const { p } = closestPlace(b, e.latitude, e.longitude); return [[p.lat, p.lon], [e.latitude, e.longitude]]; }),
   }));
+  // the businesses with an idea or an event together: the thread runs between their closest places
+  const ties = businesses.length ? TIES.map(([i, j]) => BUSINESSES[i].places.flatMap((p) => BUSINESSES[j].places.map((q) => ({ d: Math.hypot(p.lat - q.lat, p.lon - q.lon), w: [[p.lat, p.lon], [q.lat, q.lon]] }))).sort((x, y) => x.d - y.d)[0].w) : [];
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -419,8 +422,6 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 .mpin{width:30px;height:30px;border-radius:50%;background:#7DC8C4;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;}
 .bizname{background:#143A68;color:#FFF0A6;border:0;border-radius:8px;padding:3px 7px;font:600 11px/1.3 LumiMono,monospace;box-shadow:none}
 .bizname:before{display:none}
-.bizhit{width:56px;height:24px;display:flex;align-items:center;justify-content:center}
-.bizdash{width:46px;height:9px;border-radius:6px;background:#143A68;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 12px 5px rgba(255,240,166,.9)}
 .star{filter:drop-shadow(0 0 7px rgba(255,240,166,.95));}
 .you{background:#143A68;width:16px;height:16px;border-radius:50%;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 16px 8px rgba(255,240,166,.7);}
 </style></head><body>
@@ -431,7 +432,11 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
 var circle=L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#0A6875',weight:1,fillColor:'#0A6875',fillOpacity:0.06}).addTo(map);
-map.fitBounds(circle.getBounds(),{padding:[24,24],animate:${!lit}});
+// the map stays on Sardinia: it opens on the part of the island inside the radius, and it cannot drift to Rome or Africa
+var isle=L.latLngBounds([38.84,8.1],[41.33,9.86]),seen=isle;
+if(circle.getBounds().intersects(isle)){var cb=circle.getBounds();seen=L.latLngBounds([Math.max(cb.getSouth(),38.84),Math.max(cb.getWest(),8.1)],[Math.min(cb.getNorth(),41.33),Math.min(cb.getEast(),9.86)]);}
+map.setMinZoom(Math.max(6,map.getBoundsZoom(isle)));map.setMaxBounds(isle.pad(.3));
+map.fitBounds(seen,{padding:[14,14],animate:${!lit}});
 L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
 var cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
 var data=${JSON.stringify(markers)};
@@ -456,8 +461,8 @@ museums.forEach(function(m){
   mk.on('click',function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:m.id}));});
   mk.addTo(map);
 });
-// The businesses: a dash that joins their places. Touched, it lights up, names its places and reaches the events around with a dotted line.
-var lines=${JSON.stringify(lines).replace(/</g, "\\u003c")},off=null;
+// The businesses: a thread that joins their places. Touched, it changes colour, names its places and reaches the events around.
+var lines=${JSON.stringify(lines).replace(/</g, "\\u003c")},off=null,ties=${JSON.stringify(ties)};
 function esc(s){var d=document.createElement('i');d.textContent=s;return d.innerHTML;}
 function dark(){if(off){off();off=null;}}
 // a soft curve through the places (Catmull-Rom)
@@ -473,49 +478,36 @@ function curve(p){
   out.push(p[p.length-1]);
   return out;
 }
-// from far away the dashes of neighbours would cover each other: each one looks for a free spot, a little above or below
-var spots=[];map.on('zoomend',function(){spots=[];});
-function free(p){
-  var tries=[0,-20,20,-40,40,-60,60];
-  for(var i=0;i<tries.length;i++){var q=L.point(p.x,p.y+tries[i]);if(!spots.some(function(o){return Math.abs(o.x-q.x)<50&&Math.abs(o.y-q.y)<20;})){spots.push(q);return q;}}
-  spots.push(p);return p;
-}
+// A thin thread, without outline, at every distance: together they make a net. It never covers the events, which are above it.
+var THREAD='#143A68',ROSE='#A63A5E';
+function knot(p,g){return L.circleMarker(p,{radius:2.5,stroke:false,fillColor:THREAD,fillOpacity:.9,interactive:false}).addTo(g||map);}
+ties.forEach(function(t){
+  var a=map.project(t[0],9),z=map.project(t[1],9),c=L.point((a.x+z.x)/2+(z.y-a.y)*.18,(a.y+z.y)/2-(z.x-a.x)*.18),w=[];
+  for(var k=0;k<=20;k++){var u=k/20,v=1-u;w.push(map.unproject(L.point(v*v*a.x+2*u*v*c.x+u*u*z.x,v*v*a.y+2*u*v*c.y+u*u*z.y),9));}
+  L.polyline(w,{color:THREAD,weight:1.2,opacity:.6,interactive:false}).addTo(map);
+});
 lines.forEach(function(b){
   var pts=b.line.map(function(p){return [p.lat,p.lon];}),way=curve(pts);
-  var glow=L.polyline(way,{color:'#FFF0A6',weight:11,opacity:.95,lineCap:'round',interactive:false}).addTo(map);
-  var line=L.polyline(way,{color:'#143A68',weight:5,lineCap:'round',interactive:false}).addTo(map);
-  var hand=L.polyline(way,{weight:34,opacity:0,lineCap:'round',bubblingMouseEvents:false}).addTo(map);
-  // from far away the real line would be a speck under the events: a dash of fixed length takes its place, with the same slope
-  var dash=null,shown=null;
-  function sizeUp(){
-    var a=map.latLngToLayerPoint(pts[0]),z=map.latLngToLayerPoint(pts[pts.length-1]),small=a.distanceTo(z)<70;
-    if(dash){map.removeLayer(dash);dash=null;}
-    [glow,line,hand].forEach(function(l){if(small)map.removeLayer(l);else if(!map.hasLayer(l))l.addTo(map);});
-    if(shown)shown.eachLayer(function(l){if(l.bringToFront)l.bringToFront();});
-    if(!small)return;
-    var deg=Math.max(-25,Math.min(25,Math.atan((z.y-a.y)/((z.x-a.x)||1))*180/Math.PI));
-    dash=L.marker(map.layerPointToLatLng(free(a.add(z).divideBy(2))),{zIndexOffset:1500,bubblingMouseEvents:false,icon:L.divIcon({className:'',html:'<div class="bizhit"><div class="bizdash" style="transform:rotate('+deg+'deg)"></div></div>',iconSize:[56,24],iconAnchor:[28,12]})}).addTo(map);
-    dash.on('click',function(){light(true);});
-  }
+  var line=L.polyline(way,{color:THREAD,weight:1.6,opacity:.85,lineCap:'round',interactive:false}).addTo(map);
+  L.polyline(way,{weight:30,opacity:0,lineCap:'round',bubblingMouseEvents:false}).on('click',function(){light(true);}).addTo(map);
+  b.places.forEach(function(p){knot([p.lat,p.lon]);});
   function light(say){
     dark();
-    var g=shown=L.layerGroup().addTo(map),all=pts.slice();
-    glow.setStyle({weight:20});
-    b.near.forEach(function(s){all.push(s[1]);L.polyline(s,{color:'#A63A5E',weight:3,dashArray:'1 8',lineCap:'round',interactive:false}).addTo(g);
-      L.circleMarker(s[1],{radius:7,color:'#FFFFFF',weight:2,fillColor:'#A63A5E',fillOpacity:1,interactive:false}).addTo(g);});
+    var g=L.layerGroup().addTo(map),all=pts.slice();
+    line.setStyle({color:ROSE,weight:2.4,opacity:1});
+    b.near.forEach(function(s){all.push(s[1]);L.polyline(s,{color:'#A63A5E',weight:1.2,opacity:.8,interactive:false}).addTo(g);
+      L.circleMarker(s[1],{radius:4,stroke:false,fillColor:ROSE,fillOpacity:1,interactive:false}).addTo(g);});
     var mid=L.latLngBounds(pts).getCenter().lng;
     b.places.forEach(function(p,i){
       var far=b.places.length!==2&&i===0,side=far?'bottom':p.lon<mid?'right':'left';
-      L.circleMarker([p.lat,p.lon],{radius:p.base?9:6,color:'#143A68',weight:3,fillColor:p.base?'#FFF0A6':'#FFFFFF',fillOpacity:1,interactive:false})
+      L.circleMarker([p.lat,p.lon],{radius:p.base?6:4.5,stroke:false,fillColor:ROSE,fillOpacity:1,interactive:false})
         .bindTooltip(esc(p.name),{permanent:true,direction:side,offset:far?[0,12]:[side==='right'?10:-10,0],className:'bizname'}).addTo(g);
     });
     var h=map.getSize().y;
-    map.fitBounds(all,{paddingTopLeft:[50,Math.min(90,h*.18)],paddingBottomRight:[50,Math.min(230,h*.46)],maxZoom:13,animate:say});
-    off=function(){map.removeLayer(g);shown=null;glow.setStyle({weight:11});};
+    map.fitBounds(all,{paddingTopLeft:[50,Math.min(90,h*.18)],paddingBottomRight:[50,Math.min(262,h*.56)],maxZoom:13,animate:say});
+    off=function(){map.removeLayer(g);line.setStyle({color:THREAD,weight:1.6,opacity:.85});};
     if(say)window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:'biz:'+b.id}));
   }
-  hand.on('click',function(){light(true);});
-  map.on('zoomend',sizeUp);sizeUp();
   if(b.id===${JSON.stringify(lit)})light(false);
 });
 map.on('click',function(){if(off){dark();window.ReactNativeWebView.postMessage(JSON.stringify({type:'select',id:'none'}));}});
@@ -541,10 +533,11 @@ const styles = StyleSheet.create({
   toggleActive: { backgroundColor: INK },
   toggleText: { fontFamily: monoFont(), fontSize: 13, color: INK },
   toggleTextActive: { color: LUCE },
-  catRow: { gap: spacing.sm, paddingRight: spacing.lg },
+  catList: { marginHorizontal: -spacing.lg, flexGrow: 0 },   // the row runs to the edges of the screen: it is clear that it scrolls
+  catRow: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   catChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, minHeight: 42, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(20,58,104,0.6)" },
   catOn: { backgroundColor: INK, borderColor: INK },
-  bizDash: { width: 18, height: 5, borderRadius: 3, backgroundColor: INK },
+  bizDash: { width: 18, height: 2, borderRadius: 1, backgroundColor: INK },
   bizEvent: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm, marginTop: spacing.sm },
   catText: { fontFamily: font(500), fontSize: 11, lineHeight: 13, textAlign: "center", color: INK },
   topStrip: { position: "absolute", top: 10, left: 0, right: 0, flexGrow: 0 },
