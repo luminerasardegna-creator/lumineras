@@ -319,8 +319,10 @@ def fai_servizio():
     regole += [{"source": f"/{nuovo}", "destination": f"{API}/it/lista/{parte}"} for parte, nuovo in FLAT.items()]
     # copertine degli eventi: stesso dominio delle pagine, altrimenti il telefono non le passa a Instagram
     regole.append({"source": "/copertine/:lingua/:id/:file", "destination": f"{API}/:lingua/copertina/:id/:file"})
-    # tavoli di Sa Mesa condivisi: indirizzo corto con il nome del locale (backend/server.py, mesa_link)
-    regole += [{"source": f"/tavolo/:nome{f}", "destination": f"{API.removesuffix('/pagine')}/share/tavolo/:nome{f}"} for f in ("", "/card.png")]
+    # tavoli, eventi e itinerari condivisi: indirizzo corto con il nome (backend/server.py, _short_link).
+    # Per primi: /evento/:nome/card.png deve vincere su /evento/:nome/:id
+    regole = [{"source": f"/{cosa}/:nome{f}", "destination": f"{API.removesuffix('/pagine')}/share/{cosa}/:nome{f}"}
+              for cosa in ("tavolo", "evento", "itinerario") for f in ("/card.png", "")] + regole
     scrivi("vercel.json", json.dumps({
         "$schema": "https://openapi.vercel.sh/vercel.json", "framework": None, "buildCommand": None, "installCommand": None, "outputDirectory": ".",
         "redirects": [{"source": a, "destination": b, "permanent": True} for a, b in SCORCIATOIE.items()],

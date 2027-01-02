@@ -68,6 +68,30 @@
   ],
   "rewrites": [
     {
+      "source": "/tavolo/:nome/card.png",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/tavolo/:nome/card.png"
+    },
+    {
+      "source": "/tavolo/:nome",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/tavolo/:nome"
+    },
+    {
+      "source": "/evento/:nome/card.png",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/evento/:nome/card.png"
+    },
+    {
+      "source": "/evento/:nome",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/evento/:nome"
+    },
+    {
+      "source": "/itinerario/:nome/card.png",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/itinerario/:nome/card.png"
+    },
+    {
+      "source": "/itinerario/:nome",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/itinerario/:nome"
+    },
+    {
       "source": "/sitemap-eventi.xml",
       "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/sitemap.xml"
     },
@@ -170,14 +194,6 @@
     {
       "source": "/copertine/:lingua/:id/:file",
       "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/:lingua/copertina/:id/:file"
-    },
-    {
-      "source": "/tavolo/:nome",
-      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/tavolo/:nome"
-    },
-    {
-      "source": "/tavolo/:nome/card.png",
-      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/tavolo/:nome/card.png"
     }
   ],
   "headers": [

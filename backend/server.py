@@ -2227,12 +2227,51 @@ def _gone_page(what: str = "Questo evento") -> HTMLResponse:
 </body></html>""")
 
 
-@api.get("/share/event/{event_id}", response_class=HTMLResponse)
-async def share_event_page(event_id: str, request: Request):
-    d = await db.events.find_one({"id": event_id}, {"_id": 0})
-    if not d:
-        return _gone_page()
-    base = _share_base(request)
+def _short_link(kind: str, name: str, fallback: str, code: str) -> str:
+    """The address people see when something is shared: luminerasardegna.it/<kind>/<name>-<code>, the code being the start of its id.
+    The site passes it to /share/<kind> below (sito/genera.py); the web app builds the same address (frontend/src/shareLinks.ts)."""
+    name = slugify(name) or fallback
+    whole = re.match(r".{1,40}(?=-|$)", name)   # long names end at a whole word
+    return f"{SITE}/{kind}/{whole.group() if whole else name[:40]}-{code}"
+
+
+def mesa_link(d: dict) -> str:
+    return _short_link("tavolo", d.get("restaurant_name") or "", "sa-mesa", d["id"][:8])
+
+
+def event_link(d: dict) -> str:
+    if not re.match(r"[0-9a-f]{8}-[0-9a-f]{4}-", d["id"]):   # written by hand: its id is already a name (manual_events.py)
+        return f"{SITE}/evento/{d['id'].removeprefix('manual-')}"
+    return _short_link("evento", d.get("title_it") or "", "lumi", d["id"][:8])
+
+
+def itinerary_link(d: dict) -> str:
+    """Twelve characters instead of eight: an itinerary is in no public list, so its address must be hard to guess."""
+    return _short_link("itinerario", d.get("city") or "", "sardegna", d["id"][:13].replace("-", ""))
+
+
+async def _by_short_name(collection, name: str, size: int = 8) -> Optional[dict]:
+    """Only the code at the end counts, so a link still opens after the name has changed."""
+    code = name.rsplit("-", 1)[-1].lower()
+    if not re.fullmatch(f"[0-9a-f]{{{size}}}", code):
+        return None
+    start = f"{code[:8]}-{code[8:]}"
+    return await collection.find_one({"id": {"$regex": f"^{start}"}}, {"_id": 0})
+
+
+async def _mesa_by_name(name: str) -> Optional[dict]:
+    return await _by_short_name(db.mesa, name)
+
+
+async def _event_by_name(name: str) -> Optional[dict]:
+    return await _by_short_name(db.events, name) or await db.events.find_one({"id": {"$in": [f"manual-{name}", name]}}, {"_id": 0})
+
+
+async def _itinerary_by_name(name: str) -> Optional[dict]:
+    return await _by_short_name(db.itineraries, name, 12)
+
+
+def _event_share_page(d: dict) -> HTMLResponse:
     dt = ""
     try:
         _dt = datetime.fromisoformat(d["start_datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome"))
@@ -2240,26 +2279,29 @@ async def share_event_page(event_id: str, request: Request):
     except Exception:
         pass
     desc = f"📅 {dt} · 📍 {d.get('location_name', '')}"
-    return HTMLResponse(_share_html(
-        d.get("title_it") or "Evento", desc, f"{base}/api/share/event/{event_id}/card.png",
-        f"{APP_URL}/event/{event_id}", f"{base}/api/share/event/{event_id}",
-    ))
+    link = event_link(d)
+    return HTMLResponse(_share_html(d.get("title_it") or "Evento", desc, f"{link}/card.png", f"{APP_URL}/event/{d['id']}?utm_source=link-evento", link))
 
 
-def mesa_link(d: dict) -> str:
-    """The address people see when a table is shared: luminerasardegna.it/tavolo/<name>-<first 8 characters of its id>.
-    The site passes it to /share/tavolo below (sito/genera.py); the web app builds the same address (frontend/src/mesaLink.ts)."""
-    name = slugify(d.get("restaurant_name") or "") or "sa-mesa"
-    whole = re.match(r".{1,40}(?=-|$)", name)   # long names end at a whole word
-    return f"{SITE}/tavolo/{whole.group() if whole else name[:40]}-{d['id'][:8]}"
+@api.get("/share/evento/{name}", response_class=HTMLResponse)
+async def share_event_by_name(name: str):
+    d = await _event_by_name(name)
+    return _event_share_page(d) if d else _gone_page()
 
 
-async def _mesa_by_name(name: str) -> Optional[dict]:
-    """Only the code at the end counts, so a link still opens after the venue has changed."""
-    code = name.rsplit("-", 1)[-1].lower()
-    if not re.fullmatch(r"[0-9a-f]{8}", code):
-        return None
-    return await db.mesa.find_one({"id": {"$regex": f"^{code}-"}}, {"_id": 0})
+@api.get("/share/evento/{name}/card.png")
+async def share_event_card_by_name(name: str, request: Request):
+    d = await _event_by_name(name)
+    if not d:
+        raise HTTPException(404, "Evento non trovato")
+    return await share_event_card(d["id"], request)
+
+
+@api.get("/share/event/{event_id}", response_class=HTMLResponse)
+async def share_event_page(event_id: str):
+    """The long address of the links sent before January 2027: it must keep working."""
+    d = await db.events.find_one({"id": event_id}, {"_id": 0})
+    return _event_share_page(d) if d else _gone_page()
 
 
 def _mesa_share_page(d: dict) -> HTMLResponse:
@@ -2681,19 +2723,37 @@ async def share_event_story(event_id: str, request: Request):
     return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
+def _itinerary_share_page(d: dict) -> HTMLResponse:
+    days = d.get("days", 1)
+    title = f"Itinerario {d.get('city') or 'Sardegna'} · {days} {'giorno' if days == 1 else 'giorni'}"
+    link = itinerary_link(d)
+    return HTMLResponse(_share_html(
+        title, (d.get("summary") or "")[:180] or f"{len(d.get('steps') or [])} tappe create con LUMI AI",
+        f"{link}/card.png", f"{APP_URL}/itinerario/{d['id']}?utm_source=link-itinerario", link,
+    ))
+
+
+@api.get("/share/itinerario/{name}", response_class=HTMLResponse)
+async def share_itinerary_by_name(name: str):
+    d = await _itinerary_by_name(name)
+    return _itinerary_share_page(d) if d else _gone_page("Questo itinerario")
+
+
+@api.get("/share/itinerario/{name}/card.png")
+async def share_itinerary_card_by_name(name: str, request: Request):
+    d = await _itinerary_by_name(name)
+    if not d:
+        raise HTTPException(404, "Itinerario non trovato")
+    return await share_itinerary_card(d["id"], request)
+
+
 @api.get("/share/itinerary/{itinerary_id}", response_class=HTMLResponse)
-async def share_itinerary_page(itinerary_id: str, request: Request):
+async def share_itinerary_page(itinerary_id: str):
+    """The long address of the links sent before January 2027: it must keep working."""
     d = await db.itineraries.find_one({"id": itinerary_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Itinerary not found")
-    base = _share_base(request)
-    days = d.get("days", 1)
-    title = f"Itinerario {d.get('city') or 'Sardegna'} · {days} {'giorno' if days == 1 else 'giorni'}"
-    return HTMLResponse(_share_html(
-        title, (d.get("summary") or "")[:180] or f"{len(d.get('steps') or [])} tappe create con LUMI AI",
-        f"{base}/api/share/itinerary/{itinerary_id}/card.png",
-        f"{APP_URL}/itinerario/{itinerary_id}", f"{base}/api/share/itinerary/{itinerary_id}",
-    ))
+    return _itinerary_share_page(d)
 
 
 _IT_MONTHS_SHORT = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
