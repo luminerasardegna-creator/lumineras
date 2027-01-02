@@ -7,6 +7,7 @@ from urllib.parse import quote
 from pathlib import Path
 
 from seo_layout import APP, EMAIL, ORG, SITE, crumbs, e, fixed_path, layout, list_path
+from icone import icona
 
 AZIENDE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data" / "aziende.json").read_text(encoding="utf-8"))
 # proposte di Lumi, non ancora eventi: quando le aziende confermano la data si pubblica l'evento e la proposta si toglie da qui
@@ -124,10 +125,10 @@ def _pagina(a: dict) -> tuple:
     luoghi = "".join(f'<li{" class=base" if p.get("base") else ""}><strong>{e(p["name"])}</strong><span>{e(p["text"])}</span></li>' for p in a["places"])
     paesi = "".join(f'<a class="tasto chiaro" href="{list_path("it", s)}">Eventi a {e(nome)}</a>' for nome, s in a["towns"])
     punti = json.dumps([[p["lat"], p["lon"]] for p in a["places"] if not p.get("area")])
-    siti = "".join(f'<li><a href="{e(u)}">{e(nome)}</a></li>' for nome, u in [["Sito", a["website"]], *a["more"], ["Instagram", a["instagram"]], ["Facebook", a["facebook"]]] if u)
+    siti = "".join(f'<a class="tasto chiaro" href="{e(u)}"><span>{icona(i)}{e(nome)}</span></a>' for i, nome, u in [("sito", "Sito", a["website"]), *(("sito", *m) for m in a["more"]), ("instagram", "Instagram", a["instagram"]), ("facebook", "Facebook", a["facebook"])] if u)
     corpo = (f'<p class="briciole"><a href="/">Lumi</a> / <a href="{SU}">Partner del territorio</a></p>\n'
              f'<section class="azienda"><div>\n<h1>{e(a["name"])}</h1>\n<p class="motto">{e(a["kind"])}, {e(a["town"])}</p>\n'
-             f'<p class="tasti"><a class="tasto luce" href="{wa}">Scrivi su WhatsApp</a><a class="tasto chiaro" href="{APP}/map?azienda={a["id"]}">Vedi sulla mappa</a></p>\n</div>\n{trattino(a)}</section>\n'
+             f'<p class="tasti"><a class="tasto luce" href="{wa}"><span>{icona("whatsapp")}Scrivi su WhatsApp</span></a><a class="tasto chiaro" href="{APP}/map?azienda={a["id"]}">Vedi sulla mappa</a></p>\n</div>\n{trattino(a)}</section>\n'
              + (f'<div class="foto">{foto}</div>\n' if foto else "") + "".join(f'<p class="intro">{e(p)}</p>\n' for p in a["about"])
              + f'<h2>Cosa puoi fare</h2>\n<ul class="offerte">{offerte}</ul>\n'
              f'<h2>Cosa porta al territorio</h2>\n<ul class="porta">{"".join(f"<li>{e(g)}</li>" for g in a["grow"])}</ul>\n'
@@ -135,7 +136,7 @@ def _pagina(a: dict) -> tuple:
              f'<section class="vicini" data-punti="{e(punti)}" data-suoi="{e(" ".join(a["events"]))}"><div class="suoi" hidden><h2>I suoi eventi</h2>\n<ul class="righe"></ul></div><h2>Eventi in zona</h2>\n<ul class="righe" hidden></ul>\n<p class="tasti">{paesi}</p></section>\n'
              + proposte(a["id"]) + f'<h2>Contatti</h2>\n<dl><div><dt>Dove</dt><dd>{e(n["street"]) + ", " if n["street"] else ""}{n["zip"]} {e(n["town"])} ({n["province"]})</dd></div>'
              f'<div><dt>Telefono</dt><dd><a href="tel:{a["phone"]}">{numero}</a></dd></div>' + (f'<div><dt>Email</dt><dd><a href="mailto:{a["email"]}">{a["email"]}</a></dd></div>' if a["email"] else "") + '</dl>\n'
-             f'<ul class="siti">{siti}</ul>\n<script src="/aziende.js?v=4" defer></script>')
+             f'<p class="tasti">{siti}</p>\n<script src="/aziende.js?v=4" defer></script>')
     base = next(p for p in a["places"] if p.get("base"))
     dati = {"@context": "https://schema.org", "@type": "LocalBusiness", "name": a["name"], "description": a["summary"], "url": a["website"] or SITE + su, "mainEntityOfPage": SITE + su,
             "telephone": a["phone"], **({"email": a["email"]} if a["email"] else {}), "geo": {"@type": "GeoCoordinates", "latitude": base["lat"], "longitude": base["lon"]},
