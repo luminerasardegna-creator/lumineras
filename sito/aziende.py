@@ -115,7 +115,7 @@ def fai_aziende(scrivi):
     filtri = '<button class="tasto" type="button" data-servizio="" aria-pressed="true">Tutte</button>' + "".join(
         f'<button class="tasto" type="button" data-servizio="{k}" aria-pressed="false">{e(n)}</button>' for k, n in SERVIZI.items() if any(k in a["services"] for a in AZIENDE))
     corpo = ('<p class="briciole"><a href="/">Lumi</a></p>\n<h1>Aziende del territorio</h1>\n'
-             '<p class="intro">Sulla mappa di Lumi un evento è un punto. Un’azienda è un trattino: unisce i luoghi dove lavora e, quando lo tocchi, arriva agli eventi che ha intorno. Quando due aziende partecipano allo stesso evento, i trattini si incontrano lì.</p>\n'
+             '<p class="intro">Sulla mappa di Lumi un evento è un punto. Un’azienda è un filo: unisce i luoghi dove lavora e, quando lo tocchi, arriva agli eventi che ha intorno. Quando due aziende partecipano allo stesso evento, i fili si incontrano lì.</p>\n'
              f'<p class="tasti servizi" hidden>{filtri}</p>\n<ul class="schede">{schede}</ul>\n'
              + proposte() + f'<h2>Hai un’azienda in Sardegna?</h2>\n<p>Raccontaci che cosa fai e quali luoghi unisci. Pubblicare eventi resta gratuito per enti e associazioni.</p>\n<p class="tasti"><a class="tasto" href="{APP}/aziende">Lascia il tuo contatto</a>'
              f'<a class="tasto chiaro" href="{fixed_path("it", "publish")}">Segnala un evento</a></p>\n<script src="/aziende.js?v=3" defer></script>')

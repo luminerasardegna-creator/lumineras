@@ -55,31 +55,24 @@ function inquadra(){
   for(const r of costa){r.forEach((p,i)=>{const q=px(p);i?sagoma.lineTo(...q):sagoma.moveTo(...q)});sagoma.closePath()}
   luci.forEach(l=>[l.x,l.y]=px([l.lo,l.la]));posaRete();
 }
-/* ---------- la rete: ogni azienda è un trattino acceso che unisce i suoi luoghi, le aziende con un'idea o un evento insieme sono legate da puntini ---------- */
+/* ---------- la rete: ogni azienda è un filo che unisce i suoi luoghi, le aziende con un'idea o un evento insieme sono legate da un altro filo ---------- */
 const rete=JSON.parse(document.getElementById('rete')?.textContent||'{"aziende":[],"legami":[]}');
 function posaRete(){
   for(const a of rete.aziende){
     const q=a.punti.map(px),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,my=(Math.min(...ys)+Math.max(...ys))/2;
-    const k=Math.max(1,(a.corto?18:30)/Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)));   // da lontano sarebbe un puntino: almeno 30 pixel
+    const k=Math.max(1,(a.corto?13:22)/Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)));   // da lontano sarebbe un puntino: almeno 22 pixel
     a.q=q.map(p=>[mx+(p[0]-mx)*k,my+(p[1]-my)*k]);a.m=[mx,my];a.s=new Path2D();
     a.q.forEach((p,i)=>{const n=a.q[i+1];if(!i)a.s.moveTo(...p);else if(n)a.s.quadraticCurveTo(...p,(p[0]+n[0])/2,(p[1]+n[1])/2);else a.s.lineTo(...p)});
   }
 }
-const lungo=(q,k)=>{const d=q.slice(1).map((p,i)=>Math.hypot(p[0]-q[i][0],p[1]-q[i][1]));let r=k*d.reduce((a,b)=>a+b,0);for(let i=0;i<d.length;i++){if(r<=d[i]||i===d.length-1){const f=d[i]?r/d[i]:0;return [q[i][0]+(q[i+1][0]-q[i][0])*f,q[i][1]+(q[i+1][1]-q[i][1])*f]}r-=d[i]}};
 const lontano=(q,x,y)=>{let m=99;for(let i=0;i<q.length-1;i++){const [a,b]=q[i],u=q[i+1][0]-a,v=q[i+1][1]-b,k=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));m=Math.min(m,Math.hypot(x-a-k*u,y-b-k*v))}return m};
 let sopraA=null;
-function disegnaRete(t){
+// fili sottili, quasi invisibili, senza contorno né alone: così li vuole Lumi (2/1/2027), uguali nella web app
+function disegnaRete(){
   if(!rete.aziende[0]?.m)return;   // l'isola non è ancora misurata: un errore qui fermerebbe l'animazione
-  cx.lineCap=cx.lineJoin='round';
-  cx.strokeStyle='#fff0a6';cx.lineWidth=1.8;cx.globalAlpha=.75;cx.setLineDash([.1,5]);cx.lineDashOffset=fermo.matches?0:-t*5;
+  cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#fff6cf';cx.lineWidth=1;cx.globalAlpha=.42;
   for(const [i,j] of rete.legami){const [a,b]=[rete.aziende[i],rete.aziende[j]];cx.beginPath();cx.moveTo(...a.m);cx.quadraticCurveTo((a.m[0]+b.m[0])/2+(b.m[1]-a.m[1])*.25,(a.m[1]+b.m[1])/2-(b.m[0]-a.m[0])*.25,...b.m);cx.stroke()}
-  cx.setLineDash([]);
-  rete.aziende.forEach((a,i)=>{
-    const v=fermo.matches?1:.8+.2*Math.sin(t*1.6+i*2),g=a===sopraA?1.3:1;
-    cx.strokeStyle='#ffe88c';cx.globalAlpha=.16*v;cx.lineWidth=19*g;cx.stroke(a.s);cx.globalAlpha=.3*v;cx.lineWidth=11*g;cx.stroke(a.s);
-    cx.globalAlpha=1;cx.strokeStyle='#0d2a1f';cx.lineWidth=7*g;cx.stroke(a.s);cx.strokeStyle='#fffbe6';cx.lineWidth=4*g;cx.stroke(a.s);
-    if(!fermo.matches){const k=(Math.sin(t*.9+i*2)+1)/2,[x,y]=lungo(a.q,k);cx.drawImage(alone,x-15,y-15,30,30);cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,3.4,0,7);cx.fill()}
-  });
+  for(const a of rete.aziende){const su=a===sopraA;cx.globalAlpha=su?1:.6;cx.lineWidth=su?1.6:1;cx.stroke(a.s)}
   cx.globalAlpha=1;
 }
 const aziendaA=(x,y,max)=>{let m=max,k=null;for(const a of rete.aziende){const d=lontano(a.q,x,y);if(d<m){m=d;k=a}}return k&&{a:k,d:m}};
@@ -106,7 +99,7 @@ function disegna(t){
     cx.drawImage(alone,l.x-R,l.y-R,R*2,R*2);
     cx.fillStyle=on?'#fff':'#fff0a6';cx.beginPath();cx.arc(l.x,l.y,r*(on?1.4:1)*(.9+.1*v),0,7);cx.fill();
   }
-  disegnaRete(t);
+  disegnaRete();
   if(Z>=2.2){                                                  // da vicino compaiono i nomi, senza accavallarsi
     const occ=[];cx.font='500 13px "Spline Sans Mono",monospace';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#0d2a1f';cx.fillStyle='#fff0a6';
     for(const a of rete.aziende){const w=cx.measureText(a.nome).width,x=Math.min(Math.max(6,a.m[0]-w-16),W-w-6),y=a.m[1]-12;occ.push([x-8,x+w+8,y]);cx.strokeText(a.nome,x,y+4);cx.fillText(a.nome,x,y+4)}
@@ -126,7 +119,7 @@ function disegna(t){
   }
 }
 const vicina=(e,max)=>{const b=isola.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let m=max,k=null;for(const l of luci){const d=Math.hypot(l.x-x,l.y-y);if(d<m){m=d;k=l}}vicina.d=m;return k};
-// tra una luce e un trattino vince il più vicino
+// tra una luce e un filo vince il più vicino
 const qui=(e,max)=>{const b=isola.getBoundingClientRect(),l=vicina(e,max),d=vicina.d,a=aziendaA(e.clientX-b.left,e.clientY-b.top,Math.min(max,18));return a&&(!l||a.d<d)?{a:a.a}:{l}};
 isola.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){const q=qui(e,22);sopraA=q.a||null;sopra=q.l||null;isola.style.cursor=sopra||sopraA?'pointer':'';if(fermo.matches)disegna(0)}});
 isola.addEventListener('pointerleave',()=>{sopra=sopraA=null;if(fermo.matches)disegna(0)});
