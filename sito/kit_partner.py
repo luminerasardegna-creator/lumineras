@@ -1,5 +1,5 @@
 """Il kit di un'azienda partner: anteprima, post Instagram, email e WhatsApp.
-  python3 sito/kit_partner.py <id> [--app foto-della-web-app.png] [--a Nome] [--idea "Titolo: testo" ...]
+  python3 sito/kit_partner.py <id> [--app foto-della-web-app.png] [--a Nome] [--foto foto-per-il-post.jpg] [--idea "Titolo: testo" ...]
 Prima: la scheda in frontend/src/data/aziende.json e `python3 sito/genera.py`. Il kit finisce in /tmp/kit-<id>, non nel sito.
 `python3 sito/kit_partner.py --banner` rifà i banner «Partner di Lumi» in sito/img/partner.
 Non invia niente: email e messaggio si fanno approvare a Lumi."""
@@ -47,8 +47,17 @@ def banner(b):
                320, 96, QUI / "img" / "partner" / f"partner-di-lumi-{nome}.png", 2)
 
 
-def post(b, a: dict, dove: Path):
+def post(b, a: dict, dove: Path, foto: str = ""):
     corpo = len(a["name"])
+    if foto:   # una foto dell'azienda sopra, nome e filo sotto
+        tipo = {"jpg": "jpeg"}.get(Path(foto).suffix[1:].lower(), Path(foto).suffix[1:].lower())
+        scatta(b, f'<body style="width:1080px;height:1350px;background:#0d2a1f;color:#e6f2e4;display:flex;flex-direction:column">'
+                  f'<img src="{dentro(Path(foto), "image/" + tipo)}" style="width:1080px;height:780px;object-fit:cover;object-position:50% 72%;display:block">'
+                  f'<div style="flex:1;padding:44px 64px 52px;min-height:0;display:flex;flex-direction:column"><h1 style="font:900 {min(150, round(2050 / corpo))}px/1 D;color:#fff0a6;white-space:nowrap">{e(a["name"])}</h1>'
+                  f'<div style="flex:1;display:flex;gap:40px;min-height:0"><div style="flex:1;display:flex;flex-direction:column"><p style="font:500 32px/1.4 M;margin-top:14px">{e(a["kind"])}<br>{e(a["town"])}</p>'
+                  f'<div style="margin-top:auto;display:flex;align-items:center;gap:22px;font:500 27px/1.4 M"><img src="{LOGO}" style="flex:none;width:92px;height:92px;border-radius:18px;background:#e6f2e4;object-fit:contain"><div>Partner di Lumi<br><b style="color:#fff0a6">@luminerasardegna</b></div></div></div>'
+                  + (f'<style>.trattino text{{font-size:34px}}</style><div style="width:300px;align-self:flex-end;margin-bottom:-14px">{trattino(a)}</div>' if len(a["places"]) > 1 else "") + '</div></div>', 1080, 1350, dove)
+        return
     scatta(b, f'<body style="width:1080px;height:1350px;background:#0d2a1f;color:#e6f2e4;padding:84px;display:flex;flex-direction:column">'
               f'<div style="display:flex;align-items:center;gap:28px;font:500 34px/1.3 M"><img src="{LOGO}" style="width:120px;height:120px;border-radius:22px;background:#e6f2e4;object-fit:contain">Partner di Lumi,<br>la mappa degli eventi in Sardegna</div>'
               f'<h1 style="font:900 {170 if corpo < 12 else 136 if corpo < 18 else 118}px/.95 D;color:#fff0a6;margin-top:84px">{e(a["name"])}</h1><p style="font:500 36px/1.4 M;margin-top:28px">{e(a["kind"])}, {e(a["town"])}</p>'
@@ -111,6 +120,7 @@ if __name__ == "__main__":
     q.add_argument("--banner", action="store_true")
     q.add_argument("--app", default="")
     q.add_argument("--a", default="")
+    q.add_argument("--foto", default="", help="foto dell'azienda per il post, meglio l'originale")
     q.add_argument("--idea", action="append", default=[])
     o = q.parse_args()
     with sync_playwright() as p:
@@ -123,7 +133,7 @@ if __name__ == "__main__":
             kit = Path(f"/tmp/kit-{o.id}")
             kit.mkdir(exist_ok=True)
             anteprima(b, a, o.app, kit / "anteprima.png")
-            post(b, a, kit / "post-instagram.png")
+            post(b, a, kit / "post-instagram.png", o.foto)
             for nome, testo in testi(a, o.a, o.idea).items():
                 (kit / nome).write_text(testo, encoding="utf-8")
             print("\n".join(str(x) for x in sorted(kit.iterdir())))
