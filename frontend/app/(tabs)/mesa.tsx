@@ -5,14 +5,16 @@ import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useRouter, useFocusEffect } from "expo-router";
+import { useRouter, useFocusEffect, type Href } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT, INK, LIME, LUCE, ON_DARK, monoFont, mottoFont } from "@/src/theme";
-import { localeOf, ROME } from "@/src/eventTime";
+import { localeOf, ROME, romeDay } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { venuePicture } from "@/src/venue";
 import MesaShareCard from "@/src/components/MesaShareCard";
+import DropMenu from "@/src/components/DropMenu";
+import { THEMES, langNames, seatsText, tableName, themeIcon, themeName } from "@/src/tavoli";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
@@ -20,7 +22,23 @@ type Mesa = {
   datetime: string; seats_total: number; seats_taken: number;
   host_name: string; note: string; distance_km?: number;
   local_food?: boolean; sustainability_avg?: number; sustainability_count?: number;
+  title?: string; theme?: string; languages?: string[]; booked?: boolean; event_title?: string;
 };
+
+const WHENS = ["any", "today", "week", "weekend"] as const;
+type WhenKey = (typeof WHENS)[number];
+
+/** Is the table in that part of the calendar? Days are the Italian ones. */
+function inWhen(iso: string, w: WhenKey): boolean {
+  if (w === "any") return true;
+  const today = romeDay(new Date()), day = romeDay(iso);
+  const ahead = Math.round((Date.parse(day) - Date.parse(today)) / 86400000);
+  if (w === "today") return ahead === 0;
+  if (w === "week") return ahead >= 0 && ahead <= 7;
+  const now = new Date(today).getUTCDay();            // 0 = Sunday
+  const sunday = now === 0 ? 0 : 7 - now;             // days to the end of this weekend
+  return ahead <= sunday && ahead >= sunday - 2;      // Friday, Saturday, Sunday
+}
 
 const ISLAND = { lat: 40.07, lon: 8.98 };   // the middle of Sardinia
 const ISLAND_KM = 300;   // from any point, the whole island
@@ -69,6 +87,8 @@ export default function MesaScreen() {
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);   // null: we do not know where the person is
   const [radiusKm, setRadiusKm] = useState(ISLAND_KM);
   const [view, setView] = useState<"list" | "map">("list");
+  const [when, setWhen] = useState<WhenKey>("any");
+  const [theme, setTheme] = useState("");
   const [shareMesa, setShareMesa] = useState<Mesa | null>(null);
 
   useEffect(() => {
@@ -92,8 +112,32 @@ export default function MesaScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const mapHtml = useMemo(() => buildMesaMapHtml((loc || ISLAND).lat, (loc || ISLAND).lon, radiusKm, tables, !!loc), [loc, radiusKm, tables]);
+  const shown = useMemo(() => tables.filter((m) => inWhen(m.datetime, when) && (!theme || m.theme === theme)), [tables, when, theme]);
+  const mapHtml = useMemo(() => buildMesaMapHtml((loc || ISLAND).lat, (loc || ISLAND).lon, radiusKm, shown, !!loc), [loc, radiusKm, shown]);
+  const createTable = (key = "") => {
+    const page = key ? `/create-mesa?theme=${key}` : "/create-mesa";
+    router.push((user ? page : `/auth?next=${encodeURIComponent(page)}`) as Href);
+  };
   const openTable = (id: string) => router.push({ pathname: "/mesa/[id]", params: { id } });
+
+  // how it works: on top while there is nothing to choose from, under the tables otherwise
+  const intro = (
+    <View style={styles.introBox}>
+      <Text style={styles.introText}>{t(lang, "mesa_intro_1")}</Text>
+      {[1, 2, 3].map((n) => (
+        <View key={n} style={styles.step}>
+          <View style={styles.stepNum}><Text style={styles.stepNumText}>{n}</Text></View>
+          <Text style={[styles.introText, { flex: 1 }]}>{t(lang, `mesa_how_${n}`)}</Text>
+        </View>
+      ))}
+      <Text style={[styles.introText, styles.free]}>{t(lang, "mesa_free")}</Text>
+      <Pressable onPress={() => router.push("/community")} style={styles.communityBtn} testID="mesa-community-btn">
+        <Ionicons name="people-outline" size={18} color={BORDEAUX} />
+        <Text style={[styles.introText, { flex: 1, fontFamily: font(500) }]}>{t(lang, "com_open")}</Text>
+        <Ionicons name="chevron-forward" size={16} color={BORDEAUX} />
+      </Pressable>
+    </View>
+  );
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="mesa-screen">
@@ -114,6 +158,15 @@ export default function MesaScreen() {
           <Text style={styles.subtitle}>{t(lang, "mesa_subtitle")}</Text>
         </View>
       </View>
+
+      {tables.length > 0 && (
+        <View style={styles.filters}>
+          <DropMenu label={t(lang, when === "any" ? "mesa_when_all" : `mesa_when_${when}`)} lit={when !== "any"} style={styles.filter} testID="mesa-when"
+            items={WHENS.map((k) => ({ key: k, label: t(lang, `mesa_when_${k}`), on: when === k }))} onPick={(k) => setWhen(k as WhenKey)} />
+          <DropMenu label={theme ? themeName(lang, theme) : t(lang, "mesa_theme")} lit={!!theme} style={styles.filter} testID="mesa-theme"
+            items={[{ key: "", label: t(lang, "mesa_theme_any"), on: !theme }, ...THEMES.map((x) => ({ key: x.key, label: themeName(lang, x.key), on: theme === x.key, n: tables.filter((m) => m.theme === x.key).length }))]} onPick={setTheme} />
+        </View>
+      )}
 
       {view === "map" && loc && (
         <View style={styles.stepperRow}>
@@ -161,36 +214,56 @@ export default function MesaScreen() {
         </View>
       ) : (
         <FlatList
-          data={tables}
+          data={shown}
           keyExtractor={(m) => m.id}
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120, gap: spacing.md }}
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
-          ListHeaderComponent={
-            <View style={styles.introBox}>
-              <Text style={styles.introText}>{t(lang, "mesa_intro_1")}</Text>
-              <Text style={styles.introText}>{t(lang, "mesa_intro_2")}</Text>
-              <Pressable onPress={() => router.push("/community")} style={styles.communityBtn} testID="mesa-community-btn">
-                <Ionicons name="people-outline" size={18} color={BORDEAUX} />
-                <Text style={[styles.introText, { flex: 1, fontFamily: font(500) }]}>{t(lang, "com_open")}</Text>
-                <Ionicons name="chevron-forward" size={16} color={BORDEAUX} />
-              </Pressable>
-            </View>
-          }
+          ListHeaderComponent={tables.length ? undefined : intro}
+          ListFooterComponent={shown.length ? intro : undefined}
           ListEmptyComponent={
-            <View style={styles.centerPad}>
-              <Ionicons name="restaurant-outline" size={56} color={colors.muted} />
-              <Text style={styles.emptyText}>{t(lang, "mesa_empty")}</Text>
-            </View>
+            tables.length > 0 ? (
+              <View style={styles.centerPad}>
+                <Text style={styles.emptyText}>{t(lang, "mesa_empty_filter")}</Text>
+                <Pressable onPress={() => { setWhen("any"); setTheme(""); }} style={styles.communityBtn} testID="mesa-clear-filters">
+                  <Text style={[styles.introText, { fontFamily: font(500) }]}>{t(lang, "mesa_clear")}</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={{ gap: spacing.md }} testID="mesa-ideas">
+                <Text style={styles.ideasTitle}>{t(lang, "mesa_empty")}</Text>
+                <View style={styles.ideas}>
+                  {THEMES.map((x) => (
+                    <Pressable key={x.key} onPress={() => createTable(x.key)} style={styles.idea} accessibilityRole="button" testID={`mesa-idea-${x.key}`}>
+                      <Ionicons name={x.icon} size={24} color={BORDEAUX} />
+                      <Text style={styles.ideaText}>{themeName(lang, x.key)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            )
           }
           renderItem={({ item }) => {
             const dt = new Date(item.datetime);
             const full = item.seats_taken >= item.seats_total;
+            const name = tableName(lang, item), langs = langNames(item.languages);
             return (
               <Pressable onPress={() => openTable(item.id)} style={styles.card} testID={`mesa-card-${item.id}`}>
                 <Image source={venuePicture(item)} style={styles.cardImg} contentFit="cover" transition={150} />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle} numberOfLines={1}>{item.restaurant_name}</Text>
+                  <Text style={styles.cardTitle} numberOfLines={2}>{name}</Text>
+                  {name !== item.restaurant_name && (
+                    <View style={styles.metaRow}>
+                      <Ionicons name="location-outline" size={13} color={colors.onSurfaceTertiary} />
+                      <Text style={styles.metaText} numberOfLines={1}>{item.restaurant_name}</Text>
+                    </View>
+                  )}
+                  {!!item.event_title && (
+                    <View style={styles.metaRow}>
+                      <Ionicons name="ticket-outline" size={13} color={colors.onSurfaceTertiary} />
+                      <Text style={styles.metaText} numberOfLines={1}>{t(lang, "mesa_around")}: {item.event_title}</Text>
+                    </View>
+                  )}
                   <View style={styles.metaRow}>
                     <Ionicons name="calendar-outline" size={13} color={colors.onSurfaceTertiary} />
                     <Text style={styles.metaText}>{dt.toLocaleString(localeOf(lang), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", ...ROME })}</Text>
@@ -199,13 +272,25 @@ export default function MesaScreen() {
                     <Ionicons name="person-outline" size={13} color={colors.onSurfaceTertiary} />
                     <Text style={styles.metaText} numberOfLines={1}>{item.host_name}{item.distance_km != null ? ` · ${item.distance_km} km` : ""}</Text>
                   </View>
+                  {!!langs && (
+                    <View style={styles.metaRow}>
+                      <Ionicons name="chatbubbles-outline" size={13} color={colors.onSurfaceTertiary} />
+                      <Text style={styles.metaText} numberOfLines={1}>{langs}</Text>
+                    </View>
+                  )}
                   <View style={styles.seatsRow}>
                     <View style={[styles.seatsBadge, full && { backgroundColor: colors.surfaceTertiary }]}>
                       <Ionicons name="people-outline" size={13} color={full ? colors.muted : colors.success} />
                       <Text style={[styles.seatsText, { color: full ? colors.muted : colors.success }]}>
-                        {full ? t(lang, "mesa_full") : `${item.seats_taken}/${item.seats_total} ${t(lang, "mesa_seats")}`}
+                        {seatsText(lang, item)}
                       </Text>
                     </View>
+                    {item.booked ? (
+                      <View style={styles.leafBadge}><Ionicons name="checkmark-circle" size={12} color={colors.success} /><Text style={styles.leafText}>{t(lang, "mesa_booked")}</Text></View>
+                    ) : null}
+                    {item.theme && item.title ? (
+                      <View style={styles.themeBadge}><Ionicons name={themeIcon(item.theme) as any} size={12} color={BORDEAUX} /><Text style={[styles.leafText, { color: BORDEAUX }]}>{themeName(lang, item.theme)}</Text></View>
+                    ) : null}
                     {item.local_food ? (
                       <View style={styles.leafBadge}><Ionicons name="leaf" size={11} color={colors.success} /><Text style={styles.leafText}>{t(lang, "mesa_local_short")}</Text></View>
                     ) : null}
@@ -228,7 +313,7 @@ export default function MesaScreen() {
 
       <MesaShareCard mesa={shareMesa} visible={!!shareMesa} onClose={() => setShareMesa(null)} lang={lang} />
 
-      <Pressable onPress={() => router.push(user ? "/create-mesa" : "/auth?next=/create-mesa")} style={styles.fab} testID="mesa-fab-create">
+      <Pressable onPress={() => createTable()} accessibilityRole="button" accessibilityLabel={t(lang, "mesa_create")} style={styles.fab} testID="mesa-fab-create">
         <Ionicons name="add" size={30} color={INK} />
       </Pressable>
     </SafeAreaView>
@@ -271,6 +356,17 @@ const styles = StyleSheet.create({
   ratingText: { fontFamily: font(500), fontSize: 11, color: "#A63A5E" },
   fab: { position: "absolute", right: spacing.lg, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: "#E691A8", alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,240,166,0.7)", elevation: 6 },
   shareIconBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },
+  filters: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, width: "100%", maxWidth: 560 },
+  filter: { flex: 1 },
+  step: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  stepNum: { width: 26, height: 26, borderRadius: 13, backgroundColor: LUCE, alignItems: "center", justifyContent: "center" },
+  stepNumText: { fontFamily: font(600), fontSize: 14, color: INK },
+  free: { fontFamily: font(600) },
+  ideasTitle: { fontFamily: oswald(600), fontSize: 20, lineHeight: 26, color: INK, marginTop: spacing.md },
+  ideas: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  idea: { flexGrow: 1, flexBasis: "45%", minHeight: 84, padding: spacing.md, gap: 6, justifyContent: "center", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  ideaText: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: INK },
+  themeBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#FBE1E8", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
   introBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: BORDEAUX + "22", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.xs },
   communityBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, marginTop: spacing.xs, paddingVertical: 6, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: BORDEAUX + "55" },
   introText: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurface },

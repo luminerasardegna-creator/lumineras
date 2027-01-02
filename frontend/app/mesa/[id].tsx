@@ -16,6 +16,7 @@ import { Avatar } from "@/src/avatars";
 import { addToCalendarWeb, usesIcsFile } from "@/src/webCalendar";
 import OsmMapPreview from "@/src/components/OsmMapPreview";
 import { venuePicture } from "@/src/venue";
+import { ICEBREAKERS, langNames, seatsText, tableName, themeIcon, themeName } from "@/src/tavoli";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
@@ -24,6 +25,8 @@ type Mesa = {
   host_id: string; host_name: string; note: string;
   attendees: { id: string; name: string; avatar?: string | null }[];
   local_food?: boolean; sustainability_avg?: number; sustainability_count?: number; my_rating?: number | null;
+  title?: string; theme?: string; languages?: string[]; budget?: number; event_id?: string | null; event_title?: string;
+  booked?: boolean; waiting_count?: number; is_waiting?: boolean;
 };
 
 const LEAVE_HOURS = 8; // same limit as the server: after this only the organiser can be told
@@ -128,6 +131,21 @@ export default function MesaDetail() {
     if (r.ok) { setMesa(await r.json()); if (action === "leave") { setMessages([]); setDraft(""); } }
     else { const e = await r.json().catch(() => ({})); setErr(e.detail || "Errore"); }
     setActing(false);
+  };
+
+  // a question for the table, another one at every press
+  const [ice, setIce] = useState(() => Math.floor(Math.random() * ICEBREAKERS.length));
+
+  /** The waiting list of a full table, and the booking confirmed by the organiser. */
+  const tell = async (path: "wait" | "booked", body?: object) => {
+    if (!user) { router.push({ pathname: "/auth", params: { next: `/mesa/${id}` } }); return; }
+    setActing(true); setErr(null);
+    try {
+      const r = await apiFetch(`/api/mesa/${id}/${path}`, { method: "POST", ...(body ? { body: JSON.stringify(body) } : {}) });
+      if (r.ok) setMesa({ ...(await r.json()), my_rating: mesa?.my_rating });
+      else { const e = await r.json().catch(() => ({})); setErr(e.detail || t(lang, "pwd_error")); load(); }
+    } catch { setErr(t(lang, "pwd_error")); }
+    finally { setActing(false); }
   };
 
   const removeGuest = async (g: { id: string; name: string }) => {
@@ -255,6 +273,8 @@ export default function MesaDetail() {
   const dt = new Date(mesa.datetime);
   const LOCALE = localeOf(lang);
   const leaveUntil = new Date(dt.getTime() - LEAVE_HOURS * 60 * 60 * 1000);
+  const name = tableName(lang, mesa), langs = langNames(mesa.languages);
+  const past = dt.getTime() < Date.now();
   const canLeave = Date.now() < leaveUntil.getTime();
   // in the private tab the organiser always answers one person: picks the message first
   const needsPick = isHost && channel === "private" && !replyTo;
@@ -275,18 +295,69 @@ export default function MesaDetail() {
         <Image source={venuePicture(mesa)} style={styles.photoBanner} contentFit="cover" transition={200} testID="mesa-photo" />
         <OsmMapPreview lat={mesa.restaurant_lat} lon={mesa.restaurant_lon} zoom={16} height={120} borderRadius={radius.lg} style={styles.mapBanner} />
         <View style={styles.hero}>
-          <View style={styles.heroIcon}><Ionicons name="restaurant" size={28} color={colors.moodFood} /></View>
-          <Text style={styles.restName}>{mesa.restaurant_name}</Text>
+          <View style={styles.heroIcon}><Ionicons name={themeIcon(mesa.theme) as any} size={28} color={colors.moodFood} /></View>
+          <Text style={styles.restName}>{name}</Text>
+          {!!mesa.title && !!mesa.theme && <Text style={styles.themeText}>{themeName(lang, mesa.theme)}</Text>}
+          {name !== mesa.restaurant_name && <Text style={styles.venueText}>{mesa.restaurant_name}</Text>}
           {!!mesa.restaurant_address && <Text style={styles.meta}>{mesa.restaurant_address}</Text>}
         </View>
 
         <View style={styles.infoCard}>
           <Row icon="calendar-outline" text={upFirst(dt.toLocaleString(localeOf(lang), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", ...ROME }))} />
           <Row icon="person-outline" text={`${t(lang, "mesa_host")}: ${mesa.host_name}`} />
-          <Row icon="people-outline" text={`${mesa.seats_taken}/${mesa.seats_total} ${t(lang, "mesa_seats")}`} />
+          <Row icon="people-outline" text={`${mesa.seats_taken}/${mesa.seats_total} ${t(lang, "mesa_seats")} · ${seatsText(lang, mesa)}`} />
+          {!!langs && <Row icon="chatbubbles-outline" text={langs} />}
+          {!!mesa.budget && <Row icon="wallet-outline" text={`${t(lang, "mesa_budget")}: ${t(lang, `mesa_budget_${mesa.budget}`)}`} />}
+          {(mesa.waiting_count || 0) > 0 && <Row icon="hourglass-outline" text={`${t(lang, "mesa_wait_n")}: ${mesa.waiting_count}`} />}
+          {!!mesa.event_id && (
+            <Pressable onPress={() => router.push({ pathname: "/event/[id]", params: { id: String(mesa.event_id) } })} accessibilityRole="link" testID="mesa-event-link">
+              <Row icon="ticket-outline" text={`${t(lang, "mesa_around")}: ${mesa.event_title}`} accent />
+            </Pressable>
+          )}
           <Pressable onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${mesa.restaurant_lat}&mlon=${mesa.restaurant_lon}#map=17/${mesa.restaurant_lat}/${mesa.restaurant_lon}`)} testID="mesa-map-link">
             <Row icon="map-outline" text={t(lang, "mesa_open_map")} accent />
           </Pressable>
+        </View>
+
+        {(mesa.booked || !past) && (
+        <View style={[styles.bookBox, mesa.booked && styles.bookBoxYes]} testID="mesa-booked">
+          <Ionicons name={mesa.booked ? "checkmark-circle" : "call-outline"} size={20} color={mesa.booked ? colors.success : INK} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={styles.bookText}>{t(lang, mesa.booked ? "mesa_booked_yes" : "mesa_booked_no")}</Text>
+            {isHost && !past && (
+              <Pressable onPress={() => tell("booked", { booked: !mesa.booked })} disabled={acting} accessibilityRole="button" style={mesa.booked ? styles.undoBtn : styles.bookBtn} testID="mesa-booked-btn">
+                <Text style={mesa.booked ? styles.undoText : styles.bookBtnText}>{t(lang, mesa.booked ? "mesa_booked_undo" : "mesa_booked_set")}</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+        )}
+
+        {!!mesa.note && (
+          <View style={styles.noteBox}>
+            <Text style={styles.noteText}>{mesa.note}</Text>
+          </View>
+        )}
+
+        <Text style={styles.sectionTitle}>{t(lang, "mesa_attendees")} · {mesa.attendees.length}</Text>
+        {!user && mesa.attendees.length > 0 && (
+          <Pressable onPress={() => router.push("/auth")}><Text style={styles.chatHint}>{t(lang, "names_login")}</Text></Pressable>
+        )}
+        <View style={styles.attendees}>
+          {mesa.attendees.map((a) => (
+            <View key={a.id} style={styles.attendee}>
+              <Pressable disabled={!user || a.id.startsWith("anon-")} onPress={() => router.push({ pathname: "/utente/[id]", params: { id: a.id } })} style={styles.attendeeInfo} testID={`attendee-${a.id}`}>
+                <Avatar avatar={a.avatar} name={a.name} size={36} />
+                {!!a.name && <Text style={styles.attendeeName} numberOfLines={1}>{a.name}{a.id === mesa.host_id ? " ⭐" : ""}</Text>}
+              </Pressable>
+              {canManage && a.id !== mesa.host_id && (
+                <Pressable onPress={() => removeGuest(a)} disabled={acting} hitSlop={6} style={styles.removeBtn} accessibilityRole="button" accessibilityLabel={`${t(lang, "mesa_remove")}: ${a.name}`} testID={`remove-${a.id}`}>
+                  <Ionicons name="person-remove-outline" size={16} color={colors.error} />
+                  <Text style={styles.removeText}>{t(lang, "mesa_remove")}</Text>
+                </Pressable>
+              )}
+            </View>
+          ))}
         </View>
 
         <View style={styles.ecoCard} testID="mesa-eco-card">
@@ -360,32 +431,6 @@ export default function MesaDetail() {
           <Ionicons name="information-circle-outline" size={18} color="#1F5697" />
           <Text style={styles.disclaimerText}>{t(lang, "mesa_disclaimer")}</Text>
         </View>
-        {!!mesa.note && (
-          <View style={styles.noteBox}>
-            <Text style={styles.noteText}>{mesa.note}</Text>
-          </View>
-        )}
-
-        <Text style={styles.sectionTitle}>{t(lang, "mesa_attendees")} · {mesa.attendees.length}</Text>
-        {!user && mesa.attendees.length > 0 && (
-          <Pressable onPress={() => router.push("/auth")}><Text style={styles.chatHint}>{t(lang, "names_login")}</Text></Pressable>
-        )}
-        <View style={styles.attendees}>
-          {mesa.attendees.map((a) => (
-            <View key={a.id} style={styles.attendee}>
-              <Pressable disabled={!user || a.id.startsWith("anon-")} onPress={() => router.push({ pathname: "/utente/[id]", params: { id: a.id } })} style={styles.attendeeInfo} testID={`attendee-${a.id}`}>
-                <Avatar avatar={a.avatar} name={a.name} size={36} />
-                {!!a.name && <Text style={styles.attendeeName} numberOfLines={1}>{a.name}{a.id === mesa.host_id ? " ⭐" : ""}</Text>}
-              </Pressable>
-              {canManage && a.id !== mesa.host_id && (
-                <Pressable onPress={() => removeGuest(a)} disabled={acting} hitSlop={6} style={styles.removeBtn} accessibilityRole="button" accessibilityLabel={`${t(lang, "mesa_remove")}: ${a.name}`} testID={`remove-${a.id}`}>
-                  <Ionicons name="person-remove-outline" size={16} color={colors.error} />
-                  <Text style={styles.removeText}>{t(lang, "mesa_remove")}</Text>
-                </Pressable>
-              )}
-            </View>
-          ))}
-        </View>
 
         {err && <Text style={styles.errorText}>{err}</Text>}
 
@@ -431,6 +476,16 @@ export default function MesaDetail() {
                 <Ionicons name="close" size={14} color={colors.onSurfaceTertiary} />
               </Pressable>
             )}
+            {channel === "group" && (
+              <View style={styles.iceBox} testID="mesa-ice">
+                <Text style={styles.iceTitle}>{t(lang, "mesa_ice")}</Text>
+                <Text style={styles.iceText}>{t(lang, ICEBREAKERS[ice])}</Text>
+                <View style={styles.iceRow}>
+                  <Pressable onPress={() => setDraft(t(lang, ICEBREAKERS[ice]))} style={styles.bookBtn} accessibilityRole="button" testID="mesa-ice-send"><Text style={styles.bookBtnText}>{t(lang, "mesa_ice_send")}</Text></Pressable>
+                  <Pressable onPress={() => setIce((n) => (n + 1) % ICEBREAKERS.length)} style={styles.undoBtn} accessibilityRole="button" testID="mesa-ice-next"><Text style={styles.undoText}>{t(lang, "mesa_ice_next")}</Text></Pressable>
+                </View>
+              </View>
+            )}
             <View style={styles.chatInputInline}>
               <TextInput
                 value={draft}
@@ -474,6 +529,13 @@ export default function MesaDetail() {
               </Pressable>
             </View>
           )
+        ) : full && !past ? (
+          <View style={{ gap: 6 }} testID="mesa-wait">
+            <Text style={styles.leaveHint}>{mesa.is_waiting ? t(lang, "mesa_wait_on") : t(lang, "mesa_full")}</Text>
+            <Pressable onPress={() => tell("wait")} disabled={acting} accessibilityRole="button" style={[mesa.is_waiting ? styles.writeHostBtn : styles.joinBtn, acting && { opacity: 0.6 }]} testID="mesa-wait-btn">
+              <Text style={mesa.is_waiting ? styles.writeHostText : styles.joinText}>{t(lang, mesa.is_waiting ? "mesa_wait_off" : "mesa_wait")}</Text>
+            </Pressable>
+          </View>
         ) : (
           <Pressable onPress={() => act("join")} disabled={acting || full} style={[styles.joinBtn, (acting || full) && { opacity: 0.5 }]} testID="mesa-join-btn">
             {acting ? <ActivityIndicator color="#fff" /> : <Text style={styles.joinText}>{full ? t(lang, "mesa_full") : t(lang, "mesa_join")}</Text>}
@@ -493,6 +555,19 @@ const Row = ({ icon, text, accent }: { icon: any; text: string; accent?: boolean
 );
 
 const styles = StyleSheet.create({
+  themeText: { fontFamily: font(500), fontSize: 14, color: BORDEAUX },
+  venueText: { fontFamily: font(600), fontSize: 16, color: INK, textAlign: "center" },
+  bookBox: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start", backgroundColor: LUCE, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.md },
+  bookBoxYes: { backgroundColor: colors.success + "18" },
+  bookText: { fontFamily: font(500), fontSize: 15, lineHeight: 21, color: INK },
+  bookBtn: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: WINE },
+  bookBtnText: { fontFamily: font(600), fontSize: 14, color: "#FFFFFF" },
+  undoBtn: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm },
+  undoText: { fontFamily: font(500), fontSize: 14, color: INK, textDecorationLine: "underline" },
+  iceBox: { backgroundColor: LIME, borderRadius: radius.lg, padding: spacing.md, gap: 6, marginTop: spacing.md },
+  iceTitle: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
+  iceText: { fontFamily: accentFont(), fontSize: 18, lineHeight: 24, color: INK },
+  iceRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FBE1E8", borderRadius: 12, padding: 12, marginVertical: 12 },
   disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: colors.onSurface },
   container: { flex: 1, backgroundColor: colors.surface },

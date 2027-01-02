@@ -287,6 +287,10 @@ class ConfirmDraftsIn(BaseModel):
 Moment = datetime   # inside a class that has a field called "datetime", the name of the type is hidden
 
 
+MesaTheme = Literal["", "sarda", "vino", "lingue", "cammini", "musica", "libri", "giochi", "arrivi"]
+MesaLang = Literal["it", "sc", "en", "de", "fr", "es"]   # sc = Sardinian
+
+
 class MesaCreate(BaseModel):
     restaurant_name: str = Field(min_length=1)
     restaurant_lat: float
@@ -298,6 +302,11 @@ class MesaCreate(BaseModel):
     seats_total: int = Field(ge=2, le=20)
     note: str = ""
     local_food: bool = False
+    title: str = Field(default="", max_length=60)
+    theme: MesaTheme = ""
+    languages: List[MesaLang] = Field(default=[], max_length=6)
+    budget: int = Field(default=0, ge=0, le=3)   # 0 = not said, 1 = up to 15 EUR, 2 = 15-30, 3 = over 30
+    event_id: Optional[str] = Field(default=None, max_length=120)
 
 
 class MesaOut(BaseModel):
@@ -321,6 +330,15 @@ class MesaOut(BaseModel):
     sustainability_avg: float = 0
     sustainability_count: int = 0
     my_rating: Optional[int] = None
+    title: str = ""
+    theme: str = ""
+    languages: List[str] = []
+    budget: int = 0
+    event_id: Optional[str] = None
+    event_title: str = ""
+    booked: bool = False        # the organiser says the restaurant has confirmed
+    waiting_count: int = 0
+    is_waiting: bool = False
 
 
 
@@ -742,6 +760,7 @@ async def _leave_all_tables(user: dict):
             if upcoming:
                 await _notify([d["host_id"]], "mesa_leave", "Un partecipante si è cancellato",
                               f'{who} ha lasciato "{name}". Ora siete in {len(others)}: avvisa il ristorante.', d["id"])
+                await _seat_free(d)
 
 
 @api.delete("/auth/me")
@@ -750,6 +769,7 @@ async def delete_account(user: dict = Depends(get_current_user)):
     uid = user["id"]
     await _drop_photos(user)
     await db.photo_reports.delete_many({"$or": [{"user_id": uid}, {"reporter_id": uid}]})
+    await db.mesa.update_many({"waiting_ids": uid}, {"$pull": {"waiting_ids": uid}})
     await _leave_all_tables(user)
     await db.mesa_ratings.delete_many({"user_id": uid})
     await db.favorites.delete_many({"user_id": uid})
@@ -2962,6 +2982,9 @@ async def _nick_mesa(doc: dict) -> dict:
 def _mesa_out(doc: dict, viewer: Optional[dict] = None, public: bool = False) -> dict:
     doc.pop("_id", None)
     doc.pop("removed_ids", None)
+    waiting = doc.pop("waiting_ids", None) or []   # who waits is nobody's business: only how many
+    doc["waiting_count"] = len(waiting)
+    doc["is_waiting"] = bool(viewer and viewer["id"] in waiting)
     if public and not viewer:
         # names of the people at a table are shown only to registered users
         doc["attendees"] = [{"id": f"anon-{i}", "name": ""} for i, _ in enumerate(doc.get("attendees", []))]
@@ -2976,9 +2999,13 @@ def _mesa_out(doc: dict, viewer: Optional[dict] = None, public: bool = False) ->
 
 @api.get("/mesa", response_model=List[MesaOut])
 async def list_mesa(lat: Optional[float] = None, lon: Optional[float] = None, radius_km: float = 100,
+                    event_id: Optional[str] = None,
                     user: Optional[dict] = Depends(get_current_user_optional)):
     now = datetime.now(timezone.utc).isoformat()
-    docs = await db.mesa.find({"datetime": {"$gte": now}}, {"_id": 0}).sort("datetime", 1).to_list(300)
+    q: dict = {"datetime": {"$gte": now}}
+    if event_id:
+        q["event_id"] = event_id
+    docs = await db.mesa.find(q, {"_id": 0}).sort("datetime", 1).to_list(300)
     out = []
     for d in docs:
         if lat is not None and lon is not None:
@@ -3021,6 +3048,11 @@ async def _mesa_confirm(user: dict, mesa: dict):
 async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
     mid = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
+    event = None
+    if body.event_id:
+        event = await db.events.find_one({"id": body.event_id, "status": "approved"}, {"_id": 0, "id": 1, "title_it": 1})
+        if not event:
+            raise HTTPException(404, "Evento non trovato")
     doc = {
         "id": mid,
         "restaurant_name": body.restaurant_name,
@@ -3033,6 +3065,13 @@ async def create_mesa(body: MesaCreate, user: dict = Depends(get_current_user)):
         "seats_total": body.seats_total,
         "note": body.note,
         "local_food": body.local_food,
+        "title": body.title.strip(),
+        "theme": body.theme,
+        "languages": list(dict.fromkeys(body.languages)),
+        "budget": body.budget,
+        "event_id": event["id"] if event else None,
+        "event_title": (event.get("title_it") or "") if event else "",
+        "booked": False,
         "sustainability_avg": 0,
         "sustainability_count": 0,
         "host_id": user["id"],
@@ -3102,14 +3141,74 @@ async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
         raise HTTPException(403, "L'organizzatore ti ha tolto da questo tavolo: scegline un altro")
     if len(attendees) >= d["seats_total"]:
         raise HTTPException(400, "Tavolo al completo")
-    attendees.append({"id": user["id"], "name": user["name"]})
-    await db.mesa.update_one({"id": mesa_id}, {"$set": {"attendees": attendees}})
+    me = {"id": user["id"], "name": user["name"]}
+    # the last seat goes to one person only, also when two press together (everyone waiting hears of a free seat at once)
+    got = await db.mesa.update_one(
+        {"id": mesa_id, "attendees.id": {"$ne": user["id"]}, f"attendees.{d['seats_total'] - 1}": {"$exists": False}},
+        {"$push": {"attendees": me}, "$pull": {"waiting_ids": user["id"]}})
+    if not got.modified_count:
+        raise HTTPException(400, "Tavolo al completo")
+    attendees.append(me)
     d["attendees"] = attendees
+    d["waiting_ids"] = [w for w in d.get("waiting_ids", []) if w != user["id"]]
     # notify existing attendees (everyone already at the table) that someone joined
     others = [a["id"] for a in attendees if a["id"] != user["id"]]
     await _notify(others, "mesa_join", "Nuovo partecipante", f'{(await display_of(user["id"]))["name"]} si è unito a "{d.get("restaurant_name","")}"', mesa_id)
     asyncio.create_task(_mesa_confirm(user, d))
     return _mesa_out(await _nick_mesa(d))
+
+
+async def _seat_free(mesa: dict):
+    """A seat is free again: tell everyone who is waiting. The first who joins takes it."""
+    if _aware(datetime.fromisoformat(mesa["datetime"])) < datetime.now(timezone.utc):
+        return
+    await _notify(mesa.get("waiting_ids", []), "mesa_seat", "Si è liberato un posto",
+                  f'C\'è di nuovo posto da "{mesa.get("restaurant_name", "")}", {_when_it(mesa["datetime"])}. Il primo che si unisce lo prende.', mesa["id"])
+
+
+@api.post("/mesa/{mesa_id}/wait", response_model=MesaOut)
+async def wait_for_seat(mesa_id: str, user: dict = Depends(get_current_user)):
+    """Waiting list of a full table. Calling it again takes the person off the list."""
+    d = await db.mesa.find_one({"id": mesa_id})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    waiting = d.get("waiting_ids", [])
+    if user["id"] in waiting:
+        await db.mesa.update_one({"id": mesa_id}, {"$pull": {"waiting_ids": user["id"]}})
+        d["waiting_ids"] = [w for w in waiting if w != user["id"]]
+        return _mesa_out(await _nick_mesa(d), user)
+    if _aware(datetime.fromisoformat(d["datetime"])) < datetime.now(timezone.utc):
+        raise HTTPException(400, "Questo tavolo è già passato")
+    if await _is_attendee(d, user["id"]):
+        raise HTTPException(400, "Sei gia iscritto")
+    if user["id"] in d.get("removed_ids", []):
+        raise HTTPException(403, "L'organizzatore ti ha tolto da questo tavolo: scegline un altro")
+    if len(d.get("attendees", [])) < d["seats_total"]:
+        raise HTTPException(400, "C'è ancora posto: puoi unirti subito")
+    await db.mesa.update_one({"id": mesa_id}, {"$addToSet": {"waiting_ids": user["id"]}})
+    d["waiting_ids"] = waiting + [user["id"]]
+    return _mesa_out(await _nick_mesa(d), user)
+
+
+class BookedIn(BaseModel):
+    booked: bool
+
+
+@api.post("/mesa/{mesa_id}/booked", response_model=MesaOut)
+async def mesa_booked(mesa_id: str, body: BookedIn, user: dict = Depends(get_current_user)):
+    """The organiser called the restaurant and the table is booked: whoever comes alone knows it is real."""
+    d = await db.mesa.find_one({"id": mesa_id})
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    if d["host_id"] != user["id"]:
+        raise HTTPException(403, "Solo chi organizza può confermare la prenotazione")
+    if bool(d.get("booked")) != body.booked:
+        await db.mesa.update_one({"id": mesa_id}, {"$set": {"booked": body.booked}})
+        d["booked"] = body.booked
+        if body.booked:
+            await _notify([a["id"] for a in d.get("attendees", []) if a["id"] != user["id"]], "mesa_booked", "Tavolo prenotato",
+                          f'"{d.get("restaurant_name", "")}" ha confermato: {_when_it(d["datetime"])}.', mesa_id)
+    return _mesa_out(await _nick_mesa(d), user)
 
 
 # guests can leave on their own until this many hours before the meal
@@ -3134,6 +3233,7 @@ async def leave_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     left = len(d["attendees"])
     await _notify([d["host_id"]], "mesa_leave", "Un partecipante si è cancellato",
                   f'{(await display_of(user["id"]))["name"]} ha lasciato "{d.get("restaurant_name", "")}". Ora siete in {left}: avvisa il ristorante.', mesa_id)
+    await _seat_free(d)
     return _mesa_out(await _nick_mesa(d))
 
 
@@ -3153,6 +3253,7 @@ async def remove_from_mesa(mesa_id: str, guest_id: str, user: dict = Depends(get
     d["attendees"] = [a for a in d.get("attendees", []) if a["id"] != guest_id]
     await _notify([guest_id], "mesa_removed", "Non sei più al tavolo",
                   f'L\'organizzatore ha liberato il tuo posto a "{d.get("restaurant_name", "")}".', mesa_id)
+    await _seat_free(d)
     return _mesa_out(await _nick_mesa(d))
 
 
@@ -3166,6 +3267,10 @@ class MesaUpdate(BaseModel):
     seats_total: Optional[int] = Field(default=None, ge=2, le=20)
     note: Optional[str] = None
     local_food: Optional[bool] = None
+    title: Optional[str] = Field(default=None, max_length=60)
+    theme: Optional[MesaTheme] = None
+    languages: Optional[List[MesaLang]] = Field(default=None, max_length=6)
+    budget: Optional[int] = Field(default=None, ge=0, le=3)
 
 
 def _when_it(iso: str) -> str:
@@ -3202,6 +3307,14 @@ async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_c
         upd["note"] = body.note
     if body.local_food is not None:
         upd["local_food"] = body.local_food
+    if body.title is not None:
+        upd["title"] = body.title.strip()
+    if body.theme is not None:
+        upd["theme"] = body.theme
+    if body.languages is not None:
+        upd["languages"] = list(dict.fromkeys(body.languages))
+    if body.budget is not None:
+        upd["budget"] = body.budget
     if body.seats_total is not None:
         taken = len(d.get("attendees", []))
         if body.seats_total < taken:
@@ -3216,6 +3329,11 @@ async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_c
         if moved or before["restaurant_name"] != d["restaurant_name"]:
             await _notify([a["id"] for a in d.get("attendees", []) if a["id"] != user["id"]], "mesa_changed", "Il tavolo è cambiato",
                           f'Ora è da "{d["restaurant_name"]}", {_when_it(d["datetime"])}. Se non puoi più, libera il posto.', mesa_id)
+            if d.get("booked"):   # the restaurant confirmed something else
+                await db.mesa.update_one({"id": mesa_id}, {"$set": {"booked": False}})
+                d["booked"] = False
+        if before["seats_total"] <= len(d.get("attendees", [])) < d["seats_total"]:
+            await _seat_free(d)
     return _mesa_out(await _nick_mesa(d))
 
 

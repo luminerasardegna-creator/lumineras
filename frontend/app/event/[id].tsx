@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextI
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor, TITLE, INK, LUCE, ON_DARK, monoFont, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { confirmDeleteEvent } from "@/src/deletedEvents";
@@ -15,6 +15,7 @@ import AdultAsk from "@/src/components/AdultAsk";
 import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
 import { eventLink } from "@/src/shareLinks";
+import { seatsText, tableName, type TableWords } from "@/src/tavoli";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -33,6 +34,7 @@ export default function EventDetail() {
   const [aiLoading, setAiLoading] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
 
+  const [around, setAround] = useState<(TableWords & { id: string; datetime: string })[]>([]);   // Sa Mesa tables around this event
   const [askAdult, setAskAdult] = useState(false);
   const [reported, setReported] = useState<Reported | null>(null);
 
@@ -100,6 +102,12 @@ export default function EventDetail() {
           if (po.ok) setPois(await po.json());
         } catch { /* silent */ }
       })();
+      (async () => {
+        try {
+          const tb = await apiFetch(`/api/mesa?event_id=${encodeURIComponent(String(id))}`);
+          if (tb.ok) setAround(await tb.json());
+        } catch { /* silent */ }
+      })();
       loadMessages().catch(() => {});
     })();
   }, [id, apiFetch, loadMessages]);
@@ -131,6 +139,11 @@ export default function EventDetail() {
   const hasPlace = known || !!event.location_name;
   const takeMe = () => openOut(`https://www.google.com/maps/dir/?api=1&destination=${known ? `${event.latitude},${event.longitude}` : encodeURIComponent(named)}`);
   const paragraphs = (x: string) => inParagraphs(x).map((p, i) => <Text key={i} style={[styles.desc, i > 0 && { marginTop: spacing.md }]}>{p}</Text>);
+  const over = last < romeDay(new Date());
+  const openTable = () => {
+    const page = `/create-mesa?eventId=${encodeURIComponent(event.id)}`;
+    router.push((user ? page : `/auth?next=${encodeURIComponent(page)}`) as Href);
+  };
   const site = event.ticket_link || event.source_url;
 
   const shareEvent = () => setShareOpen(true);
@@ -236,6 +249,25 @@ export default function EventDetail() {
                 </Pressable>
               )}
             </>
+          )}
+
+          {!over && (
+            <View style={styles.mesaBox} testID="event-mesa">
+              <Text style={styles.mesaTitle}>{t(lang, "mesa_ev_title")}</Text>
+              <Text style={styles.mesaSub}>{t(lang, "mesa_ev_sub")}</Text>
+              {around.map((m) => (
+                <Pressable key={m.id} onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: m.id } })} style={styles.mesaRow} accessibilityRole="link" testID={`event-mesa-${m.id}`}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.mesaName} numberOfLines={1}>{tableName(lang as Lang, m)}</Text>
+                    <Text style={styles.mesaMeta}>{new Date(m.datetime).toLocaleString(localeOf(lang), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", ...ROME })} · {seatsText(lang as Lang, m)}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={INK} />
+                </Pressable>
+              ))}
+              <Pressable onPress={openTable} style={styles.doBtn} accessibilityRole="button" testID="event-open-table">
+                <Ionicons name="restaurant-outline" size={18} color={INK} /><Text style={styles.doText}>{t(lang, "mesa_ev_open")}</Text>
+              </Pressable>
+            </View>
           )}
 
           {event.source_name ? (
@@ -381,6 +413,12 @@ const InfoItem = ({ icon, primary, secondary }: { icon: any; primary: string; se
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
+  mesaBox: { backgroundColor: "#FCEFF2", borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, marginTop: spacing.lg },
+  mesaTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE },
+  mesaSub: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: INK },
+  mesaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: "#FFFFFF" },
+  mesaName: { fontFamily: font(600), fontSize: 15, color: INK },
+  mesaMeta: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: colors.onSurfaceTertiary },
   doRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   doBtn: { flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: INK, backgroundColor: "#FFFFFF" },
   doText: { fontFamily: font(600), fontSize: 15, color: INK },

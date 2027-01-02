@@ -10,9 +10,11 @@ import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, WINE, LIME, INK } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { useNeedsLogin } from "@/src/needs-login";
-import { upFirst, romeDate, romeDay, romeTime } from "@/src/eventTime";
+import { upFirst, romeDate, romeDay, romeTime, hasTime, lastDay as lastDayOf } from "@/src/eventTime";
 import { isoDay } from "@/src/components/MonthCalendar";
-import { t } from "@/src/i18n";
+import { t, localizedTitle } from "@/src/i18n";
+import DropMenu from "@/src/components/DropMenu";
+import { TABLE_LANGS, THEMES, langNames, themeName } from "@/src/tavoli";
 
 type Rest = { id: string; name: string; latitude: number; longitude: number; address: string; distance_km: number; cuisine?: string };
 
@@ -25,7 +27,7 @@ const MAX_DAYS_AHEAD = 365;
 export default function CreateMesaScreen() {
   const router = useRouter();
   const { lang, apiFetch } = useAuth();
-  const { editId } = useLocalSearchParams<{ editId?: string }>();
+  const { editId, eventId, theme: wanted } = useLocalSearchParams<{ editId?: string; eventId?: string; theme?: string }>();
   const isEdit = !!editId;
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);   // null: we do not know where the person is
   const [restaurants, setRestaurants] = useState<Rest[]>([]);
@@ -42,6 +44,12 @@ export default function CreateMesaScreen() {
   const [seats, setSeats] = useState(4);
   const [note, setNote] = useState("");
   const [localFood, setLocalFood] = useState(false);
+  const [title, setTitle] = useState("");
+  const [theme, setTheme] = useState(THEMES.some((x) => x.key === wanted) ? String(wanted) : "");
+  const [chosenLangs, setLangs] = useState<string[] | null>(null);
+  const langs = chosenLangs ?? [lang];   // until they choose: the language they use LUMI in
+  const [budget, setBudget] = useState(0);
+  const [event, setEvent] = useState<any>(null);   // the event the table is around
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -56,6 +64,10 @@ export default function CreateMesaScreen() {
       setSeats(m.seats_total);
       setNote(m.note || "");
       setLocalFood(!!m.local_food);
+      setTitle(m.title || "");
+      setTheme(m.theme || "");
+      setLangs(m.languages || []);
+      setBudget(m.budget || 0);
       const clock = romeTime(m.datetime), md = new Date(`${romeDay(m.datetime)}T12:00:00`);
       setDay(startOfDay(md));
       setMonth(new Date(md.getFullYear(), md.getMonth(), 1));
@@ -65,7 +77,29 @@ export default function CreateMesaScreen() {
     })();
   }, [editId, apiFetch]);
 
+  // A table around an event: its day, a meal before the evening ones, and the venues near it
   useEffect(() => {
+    if (!eventId || editId) return;
+    (async () => {
+      const r = await apiFetch(`/api/events/${eventId}`);
+      if (!r.ok) return;
+      const ev = await r.json();
+      setEvent(ev);
+      const today = isoDay(new Date()), first = romeDay(ev.start_datetime);
+      const d = new Date(`${first < today && lastDayOf(ev.start_datetime, ev.end_datetime) >= today ? today : first}T12:00:00`);
+      setDay(startOfDay(d));
+      setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+      const begins = hasTime(ev.start_datetime) ? Number(romeTime(ev.start_datetime).slice(0, 2)) : 0;
+      const at = begins >= 20 ? begins - 2 : begins >= 15 ? 20 : 13;
+      setHour(at);
+      setCustomTime(TIME_SLOTS.includes(at) ? "" : `${at}:00`);
+      // 40.558, 8.318 means "position unknown"
+      if (typeof ev.latitude === "number" && !(Math.abs(ev.latitude - 40.558) < 1e-6 && Math.abs(ev.longitude - 8.318) < 1e-6)) setLoc({ lat: ev.latitude, lon: ev.longitude });
+    })();
+  }, [eventId, editId, apiFetch]);
+
+  useEffect(() => {
+    if (eventId) return;   // the venues are looked for near the event
     (async () => {
       try {
         // ask for the position (before it only checked, so most people stayed on the default place)
@@ -76,7 +110,7 @@ export default function CreateMesaScreen() {
         }
       } catch { /* keep default */ }
     })();
-  }, []);
+  }, [eventId]);
 
   useEffect(() => {
     (async () => {
@@ -126,6 +160,8 @@ export default function CreateMesaScreen() {
       seats_total: seats,
       note,
       local_food: localFood,
+      title: title.trim(), theme, languages: langs, budget,
+      ...(!isEdit && event ? { event_id: event.id } : {}),
     };
     const r = isEdit
       ? await apiFetch(`/api/mesa/${editId}`, { method: "PATCH", body: JSON.stringify(body) })
@@ -137,7 +173,7 @@ export default function CreateMesaScreen() {
     } else { const e = await r.json().catch(() => ({})); setMsg(typeof e.detail === "string" ? e.detail : t(lang, "pwd_error")); }
   };
 
-  const gate = useNeedsLogin(editId ? `/create-mesa?editId=${editId}` : "/create-mesa");
+  const gate = useNeedsLogin(editId ? `/create-mesa?editId=${editId}` : eventId ? `/create-mesa?eventId=${encodeURIComponent(eventId)}` : theme ? `/create-mesa?theme=${theme}` : "/create-mesa");
   if (gate) return gate;
 
   const fmtHour = (x: number) => `${Math.floor(x)}:${String(Math.round((x % 1) * 60)).padStart(2, "0")}`;
@@ -177,6 +213,15 @@ export default function CreateMesaScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          {event && (
+            <View style={styles.eventBox} testID="mesa-event-box">
+              <Ionicons name="ticket-outline" size={20} color={INK} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.restMeta}>{t(lang, "mesa_around")}</Text>
+                <Text style={styles.restName} numberOfLines={2}>{localizedTitle(lang, event)}</Text>
+              </View>
+            </View>
+          )}
           <Text style={styles.label}>{t(lang, "mesa_search_restaurant")}</Text>
           <View style={styles.searchWrap}>
             <Ionicons name="search" size={18} color={colors.muted} />
@@ -300,6 +345,22 @@ export default function CreateMesaScreen() {
             <Pressable onPress={() => setSeats((s) => Math.min(20, s + 1))} style={styles.stepBtn} testID="seats-plus"><Ionicons name="add" size={20} color={colors.onSurface} /></Pressable>
           </View>
 
+          <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_theme")}</Text>
+          <DropMenu label={theme ? themeName(lang, theme) : t(lang, "mesa_theme_none")} testID="mesa-pick-theme" onPick={setTheme}
+            items={[{ key: "", label: t(lang, "mesa_theme_none"), on: !theme }, ...THEMES.map((x) => ({ key: x.key, label: themeName(lang, x.key), on: theme === x.key }))]} />
+
+          <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_name")}</Text>
+          <TextInput value={title} onChangeText={setTitle} style={styles.input} maxLength={60} placeholder={t(lang, "mesa_name_ph")} placeholderTextColor={colors.muted} testID="mesa-name" />
+
+          <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_langs")}</Text>
+          <DropMenu multi label={langNames(langs) || t(lang, "mesa_langs_pick")} testID="mesa-pick-langs"
+            onPick={(k) => setLangs(langs.includes(k) ? langs.filter((x) => x !== k) : [...langs, k])}
+            items={TABLE_LANGS.map((l) => ({ ...l, on: langs.includes(l.key) }))} />
+
+          <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_budget")}</Text>
+          <DropMenu label={t(lang, `mesa_budget_${budget}`)} testID="mesa-pick-budget" onPick={(k) => setBudget(Number(k))}
+            items={[0, 1, 2, 3].map((n) => ({ key: String(n), label: t(lang, `mesa_budget_${n}`), on: budget === n }))} />
+
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_note")}</Text>
           <TextInput value={note} onChangeText={setNote} style={[styles.input, { height: 70, textAlignVertical: "top" }]} multiline placeholder={t(lang, "mesa_note_ph")} placeholderTextColor={colors.muted} testID="mesa-note" />
 
@@ -332,6 +393,7 @@ export default function CreateMesaScreen() {
 }
 
 const styles = StyleSheet.create({
+  eventBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: "#FFF0A6", borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
   disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FBE1E8", borderRadius: 12, padding: 12, marginVertical: 12 },
   disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#1F5697" },
   container: { flex: 1, backgroundColor: colors.surface },
