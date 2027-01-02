@@ -7,6 +7,7 @@ import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { Avatar, INTERESTS, interestLabel } from "@/src/avatars";
+import DropMenu from "@/src/components/DropMenu";
 
 type Person = { id: string; name: string; avatar?: string | null; bio: string; interests: string[] };
 type Data = { count: number; min: number; me_visible: boolean; people: Person[] };
@@ -48,12 +49,6 @@ export default function CommunityScreen() {
   const people = active ? all.filter((p) => p.interests.includes(active)) : all;
   const closed = !!data && data.count < data.min;
 
-  const chip = (key: string | null, label: string) => (
-    <Pressable key={key || "all"} onPress={() => setInterest(key)} style={[styles.chip, active === key && styles.chipOn]} testID={`community-filter-${key || "all"}`}>
-      <Text style={[styles.chipText, active === key && { color: "#fff" }]}>{label}</Text>
-    </Pressable>
-  );
-
   const header = (
     <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
       <Text style={styles.text}>{t(lang, "com_intro")}</Text>
@@ -70,7 +65,10 @@ export default function CommunityScreen() {
           <Pressable onPress={() => router.push("/profilo-modifica")} style={styles.link} testID="community-edit"><Text style={styles.linkText}>{t(lang, "prof_edit")}</Text></Pressable>
         </View>
       )}
-      {used.length > 0 && <View style={styles.chips}>{chip(null, t(lang, "com_all"))}{used.map((i) => chip(i.key, interestLabel(i.key, lang)))}</View>}
+      {used.length > 0 && (
+        <DropMenu label={active ? interestLabel(active, lang) : t(lang, "com_all")} lit={!!active} testID="community-filter" onPick={(k) => setInterest(k || null)}
+          items={[{ key: "", label: t(lang, "com_all"), on: !active }, ...used.map((i) => ({ key: i.key, label: interestLabel(i.key, lang), on: active === i.key }))]} />
+      )}
     </View>
   );
 
@@ -129,10 +127,6 @@ const styles = StyleSheet.create({
   btnText: { fontFamily: font(600), fontSize: 14, color: "#fff" },
   link: { alignItems: "center", paddingVertical: 8 },
   linkText: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, textDecorationLine: "underline" },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: BRAND_GREEN },
-  chipOn: { backgroundColor: BRAND_GREEN },
-  chipText: { fontFamily: font(500), fontSize: 13, color: BRAND_GREEN },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   name: { fontFamily: titleFont(700), fontSize: 16, color: TITLE },
   interests: { fontFamily: font(500), fontSize: 12, color: BRAND_GREEN, marginTop: 3 },

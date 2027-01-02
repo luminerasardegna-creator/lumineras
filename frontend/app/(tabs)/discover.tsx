@@ -21,6 +21,7 @@ import { findTrails, trailFacts, Trail } from "@/src/sentieri";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
+import { DropPanel, DropRow, anchorOf, type Anchor } from "@/src/components/DropMenu";
 
 
 const LANGS: { code: Lang; label: string; flag: string }[] = [
@@ -69,6 +70,7 @@ export default function DiscoverScreen() {
   const [langOpen, setLangOpen] = useState(false);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<"cosa" | "dove" | "quando" | null>(null);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [whenKey, setWhenKey] = useState<string>("when_now");
   const [allEvents, setEvents] = useState<EventT[]>([]);   // the whole island: the lights and the list come from here
   const [nearby, setNearby] = useState(true);              // the list keeps to 80 km around you, the lights do not
@@ -328,33 +330,30 @@ export default function DiscoverScreen() {
 
   /* ---------- pieces of the page ---------- */
   const chip = (label: string, on: boolean, press: () => void, testID: string, extra?: { n?: number; dot?: string }) => (
-    <Pressable key={testID} onPress={press} style={[styles.opt, on && styles.optOn]} accessibilityState={{ selected: on }} testID={testID}>
-      {extra?.dot ? <View style={[styles.optDot, { backgroundColor: extra.dot }]} /> : null}
-      <Text style={[styles.optText, on && { color: "#FFFFFF" }]}>{label}</Text>
-      {extra?.n != null ? <Text style={[styles.optN, on && { color: ON_DARK }]}>{extra.n}</Text> : null}
-    </Pressable>
+    <DropRow key={testID} item={{ key: testID, label, on, ...extra }} onPress={press} testID={testID} />
   );
 
   const filterSheet = (
-    <Sheet open={!!activeFilter} title={activeFilter ? t(lang, activeFilter === "cosa" ? "filter_what" : activeFilter === "dove" ? "filter_where" : "filter_when") : ""} onClose={() => setActiveFilter(null)} testID={`dropdown-${activeFilter || "none"}`}>
+    <DropPanel anchor={activeFilter ? anchor : null} onClose={() => setActiveFilter(null)} testID={`dropdown-${activeFilter || "none"}`}>
       {activeFilter === "cosa" && (
-        <View style={styles.opts}>
+        <View>
           {chip(t(lang, "all_moods"), selectedMoods.length === 0, () => { setSelectedMoods([]); setActiveFilter(null); }, "opt-cosa-all")}
           {shownMoods.map((m) => chip(localizedMood(lang as Lang, m), selectedMoods.includes(m.id), () => { toggleMood(m.id); setActiveFilter(null); goTop(); }, `opt-cosa-${m.id}`, { dot: moodColor(m.id) }))}
           {chip(t(lang, "biz_title"), false, () => { setActiveFilter(null); router.push("/aziende"); }, "opt-cosa-aziende", { dot: INK })}
         </View>
       )}
       {activeFilter === "dove" && (
-        <View style={styles.opts}>
+        <View>
           {chip(t(lang, "home_island"), !city, () => { setCity(null); setActiveFilter(null); }, "opt-dove-all")}
           {towns.map(([c, n]) => chip(c, city === c, () => { setCity(c); setActiveFilter(null); goTop(); }, `opt-dove-${c}`, { n }))}
         </View>
       )}
       {activeFilter === "quando" && (
         <>
-          <View style={styles.opts}>
+          <View>
             {WHEN_OPTIONS.map((k) => chip(t(lang, k), !selectedDate && whenKey === k, () => { setWhenKey(k); setSelectedDate(null); setActiveFilter(null); goTop(); }, `opt-quando-${k}`))}
           </View>
+          <View style={styles.calBox}>
           <View style={styles.calNavRow} testID="quando-calendar">
             <Pressable disabled={!canPrevMonth} onPress={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))} style={styles.calArrow} testID="cal-prev">
               <Ionicons name="chevron-back" size={22} color={canPrevMonth ? INK : colors.border} />
@@ -380,9 +379,10 @@ export default function DiscoverScreen() {
             })}
           </View>
           <Text style={styles.calHint}>{t(lang, "home_more_light")}</Text>
+          </View>
         </>
       )}
-    </Sheet>
+    </DropPanel>
   );
 
   const moodLabel = selectedMoods.length === 1 ? localizedMood(lang as Lang, moods.find((m) => m.id === selectedMoods[0]) || ({} as any)) : "";
@@ -395,7 +395,7 @@ export default function DiscoverScreen() {
           ? new Date(selectedDate + "T12:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short" })
           : whenKey !== "when_now" ? t(lang, whenKey) : t(lang, "filter_when")],
       ] as ["cosa" | "dove" | "quando", boolean, string][]).map(([k, on, label]) => (
-        <Pressable key={k} onPress={() => setActiveFilter(k)} style={[styles.filterBtn, on && styles.filterBtnOn]} testID={`filter-${k}${tag}`}>
+        <Pressable key={k} onPress={(e) => anchorOf(e, (a) => { setAnchor(a); setActiveFilter(k); })} style={[styles.filterBtn, on && styles.filterBtnOn]} testID={`filter-${k}${tag}`}>
           <Text style={[styles.filterLabel, on && { color: "#FFFFFF" }]} numberOfLines={1}>{label}</Text>
           <Ionicons name="chevron-down" size={14} color={on ? "#FFFFFF" : INK} />
         </Pressable>
@@ -625,7 +625,7 @@ export default function DiscoverScreen() {
         {menuItem("trail-sign-outline", t(lang, "ai_itinerary"), "/itinerary", "menu-itinerary-btn")}
       </Sheet>
       <Sheet open={langOpen} title={t(lang, "language")} onClose={() => setLangOpen(false)} testID="lang-menu">
-        <View style={styles.opts}>{LANGS.map((l) => chip(`${l.flag} ${l.label}`, lang === l.code, () => { setLang(l.code); setLangOpen(false); }, `lang-${l.code}`))}</View>
+        <View>{LANGS.map((l) => chip(`${l.flag} ${l.label}`, lang === l.code, () => { setLang(l.code); setLangOpen(false); }, `lang-${l.code}`))}</View>
       </Sheet>
       {filterSheet}
       <Sheet open={!!openLight} title={openLight?.name || ""} onClose={() => setOpenLight(null)} testID="light-sheet">
@@ -820,12 +820,7 @@ const styles = StyleSheet.create({
   eventRow: { flex: 1, flexDirection: "row", gap: 10, paddingVertical: 14, borderTopWidth: 1, borderTopColor: "#C9D3E0" },
   lightRow: { flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   lightTitle: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: INK },
-  opts: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
-  opt: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, paddingHorizontal: 16, borderRadius: 23, borderWidth: 1, borderColor: INK },
-  optOn: { backgroundColor: WINE, borderColor: WINE },
-  optText: { fontFamily: monoFont(), fontSize: 15, color: INK },
-  optN: { fontFamily: monoFont(), fontSize: 13, color: colors.onSurfaceTertiary },
-  optDot: { width: 12, height: 12, borderRadius: 6 },
+  calBox: { paddingHorizontal: 14, paddingBottom: 12 },
   calNavRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 16, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
   calArrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   calMonthText: { fontFamily: titleFont(), fontSize: 20, lineHeight: 24, color: INK },

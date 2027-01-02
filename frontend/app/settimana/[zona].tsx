@@ -8,6 +8,7 @@ import { useAuth } from "@/src/auth";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { t, Lang } from "@/src/i18n";
 import RecapShare from "@/src/components/RecapShare";
+import DropMenu from "@/src/components/DropMenu";
 
 type Ev = { id: string; title: string; town: string | null; place: string; day: string | null; time: string; until: string | null; image_url: string | null; mood_ids: string[] };
 type Recap = { zone: string; name: string; kind: string; dates: string; events: Ev[]; pictures: number };
@@ -54,19 +55,7 @@ export default function WeekRecap() {
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
   const events = data?.events || [];
 
-  const chips = (title: string, list: Zone[]) => list.length > 0 && (
-    <View style={{ marginTop: spacing.lg }}>
-      <Text style={styles.chipsTitle}>{title}</Text>
-      <View style={styles.chips}>
-        {list.map((z) => (
-          <Pressable key={z.zone} onPress={() => router.replace({ pathname: "/settimana/[zona]", params: { zona: z.zone } })}
-            style={[styles.chip, z.zone === zona && styles.chipOn]} testID={`recap-zone-${z.zone}`}>
-            <Text style={[styles.chipText, z.zone === zona && { color: "#fff" }]}>{z.name} · {z.count}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
+  const other = [...zones.towns.map((z) => ({ ...z, group: t(lang, "recap_towns") })), ...zones.areas.map((z) => ({ ...z, group: t(lang, "recap_areas") }))];
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="week-recap">
@@ -84,6 +73,10 @@ export default function WeekRecap() {
         <ScrollView contentContainerStyle={styles.scroll}>
           <Text style={styles.title}>{data?.name}</Text>
           <View style={styles.rule} />
+          {other.length > 0 && (
+            <DropMenu label={t(lang, "recap_other")} style={{ marginVertical: spacing.sm }} testID="recap-zone" items={other.map((z) => ({ key: z.zone, label: z.name, n: z.count, on: z.zone === zona, group: z.group }))}
+              onPick={(z) => router.replace({ pathname: "/settimana/[zona]", params: { zona: z } })} />
+          )}
           <Text style={styles.date}>{data?.dates} · {events.length} {t(lang, "recap_events")}</Text>
           {events.length > 0 && (
             <Pressable onPress={() => setShare(true)} style={styles.shareBtn} testID="recap-share">
@@ -109,8 +102,6 @@ export default function WeekRecap() {
             </React.Fragment>
           ))}
           {events.length === 0 && <Text style={[styles.date, { marginTop: spacing.lg }]}>{t(lang, "recap_empty")}</Text>}
-          {chips(t(lang, "recap_towns"), zones.towns)}
-          {chips(t(lang, "recap_areas"), zones.areas)}
         </ScrollView>
       )}
       {data && share && <RecapShare recap={data} lang={lang} onClose={() => setShare(false)} />}
@@ -134,9 +125,4 @@ const styles = StyleSheet.create({
   time: { fontFamily: font(600), fontSize: 13.5, color: BRAND_GREEN },
   evTitle: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: "#143A68" },
   place: { fontFamily: font(400), fontSize: 13.5, color: colors.onSurfaceTertiary, marginTop: 1 },
-  chipsTitle: { fontFamily: accentFont(), fontSize: 18, color: TITLE, marginTop: spacing.md, marginBottom: spacing.sm },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chip: { minHeight: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: NIGHT_CARD },
-  chipOn: { backgroundColor: BRAND_GREEN, borderColor: BRAND_GREEN },
-  chipText: { fontFamily: font(500), fontSize: 13.5, color: "#143A68" },
 });

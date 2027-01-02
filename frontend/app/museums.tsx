@@ -7,6 +7,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
+import DropMenu from "@/src/components/DropMenu";
 
 type Poi = {
   id: string; name: string; kind: string; description?: string;
@@ -41,16 +42,8 @@ export default function MuseumsScreen() {
       </View>
       <Text style={styles.subtitle}>{t(lang, "museums_subtitle")}</Text>
 
-      <View style={styles.cityRow}>
-        {[null, "Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Pula", "Porto Torres"].map((c) => {
-          const active = city === c;
-          return (
-            <Pressable key={c ?? "all"} onPress={() => setCity(c)} style={[styles.cityChip, active && styles.cityChipActive]} testID={`mcity-${c ?? "all"}`}>
-              <Text style={[styles.cityText, active && styles.cityTextActive]}>{c ?? t(lang, "city_all")}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <DropMenu label={city ?? t(lang, "city_all")} lit={!!city} style={{ marginHorizontal: spacing.lg, marginBottom: spacing.md }} testID="mcity"
+        items={["", "Cagliari", "Sassari", "Nuoro", "Oristano", "Olbia", "Pula", "Porto Torres"].map((c) => ({ key: c, label: c || t(lang, "city_all"), on: (city ?? "") === c }))} onPick={(c) => setCity(c || null)} />
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>
@@ -89,11 +82,6 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
   cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: BRAND_GREEN + "18", alignItems: "center", justifyContent: "center" },
   cardThumb: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
-  cityRow: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: spacing.lg, gap: spacing.xs, paddingBottom: spacing.sm },
-  cityChip: { paddingHorizontal: spacing.md, height: 30, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary, alignItems: "center", justifyContent: "center", marginRight: spacing.xs },
-  cityChipActive: { backgroundColor: colors.onSurface, borderColor: colors.onSurface },
-  cityText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
-  cityTextActive: { color: colors.onSurfaceInverse },
   cardTitle: { fontFamily: font(600), fontSize: 15, color: colors.onSurface },
   cardDesc: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 3 },
 });

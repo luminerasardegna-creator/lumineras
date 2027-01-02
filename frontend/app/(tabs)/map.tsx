@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE, INK, LUCE, ON_DARK, WINE, monoFont, LIME } from "@/src/theme";
@@ -14,6 +13,7 @@ import { useDropDeleted } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
 import { BUSINESSES, TIES, Business, businessOf, closestPlace, eventsAround, lineOf } from "@/src/aziende";
 import { t, localizedTitle, localizedMood, Lang } from "@/src/i18n";
+import DropMenu from "@/src/components/DropMenu";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
 
@@ -211,66 +211,33 @@ export default function MapScreen() {
           )}
         </View>
 
-        <FlatList
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          data={moods}
-          keyExtractor={(m) => m.id}
-          style={styles.catList}
-          contentContainerStyle={styles.catRow}
-          ListHeaderComponent={
-            <View style={{ flexDirection: "row" }}>
-            <Pressable
-              onPress={() => { setShowBiz((v) => !v); setBiz(null); }}
-              style={[styles.catChip, { marginRight: spacing.sm }, showBiz && styles.catOn]}
-              testID="cat-business"
-            >
-              <Ionicons name={showBiz ? "checkbox" : "square-outline"} size={15} color={showBiz ? "#FFFFFF" : INK} />
-              <View style={[styles.bizDash, showBiz && { backgroundColor: LUCE }]} />
-              <Text style={[styles.catText, showBiz && { color: "#FFFFFF" }]}>{t(lang, "biz_title")}</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setShowMuseums((v) => !v)}
-              style={[styles.catChip, showMuseums && styles.catOn]}
-              testID="cat-museums"
-            >
-              <Ionicons name={showMuseums ? "checkbox" : "square-outline"} size={15} color={showMuseums ? "#FFFFFF" : INK} />
-              <MaterialCommunityIcons name="bank" size={14} color={showMuseums ? "#FFFFFF" : INK} />
-              <Text style={[styles.catText, showMuseums && { color: "#FFFFFF" }]}>{t(lang, "museums_title")}</Text>
-            </Pressable>
-            </View>
-          }
-          renderItem={({ item }) => {
-            const on = activeMoods.has(item.id);
-            return (
-              <Pressable onPress={() => toggleMood(item.id)} style={[styles.catChip, on && styles.catOn]} testID={`cat-${item.id}`}>
-                <Ionicons name={on ? "checkbox" : "square-outline"} size={15} color={on ? "#FFFFFF" : INK} />
-                <Ionicons name={item.icon as any} size={13} color={on ? LUCE : INK} />
-                <Text style={[styles.catText, on && { color: "#FFFFFF" }]}>{localizedMood(lang as Lang, item)}</Text>
-              </Pressable>
-            );
-          }}
-        />
-
-        <View style={styles.stepperRow}>
-          <Pressable
-            onPress={() => setRadiusKm((v) => Math.max(50, v - 50))}
-            disabled={radiusKm <= 50}
-            style={[styles.stepBtn, radiusKm <= 50 && styles.stepBtnDisabled]}
-            testID="map-radius-minus"
-          >
+        <View style={styles.pickRow}>
+          <DropMenu
+            multi
+            label={t(lang, "map_show")}
+            style={{ flex: 1, borderColor: "rgba(20,58,104,0.6)" }}
+            testID="map-show"
+            itemID={(k) => `cat-${k}`}
+            items={[
+              { key: "business", label: t(lang, "biz_title"), on: showBiz },
+              { key: "museums", label: t(lang, "museums_title"), on: showMuseums },
+              { key: "events", label: t(lang, "map_all_events"), on: moods.length > 0 && moods.every((m) => activeMoods.has(m.id)) },
+              ...moods.map((m) => ({ key: m.id, label: localizedMood(lang as Lang, m), on: activeMoods.has(m.id), dot: moodColor(m.id) })),
+            ]}
+            onPick={(k) => {
+              if (k === "business") { setShowBiz((v) => !v); setBiz(null); }
+              else if (k === "museums") setShowMuseums((v) => !v);
+              else if (k === "events") setActiveMoods((p) => (moods.every((m) => p.has(m.id)) ? new Set() : new Set(moods.map((m) => m.id))));
+              else toggleMood(k);
+            }}
+          />
+          <Pressable onPress={() => setRadiusKm((v) => Math.max(50, v - 50))} disabled={radiusKm <= 50} style={[styles.stepBtn, radiusKm <= 50 && styles.stepBtnDisabled]} accessibilityLabel="- 50 km" testID="map-radius-minus">
             <Ionicons name="remove" size={22} color={radiusKm <= 50 ? "#7E9CC0" : INK} />
           </Pressable>
           <Pressable onPress={() => setRadiusKm(100)} style={styles.stepValue} testID="map-radius-value">
-            <Ionicons name="location" size={15} color={WINE} />
             <Text style={styles.stepValueText}>{radiusKm} km</Text>
           </Pressable>
-          <Pressable
-            onPress={() => setRadiusKm((v) => Math.min(500, v + 50))}
-            disabled={radiusKm >= 500}
-            style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]}
-            testID="map-radius-plus"
-          >
+          <Pressable onPress={() => setRadiusKm((v) => Math.min(500, v + 50))} disabled={radiusKm >= 500} style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]} accessibilityLabel="+ 50 km" testID="map-radius-plus">
             <Ionicons name="add" size={22} color={radiusKm >= 500 ? "#7E9CC0" : INK} />
           </Pressable>
         </View>
@@ -533,13 +500,7 @@ const styles = StyleSheet.create({
   toggleActive: { backgroundColor: INK },
   toggleText: { fontFamily: monoFont(), fontSize: 13, color: INK },
   toggleTextActive: { color: LUCE },
-  catList: { marginHorizontal: -spacing.lg, flexGrow: 0 },   // the row runs to the edges of the screen: it is clear that it scrolls
-  catRow: { gap: spacing.sm, paddingHorizontal: spacing.lg },
-  catChip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: spacing.md, minHeight: 42, borderRadius: radius.pill, borderWidth: 1, borderColor: "rgba(20,58,104,0.6)" },
-  catOn: { backgroundColor: INK, borderColor: INK },
-  bizDash: { width: 18, height: 2, borderRadius: 1, backgroundColor: INK },
   bizEvent: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm, marginTop: spacing.sm },
-  catText: { fontFamily: font(500), fontSize: 11, lineHeight: 13, textAlign: "center", color: INK },
   topStrip: { position: "absolute", top: 10, left: 0, right: 0, flexGrow: 0 },
   topStripIn: { paddingHorizontal: 10, gap: spacing.sm },
   topCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.sm, paddingRight: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: INK, boxShadow: "0px 0px 14px rgba(255,240,166,0.8)" },
@@ -553,10 +514,10 @@ const styles = StyleSheet.create({
   listMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   listPrice: { fontFamily: font(500), fontSize: 12, color: colors.moodWild },
   emptyText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary, textAlign: "center", marginTop: spacing.xxl },
-  stepperRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, marginTop: 2 },
   stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: INK, alignItems: "center", justifyContent: "center" },
   stepBtnDisabled: { borderColor: "rgba(20,58,104,0.25)" },
-  stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 44, paddingHorizontal: spacing.lg, justifyContent: "center" },
+  pickRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  stepValue: { minWidth: 68, height: 44, alignItems: "center", justifyContent: "center" },
   stepValueText: { fontFamily: titleFont(), fontSize: 19, lineHeight: 24, color: INK },
   mapContainer: { flex: 1, position: "relative", overflow: "hidden", marginBottom: 72 },
   map: { flex: 1, backgroundColor: colors.surfaceTertiary },

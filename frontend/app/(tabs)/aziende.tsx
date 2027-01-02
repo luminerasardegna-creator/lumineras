@@ -11,6 +11,7 @@ import { colors, spacing, radius, font, TITLE, INK, titleFont, LIME, accentFont,
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { BUSINESSES, SERVICES } from "@/src/aziende";
+import DropMenu from "@/src/components/DropMenu";
 
 type Plan = { id: string; name: string; tagline: string; features: string[] };
 
@@ -58,13 +59,8 @@ export default function AziendeScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={{ paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
-          <View style={styles.services}>
-            {["", ...SERVICES].map((s) => (
-              <Pressable key={s || "all"} onPress={() => setService(s)} style={[styles.service, service === s && styles.serviceOn]} accessibilityState={{ selected: service === s }} testID={`service-${s || "all"}`}>
-                <Text style={[styles.serviceText, service === s && { color: "#FFFFFF" }]}>{t(lang, s ? `biz_${s}` : "biz_all")}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <DropMenu label={service ? t(lang, `biz_${service}`) : t(lang, "biz_pick")} lit={!!service} style={{ margin: spacing.lg }} testID="service"
+            items={["", ...SERVICES].map((s) => ({ key: s, label: t(lang, s ? `biz_${s}` : "biz_all"), on: service === s }))} onPick={setService} />
           {BUSINESSES.filter((b) => !service || b.services.includes(service)).map((b) => (
             <Pressable key={b.id} onPress={() => router.push({ pathname: "/azienda/[id]", params: { id: b.id } })} style={[styles.planCard, styles.planHead, { marginTop: 0, marginBottom: spacing.md, marginHorizontal: spacing.lg, alignItems: "center" }]} testID={`business-${b.id}`}>
               <View style={{ flex: 1 }}>
@@ -142,10 +138,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 30, lineHeight: 44, color: INK },
-  services: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  service: { minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: INK },
-  serviceOn: { backgroundColor: INK },
-  serviceText: { fontFamily: font(500), fontSize: 14, color: INK },
   hero: { margin: spacing.lg, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, alignItems: "flex-start" },
   heroTitle: { fontFamily: font(500), fontSize: 22, color: "#fff" },
   heroSub: { fontFamily: mottoFont(), fontSize: 15, color: "#fff", opacity: 0.9 },

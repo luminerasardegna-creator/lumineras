@@ -9,6 +9,7 @@ import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { findTrails, plain, trailFacts, Found, Trail } from "@/src/sentieri";
 import { THEMES, ThemeId, Percorso } from "@/src/percorsi";
+import DropMenu from "@/src/components/DropMenu";
 
 const PLACES_SHORT = 6;
 const LOCALES: Record<string, string> = { it: "it-IT", en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES" };
@@ -161,13 +162,8 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
         </View>
         {query ? results : !meta ? (
           <>
-            <Text style={styles.tryText}>{t(lang, "trail_try")}</Text>
-            <View style={styles.examples}>
-              {EXAMPLES.map((x) => (
-                <Pressable key={x} onPress={() => searchFor(x)} style={styles.chip} testID={`trail-example-${x}`}><Text style={styles.chipText}>{x}</Text></Pressable>
-              ))}
-              <Pressable onPress={() => searchFor("sentieri")} style={[styles.chip, { borderColor: TITLE }]} testID="trail-all"><Text style={[styles.chipText, { color: TITLE }]}>{t(lang, "trail_all")}</Text></Pressable>
-            </View>
+            <DropMenu label={t(lang, "trail_try")} style={{ marginBottom: 12 }} testID="trail-examples" itemID={(k) => (k ? `trail-example-${k}` : "trail-all")} onPick={(k) => searchFor(k || "sentieri")}
+              items={[{ key: "", label: t(lang, "trail_all"), on: false }, ...EXAMPLES.map((x) => ({ key: x, label: x, on: false }))]} />
             <View style={styles.themesBox} testID="itinerari-temi">
             <View style={styles.grid}>
               {THEMES.map((x) => (
@@ -192,13 +188,8 @@ export default function ItinerariScreen({ asTab = false }: { asTab?: boolean }) 
           </>
         ) : (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-              {THEMES.map((x) => (
-                <Pressable key={x.id} onPress={() => pick(x.id)} style={[styles.chip, x.id === theme && { backgroundColor: x.color, borderColor: x.color }]} testID={`tema-chip-${x.id}`}>
-                  <Text style={[styles.chipText, x.id === theme && { color: "#fff" }]}>{t(lang, `perc_${x.id}`)}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
+            <DropMenu label={t(lang, `perc_${meta.id}`)} style={{ marginBottom: spacing.md }} testID="tema-menu" itemID={(k) => `tema-chip-${k}`} onPick={pick as (k: string) => void}
+              items={THEMES.map((x) => ({ key: x.id, label: t(lang, `perc_${x.id}`), on: x.id === theme, dot: x.color }))} />
             <View style={[styles.hero, { backgroundColor: meta.color }]}>
               <Ionicons name={meta.icon as any} size={32} color="#fff" />
               <View style={{ flex: 1 }}>
@@ -270,8 +261,6 @@ const styles = StyleSheet.create({
   themesBox: { marginTop: 8 },
   searchBar: { flexDirection: "row", alignItems: "center", gap: 10, height: 48, borderRadius: 24, borderWidth: 1, borderColor: "#E691A8", backgroundColor: "#FFFFFF", paddingHorizontal: 14, marginTop: 6, marginBottom: 12 },
   searchInput: { flex: 1, minWidth: 0, height: 46, fontFamily: font(400), fontSize: 16, color: INK, paddingVertical: 0, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as any) : null) },
-  tryText: { fontFamily: font(400), fontSize: 13, color: HEAD_SOFT, marginBottom: 8 },
-  examples: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: 12 },
   closed: { fontFamily: font(600), fontSize: 13, color: "#A3283F", marginTop: 3 },
   code: { fontFamily: font(600), fontSize: 12.5, color: colors.onSurfaceTertiary },
   note: { fontFamily: font(400), fontSize: 13, lineHeight: 19, color: colors.onSurfaceTertiary, marginTop: spacing.md },
@@ -290,9 +279,6 @@ const styles = StyleSheet.create({
   create: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: BRAND_GREEN, borderRadius: radius.lg, paddingVertical: 13, paddingHorizontal: 14, marginTop: 12 },
   createTitle: { fontFamily: font(600), fontSize: 15, color: "#fff" },
   createText: { fontFamily: font(400), fontSize: 12, color: "#fff", marginTop: 1 },
-  chips: { gap: spacing.sm, paddingBottom: spacing.md },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 9, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
-  chipText: { fontFamily: font(600), fontSize: 13.5, color: colors.onSurfaceTertiary },
   hero: { flexDirection: "row", alignItems: "center", gap: spacing.md, borderRadius: radius.lg, padding: spacing.lg },
   heroTitle: { fontFamily: titleFont(700), fontSize: 19, color: "#fff" },
   section: { fontFamily: accentFont(), fontSize: 17, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.sm },
