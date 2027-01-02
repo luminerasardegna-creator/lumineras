@@ -5,6 +5,7 @@
 - `testi.py`: i testi delle pagine Chi siamo, Feste, Pubblica, nelle cinque lingue.
 - `articoli.py` e `articoli/`: gli articoli, un file per lingua. Per un articolo nuovo: i cinque file .md, una voce in `ARTICOLI` e poi `python3 sito/copertine.py nome` (serve Chrome).
 - Trattini accesi sulla cartina della home: dati da `rete()` in `aziende.py`, disegno in `sito.js` e, per la web app, in `frontend/src/island/net.ts`. Le aziende con una proposta (`proposte.json`) o un evento in comune sono legate da puntini.
+- `kit_partner.py`: per ogni azienda prepara anteprima, post Instagram, email e WhatsApp. I banner «Partner di Lumi» sono in `img/partner/`.
 - `aziende.py`, `aziende.js`: le aziende (`/aziende` e una pagina ciascuna). I dati sono in `frontend/src/data/aziende.json`, gli stessi della web app.
 - `origine/`: la home, la privacy e le regole. `data/`, `img/`, `fonts/`, `sito.js`, `stile.css`: usati dalla home.
 - Le pagine degli eventi (`/eventi`, `/evento/…` e traduzioni) le scrive il backend: `backend/seo.py` e `backend/seo_layout.py`. `vercel.json` le collega al dominio.
