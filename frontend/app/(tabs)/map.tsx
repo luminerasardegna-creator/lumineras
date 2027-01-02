@@ -12,7 +12,7 @@ import { useAuth } from "@/src/auth";
 import { EventDay } from "@/src/components/EventText";
 import { useDropDeleted } from "@/src/deletedEvents";
 import { hasTime } from "@/src/eventTime";
-import { BUSINESSES, Business, businessOf, closestPlace, eventsAround } from "@/src/aziende";
+import { BUSINESSES, Business, businessOf, closestPlace, eventsAround, lineOf } from "@/src/aziende";
 import { t, localizedTitle, localizedMood, moodLabelStacked, Lang } from "@/src/i18n";
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
@@ -133,7 +133,7 @@ export default function MapScreen() {
   }, [showMuseums, museums, debouncedQ]);
 
   const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, others, top, shownMuseums, lang as Lang, showBiz ? BUSINESSES : [], azienda), [center, radiusKm, others, top, shownMuseums, lang, showBiz, azienda]);
-  const bizEvents = useMemo(() => (biz ? eventsAround(biz, [...top, ...others]).slice(0, 2) : []), [biz, top, others]);
+  const bizEvents = useMemo(() => (biz ? nearestKind(biz, eventsAround(biz, [...top, ...others])).slice(0, 2) : []), [biz, top, others]);
 
   // a line of the map: "biz:<id>"; the empty map: "none"
   const pick = (id: string) => {
@@ -341,7 +341,7 @@ export default function MapScreen() {
               <Text style={styles.openBtnText}>{t(lang, "biz_open")}</Text>
             </Pressable>
           </View>
-          {bizEvents.length > 0 && <Text style={[styles.sheetTime, { marginTop: spacing.md, color: INK }]}>{t(lang, "biz_near")}</Text>}
+          {bizEvents.length > 0 && <Text style={[styles.sheetTime, { marginTop: spacing.md, color: INK }]}>{t(lang, biz.events.includes(bizEvents[0].id) ? "biz_own" : "biz_near")}</Text>}
           {bizEvents.map((e) => (
             <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.bizEvent} testID={`sheet-business-event-${e.id}`}>
               <View style={{ flex: 1 }}>
@@ -383,6 +383,12 @@ export default function MapScreen() {
   );
 }
 
+/** Its own events when it has some, otherwise the ones around: the sheet has one heading. */
+function nearestKind(b: Business, list: EventT[]) {
+  const own = list.filter((e) => b.events.includes(e.id));
+  return own.length ? own : list;
+}
+
 function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT[], featured: EventT[], museums: PoiT[], lang: Lang, businesses: Business[] = [], lit = ""): string {
   const toMarker = (e: EventT) => ({
     id: e.id,
@@ -395,7 +401,7 @@ function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT
   const stars = featured.map(toMarker);
   const museumMarkers = (museums || []).map((m) => ({ id: m.id, lat: m.latitude, lon: m.longitude }));
   const lines = businesses.map((b) => ({
-    id: b.id, name: b.name, places: b.places,
+    id: b.id, name: b.name, places: b.places, line: lineOf(b),
     near: eventsAround(b, [...featured, ...events]).map((e) => { const { p } = closestPlace(b, e.latitude, e.longitude); return [[p.lat, p.lon], [e.latitude, e.longitude]]; }),
   }));
   return `<!DOCTYPE html><html><head>
@@ -413,7 +419,7 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 .mpin{width:30px;height:30px;border-radius:50%;background:#7DC8C4;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;}
 .bizname{background:#143A68;color:#FFF0A6;border:0;border-radius:8px;padding:3px 7px;font:600 11px/1.3 LumiMono,monospace;box-shadow:none}
 .bizname:before{display:none}
-.bizhit{width:56px;height:44px;display:flex;align-items:center;justify-content:center}
+.bizhit{width:56px;height:24px;display:flex;align-items:center;justify-content:center}
 .bizdash{width:46px;height:9px;border-radius:6px;background:#143A68;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 12px 5px rgba(255,240,166,.9)}
 .star{filter:drop-shadow(0 0 7px rgba(255,240,166,.95));}
 .you{background:#143A68;width:16px;height:16px;border-radius:50%;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 16px 8px rgba(255,240,166,.7);}
@@ -467,8 +473,15 @@ function curve(p){
   out.push(p[p.length-1]);
   return out;
 }
+// from far away the dashes of neighbours would cover each other: each one looks for a free spot, a little above or below
+var spots=[];map.on('zoomend',function(){spots=[];});
+function free(p){
+  var tries=[0,-20,20,-40,40,-60,60];
+  for(var i=0;i<tries.length;i++){var q=L.point(p.x,p.y+tries[i]);if(!spots.some(function(o){return Math.abs(o.x-q.x)<50&&Math.abs(o.y-q.y)<20;})){spots.push(q);return q;}}
+  spots.push(p);return p;
+}
 lines.forEach(function(b){
-  var pts=b.places.map(function(p){return [p.lat,p.lon];}),way=curve(pts);
+  var pts=b.line.map(function(p){return [p.lat,p.lon];}),way=curve(pts);
   var glow=L.polyline(way,{color:'#FFF0A6',weight:11,opacity:.95,lineCap:'round',interactive:false}).addTo(map);
   var line=L.polyline(way,{color:'#143A68',weight:5,lineCap:'round',interactive:false}).addTo(map);
   var hand=L.polyline(way,{weight:34,opacity:0,lineCap:'round',bubblingMouseEvents:false}).addTo(map);
@@ -480,8 +493,8 @@ lines.forEach(function(b){
     [glow,line,hand].forEach(function(l){if(small)map.removeLayer(l);else if(!map.hasLayer(l))l.addTo(map);});
     if(shown)shown.eachLayer(function(l){if(l.bringToFront)l.bringToFront();});
     if(!small)return;
-    var deg=Math.atan2(z.y-a.y,z.x-a.x)*180/Math.PI;
-    dash=L.marker(map.layerPointToLatLng(a.add(z).divideBy(2)),{zIndexOffset:1500,bubblingMouseEvents:false,icon:L.divIcon({className:'',html:'<div class="bizhit"><div class="bizdash" style="transform:rotate('+deg+'deg)"></div></div>',iconSize:[56,44],iconAnchor:[28,22]})}).addTo(map);
+    var deg=Math.max(-25,Math.min(25,Math.atan((z.y-a.y)/((z.x-a.x)||1))*180/Math.PI));
+    dash=L.marker(map.layerPointToLatLng(free(a.add(z).divideBy(2))),{zIndexOffset:1500,bubblingMouseEvents:false,icon:L.divIcon({className:'',html:'<div class="bizhit"><div class="bizdash" style="transform:rotate('+deg+'deg)"></div></div>',iconSize:[56,24],iconAnchor:[28,12]})}).addTo(map);
     dash.on('click',function(){light(true);});
   }
   function light(say){
@@ -492,9 +505,9 @@ lines.forEach(function(b){
       L.circleMarker(s[1],{radius:7,color:'#FFFFFF',weight:2,fillColor:'#A63A5E',fillOpacity:1,interactive:false}).addTo(g);});
     var mid=L.latLngBounds(pts).getCenter().lng;
     b.places.forEach(function(p,i){
-      var far=pts.length>2&&i===0,side=far?'bottom':p.lon<mid?'right':'left';
+      var far=b.places.length!==2&&i===0,side=far?'bottom':p.lon<mid?'right':'left';
       L.circleMarker([p.lat,p.lon],{radius:p.base?9:6,color:'#143A68',weight:3,fillColor:p.base?'#FFF0A6':'#FFFFFF',fillOpacity:1,interactive:false})
-        .bindTooltip(esc(p.name),{permanent:true,direction:side,offset:far?[0,8]:[side==='right'?10:-10,0],className:'bizname'}).addTo(g);
+        .bindTooltip(esc(p.name),{permanent:true,direction:side,offset:far?[0,12]:[side==='right'?10:-10,0],className:'bizname'}).addTo(g);
     });
     var h=map.getSize().y;
     map.fitBounds(all,{paddingTopLeft:[50,Math.min(90,h*.18)],paddingBottomRight:[50,Math.min(230,h*.46)],maxZoom:13,animate:say});

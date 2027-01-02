@@ -1,5 +1,16 @@
 [
   {
+    "id": "vela-borsa",
+    "title": "Dalla vela del kite alla borsa",
+    "when": "Data da decidere",
+    "text": "North Shore Sardinia mette da parte le vele da kite che non volano più. Tagliate a strisce diventano un filo da lavorare a maglia: Faidu Handmade insegna a farne una borsa, nella sala di be-A Hub a Osilo.",
+    "businesses": [
+      "north-shore-sardinia",
+      "be-a-osilo",
+      "faidu-handmade"
+    ]
+  },
+  {
     "id": "palestra-mare",
     "title": "Dalla palestra al mare",
     "when": "Primavera, data da decidere",
@@ -27,6 +38,16 @@
     "businesses": [
       "north-shore-sardinia",
       "be-a-osilo"
+    ]
+  },
+  {
+    "id": "mani-al-lavoro",
+    "title": "Mani al lavoro",
+    "when": "Data da decidere",
+    "text": "Un workshop con Faidu Handmade al coworking di Osilo, a fine giornata: per chi lavora lì e per chi abita in paese.",
+    "businesses": [
+      "be-a-osilo",
+      "faidu-handmade"
     ]
   }
 ]

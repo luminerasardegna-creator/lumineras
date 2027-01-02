@@ -12,7 +12,7 @@ AZIENDE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data"
 # proposte di Lumi, non ancora eventi: quando le aziende confermano la data si pubblica l'evento e la proposta si toglie da qui
 PROPOSTE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data" / "proposte.json").read_text(encoding="utf-8"))
 SU = "/aziende"
-SERVIZI = {"sport": "Sport", "mare": "Mare", "lavoro": "Lavoro e coworking"}   # gli stessi filtri della web app (biz_<servizio> in i18n.ts)
+SERVIZI = {"sport": "Sport", "mare": "Mare", "artigianato": "Artigianato e workshop", "lavoro": "Lavoro e coworking"}   # gli stessi filtri della web app (biz_<servizio> in i18n.ts)
 LENTA = ' loading="lazy"'
 LARGO, ALTO, BORDO = 480, 480, 48
 
@@ -26,12 +26,22 @@ def rete() -> str:
     posto = {a["id"]: i for i, a in enumerate(AZIENDE)}
     legami = {tuple(sorted((posto[x], posto[y]))) for p in PROPOSTE for x in p["businesses"] for y in p["businesses"] if x != y}
     legami |= {(i, j) for i, a in enumerate(AZIENDE) for j, b in enumerate(AZIENDE) if i < j and set(a["events"]) & set(b["events"])}
-    dati = {"aziende": [{"nome": a["name"], "su": percorso_azienda(a), "punti": [[p["lon"], p["lat"]] for p in a["places"]]} for a in AZIENDE], "legami": sorted(legami)}
+    dati = {"aziende": [{"nome": a["name"], "su": percorso_azienda(a), "punti": [[p["lon"], p["lat"]] for p in linea(a)], "corto": len(a["places"]) == 1} for a in AZIENDE], "legami": sorted(legami)}
     return '<script type="application/json" id="rete">' + json.dumps(dati, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + "</script>\n"
+
+
+def linea(a: dict) -> list:
+    """I punti del trattino. Chi lavora in un solo luogo ne ha uno corto lì, finché non si unisce ad altri (come lineOf nella web app)."""
+    p = a["places"]
+    return p if len(p) > 1 else [{"lat": p[0]["lat"] - .002, "lon": p[0]["lon"] - .012}, {"lat": p[0]["lat"] + .002, "lon": p[0]["lon"] + .012}]
 
 
 def trattino(a: dict) -> str:
     """I luoghi uniti da una linea, con le distanze vere tra loro."""
+    if len(a["places"]) == 1:
+        m = LARGO // 2
+        return (f'<svg class="trattino" viewBox="0 0 {LARGO} 170" aria-hidden="true"><path class="luce" d="M{m - 70} 96L{m + 70} 74"/><path d="M{m - 70} 96L{m + 70} 74"/><circle cx="{m}" cy="85" r="13" class="base"/>'
+                f'<text x="{m}" y="134" text-anchor="middle">{e(a["places"][0]["name"])}</text></svg>')
     k = cos(radians(a["places"][0]["lat"]))
     xs, ys = [p["lon"] * k for p in a["places"]], [-p["lat"] for p in a["places"]]
     ampio, alto = max(xs) - min(xs), max(ys) - min(ys)
@@ -52,13 +62,17 @@ def trattino(a: dict) -> str:
     return f'<svg class="trattino" viewBox="0 0 {LARGO} {h:.0f}" aria-hidden="true"><path class="luce" d="{d}"/><path d="{d}"/>{nodi}</svg>'
 
 
+def _elenco(v: list) -> str:
+    return " e ".join([", ".join(v[:-1]), v[-1]]) if len(v) > 1 else v[0]
+
+
 def proposte(di: str = "") -> str:
     nomi = {a["id"]: a for a in AZIENDE}
     voci = ""
     for x in PROPOSTE:
         if di and di not in x["businesses"]:
             continue
-        con = " e ".join(f'<a href="{percorso_azienda(nomi[i])}">{e(nomi[i]["name"])}</a>' for i in x["businesses"] if i != di)
+        con = _elenco([f'<a href="{percorso_azienda(nomi[i])}">{e(nomi[i]["name"])}</a>' for i in x["businesses"] if i != di])
         voci += (f'<li><em>Proposta</em><h3>{e(x["title"])}</h3><p>{e(x["text"])}</p><p class="nota">{e(x["when"])}<br>Con {con}</p>'
                  f'<a class="tasto chiaro" href="mailto:{EMAIL}?subject={quote("Mi interessa: " + x["title"])}">Mi interessa</a></li>')
     return (f'<h2 id="idee">Idee per fare rete</h2>\n<p>Sono proposte di Lumi, in attesa della conferma delle aziende. Non sono ancora eventi in calendario.</p>\n<ul class="proposte">{voci}</ul>\n' if voci else "")
@@ -73,7 +87,7 @@ def _pagina(a: dict) -> tuple:
     luoghi = "".join(f'<li{" class=base" if p.get("base") else ""}><strong>{e(p["name"])}</strong><span>{e(p["text"])}</span></li>' for p in a["places"])
     paesi = "".join(f'<a class="tasto chiaro" href="{list_path("it", s)}">Eventi a {e(nome)}</a>' for nome, s in a["towns"])
     punti = json.dumps([[p["lat"], p["lon"]] for p in a["places"] if not p.get("area")])
-    siti = "".join(f'<li><a href="{e(u)}">{e(nome)}</a></li>' for nome, u in [["Sito", a["website"]], *a["more"], ["Instagram", a["instagram"]], ["Facebook", a["facebook"]]])
+    siti = "".join(f'<li><a href="{e(u)}">{e(nome)}</a></li>' for nome, u in [["Sito", a["website"]], *a["more"], ["Instagram", a["instagram"]], ["Facebook", a["facebook"]]] if u)
     corpo = (f'<p class="briciole"><a href="/">Lumi</a> / <a href="{SU}">Aziende del territorio</a></p>\n'
              f'<section class="azienda"><div>\n<h1>{e(a["name"])}</h1>\n<p class="motto">{e(a["kind"])}, {e(a["town"])}</p>\n'
              f'<p class="tasti"><a class="tasto luce" href="{wa}">Scrivi su WhatsApp</a><a class="tasto chiaro" href="{APP}/map?azienda={a["id"]}">Vedi sulla mappa</a></p>\n</div>\n{trattino(a)}</section>\n'
@@ -81,16 +95,16 @@ def _pagina(a: dict) -> tuple:
              + f'<h2>Cosa puoi fare</h2>\n<ul class="offerte">{offerte}</ul>\n'
              f'<h2>Cosa porta al territorio</h2>\n<ul class="porta">{"".join(f"<li>{e(g)}</li>" for g in a["grow"])}</ul>\n'
              f'<h2>I luoghi che unisce</h2>\n<ol class="fermate">{luoghi}</ol>\n'
-             f'<section class="vicini" data-punti="{e(punti)}"><h2>Eventi in zona</h2>\n<ul class="righe" hidden></ul>\n<p class="tasti">{paesi}</p></section>\n'
-             + proposte(a["id"]) + f'<h2>Contatti</h2>\n<dl><div><dt>Dove</dt><dd>{e(n["street"])}, {n["zip"]} {e(n["town"])} ({n["province"]})</dd></div>'
-             f'<div><dt>Telefono</dt><dd><a href="tel:{a["phone"]}">{numero}</a></dd></div><div><dt>Email</dt><dd><a href="mailto:{a["email"]}">{a["email"]}</a></dd></div></dl>\n'
-             f'<ul class="siti">{siti}</ul>\n<script src="/aziende.js?v=2" defer></script>')
+             f'<section class="vicini" data-punti="{e(punti)}" data-suoi="{e(" ".join(a["events"]))}"><div class="suoi" hidden><h2>I suoi eventi</h2>\n<ul class="righe"></ul></div><h2>Eventi in zona</h2>\n<ul class="righe" hidden></ul>\n<p class="tasti">{paesi}</p></section>\n'
+             + proposte(a["id"]) + f'<h2>Contatti</h2>\n<dl><div><dt>Dove</dt><dd>{e(n["street"]) + ", " if n["street"] else ""}{n["zip"]} {e(n["town"])} ({n["province"]})</dd></div>'
+             f'<div><dt>Telefono</dt><dd><a href="tel:{a["phone"]}">{numero}</a></dd></div>' + (f'<div><dt>Email</dt><dd><a href="mailto:{a["email"]}">{a["email"]}</a></dd></div>' if a["email"] else "") + '</dl>\n'
+             f'<ul class="siti">{siti}</ul>\n<script src="/aziende.js?v=3" defer></script>')
     base = next(p for p in a["places"] if p.get("base"))
-    dati = {"@context": "https://schema.org", "@type": "LocalBusiness", "name": a["name"], "description": a["summary"], "url": a["website"], "mainEntityOfPage": SITE + su,
-            "telephone": a["phone"], "email": a["email"], "geo": {"@type": "GeoCoordinates", "latitude": base["lat"], "longitude": base["lon"]},
-            "address": {"@type": "PostalAddress", "streetAddress": n["street"], "postalCode": n["zip"], "addressLocality": n["town"], "addressRegion": n["province"], "addressCountry": "IT"},
+    dati = {"@context": "https://schema.org", "@type": "LocalBusiness", "name": a["name"], "description": a["summary"], "url": a["website"] or SITE + su, "mainEntityOfPage": SITE + su,
+            "telephone": a["phone"], **({"email": a["email"]} if a["email"] else {}), "geo": {"@type": "GeoCoordinates", "latitude": base["lat"], "longitude": base["lon"]},
+            "address": {"@type": "PostalAddress", **({"streetAddress": n["street"]} if n["street"] else {}), "postalCode": n["zip"], "addressLocality": n["town"], "addressRegion": n["province"], "addressCountry": "IT"},
             **({"image": [f"{SITE}/img/aziende/{f}" for f, _ in a["photos"]]} if a["photos"] else {}),
-            "sameAs": [a["instagram"], a["facebook"], *[u for _, u in a["more"]]]}
+            "sameAs": [u for u in (a["instagram"], a["facebook"], *[u for _, u in a["more"]]) if u]}
     return corpo, dati
 
 
@@ -104,7 +118,7 @@ def fai_aziende(scrivi):
              '<p class="intro">Sulla mappa di Lumi un evento è un punto. Un’azienda è un trattino: unisce i luoghi dove lavora e, quando lo tocchi, arriva agli eventi che ha intorno. Quando due aziende partecipano allo stesso evento, i trattini si incontrano lì.</p>\n'
              f'<p class="tasti servizi" hidden>{filtri}</p>\n<ul class="schede">{schede}</ul>\n'
              + proposte() + f'<h2>Hai un’azienda in Sardegna?</h2>\n<p>Raccontaci che cosa fai e quali luoghi unisci. Pubblicare eventi resta gratuito per enti e associazioni.</p>\n<p class="tasti"><a class="tasto" href="{APP}/aziende">Lascia il tuo contatto</a>'
-             f'<a class="tasto chiaro" href="{fixed_path("it", "publish")}">Segnala un evento</a></p>\n<script src="/aziende.js?v=2" defer></script>')
+             f'<a class="tasto chiaro" href="{fixed_path("it", "publish")}">Segnala un evento</a></p>\n<script src="/aziende.js?v=3" defer></script>')
     dati = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Aziende del territorio", "description": desc, "url": SITE + SU, "inLanguage": "it", "publisher": {"@id": ORG["@id"]}}
     scrivi(SU, layout("it", "Aziende del territorio in Sardegna | Lumi", desc, SU, {"it": SU}, corpo, [org, dati, crumbs([("Lumi", "/"), ("Aziende del territorio", SU)])]))
     for a in AZIENDE:

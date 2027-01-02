@@ -193,5 +193,73 @@
       "Segue i giovani atleti della zona, dai 12 ai 21 anni, con test e programmi su misura.",
       "Porta test e allenamento nei campi di Sassari e dei paesi vicini."
     ]
+  },
+  {
+    "id": "faidu-handmade",
+    "name": "Faidu Handmade",
+    "kind": "Lavori a maglia, workshop e feste",
+    "town": "Sorso",
+    "summary": "Lavori a maglia fatti a mano, workshop e feste a Sorso, vicino a Sassari: si impara in gruppo e si torna a casa con qualcosa creato da sé.",
+    "about": [
+      "Faidu Handmade lavora a maglia e insegna a farlo, con tecniche che permettono di finire un oggetto in poco tempo. Si comincia con il filo in mano e si torna a casa con una borsa.",
+      "I suoi workshop sono gruppi attorno a un tavolo: si impara, si chiacchiera, si fa merenda. Da poco ha creato anche laboratori di Natale su misura insieme al Comune."
+    ],
+    "offers": [
+      {
+        "name": "Workshop Marshmallow Bag",
+        "text": "Due ore guidate per creare una borsa morbida, con scatti fotografici e una merenda dolce."
+      },
+      {
+        "name": "Feste private",
+        "text": "Un laboratorio creativo per un compleanno o una giornata tra amiche."
+      },
+      {
+        "name": "Laboratori su misura",
+        "text": "Attività pensate per comuni, associazioni ed eventi, come quelle dell’ultimo Natale."
+      },
+      {
+        "name": "Buoni regalo",
+        "text": "Il workshop si può anche regalare."
+      }
+    ],
+    "places": [
+      {
+        "name": "Sorso",
+        "text": "I suoi workshop",
+        "lat": 40.799,
+        "lon": 8.577,
+        "base": true
+      }
+    ],
+    "towns": [
+      [
+        "Sorso",
+        "sorso"
+      ]
+    ],
+    "events": [
+      "manual-faidu-marshmallow-bag-2027"
+    ],
+    "address": {
+      "street": "",
+      "zip": "07037",
+      "town": "Sorso",
+      "province": "SS"
+    },
+    "phone": "+393891512127",
+    "email": "",
+    "website": "",
+    "more": [],
+    "instagram": "https://www.instagram.com/faidu_handmade/",
+    "facebook": "",
+    "photos": [],
+    "services": [
+      "artigianato"
+    ],
+    "grow": [
+      "Insegna a lavorare a maglia in modo semplice, e tiene vivo un sapere delle mani.",
+      "Crea laboratori su misura insieme al Comune.",
+      "Fa incontrare le persone attorno a un tavolo, anche d’inverno."
+    ]
   }
 ]

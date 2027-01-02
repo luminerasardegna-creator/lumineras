@@ -60,7 +60,7 @@ const rete=JSON.parse(document.getElementById('rete')?.textContent||'{"aziende":
 function posaRete(){
   for(const a of rete.aziende){
     const q=a.punti.map(px),xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,my=(Math.min(...ys)+Math.max(...ys))/2;
-    const k=Math.max(1,30/Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)));   // da lontano sarebbe un puntino: almeno 30 pixel
+    const k=Math.max(1,(a.corto?18:30)/Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)));   // da lontano sarebbe un puntino: almeno 30 pixel
     a.q=q.map(p=>[mx+(p[0]-mx)*k,my+(p[1]-my)*k]);a.m=[mx,my];a.s=new Path2D();
     a.q.forEach((p,i)=>{const n=a.q[i+1];if(!i)a.s.moveTo(...p);else if(n)a.s.quadraticCurveTo(...p,(p[0]+n[0])/2,(p[1]+n[1])/2);else a.s.lineTo(...p)});
   }

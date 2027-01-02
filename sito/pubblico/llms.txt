@@ -28,6 +28,7 @@ Ogni evento ha una pagina con data, luogo e fonte. Ogni comune ha una pagina all
 - [Aziende del territorio](https://luminerasardegna.it/aziende)
 - [North Shore Sardinia, Valledoria e Badesi](https://luminerasardegna.it/aziende/north-shore-sardinia)
 - [be-A, Osilo](https://luminerasardegna.it/aziende/be-a-osilo)
+- [Faidu Handmade, Sorso](https://luminerasardegna.it/aziende/faidu-handmade)
 - [Chi siamo, valori e regole](https://luminerasardegna.it/chi-siamo)
 - [Pubblicare un evento gratis](https://luminerasardegna.it/segnala-evento)
 - [Events in Sardinia (English)](https://luminerasardegna.it/en/events)

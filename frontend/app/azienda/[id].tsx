@@ -59,7 +59,7 @@ export default function BusinessCard() {
                 <Ionicons name="logo-whatsapp" size={18} color="#FFFFFF" /><Text style={styles.mainBtnText}>{t(lang, "biz_write")}</Text>
               </Pressable>
               <Pressable onPress={() => Linking.openURL(`tel:${b.phone}`)} style={styles.btn} testID="business-call"><Ionicons name="call-outline" size={18} color={INK} /><Text style={styles.btnText}>{t(lang, "biz_call")}</Text></Pressable>
-              <Pressable onPress={() => openOut(b.website)} style={styles.btn} testID="business-site"><Ionicons name="globe-outline" size={18} color={INK} /><Text style={styles.btnText}>{t(lang, "biz_site")}</Text></Pressable>
+              {!!b.website && <Pressable onPress={() => openOut(b.website)} style={styles.btn} testID="business-site"><Ionicons name="globe-outline" size={18} color={INK} /><Text style={styles.btnText}>{t(lang, "biz_site")}</Text></Pressable>}
               {b.more.map(([name, url]) => (
                 <Pressable key={url} onPress={() => openOut(url)} style={styles.btn}><Ionicons name="globe-outline" size={18} color={INK} /><Text style={styles.btnText}>{name}</Text></Pressable>
               ))}
@@ -93,13 +93,17 @@ export default function BusinessCard() {
               <Ionicons name="map-outline" size={18} color={INK} /><Text style={styles.btnText}>{t(lang, "biz_on_map")}</Text>
             </Pressable>
 
-            {events.length > 0 && <Text style={styles.section}>{t(lang, "biz_near")}</Text>}
-            {events.map((e) => (
+            {([["biz_own", events.filter((e) => b.events.includes(e.id))], ["biz_near", events.filter((e) => !b.events.includes(e.id))]] as [string, any[]][]).map(([head, list]) => list.length > 0 && (
+              <View key={head} style={{ gap: spacing.md }}>
+                <Text style={styles.section}>{t(lang, head)}</Text>
+                {list.map((e) => (
               <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.event} testID={`business-event-${e.id}`}>
                 <EventDay id={e.id} start={e.start_datetime} end={e.end_datetime} lang={lang} />
                 <View style={{ flex: 1 }}><Text style={styles.stopName} numberOfLines={2}>{localizedTitle(lang as Lang, e)}</Text><Text style={styles.soft} numberOfLines={1}>{e.location_name}</Text></View>
                 <Ionicons name="chevron-forward" size={16} color={colors.muted} />
               </Pressable>
+                ))}
+              </View>
             ))}
 
             {ideasOf(b.id).length > 0 && <><Text style={styles.section}>{t(lang, "biz_ideas")}</Text><Text style={styles.soft}>{t(lang, "biz_ideas_note")}</Text></>}

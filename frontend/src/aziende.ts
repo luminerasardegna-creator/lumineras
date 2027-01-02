@@ -14,7 +14,7 @@ type Placed = { id: string; latitude: number; longitude: number; start_datetime:
 
 export const BUSINESSES = list as unknown as Business[];
 /** What they offer, as filters. The names are in i18n.ts (biz_<service>) and in sito/aziende.py. */
-export const SERVICES = ["sport", "mare", "lavoro"].filter((s) => BUSINESSES.some((b) => b.services.includes(s)));
+export const SERVICES = ["sport", "mare", "artigianato", "lavoro"].filter((s) => BUSINESSES.some((b) => b.services.includes(s)));
 export const businessOf = (id?: string) => BUSINESSES.find((b) => b.id === id);
 
 /** Things Lumi proposes to do together: not events yet. When the businesses confirm a date, the event is published, its id goes in "events" of both and the proposal leaves proposte.json. */
@@ -31,14 +31,18 @@ function km(aLat: number, aLon: number, bLat: number, bLon: number) {
   return Math.hypot(x, y) * 6371;
 }
 
+/** The points of the dash on the maps. Who works in one place has a short dash there, until it joins others. */
+export const lineOf = (b: Business): { lat: number; lon: number }[] =>
+  b.places.length > 1 ? b.places : [{ lat: b.places[0].lat - 0.002, lon: b.places[0].lon - 0.012 }, { lat: b.places[0].lat + 0.002, lon: b.places[0].lon + 0.012 }];
+
 /** The place of the business closest to a point. */
 export function closestPlace(b: Business, lat: number, lon: number) {
   return b.places.filter((p) => !p.area).map((p) => ({ p, d: km(p.lat, p.lon, lat, lon) })).sort((x, y) => x.d - y.d)[0];
 }
 
-/** Its own events and the ones a few kilometres from its places, the first to come on top. */
+/** Its own events first, then the ones a few kilometres from its places, by date. */
 export function eventsAround<T extends Placed>(b: Business, events: T[]): T[] {
   return events
     .filter((e) => b.events.includes(e.id) || (e.latitude != null && e.longitude != null && closestPlace(b, e.latitude, e.longitude).d <= NEAR_KM))
-    .sort((x, y) => x.start_datetime.localeCompare(y.start_datetime));
+    .sort((x, y) => Number(b.events.includes(y.id)) - Number(b.events.includes(x.id)) || x.start_datetime.localeCompare(y.start_datetime));
 }

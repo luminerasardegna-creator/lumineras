@@ -1,6 +1,6 @@
 // The net of the home map: every business is a lit dash that joins its places; the ones with an idea or an event together are tied by dots.
 // The site draws the same thing in sito/sito.js.
-import { BUSINESSES, TIES } from "@/src/aziende";
+import { BUSINESSES, TIES, lineOf } from "@/src/aziende";
 
 type P = [number, number];
 type Dash = { id: string; name: string; pts: P[]; mid: P; shape: Path2D };
@@ -10,9 +10,9 @@ export function makeNet(at: (lon: number, lat: number) => P, halo: () => HTMLCan
   let dashes: Dash[] = [];
   function place() {
     dashes = BUSINESSES.map((b) => {
-      const q = b.places.map((p) => at(p.lon, p.lat)), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+      const q = lineOf(b).map((p) => at(p.lon, p.lat)), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
       const mid: P = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-      const k = Math.max(1, MIN / (Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || MIN));
+      const k = Math.max(1, (b.places.length > 1 ? MIN : MIN * 0.6) / (Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || MIN));
       const pts = q.map(([x, y]): P => [mid[0] + (x - mid[0]) * k, mid[1] + (y - mid[1]) * k]), shape = new Path2D();
       pts.forEach((p, i) => { const n = pts[i + 1]; if (!i) shape.moveTo(p[0], p[1]); else if (n) shape.quadraticCurveTo(p[0], p[1], (p[0] + n[0]) / 2, (p[1] + n[1]) / 2); else shape.lineTo(p[0], p[1]); });
       return { id: b.id, name: b.name, pts, mid, shape };
