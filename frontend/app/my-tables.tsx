@@ -3,7 +3,11 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Refre
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
-import { colors, spacing, radius, font, titleFont, BORDEAUX, INK, TITLE, LIME, accentFont } from "@/src/theme";
+import { Image } from "expo-image";
+import { spacing, radius, font, titleFont, accentFont } from "@/src/theme";
+import { colors, BORDEAUX, TITLE } from "@/src/mesaTheme";
+import { MESA_HERO, tableArt } from "@/src/venue";
+import { tableName } from "@/src/tavoli";
 import { useNeedsLogin } from "@/src/needs-login";
 import { localeOf, ROME } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
@@ -13,7 +17,7 @@ type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
   datetime: string; seats_total: number; seats_taken: number;
   local_food?: boolean; sustainability_avg?: number; sustainability_count?: number;
-  is_past?: boolean;
+  is_past?: boolean; title?: string; theme?: string; restaurant_kind?: string;
 };
 
 export default function MyTablesScreen() {
@@ -43,9 +47,9 @@ export default function MyTablesScreen() {
 
   const Card = ({ m }: { m: Mesa }) => (
     <Pressable onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: m.id } })} style={[styles.card, m.is_past && { opacity: 0.55 }]} testID={`mytable-${m.id}`}>
-      <View style={styles.cardIcon}><Ionicons name="restaurant" size={20} color={colors.moodFood} /></View>
+      <Image source={tableArt(m)} style={styles.cardIcon} contentFit="cover" />
       <View style={{ flex: 1 }}>
-        <Text style={styles.cardTitle} numberOfLines={1}>{m.restaurant_name}</Text>
+        <Text style={styles.cardTitle} numberOfLines={1}>{tableName(lang, m)}</Text>
         <View style={styles.metaRow}>
           <Ionicons name="calendar-outline" size={13} color={colors.onSurfaceTertiary} />
           <Text style={styles.metaText}>{fmt(m.datetime)}{m.is_past ? ` · ${t(lang, "mytables_past")}` : ""}</Text>
@@ -82,7 +86,7 @@ export default function MyTablesScreen() {
         >
           {empty && (
             <View style={styles.emptyWrap}>
-              <Ionicons name="restaurant-outline" size={56} color={colors.muted} />
+              <Image source={MESA_HERO} style={styles.emptyArt} contentFit="cover" />
               <Text style={styles.emptyText}>{t(lang, "mytables_empty")}</Text>
               <Pressable onPress={() => router.push("/create-mesa")} style={styles.createBtn} testID="mytables-create">
                 <Text style={styles.createText}>{t(lang, "mesa_create")}</Text>
@@ -112,15 +116,16 @@ export default function MyTablesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: BORDEAUX },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
+  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: "#FFFFFF" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" },
   sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
-  card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
-  cardIcon: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontFamily: font(600), fontSize: 15, color: colors.onSurface },
+  card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
+  cardIcon: { width: 96, height: 78, borderRadius: 14 },
+  emptyArt: { width: "100%", maxWidth: 440, aspectRatio: 2, borderRadius: 20 },
+  cardTitle: { fontFamily: titleFont(), fontSize: 18, lineHeight: 23, color: BORDEAUX },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
   badgeRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
@@ -129,7 +134,7 @@ const styles = StyleSheet.create({
   leafBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
   leafText: { fontFamily: font(500), fontSize: 10, color: colors.success },
   ratingBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#E0A93B22", paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
-  ratingText: { fontFamily: font(500), fontSize: 10, color: "#B07E1E" },
+  ratingText: { fontFamily: font(500), fontSize: 10, color: "#7A5200" },
   emptyWrap: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
   createBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: spacing.xxl, marginTop: spacing.sm },

@@ -7,6 +7,10 @@ import { colors, font, INK, WINE } from "@/src/theme";
 export type Anchor = { x: number; y: number; w: number; h: number };
 export type DropItem = { key: string; label: string; on: boolean; n?: number; dot?: string; group?: string };
 
+/** The colours of a section that has its own (Sa Mesa). */
+export type DropTone = { main: string; ink: string; soft: string; line: string };
+const BLUE: DropTone = { main: WINE, ink: INK, soft: "#FCEFF2", line: "#8FA3BD" };
+
 /** Where the touched button is on the screen. */
 export const anchorOf = (e: any, done: (a: Anchor) => void) => e.currentTarget.measureInWindow((x: number, y: number, w: number, h: number) => done({ x, y, w, h }));
 
@@ -28,14 +32,14 @@ export function DropPanel({ anchor, onClose, children, testID }: { anchor: Ancho
 }
 
 /** One line of the menu. With "multi" more than one can be on, and every line has its box. */
-export function DropRow({ item, multi, onPress, testID }: { item: DropItem; multi?: boolean; onPress: () => void; testID?: string }) {
+export function DropRow({ item, multi, onPress, testID, tone = BLUE }: { item: DropItem; multi?: boolean; tone?: DropTone; onPress: () => void; testID?: string }) {
   return (
-    <Pressable onPress={onPress} style={[styles.row, item.on && !multi && styles.rowOn]} accessibilityRole={multi ? "checkbox" : "menuitem"} accessibilityState={multi ? { checked: item.on } : { selected: item.on }} testID={testID}>
-      {multi ? <Ionicons name={item.on ? "checkbox" : "square-outline"} size={21} color={item.on ? WINE : "#7C8CA6"} /> : null}
+    <Pressable onPress={onPress} style={[styles.row, item.on && !multi && { backgroundColor: tone.soft }]} accessibilityRole={multi ? "checkbox" : "menuitem"} accessibilityState={multi ? { checked: item.on } : { selected: item.on }} testID={testID}>
+      {multi ? <Ionicons name={item.on ? "checkbox" : "square-outline"} size={21} color={item.on ? tone.main : tone === BLUE ? "#7C8CA6" : tone.line} /> : null}
       {item.dot ? <View style={[styles.dot, { backgroundColor: item.dot }]} /> : null}
-      <Text style={[styles.rowText, item.on && { fontFamily: font(600) }]}>{item.label}</Text>
+      <Text style={[styles.rowText, { color: tone.ink }, item.on && { fontFamily: font(600) }]}>{item.label}</Text>
       {item.n != null ? <Text style={styles.n}>{item.n}</Text> : null}
-      {item.on && !multi ? <Ionicons name="checkmark" size={20} color={WINE} /> : null}
+      {item.on && !multi ? <Ionicons name="checkmark" size={20} color={tone.main} /> : null}
     </Pressable>
   );
 }
@@ -43,21 +47,21 @@ export function DropRow({ item, multi, onPress, testID }: { item: DropItem; mult
 export const DropTitle = ({ children }: { children: React.ReactNode }) => <Text style={styles.group}>{children}</Text>;
 
 /** The button with its menu. */
-export default function DropMenu({ label, items, onPick, multi, lit, style, testID, itemID }: {
-  label: string; items: DropItem[]; onPick: (key: string) => void; multi?: boolean; lit?: boolean; style?: StyleProp<ViewStyle>; testID: string; itemID?: (key: string) => string;
+export default function DropMenu({ label, items, onPick, multi, lit, style, testID, itemID, tone = BLUE }: {
+  label: string; items: DropItem[]; onPick: (key: string) => void; multi?: boolean; lit?: boolean; style?: StyleProp<ViewStyle>; testID: string; itemID?: (key: string) => string; tone?: DropTone;
 }) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   return (
     <>
-      <Pressable onPress={(e) => anchorOf(e, setAnchor)} style={[styles.btn, lit && styles.btnLit, style]} accessibilityRole="button" accessibilityState={{ expanded: !!anchor }} testID={testID}>
-        <Text style={[styles.btnText, lit && { color: "#FFFFFF" }]} numberOfLines={1}>{label}</Text>
-        <Ionicons name={anchor ? "chevron-up" : "chevron-down"} size={16} color={lit ? "#FFFFFF" : INK} />
+      <Pressable onPress={(e) => anchorOf(e, setAnchor)} style={[styles.btn, { borderColor: tone.line }, lit && { backgroundColor: tone.main, borderColor: tone.main }, style]} accessibilityRole="button" accessibilityState={{ expanded: !!anchor }} testID={testID}>
+        <Text style={[styles.btnText, { color: lit ? "#FFFFFF" : tone.ink }]} numberOfLines={1}>{label}</Text>
+        <Ionicons name={anchor ? "chevron-up" : "chevron-down"} size={16} color={lit ? "#FFFFFF" : tone.ink} />
       </Pressable>
       <DropPanel anchor={anchor} onClose={() => setAnchor(null)} testID={`${testID}-panel`}>
         {items.map((i, k) => (
           <React.Fragment key={i.key}>
             {i.group && i.group !== items[k - 1]?.group ? <DropTitle>{i.group}</DropTitle> : null}
-            <DropRow item={i} multi={multi} onPress={() => { onPick(i.key); if (!multi) setAnchor(null); }} testID={itemID ? itemID(i.key) : `${testID}-${i.key || "all"}`} />
+            <DropRow item={i} multi={multi} tone={tone} onPress={() => { onPick(i.key); if (!multi) setAnchor(null); }} testID={itemID ? itemID(i.key) : `${testID}-${i.key || "all"}`} />
           </React.Fragment>
         ))}
       </DropPanel>
@@ -69,12 +73,10 @@ const styles = StyleSheet.create({
   back: { backgroundColor: "rgba(11,37,71,0.28)" },
   panel: { position: "absolute", backgroundColor: "#FFFFFF", borderRadius: 18, overflow: "hidden", boxShadow: "0px 10px 34px rgba(20,58,104,0.28)" },
   row: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 48, paddingHorizontal: 18, paddingVertical: 8 },
-  rowOn: { backgroundColor: "#FCEFF2" },
   rowText: { flex: 1, fontFamily: font(400), fontSize: 16, lineHeight: 21, color: INK },
   n: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
   dot: { width: 11, height: 11, borderRadius: 6 },
   group: { fontFamily: font(600), fontSize: 13, lineHeight: 18, color: colors.onSurfaceTertiary, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 4 },
-  btn: { minWidth: 0, height: 46, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 16, borderRadius: 23, borderWidth: 1, borderColor: "#8FA3BD", backgroundColor: "#FFFFFF" },
-  btnLit: { backgroundColor: WINE, borderColor: WINE },
+  btn: { minWidth: 0, height: 46, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 16, borderRadius: 23, borderWidth: 1, backgroundColor: "#FFFFFF" },
   btnText: { flexShrink: 1, fontFamily: font(500), fontSize: 15, lineHeight: 20, color: INK },
 });

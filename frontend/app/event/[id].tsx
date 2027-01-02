@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextInput, Share, Platform } from "react-native";
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor, TITLE, INK, LUCE, ON_DARK, monoFont, accentFont } from "@/src/theme";
@@ -16,6 +17,8 @@ import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
 import { eventLink } from "@/src/shareLinks";
 import { seatsText, tableName, type TableWords } from "@/src/tavoli";
+import { MESA_HERO } from "@/src/venue";
+import * as mesa from "@/src/mesaTheme";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -253,6 +256,7 @@ export default function EventDetail() {
 
           {!over && (
             <View style={styles.mesaBox} testID="event-mesa">
+              <Image source={MESA_HERO} style={styles.mesaArt} contentFit="cover" />
               <Text style={styles.mesaTitle}>{t(lang, "mesa_ev_title")}</Text>
               <Text style={styles.mesaSub}>{t(lang, "mesa_ev_sub")}</Text>
               {around.map((m) => (
@@ -264,8 +268,8 @@ export default function EventDetail() {
                   <Ionicons name="chevron-forward" size={18} color={INK} />
                 </Pressable>
               ))}
-              <Pressable onPress={openTable} style={styles.doBtn} accessibilityRole="button" testID="event-open-table">
-                <Ionicons name="restaurant-outline" size={18} color={INK} /><Text style={styles.doText}>{t(lang, "mesa_ev_open")}</Text>
+              <Pressable onPress={openTable} style={styles.mesaBtn} accessibilityRole="button" testID="event-open-table">
+                <Ionicons name="restaurant" size={18} color={mesa.INK} /><Text style={styles.mesaBtnText}>{t(lang, "mesa_ev_open")}</Text>
               </Pressable>
             </View>
           )}
@@ -413,11 +417,14 @@ const InfoItem = ({ icon, primary, secondary }: { icon: any; primary: string; se
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  mesaBox: { backgroundColor: "#FCEFF2", borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, marginTop: spacing.lg },
-  mesaTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE },
-  mesaSub: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: INK },
+  mesaArt: { height: 170, marginHorizontal: -spacing.lg, marginTop: -spacing.lg, marginBottom: spacing.xs },
+  mesaBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 52, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: mesa.SAFFRON },
+  mesaBtnText: { flexShrink: 1, fontFamily: font(600), fontSize: 16, lineHeight: 21, color: mesa.INK, textAlign: "center" },
+  mesaBox: { overflow: "hidden", backgroundColor: mesa.BORDEAUX, borderRadius: 20, padding: spacing.lg, gap: spacing.sm, marginTop: spacing.lg },
+  mesaTitle: { fontFamily: accentFont(), fontSize: 24, lineHeight: 30, color: "#FFFFFF" },
+  mesaSub: { fontFamily: font(400), fontSize: 16, lineHeight: 23, color: "#FFE9DE" },
   mesaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: "#FFFFFF" },
-  mesaName: { fontFamily: font(600), fontSize: 15, color: INK },
+  mesaName: { fontFamily: font(600), fontSize: 15, color: mesa.BORDEAUX },
   mesaMeta: { fontFamily: font(400), fontSize: 13, lineHeight: 18, color: colors.onSurfaceTertiary },
   doRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   doBtn: { flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: INK, backgroundColor: "#FFFFFF" },

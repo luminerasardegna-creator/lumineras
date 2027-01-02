@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo } from "react";
-import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, ScrollView, Platform } from "react-native";
+import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, RefreshControl, Platform, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import LumiWebMap from "@/src/lumi-web-map";
@@ -7,14 +7,16 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect, type Href } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT, INK, LIME, LUCE, ON_DARK, monoFont, mottoFont } from "@/src/theme";
-import { localeOf, ROME, romeDay } from "@/src/eventTime";
+import { spacing, radius, font, oswald, monoFont, mottoFont } from "@/src/theme";
+import { colors, BORDEAUX, CORAL, INK, LUCE, MESA_TONE, ROSE, SAFFRON, WINE } from "@/src/mesaTheme";
+import { localeOf, ROME, romeDay, upFirst } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
-import { venuePicture } from "@/src/venue";
+import { MESA_HERO, tableArt, themeArt } from "@/src/venue";
 import MesaShareCard from "@/src/components/MesaShareCard";
+import Seats from "@/src/components/Seats";
 import DropMenu from "@/src/components/DropMenu";
-import { THEMES, langNames, seatsText, tableName, themeIcon, themeName } from "@/src/tavoli";
+import { THEMES, langNames, seatsText, tableName, themeName } from "@/src/tavoli";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
@@ -22,6 +24,7 @@ type Mesa = {
   datetime: string; seats_total: number; seats_taken: number;
   host_name: string; note: string; distance_km?: number;
   local_food?: boolean; sustainability_avg?: number; sustainability_count?: number;
+  attendees?: { id: string; name: string; avatar?: string | null }[];
   title?: string; theme?: string; languages?: string[]; booked?: boolean; event_title?: string;
 };
 
@@ -53,10 +56,10 @@ function buildMesaMapHtml(lat: number, lon: number, radiusKm: number, tables: Me
 <style>
 html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 .leaflet-tile-pane{filter:saturate(.6)}
-.marker-cluster div{background:#143A68!important;color:#FFF0A6!important;font:700 12px/30px LumiMono,monospace!important}
+.marker-cluster div{background:#7B1E3A!important;color:#FFFFFF!important;font:700 12px/30px LumiMono,monospace!important}
 .leaflet-container{font-family:LumiMono,monospace}
-.marker-cluster{background:rgba(255,240,166,.6)!important}
-.pin{background:#1F5697;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:22px;height:22px;}
+.marker-cluster{background:rgba(249,185,52,.6)!important}
+.pin{background:#C43722;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);width:22px;height:22px;}
 .you{background:#143A68;width:16px;height:16px;border-radius:50%;border:3px solid #FFF0A6;box-shadow:0 0 0 2px #143A68,0 0 16px 8px rgba(255,240,166,.7);}
 </style></head><body>
 <div id="map"></div>
@@ -80,6 +83,9 @@ map.addLayer(cluster);
 
 export default function MesaScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const wide = width >= 820, columns = width >= 1180 ? 3 : width >= 700 ? 2 : 1;
+  const [away, setAway] = useState(false);   // scrolled past the header: the round button takes the place of the big one
   const { lang, apiFetch, user } = useAuth();
   const [tables, setTables] = useState<Mesa[]>([]);
   const [loading, setLoading] = useState(true);
@@ -139,34 +145,50 @@ export default function MesaScreen() {
     </View>
   );
 
-  return (
-    <SafeAreaView edges={["top"]} style={styles.container} testID="mesa-screen">
-      <View style={styles.header}>
+  const words = (
+    <View style={[styles.words, wide && styles.wordsWide]}>
+      <Text style={[styles.title, wide && { fontSize: 56, lineHeight: 64 }]}>{t(lang, "mesa_title")}</Text>
+      <Text style={styles.subtitle}>{t(lang, "mesa_subtitle")}</Text>
+      <Pressable onPress={() => createTable()} style={styles.bigBtn} accessibilityRole="button" testID="mesa-create-big">
+        <Ionicons name="add" size={22} color={INK} /><Text style={styles.bigBtnText}>{t(lang, "mesa_create")}</Text>
+      </Pressable>
+    </View>
+  );
+  // people at the table, the name on the tablecloth; on the map only the controls stay
+  const top = (
+    <View>
+      {view === "list" && (
+        <View style={[styles.header, wide && { flexDirection: "row-reverse" }]}>
+          <Image source={MESA_HERO} style={wide ? styles.heroWide : styles.hero} contentFit="cover" />
+          {words}
+        </View>
+      )}
+      <View style={styles.controls}>
         <View style={styles.toggle} testID="mesa-view-toggle">
           <Pressable onPress={() => setView("list")} style={[styles.toggleBtn, view === "list" && styles.toggleActive]} testID="mesa-toggle-list">
-            <Ionicons name="list-outline" size={15} color={view === "list" ? ON_DARK : INK} />
+            <Ionicons name="list-outline" size={15} color={view === "list" ? "#FFFFFF" : INK} />
             <Text style={[styles.toggleText, view === "list" && styles.toggleTextActive]}>{t(lang, "view_list")}</Text>
           </Pressable>
           <Pressable onPress={() => setView("map")} style={[styles.toggleBtn, view === "map" && styles.toggleActive]} testID="mesa-toggle-map">
-            <Ionicons name="map-outline" size={15} color={view === "map" ? ON_DARK : INK} />
+            <Ionicons name="map-outline" size={15} color={view === "map" ? "#FFFFFF" : INK} />
             <Text style={[styles.toggleText, view === "map" && styles.toggleTextActive]}>{t(lang, "view_map")}</Text>
           </Pressable>
         </View>
-
-        <View style={styles.titleBlock}>
-          <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>{t(lang, "mesa_title")}</Text>
-          <Text style={styles.subtitle}>{t(lang, "mesa_subtitle")}</Text>
-        </View>
+        {tables.length > 0 && (
+          <View style={styles.filters}>
+            <DropMenu tone={MESA_TONE} label={t(lang, when === "any" ? "mesa_when_all" : `mesa_when_${when}`)} lit={when !== "any"} style={styles.filter} testID="mesa-when"
+              items={WHENS.map((k) => ({ key: k, label: t(lang, `mesa_when_${k}`), on: when === k }))} onPick={(k) => setWhen(k as WhenKey)} />
+            <DropMenu tone={MESA_TONE} label={theme ? themeName(lang, theme) : t(lang, "mesa_theme")} lit={!!theme} style={styles.filter} testID="mesa-theme"
+              items={[{ key: "", label: t(lang, "mesa_theme_any"), on: !theme }, ...THEMES.map((x) => ({ key: x.key, label: themeName(lang, x.key), on: theme === x.key, n: tables.filter((m) => m.theme === x.key).length }))]} onPick={setTheme} />
+          </View>
+        )}
       </View>
+    </View>
+  );
 
-      {tables.length > 0 && (
-        <View style={styles.filters}>
-          <DropMenu label={t(lang, when === "any" ? "mesa_when_all" : `mesa_when_${when}`)} lit={when !== "any"} style={styles.filter} testID="mesa-when"
-            items={WHENS.map((k) => ({ key: k, label: t(lang, `mesa_when_${k}`), on: when === k }))} onPick={(k) => setWhen(k as WhenKey)} />
-          <DropMenu label={theme ? themeName(lang, theme) : t(lang, "mesa_theme")} lit={!!theme} style={styles.filter} testID="mesa-theme"
-            items={[{ key: "", label: t(lang, "mesa_theme_any"), on: !theme }, ...THEMES.map((x) => ({ key: x.key, label: themeName(lang, x.key), on: theme === x.key, n: tables.filter((m) => m.theme === x.key).length }))]} onPick={setTheme} />
-        </View>
-      )}
+  return (
+    <SafeAreaView edges={["top"]} style={styles.container} testID="mesa-screen">
+      {view === "map" && top}
 
       {view === "map" && loc && (
         <View style={styles.stepperRow}>
@@ -216,11 +238,15 @@ export default function MesaScreen() {
         <FlatList
           data={shown}
           keyExtractor={(m) => m.id}
-          contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120, gap: spacing.md }}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+          key={`c${columns}`}
+          numColumns={columns}
+          columnWrapperStyle={columns > 1 ? styles.line : undefined}
+          contentContainerStyle={{ paddingBottom: 120, gap: spacing.lg }}
+          onScroll={(e) => setAway(e.nativeEvent.contentOffset.y > 340)}
+          scrollEventThrottle={100}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
-          ListHeaderComponent={tables.length ? undefined : intro}
-          ListFooterComponent={shown.length ? intro : undefined}
+          ListHeaderComponent={top}
+          ListFooterComponent={intro}
           ListEmptyComponent={
             tables.length > 0 ? (
               <View style={styles.centerPad}>
@@ -230,12 +256,12 @@ export default function MesaScreen() {
                 </Pressable>
               </View>
             ) : (
-              <View style={{ gap: spacing.md }} testID="mesa-ideas">
+              <View style={styles.ideasBox} testID="mesa-ideas">
                 <Text style={styles.ideasTitle}>{t(lang, "mesa_empty")}</Text>
                 <View style={styles.ideas}>
                   {THEMES.map((x) => (
-                    <Pressable key={x.key} onPress={() => createTable(x.key)} style={styles.idea} accessibilityRole="button" testID={`mesa-idea-${x.key}`}>
-                      <Ionicons name={x.icon} size={24} color={BORDEAUX} />
+                    <Pressable key={x.key} onPress={() => createTable(x.key)} style={[styles.idea, { flexBasis: wide ? "22%" : "45%" }]} accessibilityRole="button" testID={`mesa-idea-${x.key}`}>
+                      <Image source={themeArt(x.key)} style={styles.ideaArt} contentFit="cover" />
                       <Text style={styles.ideaText}>{themeName(lang, x.key)}</Text>
                     </Pressable>
                   ))}
@@ -246,64 +272,36 @@ export default function MesaScreen() {
           renderItem={({ item }) => {
             const dt = new Date(item.datetime);
             const full = item.seats_taken >= item.seats_total;
-            const name = tableName(lang, item), langs = langNames(item.languages);
+            const name = tableName(lang, item), langs = langNames(item.languages), loca = localeOf(lang);
+            const soon = inWhen(item.datetime, "today");
             return (
-              <Pressable onPress={() => openTable(item.id)} style={styles.card} testID={`mesa-card-${item.id}`}>
-                <Image source={venuePicture(item)} style={styles.cardImg} contentFit="cover" transition={150} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle} numberOfLines={2}>{name}</Text>
-                  {name !== item.restaurant_name && (
-                    <View style={styles.metaRow}>
-                      <Ionicons name="location-outline" size={13} color={colors.onSurfaceTertiary} />
-                      <Text style={styles.metaText} numberOfLines={1}>{item.restaurant_name}</Text>
-                    </View>
-                  )}
-                  {!!item.event_title && (
-                    <View style={styles.metaRow}>
-                      <Ionicons name="ticket-outline" size={13} color={colors.onSurfaceTertiary} />
-                      <Text style={styles.metaText} numberOfLines={1}>{t(lang, "mesa_around")}: {item.event_title}</Text>
-                    </View>
-                  )}
-                  <View style={styles.metaRow}>
-                    <Ionicons name="calendar-outline" size={13} color={colors.onSurfaceTertiary} />
-                    <Text style={styles.metaText}>{dt.toLocaleString(localeOf(lang), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", ...ROME })}</Text>
+              <Pressable onPress={() => openTable(item.id)} style={[styles.card, columns === 1 && { marginHorizontal: spacing.lg }]} testID={`mesa-card-${item.id}`}>
+                <View>
+                  <Image source={tableArt(item)} style={styles.cardImg} contentFit="cover" transition={150} />
+                  <View style={[styles.day, soon && { backgroundColor: SAFFRON }]}>
+                    <Text style={styles.dayText}>{soon ? t(lang, "mesa_when_today") : upFirst(dt.toLocaleDateString(loca, { weekday: "short", day: "numeric", month: "short", ...ROME }))} · {dt.toLocaleTimeString(loca, { hour: "2-digit", minute: "2-digit", ...ROME })}</Text>
                   </View>
-                  <View style={styles.metaRow}>
-                    <Ionicons name="person-outline" size={13} color={colors.onSurfaceTertiary} />
-                    <Text style={styles.metaText} numberOfLines={1}>{item.host_name}{item.distance_km != null ? ` · ${item.distance_km} km` : ""}</Text>
-                  </View>
-                  {!!langs && (
-                    <View style={styles.metaRow}>
-                      <Ionicons name="chatbubbles-outline" size={13} color={colors.onSurfaceTertiary} />
-                      <Text style={styles.metaText} numberOfLines={1}>{langs}</Text>
-                    </View>
-                  )}
-                  <View style={styles.seatsRow}>
-                    <View style={[styles.seatsBadge, full && { backgroundColor: colors.surfaceTertiary }]}>
-                      <Ionicons name="people-outline" size={13} color={full ? colors.muted : colors.success} />
-                      <Text style={[styles.seatsText, { color: full ? colors.muted : colors.success }]}>
-                        {seatsText(lang, item)}
-                      </Text>
-                    </View>
-                    {item.booked ? (
-                      <View style={styles.leafBadge}><Ionicons name="checkmark-circle" size={12} color={colors.success} /><Text style={styles.leafText}>{t(lang, "mesa_booked")}</Text></View>
-                    ) : null}
-                    {item.theme && item.title ? (
-                      <View style={styles.themeBadge}><Ionicons name={themeIcon(item.theme) as any} size={12} color={BORDEAUX} /><Text style={[styles.leafText, { color: BORDEAUX }]}>{themeName(lang, item.theme)}</Text></View>
-                    ) : null}
-                    {item.local_food ? (
-                      <View style={styles.leafBadge}><Ionicons name="leaf" size={11} color={colors.success} /><Text style={styles.leafText}>{t(lang, "mesa_local_short")}</Text></View>
-                    ) : null}
-                    {(item.sustainability_count || 0) > 0 ? (
-                      <View style={styles.ratingBadge}><Ionicons name="star" size={11} color="#E0A93B" /><Text style={styles.ratingText}>{item.sustainability_avg} ({item.sustainability_count})</Text></View>
-                    ) : null}
-                  </View>
-                </View>
-                <View style={{ alignItems: "center", gap: spacing.sm }}>
-                  <Pressable onPress={() => setShareMesa(item)} hitSlop={6} style={styles.shareIconBtn} testID={`mesa-share-${item.id}`}>
-                    <Ionicons name="share-social-outline" size={16} color={colors.brandPrimary} />
+                  <Pressable onPress={() => setShareMesa(item)} hitSlop={6} style={styles.shareIconBtn} accessibilityRole="button" accessibilityLabel={t(lang, "mesa_share")} testID={`mesa-share-${item.id}`}>
+                    <Ionicons name="share-social" size={18} color={BORDEAUX} />
                   </Pressable>
-                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                </View>
+                <View style={styles.cardBody}>
+                  <Text style={styles.cardTitle} numberOfLines={2}>{name}</Text>
+                  {name !== item.restaurant_name && <Meta icon="location" text={`${item.restaurant_name}${item.distance_km != null ? ` · ${item.distance_km} km` : ""}`} />}
+                  {!!item.event_title && <Meta icon="ticket" text={`${t(lang, "mesa_around")}: ${item.event_title}`} />}
+                  <Meta icon="person" text={`${t(lang, "mesa_host")}: ${item.host_name}`} />
+                  {!!langs && <Meta icon="chatbubbles" text={langs} />}
+                  {(item.booked || item.local_food || (item.sustainability_count || 0) > 0) && (
+                    <View style={styles.seatsRow}>
+                      {item.booked ? <View style={styles.leafBadge}><Ionicons name="checkmark-circle" size={14} color={colors.success} /><Text style={styles.leafText}>{t(lang, "mesa_booked")}</Text></View> : null}
+                      {item.local_food ? <View style={styles.leafBadge}><Ionicons name="leaf" size={13} color={colors.success} /><Text style={styles.leafText}>{t(lang, "mesa_local_short")}</Text></View> : null}
+                      {(item.sustainability_count || 0) > 0 ? <View style={styles.ratingBadge}><Ionicons name="star" size={13} color="#B87400" /><Text style={styles.ratingText}>{item.sustainability_avg} ({item.sustainability_count})</Text></View> : null}
+                    </View>
+                  )}
+                  <View style={styles.chairs}>
+                    <Seats people={item.attendees} total={item.seats_total} max={6} />
+                    <Text style={[styles.left, full && { color: colors.muted }]}>{seatsText(lang, item)}</Text>
+                  </View>
                 </View>
               </Pressable>
             );
@@ -313,61 +311,79 @@ export default function MesaScreen() {
 
       <MesaShareCard mesa={shareMesa} visible={!!shareMesa} onClose={() => setShareMesa(null)} lang={lang} />
 
-      <Pressable onPress={() => createTable()} accessibilityRole="button" accessibilityLabel={t(lang, "mesa_create")} style={styles.fab} testID="mesa-fab-create">
-        <Ionicons name="add" size={30} color={INK} />
-      </Pressable>
+      {(away || view === "map") && (
+        <Pressable onPress={() => createTable()} accessibilityRole="button" accessibilityLabel={t(lang, "mesa_create")} style={styles.fab} testID="mesa-fab-create">
+          <Ionicons name="add" size={32} color="#FFFFFF" />
+        </Pressable>
+      )}
     </SafeAreaView>
   );
 }
 
+const Meta = ({ icon, text }: { icon: any; text: string }) => (
+  <View style={styles.metaRow}>
+    <Ionicons name={icon} size={15} color="#C8705C" />
+    <Text style={styles.metaText} numberOfLines={1}>{text}</Text>
+  </View>
+);
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: NIGHT },
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  titleBlock: { marginTop: spacing.md },
-  toggle: { flexDirection: "row", borderWidth: 1, borderColor: INK, borderRadius: radius.pill, padding: 3, alignSelf: "flex-start" },
-  toggleBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 14, minHeight: 38, borderRadius: radius.pill },
-  toggleActive: { backgroundColor: INK },
-  toggleText: { fontFamily: monoFont(), fontSize: 13, color: INK },
-  toggleTextActive: { color: ON_DARK },
-  mapContainer: { flex: 1, marginHorizontal: spacing.lg, marginBottom: 112, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
-  cardImg: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },
-  title: { fontFamily: oswald(700), fontSize: 30, lineHeight: 36, color: INK },
-  subtitle: { fontFamily: mottoFont(), fontSize: 16, lineHeight: 21, color: INK },
+  container: { flex: 1, backgroundColor: colors.surface },
+  header: { backgroundColor: BORDEAUX },
+  toggle: { flexDirection: "row", borderRadius: radius.pill, padding: 4, alignSelf: "flex-start", backgroundColor: ROSE },
+  toggleBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 18, minHeight: 42, borderRadius: radius.pill },
+  toggleActive: { backgroundColor: BORDEAUX },
+  toggleText: { fontFamily: monoFont(), fontSize: 15, color: INK },
+  toggleTextActive: { color: "#FFFFFF" },
+  mapContainer: { flex: 1, marginTop: spacing.sm, marginHorizontal: spacing.lg, marginBottom: 112, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
+  cardImg: { width: "100%", aspectRatio: 1.95, backgroundColor: ROSE },
+  title: { fontFamily: oswald(700), fontSize: 42, lineHeight: 48, color: "#FFFFFF" },
+  subtitle: { fontFamily: mottoFont(), fontSize: 19, lineHeight: 25, color: "#FFD9CB" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
-  card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-  cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },
+  card: { flex: 1, backgroundColor: colors.surfaceSecondary, borderRadius: 22, overflow: "hidden", boxShadow: "0px 6px 22px rgba(123,30,58,0.14)", elevation: 3 },
   stepperRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: spacing.md },
   stepBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: BORDEAUX, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary },
   stepBtnDisabled: { borderColor: colors.border, backgroundColor: colors.surfaceTertiary },
-  stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 40, paddingHorizontal: spacing.lg, borderRadius: 20, backgroundColor: "#FBE1E8", borderWidth: 1, borderColor: BORDEAUX + "40", justifyContent: "center" },
+  stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 40, paddingHorizontal: spacing.lg, borderRadius: 20, backgroundColor: ROSE, borderWidth: 1, borderColor: BORDEAUX + "40", justifyContent: "center" },
   stepValueText: { fontFamily: oswald(600), fontSize: 17, color: BORDEAUX, letterSpacing: 0.5 },
-  cardTitle: { fontFamily: oswald(600), fontSize: 17, lineHeight: 22, color: BORDEAUX },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
-  metaText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, flex: 1 },
-  seatsRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
-  seatsBadge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
-  seatsText: { fontFamily: font(500), fontSize: 11 },
-  leafBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
-  leafText: { fontFamily: font(500), fontSize: 11, color: colors.success },
-  ratingBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#E0A93B22", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
-  ratingText: { fontFamily: font(500), fontSize: 11, color: "#A63A5E" },
-  fab: { position: "absolute", right: spacing.lg, bottom: 92, width: 56, height: 56, borderRadius: 28, backgroundColor: "#E691A8", alignItems: "center", justifyContent: "center", boxShadow: "0px 0px 26px rgba(255,240,166,0.7)", elevation: 6 },
-  shareIconBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },
-  filters: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, width: "100%", maxWidth: 560 },
+  cardTitle: { fontFamily: oswald(600), fontSize: 23, lineHeight: 29, color: BORDEAUX, marginBottom: 2 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 7 },
+  metaText: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary, flex: 1 },
+  seatsRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4 },
+  leafBadge: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.success + "18", paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radius.pill },
+  leafText: { fontFamily: font(500), fontSize: 13, color: colors.success },
+  ratingBadge: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#E0A93B22", paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radius.pill },
+  ratingText: { fontFamily: font(500), fontSize: 13, color: "#7A5200" },
+  fab: { position: "absolute", right: spacing.lg, bottom: 92, width: 60, height: 60, borderRadius: 30, backgroundColor: WINE, alignItems: "center", justifyContent: "center", boxShadow: "0px 6px 20px rgba(123,30,58,0.35)", elevation: 6 },
+  shareIconBtn: { position: "absolute", right: 12, top: 12, width: 42, height: 42, borderRadius: 21, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  filters: { flexDirection: "row", gap: spacing.sm, width: "100%", maxWidth: 560 },
   filter: { flex: 1 },
   step: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  stepNum: { width: 26, height: 26, borderRadius: 13, backgroundColor: LUCE, alignItems: "center", justifyContent: "center" },
+  stepNum: { width: 34, height: 34, borderRadius: 17, backgroundColor: SAFFRON, alignItems: "center", justifyContent: "center" },
   stepNumText: { fontFamily: font(600), fontSize: 14, color: INK },
   free: { fontFamily: font(600) },
-  ideasTitle: { fontFamily: oswald(600), fontSize: 20, lineHeight: 26, color: INK, marginTop: spacing.md },
+  ideasTitle: { fontFamily: oswald(600), fontSize: 24, lineHeight: 31, color: BORDEAUX },
   ideas: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  idea: { flexGrow: 1, flexBasis: "45%", minHeight: 84, padding: spacing.md, gap: 6, justifyContent: "center", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
-  ideaText: { fontFamily: font(600), fontSize: 15, lineHeight: 20, color: INK },
-  themeBadge: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: "#FBE1E8", paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
-  introBox: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: BORDEAUX + "22", padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.xs },
+  idea: { flexGrow: 1, borderRadius: 20, overflow: "hidden", backgroundColor: colors.surfaceSecondary, boxShadow: "0px 4px 16px rgba(123,30,58,0.12)" },
+  ideaText: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: BORDEAUX, paddingHorizontal: spacing.md, paddingVertical: 12 },
+  introBox: { backgroundColor: ROSE, borderRadius: 22, padding: spacing.xl, gap: spacing.md, margin: spacing.lg, marginBottom: 0, maxWidth: 760 },
   communityBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, marginTop: spacing.xs, paddingVertical: 6, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: BORDEAUX + "55" },
-  introText: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurface },
+  introText: { fontFamily: font(400), fontSize: 16, lineHeight: 23, color: colors.onSurface },
+  hero: { width: "100%", aspectRatio: 2, backgroundColor: CORAL },
+  heroWide: { width: "56%", aspectRatio: 2, maxHeight: 420, backgroundColor: CORAL },
+  words: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xl, gap: 2 },
+  wordsWide: { flex: 1, justifyContent: "center", padding: spacing.xxxl, gap: spacing.sm },
+  bigBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 56, marginTop: spacing.lg, paddingHorizontal: spacing.xl, borderRadius: radius.pill, backgroundColor: SAFFRON, maxWidth: 420 },
+  bigBtnText: { fontFamily: font(600), fontSize: 18, lineHeight: 24, color: INK },
+  controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xs, gap: spacing.md },
+  line: { gap: spacing.lg, paddingHorizontal: spacing.lg },
+  day: { position: "absolute", left: 12, top: 12, minHeight: 42, justifyContent: "center", paddingHorizontal: 15, borderRadius: 21, backgroundColor: "#FFFFFF" },
+  dayText: { fontFamily: font(600), fontSize: 15, color: INK },
+  cardBody: { padding: spacing.lg, gap: 5 },
+  chairs: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginTop: spacing.sm, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
+  left: { fontFamily: font(600), fontSize: 15, color: WINE },
+  ideasBox: { gap: spacing.lg, paddingHorizontal: spacing.lg },
+  ideaArt: { width: "100%", aspectRatio: 1.6 },
 });

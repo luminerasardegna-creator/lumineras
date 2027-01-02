@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TextInput, Pressable,
-  ActivityIndicator, KeyboardAvoidingView, Platform,
+  ActivityIndicator, KeyboardAvoidingView, Platform, useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
-import { colors, spacing, radius, font, titleFont, WINE, LIME, INK } from "@/src/theme";
+import { Image } from "expo-image";
+import { spacing, radius, font, titleFont } from "@/src/theme";
+import { colors, BORDEAUX, INK, LUCE, MESA_TONE, ROSE } from "@/src/mesaTheme";
+import { MESA_HERO, themeArt } from "@/src/venue";
 import { useAuth } from "@/src/auth";
 import { useNeedsLogin } from "@/src/needs-login";
 import { upFirst, romeDate, romeDay, romeTime, hasTime, lastDay as lastDayOf } from "@/src/eventTime";
@@ -25,6 +28,7 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 const MAX_DAYS_AHEAD = 365;
 
 export default function CreateMesaScreen() {
+  const { width } = useWindowDimensions();
   const router = useRouter();
   const { lang, apiFetch } = useAuth();
   const { editId, eventId, theme: wanted } = useLocalSearchParams<{ editId?: string; eventId?: string; theme?: string }>();
@@ -212,7 +216,9 @@ export default function CreateMesaScreen() {
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView keyboardShouldPersistTaps="handled">
+          <Image source={theme ? themeArt(theme) : MESA_HERO} style={[styles.picture, width > 800 && styles.pictureWide]} contentFit="cover" contentPosition={theme ? "center" : "bottom"} transition={200} />
+          <View style={styles.scroll}>
           {event && (
             <View style={styles.eventBox} testID="mesa-event-box">
               <Ionicons name="ticket-outline" size={20} color={INK} />
@@ -346,19 +352,19 @@ export default function CreateMesaScreen() {
           </View>
 
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_theme")}</Text>
-          <DropMenu label={theme ? themeName(lang, theme) : t(lang, "mesa_theme_none")} testID="mesa-pick-theme" onPick={setTheme}
+          <DropMenu tone={MESA_TONE} label={theme ? themeName(lang, theme) : t(lang, "mesa_theme_none")} testID="mesa-pick-theme" onPick={setTheme}
             items={[{ key: "", label: t(lang, "mesa_theme_none"), on: !theme }, ...THEMES.map((x) => ({ key: x.key, label: themeName(lang, x.key), on: theme === x.key }))]} />
 
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_name")}</Text>
           <TextInput value={title} onChangeText={setTitle} style={styles.input} maxLength={60} placeholder={t(lang, "mesa_name_ph")} placeholderTextColor={colors.muted} testID="mesa-name" />
 
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_langs")}</Text>
-          <DropMenu multi label={langNames(langs) || t(lang, "mesa_langs_pick")} testID="mesa-pick-langs"
+          <DropMenu tone={MESA_TONE} multi label={langNames(langs) || t(lang, "mesa_langs_pick")} testID="mesa-pick-langs"
             onPick={(k) => setLangs(langs.includes(k) ? langs.filter((x) => x !== k) : [...langs, k])}
             items={TABLE_LANGS.map((l) => ({ ...l, on: langs.includes(l.key) }))} />
 
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_budget")}</Text>
-          <DropMenu label={t(lang, `mesa_budget_${budget}`)} testID="mesa-pick-budget" onPick={(k) => setBudget(Number(k))}
+          <DropMenu tone={MESA_TONE} label={t(lang, `mesa_budget_${budget}`)} testID="mesa-pick-budget" onPick={(k) => setBudget(Number(k))}
             items={[0, 1, 2, 3].map((n) => ({ key: String(n), label: t(lang, `mesa_budget_${n}`), on: budget === n }))} />
 
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_note")}</Text>
@@ -376,10 +382,11 @@ export default function CreateMesaScreen() {
           </Pressable>
 
           <View style={styles.disclaimer} testID="mesa-disclaimer">
-            <Ionicons name="information-circle-outline" size={18} color="#1F5697" />
+            <Ionicons name="information-circle-outline" size={18} color={BORDEAUX} />
             <Text style={styles.disclaimerText}>{t(lang, "mesa_host_commit")}</Text>
           </View>
           <View style={{ height: 40 }} />
+          </View>
         </ScrollView>
         <View style={styles.stickyBar}>
           {msg && <Text style={styles.errorText} accessibilityRole="alert" testID="mesa-problem">{msg}</Text>}
@@ -393,22 +400,24 @@ export default function CreateMesaScreen() {
 }
 
 const styles = StyleSheet.create({
-  eventBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: "#FFF0A6", borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
-  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: "#FBE1E8", borderRadius: 12, padding: 12, marginVertical: 12 },
-  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: "#1F5697" },
+  eventBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: LUCE, borderRadius: 16, padding: spacing.md, marginBottom: spacing.lg },
+  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: ROSE, borderRadius: 16, padding: 12, marginVertical: 12 },
+  disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: INK },
   container: { flex: 1, backgroundColor: colors.surface },
-  headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
+  headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: BORDEAUX },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: titleFont(), fontSize: 23, lineHeight: 26, color: INK },
+  headerTitle: { fontFamily: titleFont(), fontSize: 23, lineHeight: 26, color: "#FFFFFF" },
+  picture: { width: "100%", height: 170, backgroundColor: ROSE },
+  pictureWide: { maxWidth: 728, height: 300, alignSelf: "center", borderRadius: 24, marginTop: spacing.lg },
   scroll: { padding: spacing.lg, paddingBottom: 120, width: "100%", maxWidth: 760, alignSelf: "center" },
-  label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
+  label: { fontFamily: font(600), fontSize: 16, color: BORDEAUX, marginBottom: spacing.sm },
   restList: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10 },
   searchInput: { flex: 1, fontFamily: font(400), fontSize: 15, color: colors.onSurface, paddingVertical: 0 },
   noResults: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: spacing.sm },
   selectedBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.success + "14", borderWidth: 1, borderColor: colors.success + "40", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm },
   restRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  restRowActive: { backgroundColor: "#E9F0E2" },
+  restRowActive: { backgroundColor: ROSE },
   restName: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   restMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   calBox: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, padding: spacing.md, marginBottom: spacing.md },
@@ -418,7 +427,7 @@ const styles = StyleSheet.create({
   calWeekday: { width: `${100 / 7}%`, textAlign: "center", fontFamily: font(500), fontSize: 12, color: colors.muted, marginBottom: 4, textTransform: "uppercase" },
   calCell: { width: `${100 / 7}%`, alignItems: "center", paddingVertical: 3 },
   calDay: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  calDayActive: { backgroundColor: colors.onSurface },
+  calDayActive: { backgroundColor: colors.brandPrimary },
   calDayText: { fontFamily: font(500), fontSize: 15, color: colors.onSurfaceTertiary },
   calChosen: { marginTop: spacing.sm, textAlign: "center", fontFamily: font(500), fontSize: 13.5, color: colors.onSurface },
   customPill: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -431,9 +440,9 @@ const styles = StyleSheet.create({
   dayLabel: { fontFamily: font(400), fontSize: 10, color: colors.onSurfaceTertiary, marginTop: 2, textTransform: "uppercase" },
   dayLabelActive: { color: colors.onSurfaceInverse, opacity: 0.7 },
   pillsWrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  pill: { paddingHorizontal: spacing.lg, paddingVertical: 8, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
+  pill: { paddingHorizontal: spacing.lg, minHeight: 44, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   pillActive: { backgroundColor: colors.brandPrimary, borderColor: colors.brandPrimary },
-  pillText: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary },
+  pillText: { fontFamily: font(500), fontSize: 15, color: colors.onSurfaceTertiary },
   pillTextActive: { color: colors.onBrandPrimary },
   stepper: { flexDirection: "row", alignItems: "center", gap: spacing.lg, alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, padding: 6 },
   stepBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
@@ -446,6 +455,6 @@ const styles = StyleSheet.create({
   localTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   localHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  saveBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
-  saveText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },
+  saveBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, minHeight: 56, justifyContent: "center", alignItems: "center" },
+  saveText: { color: colors.onBrandPrimary, fontFamily: font(600), fontSize: 18 },
 });
