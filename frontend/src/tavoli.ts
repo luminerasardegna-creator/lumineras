@@ -35,3 +35,13 @@ export function seatsText(lang: Lang, m: TableWords): string {
   const left = m.seats_total - m.seats_taken;
   return left <= 0 ? t(lang, "mesa_full") : left === 1 ? t(lang, "mesa_left_one") : t(lang, "mesa_left").replace("{n}", String(left));
 }
+
+// The articles about Sa Mesa on the site (texts in sito/articoli), with the drawing that goes with each. Italian only for now.
+const SITE = "https://luminerasardegna.it";
+export const MESA_PAGE = `${SITE}/sa-mesa`;
+export const ARTICLES = [
+  { art: "sarda", url: `${SITE}/articoli/social-eating-sardegna`, title: "Social eating in Sardegna: come si cena con persone nuove" },
+  { art: "lingue", url: `${SITE}/articoli/conoscere-persone-sardegna`, title: "Conoscere persone nuove in Sardegna: da dove cominciare" },
+  { art: "arrivi", url: `${SITE}/articoli/viaggiare-da-soli-sardegna`, title: "Viaggiare da soli in Sardegna senza cenare sempre da soli" },
+  { art: "vino", url: `${SITE}/articoli/feste-sardegna-mangiare-insieme`, title: "Feste in Sardegna dove si mangia tutti insieme" },
+];

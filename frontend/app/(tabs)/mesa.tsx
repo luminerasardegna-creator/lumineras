@@ -15,9 +15,10 @@ import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { MESA_HERO, tableArt, themeArt } from "@/src/venue";
 import MesaShareCard from "@/src/components/MesaShareCard";
+import { openOut } from "@/src/open-out";
 import Seats from "@/src/components/Seats";
 import DropMenu from "@/src/components/DropMenu";
-import { THEMES, langNames, seatsText, tableName, themeName } from "@/src/tavoli";
+import { ARTICLES, MESA_PAGE, THEMES, langNames, seatsText, tableName, themeName } from "@/src/tavoli";
 
 type Mesa = {
   id: string; restaurant_name: string; restaurant_address: string;
@@ -146,6 +147,25 @@ export default function MesaScreen() {
     </View>
   );
 
+  // the articles of the site: the titles are what one reads
+  const articles = lang === "it" && (
+    <View style={styles.readBox} testID="mesa-articles">
+      <Text style={styles.ideasTitle}>Da leggere prima di sedersi</Text>
+      <View style={styles.reads}>
+        {ARTICLES.map((a) => (
+          <Pressable key={a.url} onPress={() => openOut(a.url)} style={[styles.read, wide && { flexBasis: "45%" }]} accessibilityRole="link">
+            <Image source={themeArt(a.art)} style={styles.readArt} contentFit="cover" />
+            <Text style={styles.readTitle}>{a.title}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable onPress={() => openOut(MESA_PAGE)} style={styles.communityBtn} accessibilityRole="link" testID="mesa-page-link">
+        <Text style={[styles.introText, { flex: 1, fontFamily: font(500) }]}>Come funziona Sa Mesa</Text>
+        <Ionicons name="open-outline" size={17} color={BORDEAUX} />
+      </Pressable>
+    </View>
+  );
+
   const words = (
     <View style={[styles.words, wide && styles.wordsWide]}>
       <Text style={[styles.title, wide && { fontSize: 88, lineHeight: 94 }]}>{t(lang, "mesa_title")}</Text>
@@ -247,7 +267,7 @@ export default function MesaScreen() {
           scrollEventThrottle={100}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
           ListHeaderComponent={top}
-          ListFooterComponent={intro}
+          ListFooterComponent={<View style={{ gap: spacing.lg }}>{articles}{intro}</View>}
           ListEmptyComponent={
             tables.length > 0 ? (
               <View style={styles.centerPad}>
@@ -385,5 +405,10 @@ const styles = StyleSheet.create({
   chairs: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginTop: spacing.sm, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
   left: { fontFamily: font(600), fontSize: 15, color: FUCHSIA },
   ideasBox: { gap: spacing.lg, paddingHorizontal: spacing.lg },
+  readBox: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
+  reads: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  read: { flexGrow: 1, flexBasis: "100%", flexDirection: "row", alignItems: "center", minHeight: 104, borderRadius: 20, overflow: "hidden", backgroundColor: colors.surfaceSecondary, boxShadow: "0px 4px 16px rgba(11,51,43,0.12)" },
+  readArt: { width: 104, alignSelf: "stretch" },
+  readTitle: { flex: 1, fontFamily: oswald(600), fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: BORDEAUX, padding: spacing.md },
   ideaArt: { width: "100%", aspectRatio: 1.6 },
 });
