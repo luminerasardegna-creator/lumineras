@@ -4,6 +4,7 @@ import { COAST } from "./coast";
 import { FS, VS } from "./sea";
 import { glow, islandPath, mapX as X, mapY as Y } from "./draw";
 import type { Light } from "./lights";
+import { makeNet } from "./net";
 
 type Lamp = { key: string; name: string; lat: number; lon: number; n: number; x: number; y: number; r: number; rm: number; level: number; goal: number; from: number; phase: number; w?: number };
 
@@ -27,6 +28,8 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   let visible = true, queued = 0, flying = 0, dead = false, opened = false, wasZoomed = false;
   const lamps = new Map<string, Lamp>();
   const at = (lon: number, lat: number): [number, number] => [CX + X(lon) * S, CY + Y(lat) * S];
+
+  const net = makeNet(at, glow, NIGHT_INK);   // the businesses
 
   function measure() {
     W = root.clientWidth; H = root.clientHeight; if (!W || !H) return;
@@ -57,6 +60,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
     DX = Math.max(-lx, Math.min(lx, DX)); DY = Math.max(-ly, Math.min(ly, DY));
     S = base.S * Z; CX = base.CX + DX; CY = base.CY + DY; path = islandPath(at);
     for (const l of lamps.values()) [l.x, l.y] = at(l.lon, l.lat);
+    net.place();
     const z = Z > 1.02;
     if (z !== wasZoomed) { wasZoomed = z; word.style.transition = "opacity .25s"; word.style.opacity = z ? "0" : "1"; map.style.touchAction = z ? "none" : "pan-y"; on.zoomed(z); }
   }
@@ -94,9 +98,12 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
       if (l.level > 0.5 && l.goal) names.push(l);
     }
     cx.globalAlpha = 1;
+    net.draw(cx, t, still.matches);
     if (Z < 2) return;
     // from close up the towns show their names, without overlapping
-    const taken: number[][] = []; cx.font = `13px ${LABEL_FONT}, monospace`; cx.lineJoin = "round"; cx.lineWidth = 4; cx.strokeStyle = NIGHT_INK; cx.fillStyle = "#FDF0F3";
+    const taken: number[][] = []; cx.font = `13px ${LABEL_FONT}, monospace`; cx.lineJoin = "round"; cx.lineWidth = 4; cx.strokeStyle = NIGHT_INK; cx.fillStyle = LUCE;
+    for (const b of net.names()) { const w = cx.measureText(b.name).width, x = Math.min(Math.max(6, b.x - w - 16), W - w - 6), y = b.y - 12; taken.push([x - 8, x + w + 8, y]); cx.strokeText(b.name, x, y + 4); cx.fillText(b.name, x, y + 4); }
+    cx.fillStyle = "#FDF0F3";
     for (const l of names.sort((a, b) => b.n - a.n)) {
       const w = l.w || (l.w = cx.measureText(l.name).width), x = l.x + l.r * 1.5 + 7, y = l.y;
       if (x + w > W - 4 || taken.some((o) => x < o[1] && x + w > o[0] && Math.abs(y - o[2]) < 18)) continue;
@@ -160,8 +167,10 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
   }, { passive: false });
   for (const n of ["touchend", "touchcancel"] as const) map.addEventListener(n, (e) => { hand = read(e); });
   const near = (e: MouseEvent, max: number) => { const b = map.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let m = max, k: Lamp | null = null; for (const l of lamps.values()) { if (!l.goal) continue; const d = Math.hypot(l.x - x, l.y - y); if (d < m) { m = d; k = l; } } return k; };
-  map.addEventListener("click", (e) => { const l = near(e, 32); if (l) on.select(l.key); });
-  map.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") map.style.cursor = near(e, 22) ? "pointer" : ""; });
+  // between a light and a dash the closer one wins
+  const pick = (e: MouseEvent, max: number) => { const b = map.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, l = near(e, max), d = net.near(x, y, 18); return d && (!l || d.d < Math.hypot(l.x - x, l.y - y)) ? `biz:${d.id}` : l?.key; };
+  map.addEventListener("click", (e) => { const k = pick(e, 32); if (k) on.select(k); });
+  map.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") map.style.cursor = pick(e, 22) ? "pointer" : ""; });
 
   const size = new ResizeObserver(() => { measure(); go(); }); size.observe(root);
   const seen = new IntersectionObserver(([x]) => { visible = x.isIntersecting; if (visible) go(); }); seen.observe(root);

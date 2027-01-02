@@ -21,6 +21,15 @@ def percorso_azienda(a: dict) -> str:
     return f"{SU}/{a['id']}"
 
 
+def rete() -> str:
+    """I trattini accesi della cartina in home: i luoghi di ogni azienda e le coppie legate da una proposta o da un evento in comune."""
+    posto = {a["id"]: i for i, a in enumerate(AZIENDE)}
+    legami = {tuple(sorted((posto[x], posto[y]))) for p in PROPOSTE for x in p["businesses"] for y in p["businesses"] if x != y}
+    legami |= {(i, j) for i, a in enumerate(AZIENDE) for j, b in enumerate(AZIENDE) if i < j and set(a["events"]) & set(b["events"])}
+    dati = {"aziende": [{"nome": a["name"], "su": percorso_azienda(a), "punti": [[p["lon"], p["lat"]] for p in a["places"]]} for a in AZIENDE], "legami": sorted(legami)}
+    return '<script type="application/json" id="rete">' + json.dumps(dati, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c") + "</script>\n"
+
+
 def trattino(a: dict) -> str:
     """I luoghi uniti da una linea, con le distanze vere tra loro."""
     k = cos(radians(a["places"][0]["lat"]))

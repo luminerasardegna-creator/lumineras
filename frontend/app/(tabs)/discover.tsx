@@ -409,7 +409,7 @@ export default function DiscoverScreen() {
     <View onLayout={(e) => setHeroH(e.nativeEvent.layout.height)} testID="discover-hero">
       <View style={{ height: Math.max(wide ? 460 : 350, winH - 282) }}>
         <LumiIsland lights={loading ? null : lights} focus={focus} replay={replay} reset={resetMap} label={t(lang, "home_map_label")} onZoomed={setZoomed}
-          onSelect={(key) => setOpenLight(lights.find((l) => l.key === key) || null)} />
+          onSelect={(key) => key.startsWith("biz:") ? router.push({ pathname: "/azienda/[id]", params: { id: key.slice(4) } }) : setOpenLight(lights.find((l) => l.key === key) || null)} />
         <Pressable style={[styles.brand, { maxWidth: Math.min(222, winW - 180) }]} onPress={() => { setCity(null); setReplay((n) => n + 1); }} accessibilityLabel="LUMI" testID="header-brand">
           <Image source={LOGO_SMALL} style={styles.logo} contentFit="contain" testID="header-logo" />
           <Text style={[styles.brandText, winW < 390 && { fontSize: 13.5, lineHeight: 17 }]} testID="header-tagline">{t(lang, "home_tagline")}</Text>

@@ -23,7 +23,7 @@ from comuni import COMUNI_POS  # noqa: E402
 from luoghi import MOTTO, NAME, PATH, STORIES  # noqa: E402
 from seo_zones import W, ZONE_OF, ZONE_TEXT, ZONES, zone_part  # noqa: E402
 from articoli import ARTICOLI, GUIDE, LUOGHI, PAROLE, SOCIAL, copertina, leggi, lingue, riga, percorsi, percorso  # noqa: E402
-from aziende import AZIENDE, SU as SU_AZIENDE, fai_aziende, percorso_azienda  # noqa: E402
+from aziende import AZIENDE, SU as SU_AZIENDE, fai_aziende, percorso_azienda, rete  # noqa: E402
 from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, HOW, REEL, L, PUBLISH  # noqa: E402
 
 NOMI_ZONE = {"sassari": "Sassari", "gallura": "Olbia", "nuoro": "Nuoro", "oristano": "Oristano", "sud": "Cagliari"}
@@ -60,7 +60,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|ricerca\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=16")
+    html = html.replace("?v=5", "?v=17")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
@@ -115,6 +115,8 @@ def fai_home(lang: str):
     if lang == "it":   # prima visita: si apre la lingua del telefono; i motori di ricerca restano qui
         html = html.replace('<link rel="icon"', (QUI / "origine" / "lingua.html").read_text(encoding="utf-8") + '<link rel="icon"', 1)
         assert "location.replace" in html
+    html, n = re.subn(r'(?=<script src="/sito\.js)', lambda _: rete(), html, count=1)   # le aziende accese sulla cartina
+    assert n == 1, "manca sito.js nella home"
     paths = {k: home(k) for k in LANGS}
     data = [{"@context": "https://schema.org", "@graph": [
         {**ORG, "description": T[lang]["foot"], "slogan": "Stelle luminose sulla Sardegna, tutto l’anno"},

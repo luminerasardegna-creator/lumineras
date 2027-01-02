@@ -20,6 +20,10 @@ export const businessOf = (id?: string) => BUSINESSES.find((b) => b.id === id);
 /** Things Lumi proposes to do together: not events yet. When the businesses confirm a date, the event is published, its id goes in "events" of both and the proposal leaves proposte.json. */
 export const ideasOf = (id: string) => ideas.filter((x) => x.businesses.includes(id));
 
+/** Pairs of businesses (places in BUSINESSES) with a proposal or an event in common. */
+export const TIES: [number, number][] = BUSINESSES.flatMap((a, i) => BUSINESSES.slice(i + 1).flatMap((b, n): [number, number][] =>
+  (ideas.some((x) => x.businesses.includes(a.id) && x.businesses.includes(b.id)) || a.events.some((e) => b.events.includes(e)) ? [[i, i + 1 + n]] : [])));
+
 const NEAR_KM = 6;
 
 function km(aLat: number, aLon: number, bLat: number, bLon: number) {
