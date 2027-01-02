@@ -11,7 +11,7 @@ try{var s=localStorage.getItem('lingua'),n=navigator,L=['it','en','de','fr','es'
 if(l!=='it'&&L.indexOf(l)>0&&!/bot|crawl|spider|slurp|preview|facebookexternal|whatsapp|lighthouse/i.test(n.userAgent))location.replace('/'+l+'/'+location.search+location.hash)}catch(e){}</script>
 <link rel="icon" href="/img/icona.png">
 <link rel="preload" href="/data/eventi.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="/stile.css?v=5">
+<link rel="stylesheet" href="/stile.css?v=21">
 <script src="/visite.js?v=2" defer></script>
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <link rel="canonical" href="https://luminerasardegna.it/">
@@ -42,7 +42,7 @@ if(l!=='it'&&L.indexOf(l)>0&&!/bot|crawl|spider|slurp|preview|facebookexternal|w
   <canvas id="isola" role="img" aria-label="Mappa della Sardegna: ogni luce è un luogo con eventi in programma. Gli stessi eventi sono nell’elenco qui sotto."></canvas>
   <p class="marca"><img src="/img/logo.webp" width="112" height="120" alt="Lumi"><span>Lumineras<br>Stelle luminose</span></p>
   <p class="oggi"><span id="data"></span><br><span id="conto"></span></p>
-  <a class="piu" href="https://lumi.luminerasardegna.it/create-event" aria-label="Segnala un evento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Segnala un evento</span></a>
+  <span class="posto"><a class="piu" href="https://lumi.luminerasardegna.it/create-event" aria-label="Segnala un evento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Segnala un evento</span></a></span><script src="/piu.js?v=1" defer></script>
   <details class="lingua"><summary aria-label="Lingua: Italiano">IT</summary><ul><li><a href="/" data-l="it" hreflang="it" lang="it" aria-current="true">Italiano</a></li><li><a href="/en/" data-l="en" hreflang="en" lang="en">English</a></li><li><a href="/de/" data-l="de" hreflang="de" lang="de">Deutsch</a></li><li><a href="/fr/" data-l="fr" hreflang="fr" lang="fr">Français</a></li><li><a href="/es/" data-l="es" hreflang="es" lang="es">Español</a></li></ul></details>
 <form class="ricerca" role="search" action="/eventi">
 <p>Ogni luce è un evento, ogni filo un’azienda del territorio. Toccane uno e scopri cosa succede, paese per paese.</p>

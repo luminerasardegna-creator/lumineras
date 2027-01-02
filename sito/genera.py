@@ -334,10 +334,10 @@ def main():
     FUORI.mkdir()
     for nome in ("data", "fonts", "img", "video"):
         shutil.copytree(QUI / nome, FUORI / nome)
-    for nome in ("sito.js", "ricerca.js", "condividi.js", "visite.js", "aziende.js", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
+    for nome in ("sito.js", "ricerca.js", "condividi.js", "visite.js", "aziende.js", "piu.js", "google1ee6ce3c0044a2f1.html"):  # l'ultimo: verifica di Google, non togliere
         shutil.copy(QUI / nome, FUORI / nome)
-    (FUORI / "stile.css").write_text("".join((QUI / f"{n}.css").read_text(encoding="utf-8") for n in ("stile", "ricerca", "cerca", "fondo")), encoding="utf-8")
-    (FUORI / "pagine.css").write_text((QUI / "pagine.css").read_text(encoding="utf-8") + (QUI / "fondo.css").read_text(encoding="utf-8") + (QUI / "ricerca.css").read_text(encoding="utf-8"), encoding="utf-8")
+    (FUORI / "stile.css").write_text("".join((QUI / f"{n}.css").read_text(encoding="utf-8") for n in ("stile", "ricerca", "piu", "cerca", "fondo")), encoding="utf-8")
+    (FUORI / "pagine.css").write_text((QUI / "pagine.css").read_text(encoding="utf-8") + (QUI / "piu.css").read_text(encoding="utf-8") + (QUI / "fondo.css").read_text(encoding="utf-8") + (QUI / "ricerca.css").read_text(encoding="utf-8"), encoding="utf-8")
     foto = QUI / "img" / "anteprima.jpg"
     assert foto.exists() and foto.stat().st_size > MINIMO, "manca img/anteprima.jpg (1200x630)"
     for n in ARTICOLI:

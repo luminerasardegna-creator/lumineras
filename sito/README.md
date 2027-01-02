@@ -5,6 +5,7 @@
 - `testi.py`: i testi delle pagine Chi siamo, Feste, Pubblica, nelle cinque lingue.
 - `articoli.py` e `articoli/`: gli articoli, un file per lingua. Per un articolo nuovo: i cinque file .md, una voce in `ARTICOLI` e poi `python3 sito/copertine.py nome` (serve Chrome).
 - Trattini accesi sulla cartina della home: dati da `rete()` in `aziende.py`, disegno in `sito.js` e, per la web app, in `frontend/src/island/net.ts`. Le aziende con una proposta (`proposte.json`) o un evento in comune sono legate da puntini.
+- `kit_partner.py`: per ogni azienda prepara anteprima, post Instagram, email e WhatsApp. I banner «Partner di Lumi» sono in `img/partner/`.
 - `aziende.py`, `aziende.js`: le aziende (`/aziende` e una pagina ciascuna). I dati sono in `frontend/src/data/aziende.json`, gli stessi della web app.
 - `origine/`: la home, la privacy e le regole. `data/`, `img/`, `fonts/`, `sito.js`, `stile.css`: usati dalla home.
 - Le pagine degli eventi (`/eventi`, `/evento/…` e traduzioni) le scrive il backend: `backend/seo.py` e `backend/seo_layout.py`. `vercel.json` le collega al dominio.
@@ -46,5 +47,6 @@ Le date delle feste in `testi.py` vanno riviste ogni anno.
 
 - Menu: le stesse cinque voci della home (Mappa, Eventi, Partner, Sa Mesa, Manifesto), poi Zone, Categorie e, in italiano, Luoghi accesi. Il weekend è tra le scorciatoie in cima agli elenchi (`shortcuts()` in `backend/seo.py`).
 - Elenchi: schede affiancate sul computer, numero del giorno grande, al massimo sei eventi per gruppo e poi «Mostra altri» (`FIRST` e `FIRST_DAYS`).
+- «Segnala un evento»: su tutte le pagine solo il "+" rosa; il primo tocco apre la scritta, il secondo porta al modulo (`piu.js`, `piu.css`). Niente pulsante largo: lo ha chiesto Lumi il 2/1/2027.
 - `404.html`: la pagina degli indirizzi che non esistono, nelle cinque lingue (`fai_404()` in `genera.py`).
 - Ricerca: con un errore di battitura propone il paese giusto (`forse()` in `ricerca.js`, `frontend/src/town-guess.ts` nella web app).
