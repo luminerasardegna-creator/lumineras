@@ -10,6 +10,7 @@ import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME } from "
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
 import EventWhen from "@/src/components/EventWhen";
+import EventSender, { Sender } from "@/src/components/EventSender";
 import { isoDay } from "@/src/components/MonthCalendar";
 import { When, startOf, endOf, presetOf } from "@/src/eventTime";
 import { placeName, tidyAddress } from "@/src/places";
@@ -41,7 +42,15 @@ export default function EditEventScreen() {
   const [isFree, setIsFree] = useState(true);
   const [price, setPrice] = useState("");
   const [ticketLink, setTicketLink] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");   // imported events already have the link of their source
   const [msg, setMsg] = useState<string | null>(null);
+  const [sender, setSender] = useState<Sender | null>(null);
+
+  useEffect(() => {
+    let gone = false;
+    apiFetch(`/api/admin/events/${id}/sender`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!gone) setSender(d); }).catch(() => {});
+    return () => { gone = true; };
+  }, [id, apiFetch]);
 
   useEffect(() => {
     let gone = false;
@@ -74,6 +83,7 @@ export default function EditEventScreen() {
         setIsFree(!!e.is_free);
         setPrice(e.price != null ? String(e.price) : "");
         setTicketLink(e.ticket_link || "");
+        setSourceUrl(e.source_url || "");
       }
     })().catch(() => { if (!gone) setFailed(true); }).finally(() => { if (!gone) setLoading(false); });
     return () => { gone = true; };
@@ -103,6 +113,7 @@ export default function EditEventScreen() {
     if (!start) { setMsg(t(lang, "ev_miss_time")); return; }
     let end = loadedWhen && when.endDate === loadedWhen.endDate ? loadedWhen.end : endOf(when)?.toISOString() ?? null;
     if (end && new Date(end) < start) end = null;
+    if (thenApprove && !ticketLink.trim() && !sourceUrl) { setMsg(t(lang, "ev_miss_link")); return; }
     setSaving(true);
     setMsg(null);
     const body: any = {
@@ -114,7 +125,7 @@ export default function EditEventScreen() {
       address_complete: query.trim(),
       is_free: isFree,
       price: isFree ? null : parseFloat(price) || null,
-      ticket_link: ticketLink || null,
+      ticket_link: ticketLink.trim() || null,
       mood_ids: selectedMoods,
       time_preset: sameStart && loadedWhen ? loadedWhen.preset : presetOf(when),
     };
@@ -124,7 +135,7 @@ export default function EditEventScreen() {
       const r = await apiFetch(`/api/admin/events/${id}`, { method: "PATCH", body: JSON.stringify(body) });
       if (!r.ok) {
         const err = await r.json().catch(() => ({}));
-        setMsg(typeof err.detail === "string" ? err.detail : "Errore salvataggio");
+        setMsg(typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || "").includes("ticket_link") ? t(lang, "ev_bad_link") : "Errore salvataggio");
         return;
       }
       if (thenApprove) {
@@ -166,6 +177,8 @@ export default function EditEventScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+
+          {sender && <View style={{ marginBottom: spacing.lg }}><EventSender sender={sender} title={title} /></View>}
 
           <Field label={t(lang, "field_title")}>
             <TextInput value={title} onChangeText={setTitle} style={styles.input} testID="edit-title" />
@@ -230,9 +243,13 @@ export default function EditEventScreen() {
             {!isFree && (
               <View style={{ gap: spacing.md, marginTop: spacing.md }}>
                 <TextInput value={price} onChangeText={setPrice} style={styles.input} keyboardType="decimal-pad" placeholder={t(lang, "field_price")} placeholderTextColor={colors.muted} testID="edit-price" />
-                <TextInput value={ticketLink} onChangeText={setTicketLink} style={styles.input} autoCapitalize="none" placeholder={t(lang, "field_ticket")} placeholderTextColor={colors.muted} testID="edit-ticket" />
               </View>
             )}
+          </Field>
+
+          <Field label={t(lang, "ev_link")}>
+            <TextInput value={ticketLink} onChangeText={setTicketLink} style={styles.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="www..." placeholderTextColor={colors.muted} testID="edit-ticket" />
+            {!ticketLink.trim() && <Text style={styles.coordHint}>{sourceUrl ? `C'è già il link della fonte: ${sourceUrl}` : "Senza link puoi salvare le modifiche, ma non approvare l'evento."}</Text>}
           </Field>
 
           {msg && <Text style={styles.errorText}>{msg}</Text>}
