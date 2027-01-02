@@ -69,6 +69,7 @@ const lungo=(q,k)=>{const d=q.slice(1).map((p,i)=>Math.hypot(p[0]-q[i][0],p[1]-q
 const lontano=(q,x,y)=>{let m=99;for(let i=0;i<q.length-1;i++){const [a,b]=q[i],u=q[i+1][0]-a,v=q[i+1][1]-b,k=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));m=Math.min(m,Math.hypot(x-a-k*u,y-b-k*v))}return m};
 let sopraA=null;
 function disegnaRete(t){
+  if(!rete.aziende[0]?.m)return;   // l'isola non è ancora misurata: un errore qui fermerebbe l'animazione
   cx.lineCap=cx.lineJoin='round';
   cx.strokeStyle='#fff0a6';cx.lineWidth=1.8;cx.globalAlpha=.75;cx.setLineDash([.1,5]);cx.lineDashOffset=fermo.matches?0:-t*5;
   for(const [i,j] of rete.legami){const [a,b]=[rete.aziende[i],rete.aziende[j]];cx.beginPath();cx.moveTo(...a.m);cx.quadraticCurveTo((a.m[0]+b.m[0])/2+(b.m[1]-a.m[1])*.25,(a.m[1]+b.m[1])/2-(b.m[0]-a.m[0])*.25,...b.m);cx.stroke()}

@@ -17,7 +17,7 @@ from pathlib import Path
 
 QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
-from seo_layout import (EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, add_button, app_link, crumbs, day_text, e, fixed_path, footer, home, layout,  # noqa: E402
+from seo_layout import (BUSINESS, EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, add_button, app_link, business_path, crumbs, day_text, e, fixed_path, footer, home, layout,  # noqa: E402
                         ld, list_path, root, search_box)
 from comuni import COMUNI_POS  # noqa: E402
 from luoghi import MOTTO, NAME, PATH, STORIES  # noqa: E402
@@ -60,7 +60,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|ricerca\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=18")
+    html = html.replace("?v=5", "?v=19")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
@@ -106,7 +106,9 @@ def fai_home(lang: str):
     assert '<section id="app">' in html
     html, n = re.subn(r'(<p class="oggi">.*?</p>\n)', lambda m: m[1] + "  " + add_button(lang) + "\n", html, count=1)   # dopo il conto: il "+" non deve contare come link del modulo qui sopra
     assert n == 1
-    for segno, dentro in (("  <!--ricerca-->\n", search_box(lang, True)), ("<!--eventi-->", list_path(lang)), ("<!--come-->", fixed_path(lang, "how"))):
+    voce = (f'<a href="{business_path(lang)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12v8h14v-8M4.5 4h15L21.5 9.5c0 3-4.5 3-4.75 0-.3 3-4.45 3-4.75 0-.3 3-4.45 3-4.75 0-.3 3-4.75 3-4.75 0zM10 20v-4.5h4V20"/></svg>'
+            f'{e(BUSINESS[lang])}</a>')
+    for segno, dentro in (("  <!--ricerca-->\n", search_box(lang, True)), ("<!--eventi-->", list_path(lang)), ("<!--aziende-->", voce), ("<!--come-->", fixed_path(lang, "how"))):
         assert html.count(segno) == 1, segno
         html = html.replace(segno, dentro)
     html = html.replace('<section id="app">', cerca + '<section id="app">', 1)
