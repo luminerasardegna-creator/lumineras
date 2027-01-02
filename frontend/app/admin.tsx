@@ -365,7 +365,7 @@ export default function AdminScreen() {
               <View style={styles.approveAllBar} testID="approve-all-topbar">
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
                   <Ionicons name="hourglass-outline" size={18} color={colors.brandPrimary} />
-                  <Text style={styles.approveAllBarText}>{events.length} eventi in attesa</Text>
+                  <Text style={styles.approveAllBarText}>{events.length === 1 ? "1 evento" : `${events.length} eventi`} in attesa</Text>
                 </View>
                 <Pressable onPress={approveAll} disabled={approvingAll} style={[styles.approveAllBtn, approvingAll && { opacity: 0.6 }]} testID="approve-all-top-btn">
                   {approvingAll ? <ActivityIndicator size="small" color="#fff" /> : (
