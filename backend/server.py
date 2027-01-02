@@ -4553,7 +4553,9 @@ async def ai_chat(body: ChatIn, user: dict = Depends(require_adult)):
         + (f"Conversazione precedente:\n{convo}\n" if convo else "")
         + f"UTENTE: {body.message}\nASSISTENTE:"
     )
-    reply = await _gemini_ask(system, prompt, "chat")
+    # the lite model first, as for the itinerary: quicker, and it has its own quota
+    from core import GEMINI_BG_MODEL
+    reply = await _gemini_ask(system, prompt, "chat", seconds=(15, 12), model=GEMINI_BG_MODEL)
     if not reply:
         # AI call failed (see server logs "gemini"): answer clearly instead of an empty bubble
         return {"session_id": sid, "reply": {
