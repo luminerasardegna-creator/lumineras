@@ -41,6 +41,7 @@ Le date delle feste in `testi.py` vanno riviste ogni anno.
 - Fondo pagina: `footer()` in `backend/seo_layout.py` e `fondo.css`, uguale ovunque. I gruppi (Eventi, Lumi, Articoli, Zone, Categorie) si aprono e si chiudono con + e −; gli articoli arrivano da `backend/articoli_menu.json`, scritto da `genera.py`: va messo nel commit insieme al resto. Menu color vino, l'unico elemento di quel colore in alto e in basso.
 - `zone.json`: confini delle cinque zone, ricavati dai comuni di `backend/comuni.py`.
 - `LUOGHI` in `backend/seo_layout.py` accende la voce «Luoghi accesi» nel menu e nel fondo pagina, solo in italiano.
+- `tavolata.py`: il disegno di Sa Mesa (tavola apparecchiata a linee, stile scelto da Lumi il 2/1/2027), per la home (`img/sa-mesa.webp`) e per la copertina dei tavoli condivisi (`backend/static/story/sa-mesa.png`, usata da `_render_mesa_card` in `backend/server.py`). Dopo una modifica: `python3 sito/tavolata.py`, poi `genera.py`.
 - `video/`: il reel «Come funziona Lumi», compresso. Se esiste `come-funziona-<lingua>.mp4` la pagina lo mostra, altrimenti resta l'immagine del telefono.
 
 ## Modifiche dal controllo UX (2 gennaio 2027, approvate da Lumi)

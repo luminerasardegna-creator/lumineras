@@ -252,18 +252,6 @@ const guarda=new IntersectionObserver(([x])=>{visibile=x.isIntersecting;if(visib
 /* ---------- oltre la mappa il "+" rosa resta in alto a destra, come nella web app ---------- */
 new IntersectionObserver(v=>document.body.classList.toggle('oltre',!v[0].isIntersecting)).observe(testa);
 
-/* ---------- la tavola di Sa Mesa ---------- */
-{
-  let s='<circle cx="412" cy="424" r="330" fill="#4c1122"/><circle cx="400" cy="400" r="330" fill="#c98f5e"/>';
-  for(let i=-5;i<6;i++){const y=400+i*58,w=Math.sqrt(330*330-(i*58)**2);s+=`<path d="M${400-w} ${y}H${400+w}" stroke="#a9713f" stroke-width="2.5"/>`}
-  s+='<circle cx="406" cy="408" r="118" fill="#8f5c33"/><circle cx="400" cy="400" r="118" fill="#f0d49a"/>';
-  [[-50,-40,26],[30,-62,18],[52,10,28],[-12,18,20],[-62,38,16],[14,66,22],[-8,-24,10],[70,-34,10]].forEach(([x,y,r])=>s+=`<circle cx="${400+x}" cy="${400+y}" r="${r}" fill="#e2b86c"/><circle cx="${397+x}" cy="${397+y}" r="${r*.72}" fill="#f7e3b4"/>`);
-  const cibo=['<circle r="17" cx="-6" cy="3" fill="#8c2f2a"/><circle r="10" cx="13" cy="-9" fill="#5c8a4a"/>','<path d="M-22 6q22-30 44 0q-22 16-44 0z" fill="#f2c14e"/><circle r="5" cx="2" cy="1" fill="#8c2f2a"/>','<circle r="9" cx="-11" cy="-7" fill="#e7a63a"/><circle r="9" cx="10" cy="-8" fill="#e7a63a"/><circle r="9" cy="11" fill="#e7a63a"/>','<circle r="22" fill="#5c8a4a"/><circle r="7" cx="-7" cy="-5" fill="#d8412f"/><circle r="7" cx="9" cy="6" fill="#d8412f"/>'];
-  for(let i=0;i<8;i++){const vino=i%3?'#7d1530':'#f1d77a';
-    s+=`<g transform="rotate(${i*45+12} 400 400) translate(400 158)"><circle cx="4" cy="7" r="54" fill="#8f5c33"/><circle r="54" fill="#fffaf0"/><circle r="38" fill="#eee2cf"/>${cibo[i%4]}<path d="M-72-30v64M72-30v64" stroke="#fdf3df" stroke-width="6" stroke-linecap="round"/><circle cx="75" cy="87" r="21" fill="#8f5c33"/><circle cx="72" cy="82" r="21" fill="#fffaf0"/><circle cx="72" cy="82" r="15" fill="${vino}"/><path d="M63 76a11 11 0 0 1 9-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>`}
-  $('#tavola').innerHTML=s;
-}
-
 /* ---------- avvio ---------- */
 // l'isola si disegna subito, senza aspettare gli eventi: le luci si accendono quando arrivano
 Promise.race([document.fonts.load('900 200px "Big Shoulders"','LUMI').catch(()=>{}),LUMI.attesa(2000)]).then(()=>{

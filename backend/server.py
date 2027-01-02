@@ -2658,19 +2658,64 @@ def _it_datetime(iso: str, with_time: bool = True) -> str:
         return ""
 
 
+def _render_mesa_card(title: str, when: str, seats: str, cta: str = "Unisciti al tavolo su LUMI") -> bytes:
+    """Share card of a Sa Mesa table (1080x1350): the words in the sky, over a laid table in line art.
+    The scene is drawn by sito/tavolata.py."""
+    from PIL import Image as PImage, ImageDraw
+    from fluo import ASSETS, BLUE, NIGHT, PINK, TEAL, WHITE, bold, regular, seal, title as title_font
+    from story_card import _balanced
+    import io
+    W, H = 1080, 1350
+    img = PImage.new("RGB", (W, H), PINK)
+    scene = PImage.open(ASSETS / "sa-mesa.png").convert("RGBA")
+    scene = scene.resize((860, 774), PImage.LANCZOS)
+    img.paste(scene, ((W - 860) // 2, 462), scene)
+    dr = ImageDraw.Draw(img)
+
+    brand, f_brand = "SA MESA · LUMI", bold(36)
+    left = (W - 108 - dr.textlength(brand, font=f_brand)) / 2
+    seal(img, left + 44, 84, 44)
+    dr.text((left + 108, 84), brand, font=f_brand, fill=TEAL, anchor="lm")
+
+    name = title or "Sa Mesa"
+    for size, most in ((104, 1), (84, 1), (76, 2), (64, 2), (54, 2)):
+        f_title = title_font(size)
+        lines = _balanced(dr, name, f_title, W - 130, most)
+        if not lines[-1].endswith("…"):
+            break
+    step = round(f_title.size * 1.1)
+    f_when, f_seats = regular(40), bold(36)
+    y = 146 + max(0, 330 - len(lines) * step - 140) // 2
+    for ln in lines:
+        dr.text((W / 2, y + step / 2), ln, font=f_title, fill=NIGHT, anchor="mm")
+        y += step
+    if when:
+        dr.text((W / 2, y + 34), when, font=f_when, fill=NIGHT, anchor="mm")
+        y += 72
+    else:
+        y += 16
+    half = dr.textlength(seats, font=f_seats) / 2 + 36
+    dr.rounded_rectangle([W / 2 - half, y, W / 2 + half, y + 66], radius=33, fill=WHITE)
+    dr.text((W / 2, y + 33), seats, font=f_seats, fill=TEAL, anchor="mm")
+
+    f_cta = bold(38)
+    half = dr.textlength(cta, font=f_cta) / 2 + 56
+    dr.rounded_rectangle([W / 2 - half, 1240, W / 2 + half, 1332], radius=46, fill=BLUE)
+    dr.text((W / 2, 1286), cta, font=f_cta, fill=WHITE, anchor="mm")
+    buf = io.BytesIO()
+    img.quantize(256, dither=PImage.Dither.NONE).save(buf, format="PNG", optimize=True)  # light: WhatsApp skips heavy previews
+    return buf.getvalue()
+
+
 @api.get("/share/mesa/{mesa_id}/card.png")
 async def share_mesa_card(mesa_id: str, request: Request):
     d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Sa Mesa not found")
-    base = _share_base(request)
     taken = d.get("seats_taken") or len(d.get("attendees") or []) or 1
     png = await run_in_threadpool(
-        _render_share_card,
-        "SA MESA · LUMI", d.get("restaurant_name") or "Sa Mesa", _it_datetime(d.get("datetime", "")),
+        _render_mesa_card, d.get("restaurant_name") or "Sa Mesa", _it_datetime(d.get("datetime", "")),
         f"{taken}/{d.get('seats_total', '?')} partecipanti",
-        f"{base}/api/share/mesa/{mesa_id}",
-        cta="Unisciti al tavolo su LUMI",
     )
     return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
