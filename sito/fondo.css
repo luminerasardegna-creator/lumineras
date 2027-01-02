@@ -3,11 +3,17 @@
 footer{background:var(--ink);color:var(--chiaro);padding:64px var(--g) 48px;overflow:hidden;font:500 14px/1.4 var(--mono)}
 footer .grande{font:900 min(15.6vw,220px)/1 var(--deco);color:var(--mare);white-space:nowrap;max-width:none;margin:0}
 footer .motto{max-width:46ch;margin:24px 0 0;font:500 14px/1.6 var(--mono)}
-.gruppi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:44px 32px;margin-top:48px}
+.gruppi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:44px 32px;align-items:start;margin-top:48px}
 .gruppi h2{font:900 26px/1.1 var(--deco);color:var(--mare);margin:0 0 8px;padding:0 0 12px;border-bottom:1.5px solid #5fa88466;max-width:none;text-transform:none}
+/* i gruppi si aprono e si chiudono: + chiuso, - aperto */
+.gruppi summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1.5px solid #5fa88466;cursor:pointer;list-style:none}.gruppi summary::-webkit-details-marker{display:none}
+.gruppi summary h2{margin:0;padding:0;border:0}.gruppi summary:hover h2,.gruppi details[open] h2{color:var(--luce)}.gruppi summary:focus-visible{outline:3px solid var(--luce);outline-offset:2px}
+.gruppi summary::after{content:"";flex:none;width:18px;height:18px;background:linear-gradient(var(--luce) 0 0) center/18px 2px no-repeat,linear-gradient(var(--luce) 0 0) center/2px 18px no-repeat}.gruppi details[open] summary::after{background-size:18px 2px,0 0}
+.gruppi details ul{padding:8px 0 12px}
 .gruppi ul{list-style:none;margin:0;padding:0}.gruppi li{margin:0;padding:0}
 .gruppi a,footer .note a{display:block;padding:10px 0;text-decoration:none}.gruppi a:hover,footer .note a:hover{text-decoration:underline;text-underline-offset:4px}.gruppi a[aria-current]{color:var(--luce)}
 .gruppi .lingue{grid-column:1/-1}.lingue ul{display:flex;flex-wrap:wrap;gap:0 32px}
 footer .note{display:flex;gap:28px;max-width:none;margin:28px 0 0;font:500 14px/1.4 var(--mono)}
-@media(max-width:760px){.gruppi{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 20px;margin-top:36px}.lingue ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}}
+@media(max-width:1360px){.gruppi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.gruppi{grid-template-columns:minmax(0,1fr);gap:0;margin-top:36px}.gruppi summary{min-height:60px}.gruppi .lingue{margin-top:36px}.lingue ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}}
 #app~footer{padding-bottom:110px}

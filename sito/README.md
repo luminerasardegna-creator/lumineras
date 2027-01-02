@@ -37,7 +37,7 @@ Le date delle feste in `testi.py` vanno riviste ogni anno.
 
 - Home: logo, mappa, ricerca, cinque zone, «Come funziona Lumi», poi Sa Mesa, Manifesto e inviti. Niente elenco di eventi: «Cerca» ed «Eventi» aprono la pagina degli eventi.
 - Ricerca: il modulo è `search_box()` in `backend/seo_layout.py` (parole in `SEARCH`), il comportamento è `ricerca.js`, l'aspetto `ricerca.css`; valgono per home e pagina eventi. I filtri stanno nell'indirizzo: `?q=&cosa=&dove=&quando=&giorno=`.
-- Fondo pagina: `footer()` in `backend/seo_layout.py` e `fondo.css`, uguale ovunque. Menu color vino, l'unico elemento di quel colore in alto e in basso.
+- Fondo pagina: `footer()` in `backend/seo_layout.py` e `fondo.css`, uguale ovunque. I gruppi (Eventi, Lumi, Articoli, Zone, Categorie) si aprono e si chiudono con + e −; gli articoli arrivano da `backend/articoli_menu.json`, scritto da `genera.py`: va messo nel commit insieme al resto. Menu color vino, l'unico elemento di quel colore in alto e in basso.
 - `zone.json`: confini delle cinque zone, ricavati dai comuni di `backend/comuni.py`.
 - `LUOGHI` in `backend/seo_layout.py` accende la voce «Luoghi accesi» nel menu e nel fondo pagina, solo in italiano.
 - `video/`: il reel «Come funziona Lumi», compresso. Se esiste `come-funziona-<lingua>.mp4` la pagina lo mostra, altrimenti resta l'immagine del telefono.

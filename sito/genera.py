@@ -17,7 +17,7 @@ from pathlib import Path
 
 QUI = Path(__file__).parent
 sys.path[:0] = [str(QUI), str(QUI.parent / "backend")]
-from seo_layout import (BUSINESS, EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, add_button, app_link, business_path, crumbs, day_text, e, fixed_path, footer, home, layout,  # noqa: E402
+from seo_layout import (ARTICLES, BUSINESS, EMAIL, FIXED, FLAT, INSTAGRAM, LANGS, LIST, LOCALES, ONE, ORG, SITE, T, THEMES, WHEN, add_button, app_link, business_path, crumbs, day_text, e, fixed_path, footer, home, layout,  # noqa: E402
                         ld, list_path, root, search_box)
 from comuni import COMUNI_POS  # noqa: E402
 from luoghi import MOTTO, NAME, PATH, STORIES  # noqa: E402
@@ -343,6 +343,9 @@ def main():
     for n in ARTICOLI:
         for k in lingue(n):
             assert (QUI / copertina(n, k, "link").lstrip("/")).exists(), f"manca la copertina di {n}: python3 sito/copertine.py {n}"
+    menu = {k: [[ARTICOLI[n]["copertina"][k][0], percorso(k, n)] for n in ARTICOLI if k in lingue(n)] for k in LANGS}   # gli articoli nel fondo pagina, anche per le pagine scritte dal backend
+    ARTICLES.update(menu)
+    (QUI.parent / "backend" / "articoli_menu.json").write_text(json.dumps(menu, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     for k in LANGS:
         fai_home(k)
         fai_legale(k, "privacy")
