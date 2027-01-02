@@ -28,7 +28,9 @@ const link=e=>e.m.includes('cinema')||/^info\s?point/i.test(e.t)?'https://lumi.l
 /* ---------- stato ---------- */
 const VUOTO={q:'',cosa:'',dove:'',quando:'mese',giorno:''}, st={...VUOTO}, L={eventi:[],caricati:false,errore:false,cambia:()=>{}};
 const attivi=()=>Object.keys(VUOTO).some(k=>st[k]!==VUOTO[k]);
-const cercato=e=>!st.q||(e.testo??=piano([e.t,e.p,e.c].filter(Boolean).join(' ')),piano(st.q).split(' ').every(x=>e.testo.includes(x)));
+// singolare e plurale valgono uguale: "mostre" trova "mostra" (stessa regola della web app, backend/search_words.py)
+const parola=x=>{const r=x.replace(/[^\p{L}\p{N}]/gu,'\\$&');return new RegExp(/[aeio]$/.test(x)&&(x.length>5||/^(sagr|fest)[ae]$/.test(x))?r.slice(0,-1)+'[aeio]':r)};
+const cercato=e=>!st.q||(e.testo??=piano([e.t,e.p,e.c].filter(Boolean).join(' ')),piano(st.q).split(' ').every(x=>parola(x).test(e.testo)));
 const dentro=e=>{
   if(!cercato(e)||(st.dove&&e.c!==st.dove)||(st.cosa&&!e.m.includes(st.cosa)))return false;
   const [a,b]=st.quando==='data'&&st.giorno?[st.giorno,st.giorno]:FINESTRE[st.quando]||FINESTRE.mese;return e.g1<=b&&e.g2>=a;

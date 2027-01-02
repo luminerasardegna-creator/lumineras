@@ -11,12 +11,12 @@ from towns import TOWNS
 _LANG_NAME = {"it": "Italian", "en": "English", "de": "German", "fr": "French", "es": "Spanish"}
 
 
-async def _gemini_ask(system: str, prompt: str, session_prefix: str = "ai") -> str:
+async def _gemini_ask(system: str, prompt: str, session_prefix: str = "ai", seconds: tuple = None) -> str:
     """One-shot AI call (own Gemini key, see llm.py). Returns "" on any failure."""
     if not AI_ENABLED:
         return ""
     try:
-        return await llm_ask(system, prompt, session_prefix=session_prefix)
+        return await llm_ask(system, prompt, session_prefix=session_prefix, seconds=seconds)
     except Exception as e:
         log.warning(f"gemini ask ({session_prefix}): {e}")
         return ""
