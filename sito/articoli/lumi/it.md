@@ -33,7 +33,7 @@ Una parte la mandano Comuni, Pro Loco, associazioni, locali e privati, e la cont
 
 ## Non cenare da solo: Sa Mesa
 
-In sardo sa mesa è la tavola. Su Lumi puoi aprire una tavolata in un locale e sederti con altre persone, magari prima di un concerto o dopo una processione.
+In sardo sa mesa è la tavola. Su Lumi puoi aprire una tavolata in un locale e sederti con altre persone, magari prima di un concerto o dopo una processione. Ecco [come funziona Sa Mesa](mesa:).
 
 ## Organizzi qualcosa?
 

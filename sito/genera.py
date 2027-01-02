@@ -22,7 +22,7 @@ from seo_layout import (ARTICLES, BUSINESS, EMAIL, FIXED, FLAT, INSTAGRAM, LANGS
 from comuni import COMUNI_POS  # noqa: E402
 from luoghi import MOTTO, NAME, PATH, STORIES  # noqa: E402
 from seo_zones import W, ZONE_OF, ZONE_TEXT, ZONES, zone_part  # noqa: E402
-from articoli import ARTICOLI, GUIDE, LUOGHI, PAROLE, SOCIAL, copertina, leggi, lingue, riga, percorsi, percorso  # noqa: E402
+from articoli import ARTICOLI, GUIDE, LUOGHI, MESA, PAROLE, SOCIAL, TAVOLE, copertina, leggi, lingue, riga, percorsi, percorso  # noqa: E402
 from aziende import AZIENDE, SU as SU_AZIENDE, fai_aziende, percorso_azienda, rete  # noqa: E402
 from testi import ABOUT, FEASTS, FESTE, FONTE_FESTE, FONTE_TURISMO, HOME, HOW, REEL, L, PUBLISH  # noqa: E402
 
@@ -60,7 +60,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|ricerca\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=6", "?v=21")
+    html = html.replace("?v=6", "?v=22")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
@@ -111,6 +111,9 @@ def fai_home(lang: str):
     for segno, dentro in (("  <!--ricerca-->\n", search_box(lang, True)), ("<!--eventi-->", list_path(lang)), ("<!--aziende-->", voce), ("<!--come-->", fixed_path(lang, "how"))):
         assert html.count(segno) == 1, segno
         html = html.replace(segno, dentro)
+    if lang == "it":   # gli articoli di Sa Mesa, con il titolo in evidenza (chiesto da Lumi il 2/1/2027)
+        assert html.count("<!--tavole-->") == 1
+        html = html.replace("<!--tavole-->", '<div class="letture"><h3>Leggi prima di sederti</h3>\n<ul>' + "".join(f'<li><a href="{percorso(lang, n)}">{e(leggi(n, lang)[0])}</a></li>' for n in TAVOLE) + "</ul></div>")
     html = html.replace('<section id="app">', cerca + '<section id="app">', 1)
     html, n = re.subn(r"<footer>.*?</footer>", lambda _: footer(lang, home(lang), {k: home(k) for k in LANGS}), html, count=1, flags=re.S)   # lo stesso fondo delle altre pagine
     assert n == 1
@@ -217,13 +220,13 @@ def fai_404(lang: str):
 
 # --------------------- articoli ---------------------
 
-def elenco(lang: str, tranne: str = "") -> str:
-    return '<ul class="righe">' + "".join(f'<li><a href="{percorso(lang, n)}"><strong>{e(leggi(n, lang)[0])}</strong><span>{e(leggi(n, lang)[1])}</span></a></li>' for n in GUIDE if n != tranne) + "</ul>"
+def elenco(lang: str, tranne: str = "", nomi: list = GUIDE) -> str:
+    return '<ul class="righe">' + "".join(f'<li><a href="{percorso(lang, n)}"><strong>{e(leggi(n, lang)[0])}</strong><span>{e(leggi(n, lang)[1])}</span></a></li>' for n in nomi if n != tranne) + "</ul>"
 
 
 def condividi(nome: str, lang: str) -> str:
     s = SOCIAL[lang]
-    come = s["come"] if nome in GUIDE else "Manda la storia a chi ci si riconoscerebbe, oppure usa una delle copertine. Nelle storie di Instagram aggiungi l’adesivo Link e incolla l’indirizzo."
+    come = s["come"] if nome not in LUOGHI else "Manda la storia a chi ci si riconoscerebbe, oppure usa una delle copertine. Nelle storie di Instagram aggiungi l’adesivo Link e incolla l’indirizzo."
     foto = "".join(f'<a href="{foto_di(nome, lang, f)}" download="lumi-{ARTICOLI[nome]["slug"][lang]}-{f}.jpg"><img src="{foto_di(nome, lang, f)}" width="1080" height="{h}" alt="" loading="lazy">{e(s[f])}</a>'
                    for f, h in (("post", 1350), ("storia", 1920)))
     return (f'<section class="condividi" data-copiato="{e(s["copiato"])}">\n<h2>{e(s["invito"])}</h2>\n<p>{e(come)}</p>\n'
@@ -236,22 +239,47 @@ def fai_articoli(lang: str):
     luoghi = (f'\n<section class="accesi"><h2><a href="{PATH}">{e(NAME)}</a></h2>\n<p class="motto">{e(MOTTO)}</p>\n{storie()}\n<p><a class="tasto luce" href="{PATH}">Entra in {e(NAME)}</a></p></section>\n'
               if lang == "it" else "")
     guide = f'<h2>Guide alle feste</h2>\n{elenco(lang)}' if luoghi else elenco(lang)
+    if lang == "it":
+        guide += f'\n<h2><a href="{MESA}">Sa Mesa</a>, mangiare in compagnia</h2>\n{elenco(lang, nomi=TAVOLE)}'
     fissa(lang, "articles", p["titolo"], p["desc"], f'<h1>{e(p["titolo"])}</h1>\n<p class="intro">{e(p["intro"])}</p>\n{guide}{luoghi}', "CollectionPage")
-    for nome in GUIDE:
+    for nome in GUIDE + (TAVOLE if lang == "it" else []):
+        tavola = nome in TAVOLE
         a = ARTICOLI[nome]
         titolo, desc, corpo = leggi(nome, lang)
         path, su = percorso(lang, nome), fixed_path(lang, "articles")
         dati = {"@context": "https://schema.org", "@type": "Article", "headline": titolo, "description": desc, "url": SITE + path, "mainEntityOfPage": SITE + path, "inLanguage": lang,
                 "datePublished": a["uscito"], "dateModified": a["aggiornato"], "image": [SITE + foto_di(nome, lang, "link")], "author": {"@id": ORG["@id"]}, "publisher": {"@id": ORG["@id"]},
-                "about": {"@type": "Place", "name": w["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}, "citation": [u for _, u in a["fonti"]]}
+                "about": {"@type": "Place", "name": w["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}, "citation": [u for _, u in a["fonti"]] or [u.replace("&amp;", "&") for u in re.findall(r'href="(https://[^"]+)"', corpo) if u != INSTAGRAM and "luminerasardegna.it" not in u]}
         fonti = ", ".join(f'<a href="{e(u)}">{e(n)}</a>' for n, u in a["fonti"])
         fonti = f'<p class="nota">{e(p["fonti"])} {fonti}. {e(p["nota"])}</p>\n' if fonti else ""
         altro = "" if f'href="{list_path(lang)}"' in corpo else f'<p>{riga(p["altro"], lang)}</p>\n'
         html = (f'<p class="briciole"><a href="{home(lang)}">Lumi</a> / <a href="{su}">{e(w["articles"])}</a></p>\n<article>\n<h1>{e(titolo)}</h1>\n'
-                f'<p class="nota">{e(w["updated"].format(d=day_text(date.fromisoformat(a["aggiornato"]), lang, year=True, weekday=False)))}</p>\n<p><button class="tasto" type="button" data-condividi hidden>{e(SOCIAL[lang]["condividi"])}</button></p>\n{corpo}\n{altro}'
-                f'{fonti}</article>\n{condividi(nome, lang)}\n<h2>{e(p["dopo"])}</h2>\n{elenco(lang, nome)}')
+                f'<p class="nota">{e(w["updated"].format(d=day_text(date.fromisoformat(a["aggiornato"]), lang, year=True, weekday=False)))}</p>\n<p><button class="tasto" type="button" data-condividi hidden>{e(SOCIAL[lang]["condividi"])}</button></p>\n{corpo}\n{altro}{tasti_mesa() if tavola else ""}'
+                f'{fonti}</article>\n{condividi(nome, lang)}\n<h2>{e(p["dopo"])}</h2>\n{elenco(lang, nome, TAVOLE if tavola else GUIDE)}')
         scrivi(path, layout(lang, f"{titolo} | Lumi", desc, path, percorsi(nome), html,
                             [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", home(lang)), (w["articles"], su), (titolo, path)])], image=SITE + foto_di(nome, lang, "link"), og_type="article"))
+
+
+# --------------------- Sa Mesa ---------------------
+
+def tasti_mesa(pagina: bool = False) -> str:
+    come = "" if pagina else f'<a class="tasto chiaro" href="{MESA}">Come funziona Sa Mesa</a>'
+    return f'<p class="tasti"><a class="tasto" href="{app_link("it", "/mesa")}">Trova una tavolata</a>{come}</p>\n'
+
+
+def fai_mesa():
+    """/sa-mesa: la pagina che i motori di ricerca possono mostrare per Sa Mesa (sulla home è solo una sezione, e la web app non si legge senza JavaScript)."""
+    titolo, desc, testo_html = leggi("sa-mesa", "it")
+    intro, resto = testo_html.split("\n", 1)
+    alt = re.search(r'id="tavola"[^>]*alt="([^"]+)"', (QUI / "origine" / "index.html").read_text(encoding="utf-8"))[1]
+    corpo = (f'<p class="briciole"><a href="/">Lumi</a></p>\n<article>\n<h1>{e(titolo)}</h1>\n{intro}\n{tasti_mesa(True)}'
+             f'<p><img src="/img/sa-mesa.webp" width="1000" height="900" alt="{alt}" style="width:min(100%,460px);height:auto"></p>\n{resto}\n{tasti_mesa(True)}</article>\n'
+             f'<h2>Leggi anche</h2>\n{elenco("it", nomi=TAVOLE)}')
+    dati = {"@context": "https://schema.org", "@type": "WebPage", "name": titolo, "description": desc, "url": SITE + MESA, "inLanguage": "it", "publisher": {"@id": ORG["@id"]},
+            "about": {"@type": "Service", "name": "Sa Mesa", "serviceType": "Social eating", "url": "https://lumi.luminerasardegna.it/mesa", "provider": {"@id": ORG["@id"]},
+                      "areaServed": {"@type": "Place", "name": T["it"]["island"], "sameAs": "https://www.wikidata.org/wiki/Q1462"}, "offers": {"@type": "Offer", "price": 0, "priceCurrency": "EUR"}},
+            "hasPart": [{"@type": "Article", "headline": leggi(n, "it")[0], "url": SITE + percorso("it", n)} for n in TAVOLE]}
+    scrivi(MESA, layout("it", f"{titolo} | Lumi", desc, MESA, {"it": MESA}, corpo, [{"@context": "https://schema.org", **ORG}, dati, crumbs([("Lumi", "/"), ("Sa Mesa", MESA)])]))
 
 
 # --------------------- Luoghi accesi ---------------------
@@ -300,14 +328,14 @@ def fai_luoghi():
 # --------------------- file per i motori di ricerca e per Vercel ---------------------
 
 def fai_servizio():
-    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED] + [{"it": PATH}] + [percorsi(n) for n in ARTICOLI] + [{"it": SU_AZIENDE}] + [{"it": percorso_azienda(a)} for a in AZIENDE]
+    gruppi = [{k: home(k) for k in LANGS}] + [{k: fixed_path(k, p) for k in LANGS} for p in FIXED] + [{"it": PATH}, {"it": MESA}] + [percorsi(n) for n in ARTICOLI] + [{"it": SU_AZIENDE}] + [{"it": percorso_azienda(a)} for a in AZIENDE]
     urls = "".join(f"<url><loc>{SITE}{p}</loc><lastmod>{date.today()}</lastmod>" + "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{SITE}{q}"/>' for k, q in g.items()) + "</url>\n"
                    for g in gruppi for p in g.values())
     scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + "</urlset>\n")
     scrivi("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\nSitemap: {SITE}/sitemap-eventi.xml\n")
     voci = [("Eventi in Sardegna, prossimi 30 giorni", list_path("it")), ("Eventi di oggi", list_path("it", "oggi")), ("Eventi del weekend", list_path("it", "weekend")),
             *[("Eventi " + ZONE_TEXT["it"][z][0], list_path("it", zone_part(z, "it"))) for z in ZONES],
-            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), (f"{NAME}: {MOTTO.lower()}", PATH), *[(leggi(n, "it")[0], percorso("it", n)) for n in ARTICOLI], ("Partner del territorio", SU_AZIENDE), *[(f"{a['name']}, {a['town']}", percorso_azienda(a)) for a in AZIENDE], ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
+            ("Calendario delle feste tradizionali", fixed_path("it", "feasts")), (f"{NAME}: {MOTTO.lower()}", PATH), ("Sa Mesa, tavolate aperte nei locali della Sardegna", MESA), *[(leggi(n, "it")[0], percorso("it", n)) for n in ARTICOLI], ("Partner del territorio", SU_AZIENDE), *[(f"{a['name']}, {a['town']}", percorso_azienda(a)) for a in AZIENDE], ("Chi siamo, valori e regole", fixed_path("it", "about")), ("Pubblicare un evento gratis", fixed_path("it", "publish")),
             ("Events in Sardinia (English)", list_path("en")), ("Veranstaltungen auf Sardinien (Deutsch)", list_path("de")), ("Événements en Sardaigne (Français)", list_path("fr")), ("Eventos en Cerdeña (Español)", list_path("es"))]
     scrivi("llms.txt", "# Lumi\n\n> Lumi è la mappa gratuita degli eventi in Sardegna: sagre, serate, concerti, mostre e feste, paese per paese, in cinque lingue. Fa parte della rete Lumineras.\n\n"
            "Ogni evento ha una pagina con data, luogo e fonte. Ogni comune ha una pagina all'indirizzo /eventi/nome-del-comune.\n\n## Pagine\n\n"
@@ -358,6 +386,7 @@ def main():
         fai_404(k)
         fai_articoli(k)
     fai_luoghi()
+    fai_mesa()
     fai_aziende(scrivi)
     shutil.copytree(QUI / "img" / "aziende", QUI.parent / "frontend" / "public" / "foto-aziende", dirs_exist_ok=True)   # le stesse foto nella web app
     fai_link()

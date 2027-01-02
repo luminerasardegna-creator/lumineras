@@ -39,11 +39,12 @@ def mappa(formato):
                            ("new ResizeObserver(()=>{misura();chiudi();avanti()}).observe(testa);", "setTimeout(()=>{misura();aggiorna();onde(8);disegna(8)},2500);")):   # un ultimo disegno, a dati arrivati
         assert js.count(vecchio) == 1, vecchio
         js = js.replace(vecchio, nuovo)
-    html = (QUI / "origine" / "index.html").read_text(encoding="utf-8")
+    html = re.sub(r'(href|src)="/(?!/)', r'\1="', (QUI / "pubblico" / "index.html").read_text(encoding="utf-8"))   # la home già generata: ha anche la ricerca, che serve a sito.js
     eventi = (QUI / "data" / "eventi.json").read_text(encoding="utf-8").replace("</", "<\\/")
-    html = re.sub(r'<script src="[^"]*"></script>', "", html).replace("<head>", f'<head><base href="{QUI.as_uri()}/">', 1)
+    html = html.replace((QUI / "origine" / "lingua.html").read_text(encoding="utf-8"), "")   # niente passaggio alla lingua del telefono
+    html = re.sub(r'<script src="[^"]*"[^>]*></script>', "", html).replace("<head>", f'<head><base href="{(QUI / "pubblico").as_uri()}/">', 1)
     html = html.replace("</body>", f"<style>header>:not(canvas),nav{{visibility:hidden!important}}html{{overflow:hidden}}#mappa{{height:{h}px!important;min-height:0!important}}</style>"
-                        f"<script>window.fetch=u=>/eventi.json/.test(u)?Promise.resolve(new Response({json.dumps(eventi)})):Promise.reject()</script><script>{js}</script></body>")
+                        f"<script>window.fetch=u=>/eventi.json/.test(u)?Promise.resolve(new Response({json.dumps(eventi)})):Promise.reject()</script><script>{(QUI / 'ricerca.js').read_text(encoding='utf-8')}</script><script>{js}</script></body>")
     im = foto(html, w, h, 2 // k, "--virtual-time-budget=6000", "--use-angle=swiftshader", "--enable-unsafe-swiftshader")
     scuri = im.crop([int(2 // k * v) for v in (cx - s * .5, cy - s, cx + s * .5, cy + s)]).resize((50, 100)).convert("L").point(lambda v: v < 50).histogram()[1]
     assert scuri > 1500, f"manca l'isola: {scuri}"

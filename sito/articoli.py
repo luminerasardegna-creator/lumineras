@@ -1,7 +1,7 @@
 """Gli articoli del sito. I testi sono in articoli/<articolo>/<lingua>.md; qui ci sono indirizzi, copertine (titolo, data, una riga), date, fonti e il lettore dei file.
 
 Nei testi: # titolo, > descrizione per i motori di ricerca, ## e ###, elenchi, tabelle, **grassetto**, [parole](collegamento).
-Collegamenti interni, uguali in ogni lingua: lista:<comune> (lista: da sola per tutti gli eventi), tema:<genere>, evento:<nome>/<id>, articolo:<articolo>, quando:<today|weekend>, pagina:<feasts|about|publish>.
+Collegamenti interni, uguali in ogni lingua: lista:<comune> (lista: da sola per tutti gli eventi), tema:<genere>, evento:<nome>/<id>, articolo:<articolo>, quando:<today|weekend>, pagina:<feasts|about|publish>, mesa: (la pagina di Sa Mesa).
 Non collegare le pagine dei mesi: spariscono quando il mese finisce."""
 import re
 from pathlib import Path
@@ -87,6 +87,16 @@ GUIDE = list(ARTICOLI)
 LUOGHI = list(STORIES)
 ARTICOLI |= {n: {"slug": {"it": s["slug"]}, "copertina": {"it": (s["title"], NAME, s["summary"])}, "uscito": s["out"], "aggiornato": s["out"], "fonti": []} for n, s in STORIES.items()}
 
+# Sa Mesa: la pagina /sa-mesa (testo in articoli/sa-mesa/it.md) e gli articoli che ci portano. Solo in italiano finché Lumi non approva le traduzioni.
+# Nei testi solo quello che la web app fa già: se Sa Mesa cambia, vanno riletti tutti.
+MESA = "/sa-mesa"
+TAVOLE = ["social-eating", "conoscere-persone", "viaggio-da-soli", "mangiare-insieme"]
+ARTICOLI |= {n: {"slug": {"it": slug}, "copertina": {"it": cop}, "uscito": "2027-01-02", "aggiornato": "2027-01-02", "fonti": []} for n, slug, cop in (
+    ("social-eating", "social-eating-sardegna", ("Cenare con persone nuove", "Social eating", "In Sardegna: come funziona, chi prenota e chi paga")),
+    ("conoscere-persone", "conoscere-persone-sardegna", ("Conoscere persone nuove", "In Sardegna", "Idee concrete, in città e nei paesi")),
+    ("viaggio-da-soli", "viaggiare-da-soli-sardegna", ("In Sardegna da soli", "Ma non sempre a cena", "Dove dormire, come muoversi e come trovare compagnia")),
+    ("mangiare-insieme", "feste-sardegna-mangiare-insieme", ("Dove si mangia tutti insieme", "Feste in Sardegna", "Da Lula a Muravera, mese per mese")))}
+
 PAROLE = {
     "it": {"titolo": "Articoli sugli eventi in Sardegna", "desc": "Guide alle feste e agli eventi della Sardegna: date, paesi, usanze e consigli prima di partire, con le fonti.",
            "intro": "Le feste della Sardegna raccontate prima che comincino: quando sono, dove andare e che cosa sapere.", "fonti": "Fonti:", "dopo": "Leggi anche",
@@ -146,7 +156,7 @@ def _indirizzo(dove: str, lang: str) -> str:
         return dove
     return {"lista": lambda: list_path(lang, resto), "tema": lambda: list_path(lang, THEMES[resto][lang]),
             "evento": lambda: f"{root(lang)}/{ONE[lang]}/{resto}", "articolo": lambda: percorso(lang, resto),
-            "quando": lambda: list_path(lang, WHEN[resto][lang]), "pagina": lambda: fixed_path(lang, resto)}[tipo]()
+            "quando": lambda: list_path(lang, WHEN[resto][lang]), "pagina": lambda: fixed_path(lang, resto), "mesa": lambda: MESA}[tipo]()
 
 
 def riga(t: str, lang: str) -> str:
