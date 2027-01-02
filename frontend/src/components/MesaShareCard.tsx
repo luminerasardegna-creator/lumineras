@@ -6,6 +6,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { font, spacing, radius, colors, BRAND_GREEN, NIGHT_CARD, TITLE } from "@/src/theme";
 import { t, Lang } from "@/src/i18n";
+import { mesaLink } from "@/src/mesaLink";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -154,7 +155,7 @@ export default function MesaShareCard({ mesa, visible, onClose, lang }: {
   mesa: MesaLite | null; visible: boolean; onClose: () => void; lang: Lang | string;
 }) {
   if (!mesa) return null;
-  const link = `${API}/api/share/mesa/${mesa.id}`;
+  const link = mesaLink(mesa);
   return (
     <ShareCardModal
       visible={visible}
@@ -166,7 +167,7 @@ export default function MesaShareCard({ mesa, visible, onClose, lang }: {
       title="Sa Mesa · LUMI"
       testPrefix="mesa-sharecard"
       storyUrl={`${API}/api/share/mesa/${mesa.id}/story.jpg`}
-      storyLink={typeof window !== "undefined" && window.location ? `${window.location.origin}/mesa/${mesa.id}` : undefined}
+      storyLink={link}
     />
   );
 }
