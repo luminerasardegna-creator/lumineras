@@ -208,7 +208,7 @@ def fai_404(lang: str):
     """404.html: Vercel la mostra per ogni indirizzo che non esiste. Da /en/, /de/... porta a quella nella lingua giusta."""
     w, (titolo, testo_, weekend) = T[lang], NON_TROVATA[lang]
     lingua = ("<script>{const l=location.pathname.match(/^\\/(en|de|fr|es)\\//);if(l&&!location.pathname.endsWith('/404.html'))location.replace('/'+l[1]+'/404.html')}</script>\n" if lang == "it" else "")
-    corpo = (f'{lingua}<h1>{e(titolo)}</h1>\n<p class="intro">{e(testo_)}</p>\n{search_box(lang)}<script src="/ricerca.js?v=3"></script>\n'
+    corpo = (f'{lingua}<h1>{e(titolo)}</h1>\n<p class="intro">{e(testo_)}</p>\n{search_box(lang)}<script src="/ricerca.js?v=4"></script>\n'
              f'<section id="fine" hidden><h2>{e(weekend)}</h2><ul class="righe"></ul></section>\n<p class="tasti"><a class="tasto" href="{list_path(lang)}">{e(w["all"])}</a><a class="tasto chiaro" href="{home(lang)}">Lumi</a></p>\n'
              "<script>{const {$,h,st,filtrati,quando,luogo,link,carica}=LUMI;LUMI.cambia=()=>{const c={...st};Object.assign(st,{q:'',cosa:'',dove:'',quando:'weekend',giorno:''});const l=filtrati().slice(0,6);Object.assign(st,c);"
              "$('#fine').hidden=!l.length;$('#fine ul').replaceChildren(...l.map(e=>h('li',{},h('a',{href:link(e)},h('strong',{},e.t),h('span',{},h('time',{datetime:e.g1},quando(e)),' · '+luogo(e))))))};carica()}</script>")

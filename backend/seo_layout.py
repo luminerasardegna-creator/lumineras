@@ -284,7 +284,7 @@ def results_box(lang: str) -> str:
     """Where sito/ricerca.js writes the events found."""
     x = SEARCH[lang]
     return (f'<section id="risultati" hidden>\n<div class="trovati"><h2 role="status"></h2><button type="button" data-azzera>{e(x["clear"])}</button></div>\n<ul class="righe"></ul>\n<p class="forse" hidden></p>\n'
-            f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=3" defer></script>\n')
+            f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=4" defer></script>\n')
 
 
 AZIENDE = ("Partner del territorio", "/aziende")   # among the categories of the menu and of the footer, Italian only: pages written by sito/aziende.py

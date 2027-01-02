@@ -53,6 +53,8 @@ from seo import router as seo_router, weekend_of
 from twins import one_card_each
 import luoghi
 from push import page_of, push_keys, push_later, push_now, save_phone, allowed_endpoint
+from search_words import plain, search_filter
+from itinerary_plan import plan_without_ai
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
 
 app = FastAPI(title="LUMI API")
@@ -855,16 +857,7 @@ async def list_events(
         rx = {"$regex": re.escape(city.strip()), "$options": "i"}
         q["$or"] = [{"location_name": rx}, {"address_complete": rx}, {"city": rx}]
     if search_q:
-        srx = {"$regex": re.escape(search_q.strip()), "$options": "i"}
-        text_or = [
-            {"title_it": srx}, {"title_en": srx},
-            {"description_it": srx}, {"description_en": srx},
-            {"location_name": srx}, {"address_complete": srx}, {"city": srx},
-        ]
-        if "$or" in q:
-            q["$and"] = [{"$or": q.pop("$or")}, {"$or": text_or}]
-        else:
-            q["$or"] = text_or
+        q["$and"] = search_filter(search_q, ("title_it", "title_en", "description_it", "description_en", "location_name", "address_complete", "city"))
     # Ticketing sources (BoxOffice / Orientare) live in their own category, hidden unless requested
     _ticket_rx = r"^(BoxOffice|Orientare)"
     if category == "ticket":
@@ -1382,8 +1375,9 @@ async def list_pois(kind: Optional[str] = None, lat: Optional[float] = None, lon
     if city:
         q["city"] = {"$regex": re.escape(city.strip()), "$options": "i"}
     if search_q:
-        srx = {"$regex": re.escape(search_q.strip()), "$options": "i"}
-        q["$or"] = [{"name": srx}, {"description": srx}]
+        words = search_filter(search_q, ("name", "description", "city"))
+        if words:
+            q["$and"] = words
     pois = await db.pois.find(q, {"_id": 0}).to_list(500)
     out = []
     for p in pois:
@@ -4077,6 +4071,14 @@ class ItineraryIn(BaseModel):
     days: int = Field(default=1, ge=1, le=3)
 
 
+# "Where" left open, as people write it (without accents and apostrophes)
+_WHOLE_ISLAND = {"sardegna", "tutta la sardegna", "tutta sardegna", "tutta l isola", "tutta isola", "l isola", "isola", "ovunque", "dappertutto",
+                 "sardinia", "all sardinia", "all of sardinia", "the whole island", "whole island", "all the island", "anywhere", "everywhere",
+                 "sardinien", "ganz sardinien", "die ganze insel", "ganze insel", "uberall",
+                 "sardaigne", "toute la sardaigne", "toute l ile", "partout",
+                 "cerdena", "toda cerdena", "toda la isla"}
+
+
 async def _itinerary_center(city: Optional[str]):
     """Coordinates of the typed town: known list first, then a map search (only inside Sardinia)."""
     from ai import city_coords
@@ -4145,8 +4147,8 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(require_adult)):
         raise HTTPException(503, "AI non configurata")
     days = max(1, min(3, body.days))
     body.city = (body.city or "").strip()[:80] or None
-    if body.city and body.city.lower() in ("sardegna", "sardinia", "sardinien", "sardaigne", "cerdeña", "tutta la sardegna"):
-        body.city = None
+    if body.city and " ".join(re.findall(r"\w+", plain(body.city))) in _WHOLE_ISLAND:
+        body.city = body.lat = body.lon = None
     interests = " ".join(body.interests.split())
     center = await _itinerary_center(body.city)
     events = await _upcoming_events_near(body.lat, body.lon, city=body.city, center=center, mood_id=body.mood_id, limit=40 if days == 1 else 60, start_date=body.date, days=days, prefer_moods=body.mood_ids)
@@ -4177,8 +4179,17 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(require_adult)):
            + (", e completa con gli eventi" if events else "") + ". Per i luoghi usa il place_id reale ed event_id null, e nella descrizione "
            "spiega in una frase perché vale la sosta, usando solo le informazioni date. Non inventare orari o prezzi e non ripetere lo stesso luogo." if places else "")
     )
-    raw = await _gemini_ask(system, prompt, "itinerary")
-    data = _extract_json(raw) or {}
+    raw = await _gemini_ask(system, prompt, "itinerary", seconds=(25, 15))
+    data = _extract_json(raw)
+    if isinstance(data, list):   # only the stops, without the summary around them
+        data = {"itinerary": data}
+    steps = (data or {}).get("itinerary")
+    steps = [s for s in steps if isinstance(s, dict) and s.get("title")] if isinstance(steps, list) else []
+    if steps:
+        data["itinerary"] = steps
+    else:
+        log.warning("itinerary: no answer from the AI, plan made without it")
+        data = plan_without_ai(events, places, days=days, start=body.date, interests=interests, moods=body.mood_ids, lang=body.lang)
     by_id = {e["id"]: e for e in events}
     places_by_id = {p["id"]: p for p in places}
     for step in (data.get("itinerary") or []):
