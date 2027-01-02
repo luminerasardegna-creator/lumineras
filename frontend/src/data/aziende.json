@@ -254,7 +254,11 @@
     "more": [],
     "instagram": "https://www.instagram.com/faidu_handmade/",
     "facebook": "",
-    "photos": [],
+    "photos": [
+      ["faidu-handmade-punch-needle.webp", "Mani al lavoro con il punch needle: una zucca di lana arancione prende forma sul telaio"],
+      ["faidu-handmade-borsa-fettuccia.webp", "Borsa rosa all’uncinetto con frange, appoggiata su un muro di pietra"],
+      ["faidu-handmade-borsa-maglia-grossa.webp", "Borsa marrone e morbida a maglia grossa, tenuta tra le mani"]
+    ],
     "services": [
       "artigianato"
     ],
