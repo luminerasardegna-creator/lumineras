@@ -48,9 +48,6 @@ button.tasto{border:0;cursor:pointer}[hidden]{display:none!important}
 @media(max-width:760px){.cima summary{padding:0 11px;justify-content:center}.cima nav{position:relative}.cima details{position:static;flex:1 0 auto}.cima details div{left:0;right:0;width:auto}}
 .link{display:grid;gap:14px;max-width:520px;margin:32px 0}.link .tasto{min-height:68px;font-size:17px}
 .righe+.scelte{margin-top:40px}
-/* il "+" rosa della web app */
-.piu{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;min-height:54px;padding:0 20px 0 15px;border-radius:27px;background:#e691a8;color:var(--ink);box-shadow:0 0 0 1.5px var(--ink),0 6px 18px #0d2a1f40;font:500 14px/1 var(--mono);text-decoration:none;white-space:nowrap}.piu svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}.piu:hover{background:var(--ink);color:#e691a8}
-.piu{width:54px;padding:0}.piu span{display:none}   /* qui "Segnala un evento" è già scritto nel menu */
 @media(max-width:760px){.cima .apri{max-width:112px;padding:0 10px;text-align:center;line-height:1.25}.cima{column-gap:10px}}@media(max-width:350px){.cima .logo img{width:47px;height:50px}.cima .apri{max-width:98px;font-size:12.5px}}
 /* come funziona Lumi */
 .come video{display:block;width:min(100%,340px);height:auto;aspect-ratio:9/16;object-fit:cover;justify-self:center;border:10px solid var(--ink);border-radius:36px;background:var(--ink)}
@@ -104,6 +101,15 @@ b{font-weight:inherit}.svelti{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px
 /* il menu: prima le cinque voci della home, sotto gli elenchi */
 @media(min-width:761px){.cima nav a,.cima summary{padding:0 12px}}@media(min-width:761px) and (max-width:1240px){.cima{flex-wrap:wrap}.cima nav{order:3}.cima .logo{margin-right:auto}}
 @media(max-width:760px){.cima nav{grid-template-columns:repeat(30,minmax(0,1fr));font-size:12px}.cima nav>*{grid-column:span 6!important}.cima nav>:nth-child(n+6){grid-column:span 15!important}.cima nav:has(>:nth-child(8))>:nth-child(n+6){grid-column:span 10!important}.cima nav a{padding:0 2px}}
+
+/* il "+" rosa della web app: piccolo, al tocco si apre la scritta verso sinistra (piu.js), al secondo tocco si va al modulo. Il "+" resta sotto il dito */
+.piu{display:inline-flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:9px;flex:none;width:54px;min-height:54px;padding:0;border-radius:27px;background:#e691a8;color:var(--ink);box-shadow:0 0 0 1.5px var(--ink),0 6px 18px #0d2a1f40;font:500 14px/1.2 var(--mono);text-decoration:none;white-space:nowrap}.piu svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}.piu span{display:none}
+.posto{position:relative;flex:none;width:54px;height:54px}.posto .piu{position:absolute;z-index:4;right:0;top:0}   /* aperto copre quello che ha accanto, senza spostarlo */
+.piu.aperto,.piu:focus-visible{width:max-content;padding:0 14px 0 20px;animation:apri-piu .22s ease-out}.piu.aperto span,.piu:focus-visible span{display:block}
+@media(hover:hover){.piu:hover{width:max-content;padding:0 14px 0 20px;background:var(--ink);color:#e691a8;animation:apri-piu .22s ease-out}.piu:hover span{display:block}}
+@keyframes apri-piu{from{clip-path:inset(-9px -9px -30px calc(100% - 54px) round 27px)}to{clip-path:inset(-9px -9px -30px -9px round 27px)}}
+@media(max-width:760px){.piu{font-size:13px}.piu span{width:11ch;min-width:min-content;white-space:normal}}
+@media(prefers-reduced-motion:reduce){.piu{animation:none!important}}
 
 /* il fondo di tutte le pagine, home compresa: link raccolti in gruppi con un titolo (footer() in backend/seo_layout.py) */
 footer{background:var(--ink);color:var(--chiaro);padding:64px var(--g) 48px;overflow:hidden;font:500 14px/1.4 var(--mono)}

@@ -46,5 +46,6 @@ Le date delle feste in `testi.py` vanno riviste ogni anno.
 
 - Menu: le stesse cinque voci della home (Mappa, Eventi, Partner, Sa Mesa, Manifesto), poi Zone, Categorie e, in italiano, Luoghi accesi. Il weekend è tra le scorciatoie in cima agli elenchi (`shortcuts()` in `backend/seo.py`).
 - Elenchi: schede affiancate sul computer, numero del giorno grande, al massimo sei eventi per gruppo e poi «Mostra altri» (`FIRST` e `FIRST_DAYS`).
+- «Segnala un evento»: su tutte le pagine solo il "+" rosa; il primo tocco apre la scritta, il secondo porta al modulo (`piu.js`, `piu.css`). Niente pulsante largo: lo ha chiesto Lumi il 2/1/2027.
 - `404.html`: la pagina degli indirizzi che non esistono, nelle cinque lingue (`fai_404()` in `genera.py`).
 - Ricerca: con un errore di battitura propone il paese giusto (`forse()` in `ricerca.js`, `frontend/src/town-guess.ts` nella web app).

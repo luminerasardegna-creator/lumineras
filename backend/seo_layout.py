@@ -258,9 +258,10 @@ def app_link(lang: str, path: str = "/") -> str:
 
 
 def add_button(lang: str) -> str:
-    """The pink "+" of the web app, on every page of the site: opens the form to add an event."""
-    return (f'<a class="piu" href="{app_link(lang, "/create-event")}" aria-label="{e(T[lang]["submit"])}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'
-            f'<span>{e(T[lang]["submit"])}</span></a>')
+    """The pink "+" of the web app, on every page of the site: opens the form to add an event.
+    On a touch screen the first tap shows the words, the second one follows the link (sito/piu.js, sito/piu.css)."""
+    return (f'<span class="posto"><a class="piu" href="{app_link(lang, "/create-event")}" aria-label="{e(T[lang]["submit"])}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'
+            f'<span>{e(T[lang]["submit"])}</span></a></span><script src="/piu.js?v=1" defer></script>')
 
 
 def search_box(lang: str, on_map: bool = False) -> str:
@@ -356,7 +357,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=13">
+<link rel="stylesheet" href="/pagine.css?v=14">
 {''.join(ld(d) for d in data)}
 </head>
 <body>
