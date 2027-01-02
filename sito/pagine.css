@@ -85,7 +85,7 @@ button.tasto{border:0;cursor:pointer}[hidden]{display:none!important}
 @media(max-width:760px){.azienda{grid-template-columns:minmax(0,1fr);margin-inline:-10px;padding:26px 20px}}
 .foto{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:12px;margin:0 0 44px}.foto img{width:100%;height:100%;object-fit:cover;border-radius:14px}.foto img:first-child{grid-row:1/3}
 @media(max-width:760px){.foto{margin-inline:-10px;grid-template-columns:1fr 1fr;grid-template-rows:auto;gap:8px}.foto img{aspect-ratio:1}.foto img:first-child{grid-row:auto;grid-column:1/-1;aspect-ratio:3/2}}
-.servizi .tasto{min-height:46px;padding:0 18px}.servizi [aria-pressed=false]{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.schede em{font:500 14px/1.4 var(--mono)}
+.servizi.filtri3{grid-template-columns:minmax(0,300px)}.schede em{font:500 14px/1.4 var(--mono)}
 .porta{padding-left:22px;font-size:17px}.porta li{margin:0 0 12px}.porta li::marker{color:var(--mare)}
 .proposte{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.proposte li{max-width:none;border:2px dashed var(--ink);border-radius:18px;padding:22px;display:flex;flex-direction:column;align-items:flex-start}
 .proposte em{font:500 13px/1 var(--mono);background:var(--luce);border-radius:20px;padding:7px 12px}.proposte h3{margin:16px 0 8px}.proposte p{margin:0 0 14px}.proposte .tasto{margin-top:auto;min-height:48px}

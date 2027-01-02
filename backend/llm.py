@@ -34,32 +34,34 @@ _MAX_429_RETRIES = 3
 
 async def llm_ask(system: str, prompt: str, *, image_b64: Optional[str] = None,
                   image_mime: str = "image/jpeg", session_prefix: str = "ai",
-                  model: Optional[str] = None) -> str:
+                  model: Optional[str] = None, seconds: Optional[tuple] = None) -> str:
     """Send one prompt (optionally with one image) and return the text answer.
 
     Returns "" when AI is not configured. Raises on network/API errors so callers
     can decide how to handle them (most wrap this in try/except).
+    seconds: how long to wait for the main model and then for the other one, retries included.
     """
     if GEMINI_API_KEY:
         interactive = is_interactive(session_prefix)
         # background work (import, translations) uses the cheaper lite model
         first = model or (GEMINI_MODEL if interactive else GEMINI_BG_MODEL)
         try:
-            return await _gemini_direct(system, prompt, image_b64, image_mime, first, interactive=interactive)
+            return await asyncio.wait_for(_gemini_direct(system, prompt, image_b64, image_mime, first, interactive=interactive), seconds and seconds[0])
         except Exception as e:
             # quota finished on the main model -> use the cheaper model (separate quota);
             # model missing/retired -> use Google's always-current alias
             # quota finished or Google overloaded on one model -> try the other one
             # (flash <-> flash-lite: separate quotas and capacity)
-            busy = any(f"HTTP {c}" in str(e) for c in (429, 500, 503))
+            # too slow counts as overloaded: before, a main model that hung was never replaced
+            busy = isinstance(e, (asyncio.TimeoutError, httpx.TimeoutException)) or any(f"HTTP {c}" in str(e) for c in (429, 500, 503))
             if busy:
                 alt = GEMINI_MODEL if first == GEMINI_BG_MODEL else GEMINI_BG_MODEL
             else:
                 alt = FALLBACK_MODEL
             if alt == first:
                 raise
-            log.warning(f"gemini model {first} failed ({str(e)[:120]}); retrying with {alt}")
-            return await _gemini_direct(system, prompt, image_b64, image_mime, alt, interactive=interactive)
+            log.warning(f"gemini model {first} failed ({str(e)[:120] or type(e).__name__}); retrying with {alt}")
+            return await asyncio.wait_for(_gemini_direct(system, prompt, image_b64, image_mime, alt, interactive=interactive), seconds and seconds[1])
     if EMERGENT_LLM_KEY:
         return await _emergent_fallback(system, prompt, image_b64, session_prefix)
     return ""
