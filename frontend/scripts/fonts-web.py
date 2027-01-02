@@ -17,7 +17,7 @@ OUT, PAGE = "public/assets/w", "public/index.html"
 ICONS = "node_modules/@react-native-vector-icons/ionicons"
 TEXT = {"LumiTesto_400": "LumiTesto-Regular", "LumiTesto_600": "LumiTesto-SemiBold", "LumiTesto_500": "LumiTesto-Medium", "LumiElegante_600": "LumiElegante-SemiBold",
         "LumiScritta_900": "LumiScritta-Black", "LumiCorsivo_600": "LumiCorsivo-SemiBold", "LumiMotto_500": "LumiMotto-Italic",
-        "LumiTelaio_800": "LumiTelaio-ExtraBold", "LumiMesa_400": "LumiMesa-Regular", "LumiMesa_700": "LumiMesa-Bold"}
+        "LumiTitoli_900": "LumiTitoli-Black", "LumiMesa_400": "LumiMesa-Regular", "LumiMesa_700": "LumiMesa-Bold"}
 FIRST = ["LumiTesto_400", "LumiTesto_600", "LumiElegante_600", "LumiScritta_900"]   # on every first screen: asked before the code
 
 

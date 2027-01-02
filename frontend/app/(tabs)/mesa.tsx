@@ -148,7 +148,7 @@ export default function MesaScreen() {
 
   const words = (
     <View style={[styles.words, wide && styles.wordsWide]}>
-      <Text style={[styles.title, wide && { fontSize: 56, lineHeight: 64 }]}>{t(lang, "mesa_title")}</Text>
+      <Text style={[styles.title, wide && { fontSize: 88, lineHeight: 94 }]}>{t(lang, "mesa_title")}</Text>
       <Text style={styles.subtitle}>{t(lang, "mesa_subtitle")}</Text>
       <Pressable onPress={() => createTable()} style={styles.bigBtn} accessibilityRole="button" testID="mesa-create-big">
         <Ionicons name="add" size={22} color={INK} /><Text style={styles.bigBtnText}>{t(lang, "mesa_create")}</Text>
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   toggleTextActive: { color: "#FFFFFF" },
   mapContainer: { flex: 1, marginTop: spacing.sm, marginHorizontal: spacing.lg, marginBottom: 112, borderRadius: radius.lg, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   cardImg: { width: "100%", aspectRatio: 1.95, backgroundColor: SOFT },
-  title: { fontFamily: oswald(700), fontSize: 46, lineHeight: 50, color: "#FFFFFF" },
+  title: { fontFamily: oswald(700), fontSize: 70, lineHeight: 74, color: "#FFFFFF" },
   subtitle: { fontFamily: mottoFont(), fontSize: 18, lineHeight: 25, color: ON_GREEN },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   centerPad: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
@@ -348,8 +348,8 @@ const styles = StyleSheet.create({
   stepBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: BORDEAUX, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSecondary },
   stepBtnDisabled: { borderColor: colors.border, backgroundColor: colors.surfaceTertiary },
   stepValue: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 110, height: 40, paddingHorizontal: spacing.lg, borderRadius: 20, backgroundColor: SOFT, borderWidth: 1, borderColor: BORDEAUX + "40", justifyContent: "center" },
-  stepValueText: { fontFamily: oswald(600), fontSize: 17, color: BORDEAUX, letterSpacing: 0.5 },
-  cardTitle: { fontFamily: oswald(600), fontSize: 23, lineHeight: 29, color: BORDEAUX, marginBottom: 2 },
+  stepValueText: { fontFamily: oswald(600), fontSize: 20, color: BORDEAUX, letterSpacing: 0.5 },
+  cardTitle: { fontFamily: oswald(600), fontSize: 30, lineHeight: 35, letterSpacing: 0.2, color: BORDEAUX, marginBottom: 2 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 7 },
   metaText: { fontFamily: font(400), fontSize: 15, lineHeight: 21, color: colors.onSurfaceTertiary, flex: 1 },
   seatsRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 4 },
@@ -364,10 +364,10 @@ const styles = StyleSheet.create({
   step: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   stepNum: { width: 52, height: 52, borderRadius: 16, backgroundColor: LEMON, alignItems: "center", justifyContent: "center" },
   free: { fontFamily: font(600) },
-  ideasTitle: { fontFamily: oswald(600), fontSize: 24, lineHeight: 31, color: BORDEAUX },
+  ideasTitle: { fontFamily: oswald(600), fontSize: 33, lineHeight: 38, letterSpacing: 0.2, color: BORDEAUX },
   ideas: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   idea: { flexGrow: 1, borderRadius: 20, overflow: "hidden", backgroundColor: colors.surfaceSecondary, boxShadow: "0px 4px 16px rgba(11,51,43,0.12)" },
-  ideaText: { fontFamily: font(600), fontSize: 16, lineHeight: 21, color: BORDEAUX, paddingHorizontal: spacing.md, paddingVertical: 12 },
+  ideaText: { fontFamily: oswald(600), fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: BORDEAUX, paddingHorizontal: spacing.md, paddingVertical: 12 },
   introBox: { backgroundColor: SOFT, borderRadius: 22, padding: spacing.xl, gap: spacing.md, margin: spacing.lg, marginBottom: 0, maxWidth: 760 },
   communityBtn: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, marginTop: spacing.xs, paddingVertical: 6, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: BORDEAUX + "55" },
   introText: { fontFamily: font(400), fontSize: 16, lineHeight: 23, color: colors.onSurface },

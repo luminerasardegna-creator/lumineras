@@ -33,8 +33,8 @@ export const colors = {
   moodFood: WINE,
 };
 
-// Letters: Gabarito for the titles, Nunito Sans for the rest (both SIL Open Font License, texts in assets/fonts).
-export const titleFont = (_weight?: number) => "LumiTelaio_800";
+// Letters: for the titles the same as the big LUMI on the home (Big Shoulders Display Black), Nunito Sans for the rest (both SIL Open Font License, texts in assets/fonts).
+export const titleFont = (_weight?: number) => "LumiTitoli_900";
 export const oswald = titleFont;
 export const accentFont = titleFont;
 export const font = (weight: 400 | 500 | 600 = 400) => (weight >= 500 ? "LumiMesa_700" : "LumiMesa_400");
@@ -42,4 +42,4 @@ export const mottoFont = () => "LumiMesa_400";
 export const monoFont = () => "LumiMesa_700";
 
 /** For the drop-down menus (src/components/DropMenu.tsx). */
-export const MESA_TONE = { main: WINE, ink: INK, soft: SOFT, line: "#B9CDBD", font };
+export const MESA_TONE = { main: WINE, ink: INK, soft: SOFT, line: "#B9CDBD", font, title: titleFont };

@@ -8,7 +8,7 @@ export type Anchor = { x: number; y: number; w: number; h: number };
 export type DropItem = { key: string; label: string; on: boolean; n?: number; dot?: string; group?: string };
 
 /** The colours of a section that has its own (Sa Mesa). */
-export type DropTone = { main: string; ink: string; soft: string; line: string; font?: (weight?: 400 | 500 | 600) => string };
+export type DropTone = { main: string; ink: string; soft: string; line: string; font?: (weight?: 400 | 500 | 600) => string; title?: () => string };
 const BLUE: DropTone = { main: WINE, ink: INK, soft: "#FCEFF2", line: "#8FA3BD" };
 
 /** Where the touched button is on the screen. */
@@ -54,7 +54,7 @@ export default function DropMenu({ label, items, onPick, multi, lit, style, test
   return (
     <>
       <Pressable onPress={(e) => anchorOf(e, setAnchor)} style={[styles.btn, { borderColor: tone.line }, lit && { backgroundColor: tone.main, borderColor: tone.main }, style]} accessibilityRole="button" accessibilityState={{ expanded: !!anchor }} testID={testID}>
-        <Text style={[styles.btnText, { color: lit ? "#FFFFFF" : tone.ink, fontFamily: (tone.font || font)(500) }]} numberOfLines={1}>{label}</Text>
+        <Text style={[styles.btnText, { color: lit ? "#FFFFFF" : tone.ink, fontFamily: (tone.font || font)(500) }, tone.title && { fontFamily: tone.title(), fontSize: 22, lineHeight: 27, letterSpacing: 0.3 }]} numberOfLines={1}>{label}</Text>
         <Ionicons name={anchor ? "chevron-up" : "chevron-down"} size={16} color={lit ? "#FFFFFF" : tone.ink} />
       </Pressable>
       <DropPanel anchor={anchor} onClose={() => setAnchor(null)} testID={`${testID}-panel`}>

@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
   mesaBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, minHeight: 52, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: mesa.LEMON },
   mesaBtnText: { flexShrink: 1, fontFamily: mesa.font(600), fontSize: 16, lineHeight: 21, color: mesa.INK, textAlign: "center" },
   mesaBox: { overflow: "hidden", backgroundColor: mesa.BORDEAUX, borderRadius: 20, padding: spacing.lg, gap: spacing.sm, marginTop: spacing.lg },
-  mesaTitle: { fontFamily: mesa.accentFont(), fontSize: 24, lineHeight: 30, color: "#FFFFFF" },
+  mesaTitle: { fontFamily: mesa.accentFont(), fontSize: 31, lineHeight: 36, color: "#FFFFFF" },
   mesaSub: { fontFamily: mesa.font(400), fontSize: 16, lineHeight: 23, color: mesa.ON_GREEN },
   mesaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: "#FFFFFF" },
   mesaName: { fontFamily: mesa.font(600), fontSize: 15, color: mesa.BORDEAUX },

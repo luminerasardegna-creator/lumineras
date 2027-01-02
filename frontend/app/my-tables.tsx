@@ -49,7 +49,7 @@ export default function MyTablesScreen() {
     <Pressable onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: m.id } })} style={[styles.card, m.is_past && { opacity: 0.55 }]} testID={`mytable-${m.id}`}>
       <Image source={tableArt(m)} style={styles.cardIcon} contentFit="cover" />
       <View style={{ flex: 1 }}>
-        <Text style={styles.cardTitle} numberOfLines={1}>{tableName(lang, m)}</Text>
+        <Text style={styles.cardTitle} numberOfLines={2}>{tableName(lang, m)}</Text>
         <View style={styles.metaRow}>
           <Ionicons name="calendar-outline" size={13} color={colors.onSurfaceTertiary} />
           <Text style={styles.metaText}>{fmt(m.datetime)}{m.is_past ? ` · ${t(lang, "mytables_past")}` : ""}</Text>
@@ -118,14 +118,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: BORDEAUX },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: "#FFFFFF" },
+  headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 29, lineHeight: 34, color: "#FFFFFF" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   scroll: { padding: spacing.lg, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" },
-  sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
+  sectionTitle: { fontFamily: accentFont(), fontSize: 26, lineHeight: 31, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
   cardIcon: { width: 96, height: 78, borderRadius: 14 },
   emptyArt: { width: "100%", maxWidth: 440, aspectRatio: 2, borderRadius: 20 },
-  cardTitle: { fontFamily: titleFont(), fontSize: 18, lineHeight: 23, color: BORDEAUX },
+  cardTitle: { fontFamily: titleFont(), fontSize: 25, lineHeight: 30, letterSpacing: 0.2, color: BORDEAUX },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
   metaText: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary },
   badgeRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },

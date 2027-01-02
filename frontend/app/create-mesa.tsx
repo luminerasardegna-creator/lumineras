@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: BORDEAUX },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontFamily: titleFont(), fontSize: 23, lineHeight: 26, color: "#FFFFFF" },
+  headerTitle: { fontFamily: titleFont(), fontSize: 29, lineHeight: 34, color: "#FFFFFF" },
   picture: { width: "100%", height: 170, backgroundColor: SOFT },
   pictureWide: { maxWidth: 728, height: 300, alignSelf: "center", borderRadius: 24, marginTop: spacing.lg },
   scroll: { padding: spacing.lg, paddingBottom: 120, width: "100%", maxWidth: 760, alignSelf: "center" },
