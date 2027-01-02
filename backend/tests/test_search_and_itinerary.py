@@ -57,7 +57,8 @@ def test_plan_follows_the_interests_and_can_be_empty():
 def test_slow_model_is_replaced(monkeypatch):
     asked = []
 
-    async def fake(system, prompt, image, mime, model, interactive=False):
+    async def fake(system, prompt, image, mime, model, interactive=False, fast=False):
+        assert fast
         asked.append(model)
         if len(asked) == 1:
             await asyncio.sleep(5)
@@ -67,5 +68,27 @@ def test_slow_model_is_replaced(monkeypatch):
     monkeypatch.setattr(llm, "GEMINI_MODEL", "gemini-flash-latest")
     monkeypatch.setattr(llm, "GEMINI_BG_MODEL", "gemini-flash-lite-latest")
     monkeypatch.setattr(llm, "_gemini_direct", fake)
-    assert asyncio.run(llm.llm_ask("s", "p", session_prefix="itinerary", seconds=(0.05, 1))) == "ok"
-    assert asked == ["gemini-flash-latest", "gemini-flash-lite-latest"]
+    assert asyncio.run(llm.llm_ask("s", "p", session_prefix="itinerary", model="gemini-flash-lite-latest", seconds=(0.05, 1))) == "ok"
+    assert asked == ["gemini-flash-lite-latest", "gemini-flash-latest"]
+
+
+def test_fast_calls_do_not_wait_and_think_little(monkeypatch):
+    sent = []
+
+    class Client:
+        def __init__(self, **kw): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): pass
+
+        async def post(self, url, headers, json):
+            sent.append((url, json.get("generationConfig")))
+            if "lite" in url:
+                return llm.httpx.Response(503, text="high demand")
+            return llm.httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "ok"}]}}]})
+
+    monkeypatch.setattr(llm, "GEMINI_API_KEY", "x")
+    monkeypatch.setattr(llm, "GEMINI_MODEL", "gemini-flash-latest")
+    monkeypatch.setattr(llm, "GEMINI_BG_MODEL", "gemini-flash-lite-latest")
+    monkeypatch.setattr(llm.httpx, "AsyncClient", Client)
+    assert asyncio.run(llm.llm_ask("s", "p", session_prefix="itinerary", model="gemini-flash-lite-latest", seconds=(1, 1))) == "ok"
+    assert [c for _, c in sent] == [None, {"thinkingConfig": {"thinkingLevel": "low"}}]   # one try each

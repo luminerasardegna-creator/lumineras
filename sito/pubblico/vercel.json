@@ -170,6 +170,14 @@
     {
       "source": "/copertine/:lingua/:id/:file",
       "destination": "https://lumi-backend-w4ic.onrender.com/api/pagine/:lingua/copertina/:id/:file"
+    },
+    {
+      "source": "/tavolo/:nome",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/tavolo/:nome"
+    },
+    {
+      "source": "/tavolo/:nome/card.png",
+      "destination": "https://lumi-backend-w4ic.onrender.com/api/share/tavolo/:nome/card.png"
     }
   ],
   "headers": [

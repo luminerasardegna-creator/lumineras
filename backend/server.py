@@ -52,6 +52,7 @@ from screenshots import router as screenshots_router, show_hidden_cards, tidy_fi
 from recap import router as recap_router
 from paragraphs import with_breaks
 from seo import router as seo_router, weekend_of
+from seo_layout import SITE, slugify
 from twins import one_card_each
 import luoghi
 from push import page_of, push_keys, push_later, push_now, save_phone, allowed_endpoint
@@ -2215,13 +2216,13 @@ def _share_html(title: str, desc: str, image: Optional[str], target_url: str, pa
 APP_URL = (os.environ.get("FRONTEND_URL") or "https://lumineras-frontend.vercel.app").rstrip("/")
 
 
-def _gone_page() -> HTMLResponse:
+def _gone_page(what: str = "Questo evento") -> HTMLResponse:
     """Old link to something that no longer exists: open the app home instead of an error."""
     return HTMLResponse(f"""<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/><title>LUMI</title>
 <meta http-equiv="refresh" content="2;url={APP_URL}/"/></head>
 <body style="font-family:sans-serif;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;height:100vh;margin:0;background:#E3EBE5">
-<p style="font-size:16px;text-align:center;padding:0 24px;color:#24332C">Questo evento non è più disponibile.<br/>Ti porto agli eventi di LUMI…</p>
+<p style="font-size:16px;text-align:center;padding:0 24px;color:#24332C">{what} non è più disponibile.<br/>Ti porto agli eventi di LUMI…</p>
 <a href="{APP_URL}/" style="background:#629983;color:#fff;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold">Apri LUMI</a>
 </body></html>""")
 
@@ -2245,22 +2246,52 @@ async def share_event_page(event_id: str, request: Request):
     ))
 
 
-@api.get("/share/mesa/{mesa_id}", response_class=HTMLResponse)
-async def share_mesa_page(mesa_id: str, request: Request):
-    d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
-    if not d:
-        return _gone_page()
-    base = _share_base(request)
+def mesa_link(d: dict) -> str:
+    """The address people see when a table is shared: luminerasardegna.it/tavolo/<name>-<first 8 characters of its id>.
+    The site passes it to /share/tavolo below (sito/genera.py); the web app builds the same address (frontend/src/mesaLink.ts)."""
+    name = slugify(d.get("restaurant_name") or "") or "sa-mesa"
+    whole = re.match(r".{1,40}(?=-|$)", name)   # long names end at a whole word
+    return f"{SITE}/tavolo/{whole.group() if whole else name[:40]}-{d['id'][:8]}"
+
+
+async def _mesa_by_name(name: str) -> Optional[dict]:
+    """Only the code at the end counts, so a link still opens after the venue has changed."""
+    code = name.rsplit("-", 1)[-1].lower()
+    if not re.fullmatch(r"[0-9a-f]{8}", code):
+        return None
+    return await db.mesa.find_one({"id": {"$regex": f"^{code}-"}}, {"_id": 0})
+
+
+def _mesa_share_page(d: dict) -> HTMLResponse:
     dt = ""
     try:
         dt = datetime.fromisoformat(d["datetime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y %H:%M")
     except Exception:
         pass
     desc = f"🍽️ Sa Mesa · 📅 {dt} · 📍 {d.get('restaurant_address') or d.get('restaurant_name', '')}"
-    return HTMLResponse(_share_html(
-        d.get("restaurant_name") or "Sa Mesa", desc, f"{base}/api/share/mesa/{mesa_id}/card.png",
-        f"{APP_URL}/mesa/{mesa_id}", f"{base}/api/share/mesa/{mesa_id}",
-    ))
+    link = mesa_link(d)
+    return HTMLResponse(_share_html(d.get("restaurant_name") or "Sa Mesa", desc, f"{link}/card.png", f"{APP_URL}/mesa/{d['id']}?utm_source=link-tavolo", link))
+
+
+@api.get("/share/tavolo/{name}", response_class=HTMLResponse)
+async def share_mesa_by_name(name: str):
+    d = await _mesa_by_name(name)
+    return _mesa_share_page(d) if d else _gone_page("Questo tavolo")
+
+
+@api.get("/share/tavolo/{name}/card.png")
+async def share_mesa_card_by_name(name: str, request: Request):
+    d = await _mesa_by_name(name)
+    if not d:
+        raise HTTPException(404, "Tavolo non trovato")
+    return await share_mesa_card(d["id"], request)
+
+
+@api.get("/share/mesa/{mesa_id}", response_class=HTMLResponse)
+async def share_mesa_page(mesa_id: str):
+    """The long address of the links sent before January 2027: it must keep working."""
+    d = await db.mesa.find_one({"id": mesa_id}, {"_id": 0})
+    return _mesa_share_page(d) if d else _gone_page("Questo tavolo")
 
 
 # --------------------- "Oggi a ..." per zona (storie Instagram) ---------------------
@@ -4220,7 +4251,9 @@ async def ai_itinerary(body: ItineraryIn, user: dict = Depends(require_adult)):
            + (", e completa con gli eventi" if events else "") + ". Per i luoghi usa il place_id reale ed event_id null, e nella descrizione "
            "spiega in una frase perché vale la sosta, usando solo le informazioni date. Non inventare orari o prezzi e non ripetere lo stesso luogo." if places else "")
     )
-    raw = await _gemini_ask(system, prompt, "itinerary", seconds=(25, 15))
+    # the lite model first: the main one thinks at length before writing, and here it only has to choose from a list
+    from core import GEMINI_BG_MODEL
+    raw = await _gemini_ask(system, prompt, "itinerary", seconds=(10, 8), model=GEMINI_BG_MODEL)
     data = _extract_json(raw)
     if isinstance(data, list):   # only the stops, without the summary around them
         data = {"itinerary": data}
@@ -4404,9 +4437,10 @@ async def health_ai():
     result = {"key_configured": bool(_K), "key_prefix_ok": _K.startswith("AIza"),
               "key_length": len(_K), "key_has_spaces": _K != _K.strip(), "models": {}}
     for m in dict.fromkeys([_M, _BG, FALLBACK_MODEL]):
+        t0 = _t.time()
         try:
             out = await _gemini_direct("Reply with one word.", "Say OK", None, "image/jpeg", m, interactive=True)
-            result["models"][m] = {"ok": True, "reply": out[:40]}
+            result["models"][m] = {"ok": True, "reply": out[:40], "seconds": round(_t.time() - t0, 1)}
         except Exception as e:
             result["models"][m] = {"ok": False, "error": str(e)[:400].replace(_K, "***") if _K else str(e)[:400]}
     _ai_health_cache.update(at=_t.time(), result=result)

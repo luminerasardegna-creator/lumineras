@@ -51,6 +51,7 @@ _FLAT = {v: k for k, v in FLAT.items()}
 _BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|python|monitor|uptime", re.I)
 _ITEM = re.compile(r"^[\w.-]{1,80}$")
 _SOURCES = [(name, re.compile(rx, re.I)) for name, rx in (
+    ("Link condiviso", r"^link-tavolo$"),   # a shared table: its page is on the site address
     ("Sito Lumi", r"^(www\.)?luminerasardegna\.it$"), ("Web app Lumi", r"^lumi\.luminerasardegna\.it$"),
     ("ChatGPT", r"chatgpt|openai"), ("Perplexity", r"perplexity"), ("Gemini", r"gemini\.google|^gemini$"),
     ("Copilot", r"copilot"), ("Claude", r"claude\.ai|^claude$"),
