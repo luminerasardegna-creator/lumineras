@@ -98,9 +98,12 @@ export default function AdminScreen() {
     if (r.ok) setNoLink((prev) => prev.filter((e) => e.id !== id));
   };
 
+  const openEdit = (id: string) => router.push({ pathname: "/edit-event/[id]", params: { id } });
+
   const restoreNoLink = async (id: string) => {
     const r = await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action: "approve" }) });
     if (r.ok) setNoLink((prev) => prev.filter((e) => e.id !== id));
+    else if (r.status === 400) openEdit(id);   // no link yet: add it there
   };
 
   const loadSources = useCallback(async () => {
@@ -693,6 +696,12 @@ export default function AdminScreen() {
                     <Text style={styles.modLinkText} numberOfLines={2}>Controlla il link: {item.ticket_link}</Text>
                   </Pressable>
                 ) : null}
+                {!item.ticket_link && !item.source_url && (
+                  <View style={styles.modLink} testID={`pending-nolink-${item.id}`}>
+                    <Ionicons name="unlink-outline" size={14} color={colors.error} />
+                    <Text style={[styles.modLinkText, { color: colors.error, textDecorationLine: "none" }]}>Manca il link: aggiungilo con Modifica, senza non si può approvare.</Text>
+                  </View>
+                )}
                 <EventSender sender={item.sender} title={item.title_it} />
                 <View style={styles.moodRow}>
                   {(item.mood_ids || []).map((mid: string) => (
@@ -704,11 +713,11 @@ export default function AdminScreen() {
                     <Ionicons name="close" size={18} color={colors.error} />
                     <Text style={[styles.actText, { color: colors.error }]}>{t(lang, "reject")}</Text>
                   </Pressable>
-                  <Pressable onPress={() => router.push({ pathname: "/edit-event/[id]", params: { id: item.id } })} style={[styles.actBtn, { borderColor: colors.border }]} testID={`edit-${item.id}`}>
+                  <Pressable onPress={() => openEdit(item.id)} style={[styles.actBtn, { borderColor: colors.border }]} testID={`edit-${item.id}`}>
                     <Ionicons name="create-outline" size={18} color={colors.onSurface} />
                     <Text style={[styles.actText, { color: colors.onSurface }]}>Modifica</Text>
                   </Pressable>
-                  <Pressable onPress={() => moderate(item.id, "approve")} style={[styles.actBtn, { backgroundColor: colors.success, borderColor: colors.success }]} testID={`approve-${item.id}`}>
+                  <Pressable onPress={() => (item.ticket_link || item.source_url ? moderate(item.id, "approve") : openEdit(item.id))} style={[styles.actBtn, { backgroundColor: colors.success, borderColor: colors.success }]} testID={`approve-${item.id}`}>
                     <Ionicons name="checkmark" size={18} color="#fff" />
                     <Text style={[styles.actText, { color: "#fff" }]}>{t(lang, "approve")}</Text>
                   </Pressable>

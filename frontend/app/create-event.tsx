@@ -35,7 +35,6 @@ export default function CreateEventScreen() {
   const [price, setPrice] = useState("");
   const [ticketLink, setTicketLink] = useState("");
   const [mail, setMail] = useState<string | null>(null);   // null: not touched, the email of the account
-  const [whatsapp, setWhatsapp] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -67,8 +66,8 @@ export default function CreateEventScreen() {
     const start = startOf(when);
     const missing = title.trim().length < 2 ? "ev_miss_title" : !selectedLoc ? "ev_miss_place" : !start ? "ev_miss_time"
       : selectedMoods.length === 0 ? "ev_miss_mood"
-      : asksContact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactMail) ? "ev_bad_mail"
-      : asksContact && whatsapp.trim() && !/^\d{8,15}$/.test(whatsapp.replace(/[\s().\-/+]/g, "")) ? "ev_bad_wa" : null;
+      : !ticketLink.trim() ? "ev_miss_link"
+      : asksContact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactMail) ? "ev_bad_mail" : null;
     if (missing || !selectedLoc || !start) {
       setMsg({ ok: false, text: t(lang, missing || "ev_miss_place") });
       return;
@@ -84,7 +83,7 @@ export default function CreateEventScreen() {
       is_free: isFree, price: isFree ? null : parseFloat(price.replace(",", ".")) || null,
       ticket_link: ticketLink.trim() || null,
       mood_ids: selectedMoods, time_preset: presetOf(when),
-      ...(asksContact ? { contact_email: contactMail, contact_whatsapp: whatsapp.trim() || null } : {}),
+      ...(asksContact ? { contact_email: contactMail } : {}),
     };
     const r = await apiFetch("/api/events", { method: "POST", body: JSON.stringify(body) });
     setSubmitting(false);
@@ -97,7 +96,7 @@ export default function CreateEventScreen() {
     } else {
       const err = await r.json().catch(() => ({}));
       setMsg({ ok: false, text: typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || "").includes("ticket_link") ? t(lang, "ev_bad_link")
-        : JSON.stringify(err.detail || "").includes("contact_email") ? t(lang, "ev_bad_mail") : JSON.stringify(err.detail || "").includes("contact_whatsapp") ? t(lang, "ev_bad_wa") : t(lang, "pwd_error") });
+        : JSON.stringify(err.detail || "").includes("contact_email") ? t(lang, "ev_bad_mail") : t(lang, "pwd_error") });
     }
   };
 
@@ -188,18 +187,15 @@ export default function CreateEventScreen() {
 
           <Field label={t(lang, "ev_link")}>
             <TextInput value={ticketLink} onChangeText={setTicketLink} style={styles.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="www..." placeholderTextColor={colors.muted} testID="input-ticket" />
+            <Text style={[styles.note, { marginTop: spacing.sm }]}>{t(lang, "ev_link_note")}</Text>
           </Field>
 
           {asksContact && (
-            <Field label={t(lang, "ev_contact")}>
+            <Field label={t(lang, "ev_contact_mail")}>
               <View style={{ gap: spacing.sm }}>
                 <View style={styles.searchWrap}>
                   <Ionicons name="mail-outline" size={18} color={colors.muted} />
-                  <TextInput value={mail ?? user.email} onChangeText={setMail} style={styles.searchInput} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" accessibilityLabel={t(lang, "ev_contact_mail")} placeholder={t(lang, "ev_contact_mail")} placeholderTextColor={colors.muted} testID="input-contact-mail" />
-                </View>
-                <View style={styles.searchWrap}>
-                  <Ionicons name="logo-whatsapp" size={18} color={colors.muted} />
-                  <TextInput value={whatsapp} onChangeText={setWhatsapp} style={styles.searchInput} keyboardType="phone-pad" autoComplete="tel" maxLength={40} accessibilityLabel={t(lang, "ev_contact_wa")} placeholder={t(lang, "ev_contact_wa")} placeholderTextColor={colors.muted} testID="input-contact-wa" />
+                  <TextInput value={mail ?? user.email} onChangeText={setMail} style={styles.searchInput} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" accessibilityLabel={t(lang, "ev_contact_mail")} placeholder="nome@esempio.it" placeholderTextColor={colors.muted} testID="input-contact-mail" />
                 </View>
                 <Text style={styles.note}>{t(lang, "ev_contact_note")} <Text onPress={() => openOut(privacyUrl(lang))} style={styles.noteLink} accessibilityRole="link">{t(lang, "privacy_link")}</Text></Text>
               </View>

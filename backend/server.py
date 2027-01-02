@@ -131,21 +131,6 @@ def _web_link(v: Optional[str]) -> Optional[str]:
     return v
 
 
-def _phone(v: Optional[str]) -> Optional[str]:
-    """WhatsApp number as people write it -> "+393331234567"; without a country code it is Italian."""
-    v = (v or "").strip()
-    if not v:
-        return None
-    digits = re.sub(r"[\s().\-/]", "", v)
-    if digits.startswith("00"):
-        digits = "+" + digits[2:]
-    if not digits.startswith("+"):
-        digits = "+39" + digits
-    if not re.match(r"^\+[1-9]\d{7,14}$", digits):
-        raise ValueError("Numero non valido")
-    return digits
-
-
 class EventIn(BaseModel):
     title_it: str = Field(min_length=2, max_length=200)
     description_it: str = Field(default="", max_length=5000)
@@ -163,17 +148,11 @@ class EventIn(BaseModel):
     time_preset: Optional[str] = None  # mattina, pomeriggio, aperitivo, sera, tutto_il_giorno
     # How LUMI reaches who sends the event: kept apart from the event (db.event_contacts), only admins read them
     contact_email: Optional[EmailStr] = None
-    contact_whatsapp: Optional[str] = Field(default=None, max_length=40)
 
     @field_validator("ticket_link", "image_url")
     @classmethod
     def _check_links(cls, v):
         return _web_link(v)
-
-    @field_validator("contact_whatsapp")
-    @classmethod
-    def _check_phone(cls, v):
-        return _phone(v)
 
 
 class EventOut(BaseModel):
@@ -219,7 +198,9 @@ class EventOut(BaseModel):
 class EventSender(BaseModel):
     name: str = ""
     email: Optional[str] = None
-    whatsapp: Optional[str] = None
+
+
+NEEDS_LINK = "Manca il link dell'evento: senza link non può essere pubblicato"   # rule of Lumi, 2/1/2027
 
 
 class PendingEventOut(EventOut):
@@ -270,6 +251,11 @@ class EventEdit(BaseModel):
     image_url: Optional[str] = None
     mood_ids: Optional[List[str]] = None
     time_preset: Optional[str] = None
+
+    @field_validator("ticket_link")
+    @classmethod
+    def _check_links(cls, v):
+        return _web_link(v)
 
 
 class DraftEvent(BaseModel):
@@ -1184,7 +1170,7 @@ async def _senders(events: list) -> dict:
     for e in events:
         c, u = left.get(e["id"]) or {}, people.get(e.get("created_by")) or {}
         if c or u:
-            out[e["id"]] = EventSender(name=u.get("name") or "", email=c.get("email") or u.get("email"), whatsapp=c.get("whatsapp"))
+            out[e["id"]] = EventSender(name=u.get("name") or "", email=c.get("email") or u.get("email"))
     return out
 
 
@@ -1203,6 +1189,8 @@ async def _notify_admins_new_event(event: dict, sender: str):
 async def create_event(body: EventIn, background: BackgroundTasks, user: dict = Depends(get_current_user)):
     if len(body.mood_ids) > 2:
         raise HTTPException(400, "Massimo 2 mood per evento")
+    if not body.ticket_link:
+        raise HTTPException(400, NEEDS_LINK)
     if user.get("role") != "admin":
         _rate_limit(f"event:{user['id']}", per_min=5, per_day=40)
     start, end = _aware(body.start_datetime), _aware(body.end_datetime)
@@ -1240,13 +1228,11 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
         "created_by": user["id"],
         "created_at": now.isoformat(),
     }
-    if doc["status"] == "approved":
-        doc["approved_by_hand"] = True
     await db.events.insert_one(dict(doc))
     background.add_task(translate_event_bg, eid, body.title_it, body.description_it)
     if user.get("role") != "admin":
         await db.event_contacts.insert_one({
-            "event_id": eid, "user_id": user["id"], "email": (body.contact_email or user["email"]).lower(), "whatsapp": body.contact_whatsapp,
+            "event_id": eid, "user_id": user["id"], "email": (body.contact_email or user["email"]).lower(),
             "delete_at": _contact_expiry(doc)})
     if doc["status"] == "pending":
         background.add_task(_notify_admins_new_event, doc, user.get("name") or user.get("email") or "")
@@ -1536,12 +1522,11 @@ async def admin_all_events(q: Optional[str] = None, imported: Optional[bool] = N
 # Events whose source_url AND ticket_link are both missing / not valid http(s) URLs.
 _LINK_RX = {"$regex": r"^\s*https?://", "$options": "i"}
 # Events an admin published from screenshots ("shot-") were checked by hand: they stay online even without a link.
-# So do the ones an admin approved one by one or wrote in the app.
-_NO_LINK_QUERY = {"$nor": [{"source_url": _LINK_RX}, {"ticket_link": _LINK_RX}, {"id": {"$regex": "^shot-"}}, {"approved_by_hand": True}]}
+_NO_LINK_QUERY = {"$nor": [{"source_url": _LINK_RX}, {"ticket_link": _LINK_RX}, {"id": {"$regex": "^shot-"}}]}
 
 
 async def return_member_events():
-    """Until 2/1/2027 the check below also took the events of members still waiting in Moderazione: put them back there."""
+    """An event of a member without a link goes back to wait in Moderazione, where the link can be added, not among the discarded ones."""
     try:
         admins = await db.users.distinct("id", {"role": "admin"})
         res = await db.events.update_many(
@@ -1563,6 +1548,7 @@ async def admin_no_link_events(_: dict = Depends(require_admin)):
         {**_NO_LINK_QUERY, "status": "approved"},
         {"$set": {"status": "no_link"}},
     )
+    await return_member_events()
     docs = await db.events.find({"status": "no_link"}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return {"flagged_now": res.modified_count, "events": docs, "broken_check": _BROKEN_CHECK}
 
@@ -1670,9 +1656,11 @@ async def _event_handled(event_id: str):
 @api.post("/admin/events/{event_id}/moderate", response_model=EventOut)
 async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depends(require_admin)):
     new_status = "approved" if body.action == "approve" else "rejected"
+    if new_status == "approved" and await db.events.find_one({"id": event_id, **_NO_LINK_QUERY}, {"_id": 1}):
+        raise HTTPException(400, NEEDS_LINK)
     res = await db.events.find_one_and_update(
         {"id": event_id},
-        {"$set": {"status": new_status, "approved_by_hand": new_status == "approved"}, "$unset": {"link_broken": ""}},
+        {"$set": {"status": new_status}, "$unset": {"link_broken": ""}},
         projection={"_id": 0},
         return_document=True,
     )
@@ -1687,9 +1675,10 @@ async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depe
 
 @api.post("/admin/events/approve-all")
 async def admin_approve_all(_: dict = Depends(require_admin)):
-    """Approve every pending event coming from automatic/AI imports in one tap."""
+    """Approve every pending event coming from automatic/AI imports in one tap; the ones without a link keep waiting."""
     res = await db.events.update_many(
-        {"status": "pending", "source": {"$in": ["site_import", "google_import", "social_import", "poster_import"]}},
+        {"status": "pending", "source": {"$in": ["site_import", "google_import", "social_import", "poster_import"]},
+         "$or": [{"source_url": _LINK_RX}, {"ticket_link": _LINK_RX}]},
         {"$set": {"status": "approved"}},
     )
     return {"approved": res.modified_count}
