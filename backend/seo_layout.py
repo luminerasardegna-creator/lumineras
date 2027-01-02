@@ -286,8 +286,8 @@ def results_box(lang: str) -> str:
             f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=2" defer></script>\n')
 
 
-AZIENDE = ("Aziende del territorio", "/aziende")   # among the categories of the menu and of the footer, Italian only: pages written by sito/aziende.py
-BUSINESS = {"it": "Aziende", "en": "Businesses", "de": "Betriebe", "fr": "Entreprises", "es": "Empresas"}   # in every menu, asked by the owner on 2/1/2027
+AZIENDE = ("Partner del territorio", "/aziende")   # among the categories of the menu and of the footer, Italian only: pages written by sito/aziende.py
+BUSINESS = {"it": "Partner", "en": "Partners", "de": "Partner", "fr": "Partenaires", "es": "Partners"}   # in every menu; the owner wants "Partner", not "Aziende" (2/1/2027)
 LUOGHI = ("Luoghi accesi", "/luoghi-accesi")   # in the menu and in the footer, Italian only until the translations are approved
 
 
