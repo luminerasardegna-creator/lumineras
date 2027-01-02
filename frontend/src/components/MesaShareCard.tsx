@@ -6,7 +6,7 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { font, spacing, radius, colors, BRAND_GREEN, NIGHT_CARD, TITLE } from "@/src/theme";
 import { t, Lang } from "@/src/i18n";
-import { mesaLink } from "@/src/mesaLink";
+import { mesaLink } from "@/src/shareLinks";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 

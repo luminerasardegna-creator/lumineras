@@ -15,6 +15,7 @@ import MonthCalendar, { isoDay } from "@/src/components/MonthCalendar";
 import { TOWNS } from "@/src/sardinia";
 import { placeParams } from "@/src/places";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
+import { itineraryLink } from "@/src/shareLinks";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -309,12 +310,12 @@ export default function ItineraryScreen() {
           onClose={() => setShareOpen(false)}
           lang={lang}
           cardUrl={`${API}/api/share/itinerary/${savedId}/card.png`}
-          link={`${API}/api/share/itinerary/${savedId}`}
-          message={`🗺️ ${t(lang, "my_itineraries")} · ${city || "Sardegna"} · LUMI\n${API}/api/share/itinerary/${savedId}`}
+          link={itineraryLink(savedId, city)}
+          message={`🗺️ ${t(lang, "my_itineraries")} · ${city || "Sardegna"} · LUMI\n${itineraryLink(savedId, city)}`}
           title="Itinerario · LUMI"
           testPrefix="itin-sharecard"
           storyUrl={`${API}/api/share/itinerary/${savedId}/story.jpg`}
-          storyLink={typeof window !== "undefined" && window.location ? `${window.location.origin}/itinerario/${savedId}` : undefined}
+          storyLink={itineraryLink(savedId, city)}
         />
       )}
     </SafeAreaView>

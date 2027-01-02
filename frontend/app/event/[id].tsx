@@ -14,6 +14,7 @@ import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang
 import AdultAsk from "@/src/components/AdultAsk";
 import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
+import { eventLink } from "@/src/shareLinks";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -354,12 +355,12 @@ export default function EventDetail() {
         onClose={() => setShareOpen(false)}
         lang={lang}
         cardUrl={`${API}/api/share/event/${event.id}/card.png`}
-        link={`${API}/api/share/event/${event.id}`}
-        message={`✨ ${localizedTitle(lang as Lang, event)}\n📅 ${when}\n📍 ${event.location_name}\n${API}/api/share/event/${event.id}`}
+        link={eventLink(event)}
+        message={`✨ ${localizedTitle(lang as Lang, event)}\n📅 ${when}\n📍 ${event.location_name}\n${eventLink(event)}`}
         title={`${localizedTitle(lang as Lang, event)} · LUMI`}
         testPrefix="event-sharecard"
         storyUrl={`${API}/api/share/event/${event.id}/story.jpg`}
-        storyLink={Platform.OS === "web" && typeof window !== "undefined" ? `${window.location.origin}/event/${event.id}` : undefined}
+        storyLink={eventLink(event)}
       />
     </View>
   );

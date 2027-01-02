@@ -9,6 +9,7 @@ import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { placeParams } from "@/src/places";
 import { ShareCardModal } from "@/src/components/MesaShareCard";
+import { itineraryLink } from "@/src/shareLinks";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -143,12 +144,12 @@ export default function MyItinerariesScreen() {
           onClose={() => setShareItin(null)}
           lang={lang}
           cardUrl={`${API}/api/share/itinerary/${shareItin.id}/card.png`}
-          link={`${API}/api/share/itinerary/${shareItin.id}`}
-          message={`🗺️ ${t(lang, "my_itineraries")} · ${shareItin.city || "Sardegna"} (${shareItin.days}g) · LUMI\n${API}/api/share/itinerary/${shareItin.id}`}
+          link={itineraryLink(shareItin.id, shareItin.city)}
+          message={`🗺️ ${t(lang, "my_itineraries")} · ${shareItin.city || "Sardegna"} (${shareItin.days}g) · LUMI\n${itineraryLink(shareItin.id, shareItin.city)}`}
           title="Itinerario · LUMI"
           testPrefix="itin-sharecard"
           storyUrl={`${API}/api/share/itinerary/${shareItin.id}/story.jpg`}
-          storyLink={typeof window !== "undefined" && window.location ? `${window.location.origin}/itinerario/${shareItin.id}` : undefined}
+          storyLink={itineraryLink(shareItin.id, shareItin.city)}
         />
       )}
     </SafeAreaView>
