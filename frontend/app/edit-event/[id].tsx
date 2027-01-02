@@ -23,6 +23,8 @@ export default function EditEventScreen() {
   const { lang, apiFetch } = useAuth();
 
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [moods, setMoods] = useState<Mood[]>([]);
 
@@ -42,11 +44,16 @@ export default function EditEventScreen() {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    let gone = false;
+    setLoading(true);
+    setFailed(false);
     (async () => {
       const [ev, mo] = await Promise.all([apiFetch(`/api/events/${id}`), apiFetch(`/api/moods`)]);
-      if (mo.ok) setMoods(await mo.json());
-      if (ev.ok) {
-        const e = await ev.json();
+      if (!ev.ok) throw new Error(`event ${ev.status}`);
+      const e = await ev.json();
+      const list = mo.ok ? await mo.json() : [];
+      if (!gone) {
+        setMoods(list);
         setTitle(e.title_it || "");
         setDesc(e.description_it || "");
         setPlace(e.location_name || "");
@@ -68,9 +75,9 @@ export default function EditEventScreen() {
         setPrice(e.price != null ? String(e.price) : "");
         setTicketLink(e.ticket_link || "");
       }
-      setLoading(false);
-    })();
-  }, [id, apiFetch]);
+    })().catch(() => { if (!gone) setFailed(true); }).finally(() => { if (!gone) setLoading(false); });
+    return () => { gone = true; };
+  }, [id, apiFetch, attempt]);
 
   useEffect(() => {
     if (!query || query.length < 3 || query === addr) { setSuggestions([]); return; }
@@ -113,22 +120,38 @@ export default function EditEventScreen() {
     };
     if (coords) { body.latitude = coords.lat; body.longitude = coords.lon; }
 
-    const r = await apiFetch(`/api/admin/events/${id}`, { method: "PATCH", body: JSON.stringify(body) });
-    if (!r.ok) {
-      const err = await r.json().catch(() => ({}));
-      setMsg(typeof err.detail === "string" ? err.detail : "Errore salvataggio");
-      setSaving(false);
+    try {
+      const r = await apiFetch(`/api/admin/events/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        setMsg(typeof err.detail === "string" ? err.detail : "Errore salvataggio");
+        return;
+      }
+      if (thenApprove) {
+        const a = await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action: "approve" }) });
+        if (!a.ok) { setMsg("Modifiche salvate, ma l'evento non è stato approvato. Riprova."); return; }
+      }
+    } catch {
+      setMsg("Il server non risponde. Controlla la connessione e riprova.");
       return;
+    } finally {
+      setSaving(false);
     }
-    if (thenApprove) {
-      await apiFetch(`/api/admin/events/${id}/moderate`, { method: "POST", body: JSON.stringify({ action: "approve" }) });
-    }
-    setSaving(false);
     (router.canGoBack() ? router.back() : router.replace("/discover"));
   };
 
   if (loading) {
     return <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>;
+  }
+
+  if (failed) {
+    return (
+      <View style={[styles.center, { padding: spacing.xl, gap: spacing.md }]} testID="edit-failed">
+        <Text style={[styles.suggestionText, { flex: 0, fontSize: 15, textAlign: "center" }]}>Non riesco ad aprire questo evento. Controlla la connessione e riprova.</Text>
+        <Pressable onPress={() => setAttempt((n) => n + 1)} style={[styles.approveBtn, { flexGrow: 0, flexShrink: 0, flexBasis: "auto", paddingHorizontal: 28 }]} testID="edit-retry"><Text style={styles.approveText}>Riprova</Text></Pressable>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/admin"))} style={[styles.saveBtn, { flexGrow: 0, flexShrink: 0, flexBasis: "auto", paddingHorizontal: 28 }]}><Text style={styles.saveText}>Torna indietro</Text></Pressable>
+      </View>
+    );
   }
 
   return (
