@@ -8,7 +8,7 @@ In sardo sa mesa è la tavola. È anche il motivo per cui ci si ferma: il pane i
 ## Come unirti a un tavolo
 
 1. Apri [Sa Mesa](https://lumi.luminerasardegna.it/mesa) dal browser. Non devi scaricare niente.
-2. Guarda i tavoli in elenco o sulla mappa: locale, giorno, ora e posti liberi.
+2. Guarda i tavoli in elenco o sulla mappa: tema, locale, giorno, ora e posti rimasti. Puoi filtrarli per data e per tema.
 3. Accedi e tocca «Unisciti». Gli altri vedono il tuo soprannome, non il tuo nome, a meno che tu non scelga di mostrarlo.
 4. Usa la chat del tavolo per presentarti o per dire che arrivi dieci minuti dopo.
 
@@ -16,13 +16,17 @@ In sardo sa mesa è la tavola. È anche il motivo per cui ci si ferma: il pane i
 
 1. Scegli il locale: lo cerchi per nome o tra quelli vicini. Va bene un ristorante, ma anche una pizzeria o un bar.
 2. Indica giorno, ora e quanti posti ci sono, da 2 a 20 compreso il tuo.
-3. Aggiungi una nota: che cucina è, che serata hai in mente. Se il locale usa prodotti locali e di stagione, segnalalo.
-4. **Chiama il locale e prenota per tutti.** Lumi non prenota al posto tuo.
+3. Se vuoi, dai un nome alla tavolata e scegli un tema, per esempio cucina sarda, vino o musica. Puoi indicare anche le lingue che si parlano e quanto si spende a testa, circa.
+4. **Chiama il locale e prenota per tutti.** Lumi non prenota al posto tuo. Quando il locale ha confermato, tocca «Ho prenotato»: il tavolo riceve un avviso.
 5. Manda il link del tavolo a chi potrebbe venire.
 
 ## Quanto costa
 
 Sa Mesa è gratis, sia per chi apre un tavolo sia per chi si unisce. Non c’è un abbonamento. Al locale ognuno paga quello che prende. Mettetevi d’accordo nella chat su come dividere il conto, prima di ordinare.
+
+## Una tavolata prima o dopo un evento
+
+Vuoi andare a un concerto o a una sagra e non sai con chi? Apri l’evento su Lumi e da lì apri una tavolata: si mangia insieme prima o dopo.
 
 ## Prima di sederti
 
@@ -42,6 +46,10 @@ Sì, Sa Mesa serve proprio a questo.
 ### E se non posso più andare?
 
 Puoi cancellarti da solo fino a 8 ore prima. Dopo scrivi a chi organizza, perché ha prenotato anche per te.
+
+### Il tavolo è pieno. Posso aspettare?
+
+Sì. Mettiti in lista d’attesa: se si libera un posto ricevi un avviso. Lo prende il primo che si unisce.
 
 ### Chi prenota al ristorante?
 

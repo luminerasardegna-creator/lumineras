@@ -60,7 +60,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|ricerca\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=6", "?v=21")
+    html = html.replace("?v=6", "?v=22")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
@@ -111,6 +111,9 @@ def fai_home(lang: str):
     for segno, dentro in (("  <!--ricerca-->\n", search_box(lang, True)), ("<!--eventi-->", list_path(lang)), ("<!--aziende-->", voce), ("<!--come-->", fixed_path(lang, "how"))):
         assert html.count(segno) == 1, segno
         html = html.replace(segno, dentro)
+    if lang == "it":   # gli articoli di Sa Mesa, con il titolo in evidenza (chiesto da Lumi il 2/1/2027)
+        assert html.count("<!--tavole-->") == 1
+        html = html.replace("<!--tavole-->", '<div class="letture"><h3>Leggi prima di sederti</h3>\n<ul>' + "".join(f'<li><a href="{percorso(lang, n)}">{e(leggi(n, lang)[0])}</a></li>' for n in TAVOLE) + "</ul></div>")
     html = html.replace('<section id="app">', cerca + '<section id="app">', 1)
     html, n = re.subn(r"<footer>.*?</footer>", lambda _: footer(lang, home(lang), {k: home(k) for k in LANGS}), html, count=1, flags=re.S)   # lo stesso fondo delle altre pagine
     assert n == 1
