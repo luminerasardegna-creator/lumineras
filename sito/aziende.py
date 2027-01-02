@@ -41,6 +41,8 @@ def controlla():
                 no(f"«{p['name']}» è fuori dalla Sardegna")
         if not (a["phone"].startswith("+39") and a["phone"][1:].isdigit()):
             no("telefono: serve +39 e solo cifre")
+        if a.get("cin") and not (len(a["cin"]) == 18 and a["cin"].startswith("IT") and a["cin"].isalnum()):
+            no("CIN: servono 18 caratteri, comincia con IT")
         for s in a["services"]:
             if s not in SERVIZI:
                 no(f"servizio sconosciuto «{s}»")
@@ -135,7 +137,7 @@ def _pagina(a: dict) -> tuple:
              f'<h2>I luoghi che unisce</h2>\n<ol class="fermate">{luoghi}</ol>\n'
              f'<section class="vicini" data-punti="{e(punti)}" data-suoi="{e(" ".join(a["events"]))}"><div class="suoi" hidden><h2>I suoi eventi</h2>\n<ul class="righe"></ul></div><h2>Eventi in zona</h2>\n<ul class="righe" hidden></ul>\n<p class="tasti">{paesi}</p></section>\n'
              + proposte(a["id"]) + f'<h2>Contatti</h2>\n<dl><div><dt>Dove</dt><dd>{e(n["street"]) + ", " if n["street"] else ""}{n["zip"]} {e(n["town"])} ({n["province"]})</dd></div>'
-             f'<div><dt>Telefono</dt><dd><a href="tel:{a["phone"]}">{numero}</a></dd></div>' + (f'<div><dt>Email</dt><dd><a href="mailto:{a["email"]}">{a["email"]}</a></dd></div>' if a["email"] else "") + '</dl>\n'
+             f'<div><dt>Telefono</dt><dd><a href="tel:{a["phone"]}">{numero}</a></dd></div>' + (f'<div><dt>Email</dt><dd><a href="mailto:{a["email"]}">{a["email"]}</a></dd></div>' if a["email"] else "") + (f'<div><dt>CIN</dt><dd>{e(a["cin"])}</dd></div>' if a.get("cin") else "") + '</dl>\n'
              f'<p class="tasti">{siti}</p>\n<script src="/aziende.js?v=4" defer></script>')
     base = next(p for p in a["places"] if p.get("base"))
     dati = {"@context": "https://schema.org", "@type": "LocalBusiness", "name": a["name"], "description": a["summary"], "url": a["website"] or SITE + su, "mainEntityOfPage": SITE + su,

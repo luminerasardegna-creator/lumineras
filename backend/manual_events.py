@@ -668,7 +668,7 @@ MANUAL_EVENTS = [
         "description": 'Una mattinata slow per impastare, arrotolare e sfornare le girelle alla cannella con Manuela Piras, e gustarle ancora calde. Circa 2 ore, 40 € a persona, minimo 8 partecipanti. Prenotazioni: 340 380 0364 o in direct.',
         "start": '2027-01-16T11:00:00+01:00', "end": '2027-01-16T13:00:00+01:00',
         "location_name": 'Su Giardinu', "address_complete": 'Sorso',
-        "lat": 40.799, "lon": 8.577, "moods": [FOOD], "is_free": False, "price": 40, "link": 'https://www.instagram.com/sugiardinu.experience/',
+        "lat": 40.79341, "lon": 8.57455, "moods": [FOOD], "is_free": False, "price": 40, "link": 'https://www.instagram.com/sugiardinu.experience/',
     },
     {
         "id": 'manual-dance-craze-nuoro-2026', "title": 'Dance Craze – Sardinian Ska Revival',

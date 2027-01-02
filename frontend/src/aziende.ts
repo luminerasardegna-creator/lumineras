@@ -9,6 +9,7 @@ export type Business = {
   id: string; name: string; kind: string; town: string; summary: string; about: string[];
   offers: { name: string; text: string }[]; places: BizPlace[]; towns: string[][]; events: string[];
   phone: string; email: string; website: string; more: string[][]; photos: string[][]; services: string[]; grow: string[]; instagram: string; facebook: string;
+  cin?: string;   // national code of who rents rooms, to be shown in the card
 };
 type Placed = { id: string; latitude: number; longitude: number; start_datetime: string };
 

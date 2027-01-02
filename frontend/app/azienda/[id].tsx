@@ -66,6 +66,7 @@ export default function BusinessCard() {
               <Pressable onPress={() => Linking.openURL(b.instagram)} style={styles.btn} testID="business-instagram"><Ionicons name="logo-instagram" size={18} color={INK} /><Text style={styles.btnText}>Instagram</Text></Pressable>
               {!!b.facebook && <Pressable onPress={() => Linking.openURL(b.facebook)} style={styles.btn} testID="business-facebook"><Ionicons name="logo-facebook" size={18} color={INK} /><Text style={styles.btnText}>Facebook</Text></Pressable>}
             </View>
+            {!!b.cin && <Text style={styles.soft} testID="business-cin">CIN: {b.cin}</Text>}
 
             <Text style={styles.section}>{t(lang, "biz_do")}</Text>
             {b.offers.map((o) => (
