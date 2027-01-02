@@ -23,6 +23,7 @@ from comuni import COMUNI_POS
 from core import db
 from event_covers import FORMATS, render_cover
 from memory import release
+from paragraphs import in_paragraphs
 from recap import AREAS, SLUGS, TZ, _CINEMA, _NOT_EVENTS, _UNKNOWN, _dt, _same, comune_of, nice_title, slug
 from seo_zones import W, ZONE_OF, ZONE_PART, ZONE_TEXT, ZONE_THEMES, ZONES, zone_part
 from seo_layout import (LANGS, MONTHS, ORG, SITE, T, THEMES, WHEN, app_link, cover_path, crumbs, day_text, e, event_path, fixed_path, home, layout,
@@ -499,25 +500,6 @@ def moved(ev: dict, evs: list, lang: str, today: date):
     if ev["last"] < today - timedelta(days=KEEP_DAYS) and "tradition" not in ev["moods"]:
         return list_path(lang, slug(ev["town"])) if ev["town"] and any(x["town"] == ev["town"] for x in evs) else list_path(lang)
     return None
-
-
-def in_paragraphs(text: str) -> list:
-    """Long texts often arrive in one block: they are broken at their own lines, or every few sentences. Same rule in the web app (event/[id].tsx)."""
-    out = []
-    for p in filter(None, (x.strip() for x in re.split(r"\n+", text))):
-        if len(p) < 420:
-            out.append(p)
-            continue
-        new = [""]
-        for s in re.split(r"(?<=[a-zà-ú0-9»”\")][.!?…])\s+(?=[A-ZÀ-Ú«“\"])", p):
-            if len(new[-1]) > 260:
-                new.append(s)
-            else:
-                new[-1] = f"{new[-1]} {s}".strip()
-        if len(new) > 1 and len(new[-1]) < 90:
-            new[-2:] = [" ".join(new[-2:])]
-        out += new
-    return out
 
 
 def badge_box(ev: dict, lang: str, path: str) -> str:

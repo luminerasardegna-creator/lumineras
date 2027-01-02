@@ -24,7 +24,7 @@ export default function BusinessCard() {
   useEffect(() => {
     if (!b) return;
     const base = b.places.find((p) => p.base) || b.places[0];
-    apiFetch(`/api/events?lat=${base.lat}&lon=${base.lon}&radius_km=25&when=all`)
+    apiFetch(`/api/events?lat=${base.lat}&lon=${base.lon}&radius_km=25&when=all&light=1`)
       .then(async (r) => { if (r.ok) setEvents(eventsAround(b, await r.json()).slice(0, 5)); })
       .catch(() => { /* the card works without */ });
   }, [b, apiFetch]);

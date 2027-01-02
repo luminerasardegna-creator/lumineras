@@ -94,7 +94,7 @@ export default function MapScreen() {
     (async () => {
       setLoading(true);
       const params = new URLSearchParams({
-        lat: String(center.lat), lon: String(center.lon), radius_km: String(radiusKm), when: "week",
+        lat: String(center.lat), lon: String(center.lon), radius_km: String(radiusKm), when: "week", light: "1",
       });
       if (debouncedQ) params.set("q", debouncedQ);
       const r = await apiFetch(`/api/events?${params.toString()}`);

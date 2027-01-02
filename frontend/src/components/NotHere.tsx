@@ -14,7 +14,7 @@ export default function NotHere({ title, text }: { title: string; text: string }
   const { lang, apiFetch } = useAuth();
   const [next, setNext] = useState<any[]>([]);
   useEffect(() => {
-    apiFetch("/api/events?when=week").then((r) => (r.ok ? r.json() : [])).then((l: any[]) => {
+    apiFetch("/api/events?when=week&light=1").then((r) => (r.ok ? r.json() : [])).then((l: any[]) => {
       const now = Date.now();
       setNext(l.filter((e) => Date.parse(e.start_datetime) >= now).slice(0, 5));
     }).catch(() => { /* the button is enough */ });

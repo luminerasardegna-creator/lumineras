@@ -195,6 +195,7 @@ export default function DiscoverScreen() {
     if (city) params.set("city", city);
     if (debouncedQ) params.set("q", debouncedQ);
     if (selectedDate) params.set("date", selectedDate);
+    params.set("light", "1");   // the first lines of the texts are enough here
     const mine = ++asked.current;
     let found: EventT[] | null = null;
     try {
@@ -306,7 +307,7 @@ export default function DiscoverScreen() {
   const [dayCounts, setDayCounts] = useState<Record<string, number> | null>(null);
   useEffect(() => {
     if (activeFilter !== "quando" || dayCounts) return;
-    apiFetch(`/api/events?${new URLSearchParams({ lat: String(DEFAULT_LOC.lat), lon: String(DEFAULT_LOC.lon), radius_km: "500", when: "all" })}`)
+    apiFetch(`/api/events?${new URLSearchParams({ lat: String(DEFAULT_LOC.lat), lon: String(DEFAULT_LOC.lon), radius_km: "500", when: "all", light: "1" })}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((l: EventT[] | null) => {
         if (!l) return;

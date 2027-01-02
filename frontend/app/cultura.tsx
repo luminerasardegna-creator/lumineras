@@ -34,7 +34,7 @@ export default function CulturaScreen() {
   const load = useCallback(async () => {
     setFailed(false);
     try {
-      const r = await apiFetch("/api/events?mood_id=mood-culture&when=all");
+      const r = await apiFetch("/api/events?mood_id=mood-culture&when=all&light=1");
       if (r.ok) setEvents(await r.json());
       else setFailed(true);
     } catch { setFailed(true); }

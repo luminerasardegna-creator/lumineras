@@ -91,10 +91,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const apiFetch = useCallback(async (path: string, init: RequestInit = {}) => {
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      // only with a body: on a plain reading it makes the browser ask permission first, one more trip for every call
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
       ...(init.headers as Record<string, string> || {}),
     };
     if (token) headers["Authorization"] = `Bearer ${token}`;
+    // the events of the home, already asked by public/index.html while the code was arriving
+    const early = Platform.OS === "web" && !init.method ? (window as any).lumiEarly : null;
+    if (early && early.url === `${API}${path}`) {
+      (window as any).lumiEarly = null;
+      const r: Response | null = await early.answer;
+      if (r?.ok) return r;
+    }
     return fetch(`${API}${path}`, { ...init, headers });
   }, [token]);
 

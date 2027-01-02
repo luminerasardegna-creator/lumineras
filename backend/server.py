@@ -3,7 +3,7 @@ share_heaps()     # before the other imports, which may start threads
 import random
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Query, BackgroundTasks, UploadFile, File, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.responses import Response, HTMLResponse
+from fastapi.responses import Response, HTMLResponse, JSONResponse
 from fastapi.concurrency import run_in_threadpool
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -13,6 +13,7 @@ import os
 import logging
 import math
 import re
+import textwrap
 import uuid
 import asyncio
 from pathlib import Path
@@ -49,6 +50,7 @@ from mailer import MAIL_ENABLED, send_lead_email, send_reset_email, send_mesa_em
 from analytics import router as visits_router, init_visits, _BOT, KEEP_DAYS
 from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from recap import router as recap_router
+from paragraphs import with_breaks
 from seo import router as seo_router, weekend_of
 from twins import one_card_each
 import luoghi
@@ -831,6 +833,8 @@ async def list_moods():
 
 # --------------------- Events ---------------------
 
+LIGHT_TEXT = 260   # two lines of a row of the home, also on a computer
+
 @api.get("/events", response_model=List[EventOut])
 async def list_events(
     lat: Optional[float] = None,
@@ -843,6 +847,7 @@ async def list_events(
     city: Optional[str] = Query(None, description="filter by city name (matches location/address)"),
     search_q: Optional[str] = Query(None, alias="q", description="text search in title/description/location"),
     date: Optional[str] = Query(None, description="specific day YYYY-MM-DD (Europe/Rome)"),
+    light: bool = Query(False, description="for the lists: only the beginning of the texts, and no empty fields"),
     user: Optional[dict] = Depends(get_current_user_optional),
 ):
     if status_filter != "approved" and not (user and user.get("role") == "admin"):
@@ -941,7 +946,15 @@ async def list_events(
     if lat is not None and lon is not None:
         results.sort(key=lambda x: x.get("distance_km") or 0)
 
+    if light:
+        return JSONResponse([_light(EventOut(**d)) for d in results])
     return results
+
+
+def _light(ev: EventOut) -> dict:
+    """An event for a list on a phone: the page of the event asks the rest."""
+    d = ev.model_dump(mode="json", exclude_none=True, exclude={"created_by", "created_at", "source_url", "status", "time_preset"})
+    return {k: textwrap.shorten(v, LIGHT_TEXT, placeholder="…") if k.startswith("description_") else v for k, v in d.items() if v != ""}
 
 
 _HOLIDAY_STOP = {"capodanno", "concerto", "concerti", "con", "del", "della", "dell", "il", "la", "lo", "gli", "le", "in", "di", "da", "a", "ad",
@@ -1129,7 +1142,7 @@ async def events_count(when: str = "week"):
 
 
 @api.post("/events/{event_id}/translate", response_model=EventOut)
-async def translate_event_on_demand(event_id: str):
+async def translate_event_on_demand(event_id: str, paragraphs: bool = False):
     """On-demand translation: called by the app when an event is opened in EN/DE/FR/ES and the
     translation is missing. One AI call fills all 4 languages, so the next visitor gets it free."""
     d = await db.events.find_one({"id": event_id}, {"_id": 0})
@@ -1139,17 +1152,18 @@ async def translate_event_on_demand(event_id: str):
         _rate_limit(f"translate:{event_id}", per_min=2, per_day=6)
         updates = await translate_event_all(event_id, interactive=True)
         d.update(updates)
-    return d
+    return with_breaks(d) if paragraphs else d
 
 
 @api.get("/events/{event_id}", response_model=EventOut)
-async def get_event(event_id: str, lat: Optional[float] = None, lon: Optional[float] = None):
+async def get_event(event_id: str, lat: Optional[float] = None, lon: Optional[float] = None, paragraphs: bool = False):
+    """`paragraphs`: long texts come already broken into lines, for the page of the event; who edits the event needs them as they are."""
     d = await db.events.find_one({"id": event_id}, {"_id": 0})
     if not d:
         raise HTTPException(404, "Event not found")
     if lat is not None and lon is not None:
         d["distance_km"] = round(haversine_km(lat, lon, d["latitude"], d["longitude"]), 2)
-    return d
+    return with_breaks(d) if paragraphs else d
 
 
 def _aware(d: Optional[datetime]) -> Optional[datetime]:

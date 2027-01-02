@@ -3,9 +3,9 @@ import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { Image, LogBox, Platform } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import GestureRoot from "@/src/GestureRoot";
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { useAppFonts } from "@/src/fonts";
 import { AuthProvider } from "@/src/auth";
@@ -46,7 +46,7 @@ export default function RootLayout() {
 
   return (
     <CrashGuard>
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureRoot style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
           <VisitTracker />
@@ -88,7 +88,7 @@ export default function RootLayout() {
           <RulesGate />
         </AuthProvider>
       </SafeAreaProvider>
-    </GestureHandlerRootView>
+    </GestureRoot>
     </CrashGuard>
   );
 }

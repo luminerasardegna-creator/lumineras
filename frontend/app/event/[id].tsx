@@ -85,7 +85,7 @@ export default function EventDetail() {
     (async () => {
       try {
         const [ev, mo] = await Promise.all([
-          apiFetch(`/api/events/${id}`),
+          apiFetch(`/api/events/${id}?paragraphs=1`),
           apiFetch(`/api/moods`),
         ]);
         if (ev.ok) setEvent(await ev.json());
@@ -365,20 +365,8 @@ export default function EventDetail() {
   );
 }
 
-/** Long texts arrive in one block: they are broken at the lines they have, or every three or four sentences. */
-function inParagraphs(x: string): string[] {
-  const own = x.split(/\n+/).map((p) => p.trim()).filter(Boolean);
-  return own.flatMap((p) => {
-    if (p.length < 420) return [p];
-    const out: string[] = [""];
-    for (const s of p.split(/(?<=[a-zà-ú0-9»”")][.!?…])\s+(?=[A-ZÀ-Ú«“"])/)) {
-      const now = out[out.length - 1];
-      if (now.length > 260) out.push(s); else out[out.length - 1] = now ? `${now} ${s}` : s;
-    }
-    if (out.length > 1 && out[out.length - 1].length < 90) out.splice(-2, 2, out.slice(-2).join(" "));
-    return out;
-  });
-}
+/** The server breaks the long texts of the events into lines (backend/paragraphs.py): here each line becomes a paragraph. */
+const inParagraphs = (x: string): string[] => x.split(/\n+/).map((p) => p.trim()).filter(Boolean);
 
 const InfoItem = ({ icon, primary, secondary }: { icon: any; primary: string; secondary?: string }) => (
   <View style={styles.infoItem}>
