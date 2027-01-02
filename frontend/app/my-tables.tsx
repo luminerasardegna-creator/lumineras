@@ -4,8 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { Image } from "expo-image";
-import { spacing, radius, font, titleFont, accentFont } from "@/src/theme";
-import { colors, BORDEAUX, TITLE } from "@/src/mesaTheme";
+import { spacing, radius } from "@/src/theme";
+import { colors, font, titleFont, accentFont, BORDEAUX, INK, LEMON, TITLE } from "@/src/mesaTheme";
 import { MESA_HERO, tableArt } from "@/src/venue";
 import { tableName } from "@/src/tavoli";
 import { useNeedsLogin } from "@/src/needs-login";
@@ -137,6 +137,6 @@ const styles = StyleSheet.create({
   ratingText: { fontFamily: font(500), fontSize: 10, color: "#7A5200" },
   emptyWrap: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 64 },
   emptyText: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
-  createBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: spacing.xxl, marginTop: spacing.sm },
-  createText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 14 },
+  createBtn: { backgroundColor: LEMON, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: spacing.xxl, marginTop: spacing.sm },
+  createText: { color: INK, fontFamily: font(500), fontSize: 14 },
 });

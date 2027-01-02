@@ -11,6 +11,9 @@ const FONTS = {
   LumiTesto_400: require("../assets/fonts/LumiTesto-Regular.ttf"),
   LumiTesto_600: require("../assets/fonts/LumiTesto-SemiBold.ttf"),
   LumiTesto_500: require("../assets/fonts/LumiTesto-Medium.ttf"),
+  LumiTelaio_800: require("../assets/fonts/LumiTelaio-ExtraBold.ttf"),   // Sa Mesa only (src/mesaTheme.ts): Gabarito and Nunito Sans
+  LumiMesa_400: require("../assets/fonts/LumiMesa-Regular.ttf"),
+  LumiMesa_700: require("../assets/fonts/LumiMesa-Bold.ttf"),
 };
 
 export function useAppFonts() {

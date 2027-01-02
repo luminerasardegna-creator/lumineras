@@ -8,7 +8,7 @@ export type Anchor = { x: number; y: number; w: number; h: number };
 export type DropItem = { key: string; label: string; on: boolean; n?: number; dot?: string; group?: string };
 
 /** The colours of a section that has its own (Sa Mesa). */
-export type DropTone = { main: string; ink: string; soft: string; line: string };
+export type DropTone = { main: string; ink: string; soft: string; line: string; font?: (weight?: 400 | 500 | 600) => string };
 const BLUE: DropTone = { main: WINE, ink: INK, soft: "#FCEFF2", line: "#8FA3BD" };
 
 /** Where the touched button is on the screen. */
@@ -37,8 +37,8 @@ export function DropRow({ item, multi, onPress, testID, tone = BLUE }: { item: D
     <Pressable onPress={onPress} style={[styles.row, item.on && !multi && { backgroundColor: tone.soft }]} accessibilityRole={multi ? "checkbox" : "menuitem"} accessibilityState={multi ? { checked: item.on } : { selected: item.on }} testID={testID}>
       {multi ? <Ionicons name={item.on ? "checkbox" : "square-outline"} size={21} color={item.on ? tone.main : tone === BLUE ? "#7C8CA6" : tone.line} /> : null}
       {item.dot ? <View style={[styles.dot, { backgroundColor: item.dot }]} /> : null}
-      <Text style={[styles.rowText, { color: tone.ink }, item.on && { fontFamily: font(600) }]}>{item.label}</Text>
-      {item.n != null ? <Text style={styles.n}>{item.n}</Text> : null}
+      <Text style={[styles.rowText, { color: tone.ink, fontFamily: (tone.font || font)(item.on ? 600 : 400) }]}>{item.label}</Text>
+      {item.n != null ? <Text style={[styles.n, tone.font && { fontFamily: tone.font(400), color: tone.ink }]}>{item.n}</Text> : null}
       {item.on && !multi ? <Ionicons name="checkmark" size={20} color={tone.main} /> : null}
     </Pressable>
   );
@@ -54,7 +54,7 @@ export default function DropMenu({ label, items, onPick, multi, lit, style, test
   return (
     <>
       <Pressable onPress={(e) => anchorOf(e, setAnchor)} style={[styles.btn, { borderColor: tone.line }, lit && { backgroundColor: tone.main, borderColor: tone.main }, style]} accessibilityRole="button" accessibilityState={{ expanded: !!anchor }} testID={testID}>
-        <Text style={[styles.btnText, { color: lit ? "#FFFFFF" : tone.ink }]} numberOfLines={1}>{label}</Text>
+        <Text style={[styles.btnText, { color: lit ? "#FFFFFF" : tone.ink, fontFamily: (tone.font || font)(500) }]} numberOfLines={1}>{label}</Text>
         <Ionicons name={anchor ? "chevron-up" : "chevron-down"} size={16} color={lit ? "#FFFFFF" : tone.ink} />
       </Pressable>
       <DropPanel anchor={anchor} onClose={() => setAnchor(null)} testID={`${testID}-panel`}>

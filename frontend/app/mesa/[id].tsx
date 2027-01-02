@@ -5,8 +5,9 @@ import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as Calendar from "expo-calendar";
-import { spacing, radius, font, oswald, titleFont, accentFont } from "@/src/theme";
-import { colors, BORDEAUX, BRAND_GREEN, INK, LUCE, ROSE, TITLE, WINE } from "@/src/mesaTheme";
+import { spacing, radius } from "@/src/theme";
+import { colors, font, oswald, titleFont, accentFont, BORDEAUX, BRAND_GREEN, FUCHSIA, INK, LEMON, LUCE, PINK, SOFT, TITLE, WINE } from "@/src/mesaTheme";
+import Segno, { type SegnoName } from "@/src/components/Segno";
 import Seats from "@/src/components/Seats";
 import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
 import NotHere from "@/src/components/NotHere";
@@ -309,19 +310,19 @@ export default function MesaDetail() {
         </View>
 
         <View style={styles.infoCard}>
-          <Row icon="calendar-outline" text={upFirst(dt.toLocaleString(localeOf(lang), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", ...ROME }))} />
-          <Row icon="person-outline" text={`${t(lang, "mesa_host")}: ${mesa.host_name}`} />
-          <Row icon="people-outline" text={`${mesa.seats_taken}/${mesa.seats_total} ${t(lang, "mesa_seats")}`} />
-          {!!langs && <Row icon="chatbubbles-outline" text={langs} />}
-          {!!mesa.budget && <Row icon="wallet-outline" text={`${t(lang, "mesa_budget")}: ${t(lang, `mesa_budget_${mesa.budget}`)}`} />}
-          {(mesa.waiting_count || 0) > 0 && <Row icon="hourglass-outline" text={`${t(lang, "mesa_wait_n")}: ${mesa.waiting_count}`} />}
+          <Row icon="giorno" text={upFirst(dt.toLocaleString(localeOf(lang), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", ...ROME }))} />
+          <Row icon="persona" text={`${t(lang, "mesa_host")}: ${mesa.host_name}`} />
+          <Row icon="sedia" text={`${mesa.seats_taken}/${mesa.seats_total} ${t(lang, "mesa_seats")}`} />
+          {!!langs && <Row icon="voci" text={langs} />}
+          {!!mesa.budget && <Row icon="spesa" text={`${t(lang, "mesa_budget")}: ${t(lang, `mesa_budget_${mesa.budget}`)}`} />}
+          {(mesa.waiting_count || 0) > 0 && <Row icon="attesa" text={`${t(lang, "mesa_wait_n")}: ${mesa.waiting_count}`} />}
           {!!mesa.event_id && (
             <Pressable onPress={() => router.push({ pathname: "/event/[id]", params: { id: String(mesa.event_id) } })} accessibilityRole="link" testID="mesa-event-link">
-              <Row icon="ticket-outline" text={`${t(lang, "mesa_around")}: ${mesa.event_title}`} accent />
+              <Row icon="biglietto" text={`${t(lang, "mesa_around")}: ${mesa.event_title}`} accent />
             </Pressable>
           )}
           <Pressable onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${mesa.restaurant_lat}&mlon=${mesa.restaurant_lon}#map=17/${mesa.restaurant_lat}/${mesa.restaurant_lon}`)} testID="mesa-map-link">
-            <Row icon="map-outline" text={t(lang, "mesa_open_map")} accent />
+            <Row icon="mappa" text={t(lang, "mesa_open_map")} accent />
           </Pressable>
           <OsmMapPreview lat={mesa.restaurant_lat} lon={mesa.restaurant_lon} zoom={16} height={120} borderRadius={radius.lg} />
         </View>
@@ -546,7 +547,7 @@ export default function MesaDetail() {
           </View>
         ) : (
           <Pressable onPress={() => act("join")} disabled={acting || full} style={[styles.joinBtn, (acting || full) && { opacity: 0.5 }]} testID="mesa-join-btn">
-            {acting ? <ActivityIndicator color="#fff" /> : <Text style={styles.joinText}>{full ? t(lang, "mesa_full") : t(lang, "mesa_join")}</Text>}
+            {acting ? <ActivityIndicator color={INK} /> : <Text style={styles.joinText}>{full ? t(lang, "mesa_full") : t(lang, "mesa_join")}</Text>}
           </Pressable>
         )}
       </SafeAreaView>
@@ -555,9 +556,9 @@ export default function MesaDetail() {
   );
 }
 
-const Row = ({ icon, text, accent }: { icon: any; text: string; accent?: boolean }) => (
+const Row = ({ icon, text, accent }: { icon: SegnoName; text: string; accent?: boolean }) => (
   <View style={styles.row}>
-    <View style={styles.rowIcon}><Ionicons name={icon} size={18} color={BORDEAUX} /></View>
+    <View style={styles.rowIcon}><Segno name={icon} size={23} /></View>
     <Text style={[styles.rowText, accent && { color: colors.brandPrimary }]}>{text}</Text>
   </View>
 );
@@ -572,11 +573,11 @@ const styles = StyleSheet.create({
   bookBtnText: { fontFamily: font(600), fontSize: 14, color: "#FFFFFF" },
   undoBtn: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.sm },
   undoText: { fontFamily: font(500), fontSize: 14, color: INK, textDecorationLine: "underline" },
-  iceBox: { backgroundColor: ROSE, borderRadius: 20, padding: spacing.lg, gap: 6, marginTop: spacing.md },
+  iceBox: { backgroundColor: PINK, borderRadius: 20, padding: spacing.lg, gap: 6, marginTop: spacing.md },
   iceTitle: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary },
   iceText: { fontFamily: accentFont(), fontSize: 18, lineHeight: 24, color: INK },
   iceRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: ROSE, borderRadius: 16, padding: 12, marginVertical: 12 },
+  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: SOFT, borderRadius: 16, padding: 12, marginVertical: 12 },
   disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: colors.onSurface },
   container: { flex: 1, backgroundColor: colors.surface },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
@@ -586,8 +587,8 @@ const styles = StyleSheet.create({
   hero: { alignItems: "center", gap: spacing.sm, marginBottom: spacing.lg },
   body: { padding: spacing.lg, width: "100%", maxWidth: 760, alignSelf: "center" },
   chairs: { alignItems: "center", gap: 6, marginTop: spacing.sm },
-  chairsText: { fontFamily: font(600), fontSize: 15, color: WINE },
-  rowIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: ROSE, alignItems: "center", justifyContent: "center" },
+  chairsText: { fontFamily: font(600), fontSize: 16, color: FUCHSIA },
+  rowIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: SOFT, alignItems: "center", justifyContent: "center" },
   photoWide: { maxWidth: 728, alignSelf: "center", borderRadius: 24, marginTop: spacing.lg },
   photoBanner: { width: "100%", backgroundColor: colors.surfaceTertiary },
   reminderLabel: { fontFamily: font(500), fontSize: 12, color: colors.onSurfaceTertiary, textTransform: "uppercase", letterSpacing: 1, marginTop: spacing.lg, marginBottom: spacing.sm },
@@ -608,7 +609,7 @@ const styles = StyleSheet.create({
   shareText: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   restName: { fontFamily: oswald(600), fontSize: 30, lineHeight: 36, color: BORDEAUX, textAlign: "center", letterSpacing: 0.3 },
   meta: { fontFamily: font(400), fontSize: 15, color: colors.onSurfaceTertiary, textAlign: "center" },
-  infoCard: { backgroundColor: colors.surfaceSecondary, borderRadius: 20, padding: spacing.lg, gap: spacing.md, boxShadow: "0px 4px 18px rgba(123,30,58,0.10)" },
+  infoCard: { backgroundColor: colors.surfaceSecondary, borderRadius: 20, padding: spacing.lg, gap: spacing.md, boxShadow: "0px 4px 18px rgba(11,51,43,0.10)" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   rowText: { fontFamily: font(400), fontSize: 16, lineHeight: 22, color: colors.onSurface, flex: 1 },
   noteBox: { backgroundColor: LUCE, borderRadius: 16, padding: spacing.lg, marginTop: spacing.md },
@@ -649,8 +650,8 @@ const styles = StyleSheet.create({
   sendBtn: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.brandPrimary, alignItems: "center", justifyContent: "center" },
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.sm, backgroundColor: colors.surfaceSecondary, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   chatError: { fontFamily: font(500), fontSize: 12, color: colors.error, marginBottom: spacing.sm, textAlign: "center" },
-  joinBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, minHeight: 56, justifyContent: "center", alignItems: "center" },
-  joinText: { color: colors.onBrandPrimary, fontFamily: font(600), fontSize: 18 },
+  joinBtn: { backgroundColor: LEMON, borderRadius: radius.pill, minHeight: 56, justifyContent: "center", alignItems: "center" },
+  joinText: { color: INK, fontFamily: font(600), fontSize: 18 },
   leaveBtn: { borderWidth: 1, borderColor: colors.error, borderRadius: radius.pill, paddingVertical: 12, alignItems: "center" },
   leaveText: { color: colors.error, fontFamily: font(500), fontSize: 15 },
   hostTag: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: 10 },

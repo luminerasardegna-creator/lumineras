@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { Avatar } from "@/src/avatars";
-import { BORDEAUX, LUCE, ROSE } from "@/src/mesaTheme";
+import { BORDEAUX, LUCE, PINK } from "@/src/mesaTheme";
 
 /** The chairs of a table, one after the other: who already sits there, then the free ones. */
 export default function Seats({ people, total, size = 34, max = 8 }: { people?: { id: string; name: string; avatar?: string | null }[]; total: number; size?: number; max?: number }) {
@@ -24,5 +24,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
   seat: { alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" },
   who: { alignItems: "center", justifyContent: "center", backgroundColor: LUCE },
-  free: { borderWidth: 2, borderStyle: "dashed", borderColor: "#D98A73", backgroundColor: ROSE },
+  free: { borderWidth: 2, borderStyle: "dashed", borderColor: "#E58CA4", backgroundColor: PINK },
 });

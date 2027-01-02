@@ -8,8 +8,8 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import { Image } from "expo-image";
-import { spacing, radius, font, titleFont } from "@/src/theme";
-import { colors, BORDEAUX, INK, LUCE, MESA_TONE, ROSE } from "@/src/mesaTheme";
+import { spacing, radius } from "@/src/theme";
+import { colors, font, titleFont, BORDEAUX, INK, LEMON, LUCE, MESA_TONE, SOFT } from "@/src/mesaTheme";
 import { MESA_HERO, themeArt } from "@/src/venue";
 import { useAuth } from "@/src/auth";
 import { useNeedsLogin } from "@/src/needs-login";
@@ -217,7 +217,7 @@ export default function CreateMesaScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView keyboardShouldPersistTaps="handled">
-          <Image source={theme ? themeArt(theme) : MESA_HERO} style={[styles.picture, width > 800 && styles.pictureWide]} contentFit="cover" contentPosition={theme ? "center" : "bottom"} transition={200} />
+          <Image source={theme ? themeArt(theme) : MESA_HERO} style={[styles.picture, width > 800 && styles.pictureWide]} contentFit="cover" transition={200} />
           <View style={styles.scroll}>
           {event && (
             <View style={styles.eventBox} testID="mesa-event-box">
@@ -391,7 +391,7 @@ export default function CreateMesaScreen() {
         <View style={styles.stickyBar}>
           {msg && <Text style={styles.errorText} accessibilityRole="alert" testID="mesa-problem">{msg}</Text>}
           <Pressable onPress={save} disabled={saving || !selected} style={[styles.saveBtn, (saving || !selected) && { opacity: 0.5 }]} testID="mesa-save-btn">
-            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>{isEdit ? t(lang, "mesa_save_changes") : t(lang, "mesa_create")}</Text>}
+            {saving ? <ActivityIndicator color={INK} /> : <Text style={styles.saveText}>{isEdit ? t(lang, "mesa_save_changes") : t(lang, "mesa_create")}</Text>}
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -401,13 +401,13 @@ export default function CreateMesaScreen() {
 
 const styles = StyleSheet.create({
   eventBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: LUCE, borderRadius: 16, padding: spacing.md, marginBottom: spacing.lg },
-  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: ROSE, borderRadius: 16, padding: 12, marginVertical: 12 },
+  disclaimer: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: SOFT, borderRadius: 16, padding: 12, marginVertical: 12 },
   disclaimerText: { flex: 1, fontFamily: font(500), fontSize: 13, lineHeight: 18, color: INK },
   container: { flex: 1, backgroundColor: colors.surface },
   headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: BORDEAUX },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontFamily: titleFont(), fontSize: 23, lineHeight: 26, color: "#FFFFFF" },
-  picture: { width: "100%", height: 170, backgroundColor: ROSE },
+  picture: { width: "100%", height: 170, backgroundColor: SOFT },
   pictureWide: { maxWidth: 728, height: 300, alignSelf: "center", borderRadius: 24, marginTop: spacing.lg },
   scroll: { padding: spacing.lg, paddingBottom: 120, width: "100%", maxWidth: 760, alignSelf: "center" },
   label: { fontFamily: font(600), fontSize: 16, color: BORDEAUX, marginBottom: spacing.sm },
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   noResults: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, marginTop: spacing.sm },
   selectedBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.success + "14", borderWidth: 1, borderColor: colors.success + "40", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm },
   restRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  restRowActive: { backgroundColor: ROSE },
+  restRowActive: { backgroundColor: SOFT },
   restName: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   restMeta: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   calBox: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.surfaceSecondary, padding: spacing.md, marginBottom: spacing.md },
@@ -455,6 +455,6 @@ const styles = StyleSheet.create({
   localTitle: { fontFamily: font(500), fontSize: 14, color: colors.onSurface },
   localHint: { fontFamily: font(400), fontSize: 12, color: colors.onSurfaceTertiary, marginTop: 2 },
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  saveBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, minHeight: 56, justifyContent: "center", alignItems: "center" },
-  saveText: { color: colors.onBrandPrimary, fontFamily: font(600), fontSize: 18 },
+  saveBtn: { backgroundColor: LEMON, borderRadius: radius.pill, minHeight: 56, justifyContent: "center", alignItems: "center" },
+  saveText: { color: INK, fontFamily: font(600), fontSize: 18 },
 });
