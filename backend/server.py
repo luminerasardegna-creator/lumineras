@@ -177,7 +177,7 @@ class EventOut(BaseModel):
     image_url: Optional[str] = None
     mood_ids: List[str] = []
     time_preset: Optional[str] = None
-    status: Literal["pending", "approved", "rejected"] = "pending"
+    status: Literal["pending", "approved", "rejected", "no_link"] = "pending"
     distance_km: Optional[float] = None
     created_by: Optional[str] = None
     created_at: datetime
@@ -1183,6 +1183,8 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
         "created_by": user["id"],
         "created_at": now.isoformat(),
     }
+    if doc["status"] == "approved":
+        doc["approved_by_hand"] = True
     await db.events.insert_one(dict(doc))
     background.add_task(translate_event_bg, eid, body.title_it, body.description_it)
     if doc["status"] == "pending":
@@ -1464,15 +1466,31 @@ async def admin_all_events(q: Optional[str] = None, imported: Optional[bool] = N
 # Events whose source_url AND ticket_link are both missing / not valid http(s) URLs.
 _LINK_RX = {"$regex": r"^\s*https?://", "$options": "i"}
 # Events an admin published from screenshots ("shot-") were checked by hand: they stay online even without a link.
-_NO_LINK_QUERY = {"$nor": [{"source_url": _LINK_RX}, {"ticket_link": _LINK_RX}, {"id": {"$regex": "^shot-"}}]}
+# So do the ones an admin approved one by one or wrote in the app.
+_NO_LINK_QUERY = {"$nor": [{"source_url": _LINK_RX}, {"ticket_link": _LINK_RX}, {"id": {"$regex": "^shot-"}}, {"approved_by_hand": True}]}
+
+
+async def return_member_events():
+    """Until 2/1/2027 the check below also took the events of members still waiting in Moderazione: put them back there."""
+    try:
+        admins = await db.users.distinct("id", {"role": "admin"})
+        res = await db.events.update_many(
+            {"status": "no_link", "link_broken": {"$ne": True}, "source": {"$in": [None, ""]}, "created_by": {"$nin": [None, "", *admins]},
+             "start_datetime": {"$gte": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()}},
+            {"$set": {"status": "pending"}})
+        if res.modified_count:
+            log.info(f"events of members back in Moderazione: {res.modified_count}")
+    except Exception as e:
+        log.warning(f"return_member_events error: {e}")
 
 
 @api.get("/admin/events/no-link")
 async def admin_no_link_events(_: dict = Depends(require_admin)):
-    """Internal check: flag events without any valid external link (moves them out of
-    the public listing into the dedicated 'no link' moderation section) and return them."""
+    """Internal check: flag published events without any valid external link (moves them out of
+    the public listing into the dedicated 'no link' moderation section) and return them.
+    Events waiting for approval stay in their own list."""
     res = await db.events.update_many(
-        {**_NO_LINK_QUERY, "status": {"$ne": "no_link"}},
+        {**_NO_LINK_QUERY, "status": "approved"},
         {"$set": {"status": "no_link"}},
     )
     docs = await db.events.find({"status": "no_link"}, {"_id": 0}).sort("created_at", -1).to_list(500)
@@ -1581,7 +1599,7 @@ async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depe
     new_status = "approved" if body.action == "approve" else "rejected"
     res = await db.events.find_one_and_update(
         {"id": event_id},
-        {"$set": {"status": new_status}, "$unset": {"link_broken": ""}},
+        {"$set": {"status": new_status, "approved_by_hand": new_status == "approved"}, "$unset": {"link_broken": ""}},
         projection={"_id": 0},
         return_document=True,
     )
@@ -4610,6 +4628,7 @@ async def on_startup():
         await run_in_threadpool(_init_storage)
     except Exception as e:
         log.warning(f"storage init failed (uploads disabled): {e}")
+    asyncio.create_task(return_member_events())
     asyncio.create_task(approve_pending_site_imports())
     asyncio.create_task(reset_seen_once())
     asyncio.create_task(hide_wrong_year_once())
