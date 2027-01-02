@@ -102,7 +102,7 @@ function disegna(t){
   disegnaRete();
   if(Z>=2.2){                                                  // da vicino compaiono i nomi, senza accavallarsi
     const occ=[];cx.font='500 13px "Spline Sans Mono",monospace';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#0d2a1f';cx.fillStyle='#fff0a6';
-    for(const a of rete.aziende){const w=cx.measureText(a.nome).width,x=Math.min(Math.max(6,a.m[0]-w-16),W-w-6),y=a.m[1]-12;occ.push([x-8,x+w+8,y]);cx.strokeText(a.nome,x,y+4);cx.fillText(a.nome,x,y+4)}
+    for(const a of rete.aziende){const w=cx.measureText(a.nome).width,x=Math.min(Math.max(6,a.m[0]-w-16),W-w-6);let y=a.m[1]-12;while(occ.some(([p,q,r])=>x<q&&x+w>p&&Math.abs(y-r)<15))y-=5;occ.push([x-8,x+w+8,y]);cx.strokeText(a.nome,x,y+4);cx.fillText(a.nome,x,y+4)}
     cx.fillStyle='#e6f2e4';
     for(const l of perNome){
       if(!l.nome||l.x<0||l.x>W||l.y<0||l.y>H)continue;

@@ -261,5 +261,78 @@
       "Crea laboratori su misura insieme al Comune.",
       "Fa incontrare le persone attorno a un tavolo, anche d’inverno."
     ]
+  },
+  {
+    "id": "su-giardinu",
+    "name": "Su Giardinu",
+    "kind": "Bed & breakfast ed esperienze",
+    "town": "Sorso",
+    "summary": "Bed & breakfast a Sorso, a pochi chilometri dal mare: tre camere, colazione con prodotti del posto ed esperienze tra cucina, vigna e natura.",
+    "about": [
+      "Su Giardinu è un bed & breakfast di tre camere a Sorso, a circa 4 chilometri dal mare. Ogni camera porta il nome di una donna della storia sarda: Eleonora d’Arborea, Adelasia di Torres, Rosa Gambella.",
+      "Chi dorme qui può anche impastare la pasta fresca, passeggiare in vigna o partecipare a un workshop di cucina. La padrona di casa è Giuliana Piana."
+    ],
+    "offers": [
+      {
+        "name": "Dormire",
+        "text": "Tre camere per due persone, con bagno privato. A colazione torte fatte in casa, marmellate, formaggi e salumi del posto."
+      },
+      {
+        "name": "Impastiamo insieme",
+        "text": "Si prepara la pasta fresca, si parla di cucina sarda e si assaggia tutto con un vino locale."
+      },
+      {
+        "name": "Aperitivo in vigna",
+        "text": "Una passeggiata tra i filari, poi la tavola nel vigneto con prodotti tipici e vini della Romangia."
+      },
+      {
+        "name": "Yoga con degustazione",
+        "text": "Yoga tra le vigne al tramonto, poi un calice di vino del territorio."
+      }
+    ],
+    "places": [
+      {
+        "name": "Su Giardinu, Sorso",
+        "text": "Il bed & breakfast",
+        "lat": 40.79341,
+        "lon": 8.57455,
+        "base": true
+      }
+    ],
+    "towns": [
+      [
+        "Sorso",
+        "sorso"
+      ]
+    ],
+    "events": [
+      "manual-cinnamon-rolls-sorso-2027"
+    ],
+    "address": {
+      "street": "Via Giacomo Puccini 28A",
+      "zip": "07037",
+      "town": "Sorso",
+      "province": "SS"
+    },
+    "phone": "+393470875665",
+    "email": "info@sugiardinu.com",
+    "website": "https://www.sugiardinu.com/",
+    "more": [
+      [
+        "Instagram delle esperienze",
+        "https://www.instagram.com/sugiardinu.experience/"
+      ]
+    ],
+    "instagram": "https://www.instagram.com/sugiardinu/",
+    "facebook": "https://www.facebook.com/sugiardinu/",
+    "photos": [],
+    "services": [
+      "ospitalita"
+    ],
+    "grow": [
+      "Fa conoscere la Romangia, la terra di Sorso e dei suoi vini.",
+      "Porta a tavola prodotti del posto, dalle marmellate ai formaggi.",
+      "Ospita workshop anche a gennaio, lontano dalla stagione del mare."
+    ]
   }
 ]

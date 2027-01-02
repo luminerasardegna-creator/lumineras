@@ -102,7 +102,7 @@ export function mountIsland(root: HTMLElement, on: { select: (key: string) => vo
     if (Z < 2) return;
     // from close up the towns show their names, without overlapping
     const taken: number[][] = []; cx.font = `13px ${LABEL_FONT}, monospace`; cx.lineJoin = "round"; cx.lineWidth = 4; cx.strokeStyle = NIGHT_INK; cx.fillStyle = LUCE;
-    for (const b of net.names()) { const w = cx.measureText(b.name).width, x = Math.min(Math.max(6, b.x - w - 16), W - w - 6), y = b.y - 12; taken.push([x - 8, x + w + 8, y]); cx.strokeText(b.name, x, y + 4); cx.fillText(b.name, x, y + 4); }
+    for (const b of net.names()) { const w = cx.measureText(b.name).width, x = Math.min(Math.max(6, b.x - w - 16), W - w - 6); let y = b.y - 12; while (taken.some(([p, q, r]) => x < q && x + w > p && Math.abs(y - r) < 15)) y -= 5; taken.push([x - 8, x + w + 8, y]); cx.strokeText(b.name, x, y + 4); cx.fillText(b.name, x, y + 4); }
     cx.fillStyle = "#FDF0F3";
     for (const l of names.sort((a, b) => b.n - a.n)) {
       const w = l.w || (l.w = cx.measureText(l.name).width), x = l.x + l.r * 1.5 + 7, y = l.y;

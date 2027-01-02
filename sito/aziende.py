@@ -12,9 +12,46 @@ AZIENDE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data"
 # proposte di Lumi, non ancora eventi: quando le aziende confermano la data si pubblica l'evento e la proposta si toglie da qui
 PROPOSTE = json.loads((Path(__file__).parent.parent / "frontend" / "src" / "data" / "proposte.json").read_text(encoding="utf-8"))
 SU = "/aziende"
-SERVIZI = {"sport": "Sport", "mare": "Mare", "artigianato": "Artigianato e workshop", "lavoro": "Lavoro e coworking"}   # gli stessi filtri della web app (biz_<servizio> in i18n.ts)
+SERVIZI = {"sport": "Sport", "mare": "Mare", "artigianato": "Artigianato e workshop", "ospitalita": "Ospitalità", "lavoro": "Lavoro e coworking"}   # gli stessi filtri della web app (biz_<servizio> in i18n.ts)
 LENTA = ' loading="lazy"'
 LARGO, ALTO, BORDO = 480, 480, 48
+
+
+def controlla():
+    """Ferma la generazione se una scheda è incompleta: meglio un errore qui che una pagina sbagliata online."""
+    errori, visti = [], set()
+    for a in AZIENDE:
+        def no(cosa):
+            errori.append(f"{a.get('id', '?')}: {cosa}")
+        for k in ("id", "name", "kind", "town", "summary", "about", "offers", "places", "towns", "events", "address", "phone", "email", "website", "more", "instagram", "facebook", "photos", "services", "grow"):
+            if k not in a:
+                no(f"manca «{k}»")
+        if errori and errori[-1].startswith(f"{a.get('id', '?')}: manca"):
+            continue
+        if a["id"] in visti:
+            no("id ripetuto")
+        visti.add(a["id"])
+        if len(a["summary"]) > 165:
+            no(f"descrizione per Google troppo lunga ({len(a['summary'])}, massimo 165)")
+        if sum(bool(p.get("base")) for p in a["places"]) != 1:
+            no("serve una sola sede (base)")
+        for p in a["places"]:
+            if not (38.8 < p["lat"] < 41.4 and 8 < p["lon"] < 9.9):
+                no(f"«{p['name']}» è fuori dalla Sardegna")
+        if not (a["phone"].startswith("+39") and a["phone"][1:].isdigit()):
+            no("telefono: serve +39 e solo cifre")
+        for s in a["services"]:
+            if s not in SERVIZI:
+                no(f"servizio sconosciuto «{s}»")
+        for f, alt in a["photos"]:
+            if not (Path(__file__).parent / "img" / "aziende" / f).exists() or not alt:
+                no(f"foto {f}: manca il file o la descrizione")
+    for x in PROPOSTE:
+        for i in x["businesses"]:
+            if i not in visti:
+                errori.append(f"proposta {x['id']}: azienda «{i}» inesistente")
+    if errori:
+        raise SystemExit("Schede da correggere:\n- " + "\n- ".join(errori))
 
 
 def percorso_azienda(a: dict) -> str:
@@ -109,6 +146,7 @@ def _pagina(a: dict) -> tuple:
 
 
 def fai_aziende(scrivi):
+    controlla()
     org = {"@context": "https://schema.org", **ORG}
     desc = "Le aziende sarde su Lumi: che cosa fanno, quali luoghi uniscono e quali eventi hanno intorno."
     schede = "".join(f'<li data-servizi="{" ".join(a["services"])}"><a href="{percorso_azienda(a)}"><em>{", ".join(SERVIZI[x] for x in a["services"])}</em>{trattino(a)}<strong>{e(a["name"])}</strong><span>{e(a["kind"])}, {e(a["town"])}</span></a></li>' for a in AZIENDE)

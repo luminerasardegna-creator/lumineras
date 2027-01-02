@@ -14,7 +14,7 @@ type Placed = { id: string; latitude: number; longitude: number; start_datetime:
 
 export const BUSINESSES = list as unknown as Business[];
 /** What they offer, as filters. The names are in i18n.ts (biz_<service>) and in sito/aziende.py. */
-export const SERVICES = ["sport", "mare", "artigianato", "lavoro"].filter((s) => BUSINESSES.some((b) => b.services.includes(s)));
+export const SERVICES = ["sport", "mare", "artigianato", "ospitalita", "lavoro"].filter((s) => BUSINESSES.some((b) => b.services.includes(s)));
 export const businessOf = (id?: string) => BUSINESSES.find((b) => b.id === id);
 
 /** Things Lumi proposes to do together: not events yet. When the businesses confirm a date, the event is published, its id goes in "events" of both and the proposal leaves proposte.json. */
