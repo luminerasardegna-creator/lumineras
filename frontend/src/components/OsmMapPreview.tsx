@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, ViewStyle } from "react-native";
+import { View, StyleSheet, useWindowDimensions, ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { colors } from "@/src/theme";
@@ -24,19 +24,27 @@ type Props = {
   style?: ViewStyle;
 };
 
-// Lightweight static map preview built from a single OpenStreetMap tile (free, no API key).
-// The pin is placed at the exact fractional position of the coordinate inside the tile.
+const TILE = 256;
+
+// Lightweight static map preview built from the few OpenStreetMap tiles around the place (free, no API key): the place is always in the middle.
 export default function OsmMapPreview({ lat, lon, zoom = 15, height = 120, borderRadius = 0, pinSize = 26, style }: Props) {
+  const half = Math.min(useWindowDimensions().width, 900) / 2;
   if (lat == null || lon == null || Number.isNaN(lat) || Number.isNaN(lon)) return null;
   const { tileX, tileY, fx, fy } = tileCoords(lat, lon, zoom);
-  const uri = `https://tile.openstreetmap.org/${zoom}/${tileX}/${tileY}.png`;
+  const range = (f: number, side: number) => {
+    const from = Math.floor(f - side / TILE), to = Math.floor(f + side / TILE);
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  };
   return (
     <View style={[styles.wrap, { height, borderRadius }, style]}>
-      <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+      {range(fy, height / 2).flatMap((dy) => range(fx, half).map((dx) => (
+        <Image key={`${dx},${dy}`} source={{ uri: `https://tile.openstreetmap.org/${zoom}/${tileX + dx}/${tileY + dy}.png` }} transition={200}
+          style={{ position: "absolute", width: TILE, height: TILE, left: "50%", top: "50%", marginLeft: (dx - fx) * TILE, marginTop: (dy - fy) * TILE }} />
+      )))}
       <View
         style={[
           styles.pin,
-          { left: `${fx * 100}%`, top: `${fy * 100}%`, transform: [{ translateX: -pinSize / 2 }, { translateY: -pinSize }] },
+          { left: "50%", top: "50%", transform: [{ translateX: -pinSize / 2 }, { translateY: -pinSize }] },
         ]}
       >
         <Ionicons name="location" size={pinSize} color={colors.brandPrimary} />

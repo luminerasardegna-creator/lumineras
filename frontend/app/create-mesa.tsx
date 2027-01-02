@@ -9,13 +9,13 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, WINE, LIME, INK } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { romeDate, romeDay, romeTime } from "@/src/eventTime";
+import { useNeedsLogin } from "@/src/needs-login";
+import { upFirst, romeDate, romeDay, romeTime } from "@/src/eventTime";
 import { isoDay } from "@/src/components/MonthCalendar";
 import { t } from "@/src/i18n";
 
 type Rest = { id: string; name: string; latitude: number; longitude: number; address: string; distance_km: number; cuisine?: string };
 
-const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
 const TIME_SLOTS = [12, 13, 13.5, 14, 20, 21];
 
 const daysAhead = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
@@ -27,9 +27,9 @@ export default function CreateMesaScreen() {
   const { lang, apiFetch } = useAuth();
   const { editId } = useLocalSearchParams<{ editId?: string }>();
   const isEdit = !!editId;
-  const [loc, setLoc] = useState(DEFAULT_LOC);
+  const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);   // null: we do not know where the person is
   const [restaurants, setRestaurants] = useState<Rest[]>([]);
-  const [loadingR, setLoadingR] = useState(true);
+  const [loadingR, setLoadingR] = useState(false);
   const [selected, setSelected] = useState<Rest | null>(null);
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<Rest[]>([]);
@@ -80,6 +80,7 @@ export default function CreateMesaScreen() {
 
   useEffect(() => {
     (async () => {
+      if (!loc) return;
       setLoadingR(true);
       const r = await apiFetch(`/api/restaurants?lat=${loc.lat}&lon=${loc.lon}&radius_km=10&limit=40`);
       if (r.ok) setRestaurants(await r.json());
@@ -94,7 +95,7 @@ export default function CreateMesaScreen() {
     setSearching(true);
     const handle = setTimeout(async () => {
       try {
-        const r = await apiFetch(`/api/restaurants/search?q=${encodeURIComponent(q)}&lat=${loc.lat}&lon=${loc.lon}`);
+        const r = await apiFetch(`/api/restaurants/search?q=${encodeURIComponent(q)}${loc ? `&lat=${loc.lat}&lon=${loc.lon}` : ""}`);
         if (r.ok) setSearchResults(await r.json());
         else setSearchResults([]);
       } catch { setSearchResults([]); }
@@ -132,9 +133,12 @@ export default function CreateMesaScreen() {
     setSaving(false);
     if (r.ok) {
       if (isEdit) router.replace({ pathname: "/mesa/[id]", params: { id: String(editId) } });
-      else (router.canGoBack() ? router.back() : router.replace("/discover"));
-    } else { const e = await r.json().catch(() => ({})); setMsg(e.detail || "Errore"); }
+      else router.replace({ pathname: "/mesa/[id]", params: { id: (await r.json()).id } });   // the new table: to share it, or put it in the calendar
+    } else { const e = await r.json().catch(() => ({})); setMsg(typeof e.detail === "string" ? e.detail : t(lang, "pwd_error")); }
   };
+
+  const gate = useNeedsLogin(editId ? `/create-mesa?editId=${editId}` : "/create-mesa");
+  if (gate) return gate;
 
   const fmtHour = (x: number) => `${Math.floor(x)}:${String(Math.round((x % 1) * 60)).padStart(2, "0")}`;
   const locale = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
@@ -217,10 +221,10 @@ export default function CreateMesaScreen() {
             </View>
           )}
 
-          <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_nearby")}</Text>
+          {(loadingR || restaurants.length > 0) && <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_nearby")}</Text>}
           {loadingR ? (
             <View style={{ paddingVertical: spacing.xl }}><ActivityIndicator color={colors.brandPrimary} /></View>
-          ) : (
+          ) : restaurants.length > 0 && (
             <View style={styles.restList}>
               {restaurants.slice(0, 25).map((r) => {
                 const active = selected?.id === r.id;
@@ -263,7 +267,7 @@ export default function CreateMesaScreen() {
                 );
               })}
             </View>
-            <Text style={styles.calChosen}>{day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</Text>
+            <Text style={styles.calChosen}>{upFirst(day.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }))}</Text>
           </View>
           <View style={styles.pillsWrap}>
             {TIME_SLOTS.map((x) => {
@@ -297,7 +301,7 @@ export default function CreateMesaScreen() {
           </View>
 
           <Text style={[styles.label, { marginTop: spacing.lg }]}>{t(lang, "mesa_note")}</Text>
-          <TextInput value={note} onChangeText={setNote} style={[styles.input, { height: 70, textAlignVertical: "top" }]} multiline placeholder="Es: cucina di pesce, atmosfera informale..." placeholderTextColor={colors.muted} testID="mesa-note" />
+          <TextInput value={note} onChangeText={setNote} style={[styles.input, { height: 70, textAlignVertical: "top" }]} multiline placeholder={t(lang, "mesa_note_ph")} placeholderTextColor={colors.muted} testID="mesa-note" />
 
           <Pressable onPress={() => setLocalFood((v) => !v)} style={[styles.localBox, localFood && styles.localBoxActive]} testID="mesa-local-food">
             <View style={[styles.localIcon, localFood && { backgroundColor: colors.success }]}>
@@ -314,10 +318,10 @@ export default function CreateMesaScreen() {
             <Ionicons name="information-circle-outline" size={18} color="#1F5697" />
             <Text style={styles.disclaimerText}>{t(lang, "mesa_host_commit")}</Text>
           </View>
-          {msg && <Text style={styles.errorText}>{msg}</Text>}
           <View style={{ height: 40 }} />
         </ScrollView>
         <View style={styles.stickyBar}>
+          {msg && <Text style={styles.errorText} accessibilityRole="alert" testID="mesa-problem">{msg}</Text>}
           <Pressable onPress={save} disabled={saving || !selected} style={[styles.saveBtn, (saving || !selected) && { opacity: 0.5 }]} testID="mesa-save-btn">
             {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>{isEdit ? t(lang, "mesa_save_changes") : t(lang, "mesa_create")}</Text>}
           </Pressable>
@@ -354,7 +358,7 @@ const styles = StyleSheet.create({
   calDay: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   calDayActive: { backgroundColor: colors.onSurface },
   calDayText: { fontFamily: font(500), fontSize: 15, color: colors.onSurfaceTertiary },
-  calChosen: { marginTop: spacing.sm, textAlign: "center", fontFamily: font(500), fontSize: 13.5, color: colors.onSurface, textTransform: "capitalize" },
+  calChosen: { marginTop: spacing.sm, textAlign: "center", fontFamily: font(500), fontSize: 13.5, color: colors.onSurface },
   customPill: { flexDirection: "row", alignItems: "center", gap: 6 },
   customInput: { minWidth: 92, fontFamily: font(500), fontSize: 15, color: colors.onSurface, padding: 0, outlineStyle: "none" } as any,
   dayRow: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md },
@@ -373,7 +377,7 @@ const styles = StyleSheet.create({
   stepBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   stepVal: { fontFamily: font(500), fontSize: 18, color: colors.onSurface, minWidth: 28, textAlign: "center" },
   input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
-  errorText: { color: colors.error, fontFamily: font(500), fontSize: 13, marginTop: spacing.md },
+  errorText: { color: colors.error, fontFamily: font(500), fontSize: 14, lineHeight: 20, textAlign: "center", marginBottom: spacing.md },
   localBox: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.lg, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
   localBoxActive: { borderColor: colors.success, backgroundColor: colors.success + "10" },
   localIcon: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: colors.success + "18", alignItems: "center", justifyContent: "center" },

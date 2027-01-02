@@ -53,6 +53,15 @@ type Ctx = {
   refreshNotifications: () => Promise<void>;
 };
 
+/** A refused login or registration: `key` is the sentence to show (src/i18n.ts). */
+export class AuthError extends Error {
+  key: string;
+  constructor(key: string, detail?: unknown) {
+    super(typeof detail === "string" ? detail : "");
+    this.key = key;
+  }
+}
+
 const isLang = (v: string | null): v is Lang => v === "it" || v === "en" || v === "de" || v === "fr" || v === "es";
 
 const AuthCtx = createContext<Ctx | null>(null);
@@ -208,7 +217,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     if (!r.ok) {
       const err = await r.json().catch(() => ({}));
-      throw new Error(err.detail || "Login failed");
+      throw new AuthError(r.status === 401 ? "auth_bad_login" : r.status === 422 ? "auth_bad_data" : "", err.detail);
     }
     const data = await r.json();
     await storeSet(TOKEN_KEY, data.token);
@@ -224,7 +233,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
     if (!r.ok) {
       const err = await r.json().catch(() => ({}));
-      throw new Error(err.detail || "Register failed");
+      throw new AuthError(err.detail === "Email already registered" ? "auth_taken" : r.status === 422 ? "auth_bad_data" : "", err.detail);
     }
     const data = await r.json();
     await storeSet(TOKEN_KEY, data.token);

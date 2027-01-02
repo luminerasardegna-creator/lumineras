@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor, TITLE, INK, LUCE, ON_DARK, monoFont, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { confirmDeleteEvent } from "@/src/deletedEvents";
-import { daysText, hasTime, lastDay, localeOf, romeDay, ROME } from "@/src/eventTime";
+import { daysText, hasTime, lastDay, localeOf, romeDay, ROME, priceText } from "@/src/eventTime";
 import { addToCalendarWeb } from "@/src/webCalendar";
 import NotHere from "@/src/components/NotHere";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
@@ -340,7 +340,7 @@ export default function EventDetail() {
       {site ? (
         <SafeAreaView edges={["bottom"]} style={styles.stickyBar}>
           <View style={styles.stickyContent}>
-            {(event.is_free || event.price) ? <Text style={[styles.stickyLabel, { flex: 1 }]}>{event.is_free ? t(lang, "free") : `€ ${event.price}`}</Text> : null}
+            {(event.is_free || event.price) ? <Text style={[styles.stickyLabel, { flex: 1 }]}>{event.is_free ? t(lang, "free") : priceText(event.price, lang)}</Text> : null}
             <Pressable onPress={() => openLink(site)} style={[styles.ctaBtn, !(event.is_free || event.price) && { flex: 1 }]} accessibilityRole="link" testID="event-cta-btn">
               <Text style={styles.ctaText}>{t(lang, "event_site")}</Text>
             </Pressable>

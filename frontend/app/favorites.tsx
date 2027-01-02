@@ -5,7 +5,8 @@ import { EventDay } from "@/src/components/EventText";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, INK, TITLE, titleFont, LIME, accentFont } from "@/src/theme";
-import { localeOf, ROME } from "@/src/eventTime";
+import { useNeedsLogin } from "@/src/needs-login";
+import { daysText, hasTime, localeOf, ROME, romeTime } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
@@ -24,6 +25,14 @@ export default function FavoritesScreen() {
   }, [apiFetch, user]);
 
   useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+
+  // the next ones first, what is over at the end
+  const now = Date.now();
+  const over = (e: any) => Date.parse(e.end_datetime || e.start_datetime || e.datetime) < now - 3 * 3600000;
+  const inOrder = (l: any[]) => [...l].sort((a, b) => Number(over(a)) - Number(over(b)) || (over(a) ? -1 : 1) * (Date.parse(a.start_datetime || a.datetime) - Date.parse(b.start_datetime || b.datetime)));
+
+  const gate = useNeedsLogin("/favorites");
+  if (gate) return gate;
 
   const empty = events.length === 0 && mesa.length === 0;
 
@@ -48,12 +57,12 @@ export default function FavoritesScreen() {
             <>
               <Text style={styles.sectionTitle}>{t(lang, "fav_events")}</Text>
               <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
-                {events.map((e) => (
-                  <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={styles.row} testID={`fav-event-${e.id}`}>
+                {inOrder(events).map((e) => (
+                  <Pressable key={e.id} onPress={() => router.push({ pathname: "/event/[id]", params: { id: e.id } })} style={[styles.row, over(e) && { opacity: 0.55 }]} testID={`fav-event-${e.id}`}>
                     <EventDay id={e.id} start={e.start_datetime} end={e.end_datetime} lang={lang} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle} numberOfLines={2}>{localizedTitle(lang as Lang, e)}</Text>
-                      <Text style={styles.rowMeta} numberOfLines={1}>{e.location_name}</Text>
+                      <Text style={styles.rowMeta} numberOfLines={2}>{over(e) ? `${t(lang, "fav_past")} · ` : ""}{daysText(e.start_datetime, e.end_datetime, lang)}{hasTime(e.start_datetime) ? `, ${romeTime(e.start_datetime)}` : ""} · {e.location_name}</Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.muted} />
                   </Pressable>
@@ -65,8 +74,8 @@ export default function FavoritesScreen() {
             <>
               <Text style={styles.sectionTitle}>{t(lang, "fav_mesa")}</Text>
               <View style={{ gap: spacing.md }}>
-                {mesa.map((m) => (
-                  <Pressable key={m.id} onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: m.id } })} style={styles.row} testID={`fav-mesa-${m.id}`}>
+                {inOrder(mesa).map((m) => (
+                  <Pressable key={m.id} onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: m.id } })} style={[styles.row, over(m) && { opacity: 0.55 }]} testID={`fav-mesa-${m.id}`}>
                     <View style={styles.mesaIcon}><Ionicons name="restaurant" size={20} color={colors.moodFood} /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle} numberOfLines={1}>{m.restaurant_name}</Text>

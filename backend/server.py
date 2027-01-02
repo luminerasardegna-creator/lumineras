@@ -279,6 +279,9 @@ class ConfirmDraftsIn(BaseModel):
     drafts: List[DraftEvent]
 
 
+Moment = datetime   # inside a class that has a field called "datetime", the name of the type is hidden
+
+
 class MesaCreate(BaseModel):
     restaurant_name: str = Field(min_length=1)
     restaurant_lat: float
@@ -1666,6 +1669,7 @@ async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depe
     new_status = "approved" if body.action == "approve" else "rejected"
     if new_status == "approved" and await db.events.find_one({"id": event_id, **_NO_LINK_QUERY}, {"_id": 1}):
         raise HTTPException(400, NEEDS_LINK)
+    before = await db.events.find_one({"id": event_id}, {"_id": 0, "status": 1}) or {}
     res = await db.events.find_one_and_update(
         {"id": event_id},
         {"$set": {"status": new_status}, "$unset": {"link_broken": ""}},
@@ -1678,6 +1682,10 @@ async def admin_moderate(event_id: str, body: ModerationDecision, _: dict = Depe
     if not res:
         raise HTTPException(404, "Event not found")
     await _event_handled(event_id)
+    if new_status == "approved" and before.get("status") == "pending":   # only members: imported events have no account
+        author = await db.users.find_one({"id": res.get("created_by"), "role": {"$ne": "admin"}}, {"_id": 0, "id": 1}) if res.get("created_by") else None
+        if author:
+            await _notify([author["id"]], "event_approved", "Il tuo evento è online", f'"{res["title_it"]}" è pubblicato su Lumi.', target_id=event_id)
     return res
 
 
@@ -2053,7 +2061,7 @@ async def restaurants_search(q: str, lat: Optional[float] = None, lon: Optional[
             async with httpx.AsyncClient(timeout=9.0) as h:
                 r = await h.get("https://nominatim.openstreetmap.org/search",
                                 params={"q": f"{q}, Sardegna", "format": "json", "addressdetails": 1, "namedetails": 1,
-                                        "limit": limit, "countrycodes": "it"},
+                                        "limit": limit, "countrycodes": "it", "accept-language": "it"},
                                 headers={"User-Agent": "LUMI-App/1.0"})
             if r.status_code == 200:
                 for it in r.json():
@@ -2942,6 +2950,8 @@ async def join_mesa(mesa_id: str, user: dict = Depends(get_current_user)):
     if not d:
         raise HTTPException(404, "Tavolo non trovato")
     attendees = d.get("attendees", [])
+    if _aware(datetime.fromisoformat(d["datetime"])) < datetime.now(timezone.utc):
+        raise HTTPException(400, "Questo tavolo è già passato")
     if any(a["id"] == user["id"] for a in attendees):
         raise HTTPException(400, "Sei gia iscritto")
     if user["id"] in d.get("removed_ids", []):
@@ -3008,10 +3018,18 @@ class MesaUpdate(BaseModel):
     restaurant_lon: Optional[float] = None
     restaurant_address: Optional[str] = None
     restaurant_kind: Optional[str] = Field(default=None, max_length=40)
-    datetime: Optional[datetime] = None
+    datetime: Optional[Moment] = None
     seats_total: Optional[int] = Field(default=None, ge=2, le=20)
     note: Optional[str] = None
     local_food: Optional[bool] = None
+
+
+def _when_it(iso: str) -> str:
+    """ "martedì 5 gennaio alle 20:30", Italian time. """
+    w = _aware(datetime.fromisoformat(iso)).astimezone(ZoneInfo("Europe/Rome"))
+    days = ("lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica")
+    months = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre")
+    return f"{days[w.weekday()]} {w.day} {months[w.month - 1]} alle {w:%H:%M}"
 
 
 @api.patch("/mesa/{mesa_id}", response_model=MesaOut)
@@ -3033,7 +3051,9 @@ async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_c
     if body.restaurant_kind is not None:
         upd["restaurant_kind"] = body.restaurant_kind
     if body.datetime is not None:
-        upd["datetime"] = body.datetime.isoformat()
+        upd["datetime"] = _aware(body.datetime).isoformat()
+        if _aware(body.datetime) != _aware(datetime.fromisoformat(d["datetime"])) and _aware(body.datetime) < datetime.now(timezone.utc):
+            raise HTTPException(400, "Scegli un giorno e un orario futuri")
     if body.note is not None:
         upd["note"] = body.note
     if body.local_food is not None:
@@ -3045,7 +3065,13 @@ async def update_mesa(mesa_id: str, body: MesaUpdate, user: dict = Depends(get_c
         upd["seats_total"] = body.seats_total
     if upd:
         await db.mesa.update_one({"id": mesa_id}, {"$set": upd})
+        before = dict(d)
         d.update(upd)
+        # another day, time or place: who is at the table must know
+        moved = _aware(datetime.fromisoformat(before["datetime"])) != _aware(datetime.fromisoformat(d["datetime"]))
+        if moved or before["restaurant_name"] != d["restaurant_name"]:
+            await _notify([a["id"] for a in d.get("attendees", []) if a["id"] != user["id"]], "mesa_changed", "Il tavolo è cambiato",
+                          f'Ora è da "{d["restaurant_name"]}", {_when_it(d["datetime"])}. Se non puoi più, libera il posto.', mesa_id)
     return _mesa_out(await _nick_mesa(d))
 
 
@@ -3260,7 +3286,8 @@ async def post_event_message(event_id: str, body: MesaMessageIn, user: dict = De
     doc.pop("_id", None)
     # notify other people who have posted in this thread
     prior = await db.event_messages.find({"event_id": event_id}, {"_id": 0, "user_id": 1}).to_list(500)
-    others = [p["user_id"] for p in prior if p["user_id"] != user["id"]]
+    # and who published the event: the questions are for them
+    others = [u for u in [*(p["user_id"] for p in prior), ev.get("created_by")] if u and u != user["id"]]
     title = ev.get("title_it") or ev.get("title_en") or "Evento"
     await _notify(others, "event_thread", f'Nuovo messaggio · {title}', f'{doc["user_name"]}: {doc["text"][:60]}', target_id=event_id)
     return doc
@@ -3409,9 +3436,7 @@ async def get_favorites(user: dict = Depends(get_current_user)):
     mesa = await db.mesa.find({"id": {"$in": mesa_ids}}, {"_id": 0}).to_list(1000)
     for e in events:
         e["image_url"] = None
-    for m in mesa:
-        m["restaurant_image"] = None
-        m["seats_taken"] = len(m.get("attendees", []))
+    mesa = [_mesa_out(await _nick_mesa(m)) for m in mesa]   # nicknames, never the real names
     return {"event_ids": event_ids, "mesa_ids": mesa_ids, "events": events, "mesa": mesa}
 
 
@@ -3851,7 +3876,9 @@ async def geo_search(q: str, limit: int = 6):
     async with httpx.AsyncClient(timeout=8.0) as h:
         r = await h.get(
             "https://nominatim.openstreetmap.org/search",
-            params={"q": q, "format": "json", "addressdetails": 1, "limit": limit, "countrycodes": "it"},
+            # only Sardinia, with the Italian names ("Cagliari", not "Casteddu/Cagliari")
+            params={"q": q, "format": "json", "addressdetails": 1, "limit": limit, "countrycodes": "it",
+                    "viewbox": _SARDINIA_BBOX, "bounded": 1, "accept-language": "it"},
             headers={"User-Agent": "LUMI-App/1.0"},
         )
         if r.status_code != 200:

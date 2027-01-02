@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { colors, spacing, radius, font, titleFont, INK, LIME } from "@/src/theme";
-import { useAuth } from "@/src/auth";
+import { AuthError, useAuth } from "@/src/auth";
 import { googleReturn } from "@/src/google-login";
 import { pageBeforeLogin, safePage } from "@/src/after-login";
 import { t } from "@/src/i18n";
@@ -74,7 +74,7 @@ export default function AuthScreen() {
       }
       afterLogin();
     } catch (e: any) {
-      setError(e.message || "Errore");
+      setError(e instanceof AuthError ? (e.key ? t(lang, e.key) : e.message || t(lang, "pwd_error")) : t(lang, "pwd_error"));
     } finally {
       setLoading(false);
     }
@@ -139,11 +139,11 @@ export default function AuthScreen() {
           )}
 
           <Field label={t(lang, "email")}>
-            <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} placeholder="you@example.com" placeholderTextColor={colors.muted} testID="input-email" />
+            <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} placeholder="nome@esempio.it" placeholderTextColor={colors.muted} testID="input-email" />
           </Field>
 
           <Field label={t(lang, "password")}>
-            <TextInput value={password} onChangeText={setPassword} secureTextEntry style={styles.input} placeholder="••••••" placeholderTextColor={colors.muted} testID="input-password" />
+            <TextInput value={password} onChangeText={setPassword} secureTextEntry onSubmitEditing={submit} returnKeyType="go" style={styles.input} placeholder={mode === "register" ? t(lang, "pwd_min") : "••••••"} placeholderTextColor={colors.muted} testID="input-password" />
           </Field>
 
           {mode === "login" && canReset && (

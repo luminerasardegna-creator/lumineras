@@ -62,6 +62,8 @@ export default function CreateEventScreen() {
   const asksContact = user?.role !== "admin";
   const contactMail = (mail ?? user?.email ?? "").trim();
 
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/discover"));
+
   const submit = async () => {
     const start = startOf(when);
     const missing = title.trim().length < 2 ? "ev_miss_title" : !selectedLoc ? "ev_miss_place" : !start ? "ev_miss_time"
@@ -85,14 +87,14 @@ export default function CreateEventScreen() {
       mood_ids: selectedMoods, time_preset: presetOf(when),
       ...(asksContact ? { contact_email: contactMail } : {}),
     };
-    const r = await apiFetch("/api/events", { method: "POST", body: JSON.stringify(body) });
+    const r = await apiFetch("/api/events", { method: "POST", body: JSON.stringify(body) }).catch(() => null);
     setSubmitting(false);
+    if (!r) { setMsg({ ok: false, text: t(lang, "pwd_error") }); return; }
     if (r.ok) {
       setMsg({ ok: true, text: t(lang, "submit_ok") });
       setWhen({ date: isoDay(new Date()), time: "", allDay: false, endDate: null });
       setTitle(""); setDesc(""); setQuery(""); setSelectedLoc(null); setPlace(""); setSelectedMoods([]);
       setIsFree(true); setPrice(""); setTicketLink("");
-      setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/discover")), 2500);
     } else {
       const err = await r.json().catch(() => ({}));
       setMsg({ ok: false, text: typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || "").includes("ticket_link") ? t(lang, "ev_bad_link")
@@ -102,6 +104,20 @@ export default function CreateEventScreen() {
 
   if (!user && checking) return <SafeAreaView style={styles.container} />;   // opened from the website: the login is being checked
   if (!user) return <Redirect href="/auth?next=/create-event" />;
+
+  if (msg?.ok) {
+    return (
+      <SafeAreaView style={styles.container} testID="event-sent">
+        <View style={styles.sent}>
+          <Ionicons name="checkmark-circle" size={56} color={colors.success} />
+          <Text style={styles.sentTitle} accessibilityRole="header">{t(lang, "sent_title")}</Text>
+          <Text style={styles.sentText}>{t(lang, user.role === "admin" ? "sent_online" : "sent_text")}</Text>
+          <Pressable onPress={leave} style={[styles.publishBtn, styles.sentBtn]} accessibilityRole="button" testID="sent-done"><Text style={styles.publishText}>{t(lang, "nf_go")}</Text></Pressable>
+          <Pressable onPress={() => setMsg(null)} style={styles.sentMore} accessibilityRole="button" testID="sent-more"><Text style={styles.noteLink}>{t(lang, "sent_more")}</Text></Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container} testID="create-event-screen">
@@ -117,18 +133,18 @@ export default function CreateEventScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Field label={t(lang, "field_title")}>
-            <TextInput value={title} onChangeText={setTitle} style={styles.input} placeholder="Aperitivo al tramonto..." placeholderTextColor={colors.muted} testID="input-title" />
+            <TextInput value={title} onChangeText={setTitle} style={styles.input} placeholder={t(lang, "ph_title")} placeholderTextColor={colors.muted} testID="input-title" />
           </Field>
 
           <Field label={t(lang, "field_desc")}>
-            <TextInput value={desc} onChangeText={setDesc} style={[styles.input, { height: 80, textAlignVertical: "top" }]} multiline placeholder="Descrizione breve..." placeholderTextColor={colors.muted} testID="input-desc" />
+            <TextInput value={desc} onChangeText={setDesc} style={[styles.input, { height: 80, textAlignVertical: "top" }]} multiline placeholder={t(lang, "ph_desc")} placeholderTextColor={colors.muted} testID="input-desc" />
           </Field>
 
           <Field label={t(lang, "field_location")}>
             <View>
               <View style={styles.searchWrap}>
                 <Ionicons name="search-outline" size={18} color={colors.muted} />
-                <TextInput value={query} onChangeText={(v) => { setQuery(v); setSelectedLoc(null); }} style={styles.searchInput} placeholder="Cerca indirizzo, spiaggia, POI..." placeholderTextColor={colors.muted} testID="input-location" />
+                <TextInput value={query} onChangeText={(v) => { setQuery(v); setSelectedLoc(null); }} style={styles.searchInput} placeholder={t(lang, "ph_where")} placeholderTextColor={colors.muted} testID="input-location" />
               </View>
               {suggestions.length > 0 && !selectedLoc && (
                 <View style={styles.suggestions}>
@@ -202,14 +218,10 @@ export default function CreateEventScreen() {
             </Field>
           )}
 
-          {msg && (
-            <View style={[styles.toast, { backgroundColor: msg.ok ? colors.success : colors.error }]}>
-              <Text style={styles.toastText}>{msg.text}</Text>
-            </View>
-          )}
           <View style={{ height: 40 }} />
         </ScrollView>
         <View style={styles.stickyBar}>
+          {msg && <Text style={styles.problem} accessibilityRole="alert" testID="create-problem">{msg.text}</Text>}
           <Pressable onPress={submit} disabled={submitting} style={[styles.publishBtn, submitting && { opacity: 0.6 }]} testID="publish-btn">
             {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.publishText}>{t(lang, "ev_send")}</Text>}
           </Pressable>
@@ -263,6 +275,10 @@ const styles = StyleSheet.create({
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   publishBtn: { backgroundColor: colors.brandPrimary, borderRadius: radius.pill, paddingVertical: 14, alignItems: "center" },
   publishText: { color: colors.onBrandPrimary, fontFamily: font(500), fontSize: 15 },
-  toast: { padding: spacing.md, borderRadius: radius.md, marginTop: spacing.md },
-  toastText: { color: "#fff", fontFamily: font(500), fontSize: 13, textAlign: "center" },
+  problem: { color: colors.error, fontFamily: font(600), fontSize: 14, lineHeight: 20, textAlign: "center", marginBottom: spacing.md },
+  sent: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, width: "100%", maxWidth: 480, alignSelf: "center" },
+  sentTitle: { fontFamily: titleFont(700), fontSize: 30, lineHeight: 37, color: INK, marginTop: spacing.lg, textAlign: "center" },
+  sentText: { fontFamily: font(400), fontSize: 16, lineHeight: 24, color: colors.onSurface, marginTop: spacing.md, textAlign: "center" },
+  sentBtn: { alignSelf: "stretch", marginTop: spacing.xl },
+  sentMore: { minHeight: 44, justifyContent: "center", marginTop: spacing.sm },
 });

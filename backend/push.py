@@ -73,7 +73,7 @@ def page_of(n: dict) -> str:
         return f"/utente/{target}"
     if kind == "photo_removed":
         return "/profilo-modifica"
-    if kind == "event_thread" and target:
+    if kind in ("event_thread", "event_approved") and target:
         return f"/event/{target}"
     if n.get("mesa_id"):
         return f"/mesa/{n['mesa_id']}"

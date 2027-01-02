@@ -5,15 +5,17 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, INK, titleFont, LIME } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { localeOf, ROME } from "@/src/eventTime";
+import { useNeedsLogin } from "@/src/needs-login";
 import { t } from "@/src/i18n";
 import { clearFromPhone, onPush } from "@/src/push";
 import PushCard from "@/src/components/PushCard";
 
-const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_chat: "chatbubble-ellipses-outline", event_thread: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline", photo_report: "flag-outline", content_report: "flag-outline", content_removed: "alert-circle-outline", report_closed: "checkmark-circle-outline", photo_removed: "image-outline", partner_lead: "business-outline" };
+const ICON: Record<string, string> = { mesa_join: "person-add-outline", mesa_leave: "person-remove-outline", mesa_removed: "person-remove-outline", mesa_changed: "create-outline", mesa_cancel: "close-circle-outline", event_approved: "checkmark-circle-outline", mesa_chat: "chatbubble-ellipses-outline", event_thread: "chatbubble-ellipses-outline", event_pending: "shield-checkmark-outline", photo_report: "flag-outline", content_report: "flag-outline", content_removed: "alert-circle-outline", report_closed: "checkmark-circle-outline", photo_removed: "image-outline", partner_lead: "business-outline" };
 
 export default function NotificationsScreen() {
   const router = useRouter();
-  const { lang, apiFetch, refreshNotifications } = useAuth();
+  const { lang, apiFetch, refreshNotifications, user } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,7 +44,10 @@ export default function NotificationsScreen() {
     if (!ok) setItems(before);
   };
 
-  useFocusEffect(useCallback(() => { setLoading(true); load(); clearFromPhone(); }, [load]));
+  useFocusEffect(useCallback(() => { if (!user) return; setLoading(true); load(); clearFromPhone(); }, [user, load]));
+
+  const gate = useNeedsLogin("/notifications");
+  if (gate) return gate;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="notifications-screen">
@@ -74,7 +79,7 @@ export default function NotificationsScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.nTitle} numberOfLines={1}>{item.title}</Text>
                 <Text style={styles.nBody} numberOfLines={3}>{item.body}</Text>
-                <Text style={styles.nTime}>{new Date(item.created_at).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</Text>
+                <Text style={styles.nTime}>{new Date(item.created_at).toLocaleString(localeOf(lang), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", ...ROME })}</Text>
               </View>
               {!item.read && <View style={styles.dot} />}
             </Pressable>

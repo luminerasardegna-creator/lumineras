@@ -10,7 +10,7 @@ import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE
 import { useAuth } from "@/src/auth";
 import { EventDay } from "@/src/components/EventText";
 import { useDropDeleted } from "@/src/deletedEvents";
-import { hasTime, localeOf, ROME } from "@/src/eventTime";
+import { hasTime, localeOf, priceText, ROME } from "@/src/eventTime";
 import { BUSINESSES, TIES, Business, businessOf, closestPlace, eventsAround, lineOf } from "@/src/aziende";
 import { t, localizedTitle, localizedMood, Lang } from "@/src/i18n";
 import DropMenu from "@/src/components/DropMenu";
@@ -262,7 +262,7 @@ export default function MapScreen() {
                 <Text style={styles.listTitle} numberOfLines={1}>{localizedTitle(lang as Lang, item)}</Text>
                 <Text style={styles.listMeta} numberOfLines={1}>{item.location_name} · {dtStr(item.start_datetime)}</Text>
               </View>
-              <Text style={styles.listPrice}>{item.is_free ? t(lang, "free") : item.price ? `€${item.price}` : ""}</Text>
+              <Text style={styles.listPrice}>{item.is_free ? t(lang, "free") : item.price ? priceText(item.price, lang) : ""}</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.muted} />
             </Pressable>
           )}

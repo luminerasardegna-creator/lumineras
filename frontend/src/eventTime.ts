@@ -4,6 +4,9 @@ export type When = { date: string; time: string; allDay: boolean; endDate: strin
 // Everything happens in Sardinia: days and times are always the Italian ones, also for who looks from another country.
 export const ROME = { timeZone: "Europe/Rome" } as const;
 export const localeOf = (lang: string) => (({ en: "en-GB", de: "de-DE", fr: "fr-FR", es: "es-ES" }) as Record<string, string>)[lang] || "it-IT";
+export const upFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** "12,50 €", or "12 €". */
+export const priceText = (price: number, lang: string) => Number(price).toLocaleString(localeOf(lang), { style: "currency", currency: "EUR", minimumFractionDigits: price % 1 ? 2 : 0 });
 /** "2027-01-02" in Italy. */
 export const romeDay = (d: string | Date) => new Date(d).toLocaleDateString("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", ...ROME });
 /** "21:30" in Italy. */

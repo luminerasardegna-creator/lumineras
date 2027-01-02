@@ -5,6 +5,7 @@ import { EventDay } from "@/src/components/EventText";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME } from "@/src/theme";
+import { useNeedsLogin } from "@/src/needs-login";
 import { hasTime, localeOf, romeDay, ROME } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
@@ -29,11 +30,14 @@ export default function MyFavoritesScreen() {
 
   useFocusEffect(useCallback(() => { if (user) load(); else setLoading(false); }, [user, load]));
 
+  const gate = useNeedsLogin("/my-favorites");
+  if (gate) return gate;
+
   const now = new Date();
   const todayStr = romeDay(now);
   const tomorrowStr = romeDay(new Date(now.getTime() + 86400000));
-  const upcoming = events.filter((e) => new Date(e.start_datetime).getTime() >= now.getTime() - 3 * 3600 * 1000);
-  const past = events.filter((e) => new Date(e.start_datetime).getTime() < now.getTime() - 3 * 3600 * 1000);
+  const upcoming = events.filter((e) => new Date(e.end_datetime || e.start_datetime).getTime() >= now.getTime() - 3 * 3600 * 1000);
+  const past = events.filter((e) => new Date(e.end_datetime || e.start_datetime).getTime() < now.getTime() - 3 * 3600 * 1000);
 
   const badge = (e: any): { label: string; hot: boolean } | null => {
     const d = new Date(e.start_datetime);

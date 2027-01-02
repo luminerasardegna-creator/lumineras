@@ -37,7 +37,7 @@ export default function ProfileScreen() {
     const r = await apiFetch("/api/auth/me/nickname", { method: "PATCH", body: JSON.stringify({ nickname: nickDraft.trim() }) });
     const d = await r.json().catch(() => ({}));
     if (r.ok) { setNick(d.nickname); setNickEdit(false); }
-    else setNickMsg(typeof d.detail === "string" ? d.detail : "Errore, riprova");
+    else setNickMsg(typeof d.detail === "string" ? d.detail : t(lang, "pwd_error"));
   };
 
   const changePassword = async () => {
@@ -57,10 +57,10 @@ export default function ProfileScreen() {
         setCurPwd(""); setNewPwd(""); setConfPwd("");
       } else {
         const d = await r.json().catch(() => ({}));
-        setPwdMsg({ ok: false, text: typeof d.detail === "string" ? d.detail : "Errore, riprova" });
+        setPwdMsg({ ok: false, text: typeof d.detail === "string" ? d.detail : t(lang, "pwd_error") });
       }
     } catch {
-      setPwdMsg({ ok: false, text: "Errore di rete, riprova" });
+      setPwdMsg({ ok: false, text: t(lang, "pwd_error") });
     } finally {
       setPwdSaving(false);
     }
@@ -89,7 +89,7 @@ export default function ProfileScreen() {
               <Text style={styles.userName}>{user.name}</Text>
               <Text style={styles.userEmail}>{user.email}</Text>
               <View style={styles.roleBadge}>
-                <Text style={styles.roleText}>{user.role.toUpperCase()}</Text>
+                <Text style={styles.roleText}>{user.role === "admin" ? "ADMIN" : t(lang, user.role === "promoter" ? "role_promoter" : "role_tourist").toUpperCase()}</Text>
               </View>
             </View>
           </View>

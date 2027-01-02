@@ -7,7 +7,8 @@ import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as Calendar from "expo-calendar";
 import { colors, spacing, radius, font, oswald, BORDEAUX, BRAND_GREEN, INK, LUCE, TITLE, titleFont, WINE, LIME, accentFont } from "@/src/theme";
 import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
-import { localeOf, ROME } from "@/src/eventTime";
+import NotHere from "@/src/components/NotHere";
+import { localeOf, ROME, upFirst } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MesaShareCard from "@/src/components/MesaShareCard";
@@ -249,7 +250,7 @@ export default function MesaDetail() {
   };
 
   if (loading) return <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>;
-  if (!mesa) return <View style={styles.center}><Text style={styles.meta}>Tavolo non trovato</Text></View>;
+  if (!mesa) return <NotHere title={t(lang, "mesa_gone")} text={t(lang, "mesa_gone_text")} />;
 
   const dt = new Date(mesa.datetime);
   const LOCALE = localeOf(lang);
@@ -280,11 +281,11 @@ export default function MesaDetail() {
         </View>
 
         <View style={styles.infoCard}>
-          <Row icon="calendar-outline" text={dt.toLocaleString(localeOf(lang), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", ...ROME })} />
+          <Row icon="calendar-outline" text={upFirst(dt.toLocaleString(localeOf(lang), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", ...ROME }))} />
           <Row icon="person-outline" text={`${t(lang, "mesa_host")}: ${mesa.host_name}`} />
           <Row icon="people-outline" text={`${mesa.seats_taken}/${mesa.seats_total} ${t(lang, "mesa_seats")}`} />
           <Pressable onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${mesa.restaurant_lat}&mlon=${mesa.restaurant_lon}#map=17/${mesa.restaurant_lat}/${mesa.restaurant_lon}`)} testID="mesa-map-link">
-            <Row icon="map-outline" text="Apri nella mappa" accent />
+            <Row icon="map-outline" text={t(lang, "mesa_open_map")} accent />
           </Pressable>
         </View>
 
@@ -456,7 +457,7 @@ export default function MesaDetail() {
         {err && <Text style={styles.chatError} testID="chat-error">{err}</Text>}
 
         {isHost ? (
-          <View style={styles.hostTag}><Ionicons name="star" size={16} color={colors.warning} /><Text style={styles.hostTagText}>Sei l&apos;organizzatore di questo tavolo</Text></View>
+          <View style={styles.hostTag}><Ionicons name="star" size={16} color={colors.warning} /><Text style={styles.hostTagText}>{t(lang, "mesa_you_host")}</Text></View>
         ) : isAttending ? (
           canLeave ? (
             <View style={{ gap: 6 }}>
@@ -523,7 +524,7 @@ const styles = StyleSheet.create({
   meta: { fontFamily: font(400), fontSize: 13, color: colors.onSurfaceTertiary, textAlign: "center" },
   infoCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  rowText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, flex: 1, textTransform: "capitalize" },
+  rowText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, flex: 1 },
   noteBox: { backgroundColor: "#E9F0E2", borderRadius: radius.md, padding: spacing.md, marginTop: spacing.md },
   noteText: { fontFamily: font(400), fontSize: 14, color: colors.onSurface, lineHeight: 20 },
   sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.xl, marginBottom: spacing.md },

@@ -22,9 +22,10 @@ type Mesa = {
   local_food?: boolean; sustainability_avg?: number; sustainability_count?: number;
 };
 
-const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
+const ISLAND = { lat: 40.07, lon: 8.98 };   // the middle of Sardinia
+const ISLAND_KM = 300;   // from any point, the whole island
 
-function buildMesaMapHtml(lat: number, lon: number, radiusKm: number, tables: Mesa[]): string {
+function buildMesaMapHtml(lat: number, lon: number, radiusKm: number, tables: Mesa[], placed: boolean): string {
   const markers = tables.map((m) => ({ id: m.id, lat: m.restaurant_lat, lon: m.restaurant_lon, title: m.restaurant_name }));
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
@@ -44,9 +45,9 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
-var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],${radiusKm > 100 ? 8 : radiusKm > 50 ? 9 : radiusKm > 20 ? 10 : 12});
+var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],${radiusKm >= ISLAND_KM ? 7 : radiusKm > 100 ? 8 : radiusKm > 50 ? 9 : radiusKm > 20 ? 10 : 12});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
-L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
+if(${placed})L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
 var cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
 var data=${JSON.stringify(markers)};
 data.forEach(function(m){
@@ -65,8 +66,8 @@ export default function MesaScreen() {
   const [tables, setTables] = useState<Mesa[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [loc, setLoc] = useState(DEFAULT_LOC);
-  const [radiusKm, setRadiusKm] = useState(100);
+  const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null);   // null: we do not know where the person is
+  const [radiusKm, setRadiusKm] = useState(ISLAND_KM);
   const [view, setView] = useState<"list" | "map">("list");
   const [shareMesa, setShareMesa] = useState<Mesa | null>(null);
 
@@ -83,7 +84,7 @@ export default function MesaScreen() {
   }, []);
 
   const load = useCallback(async () => {
-    const r = await apiFetch(`/api/mesa?lat=${loc.lat}&lon=${loc.lon}&radius_km=${radiusKm}`);
+    const r = await apiFetch(loc ? `/api/mesa?lat=${loc.lat}&lon=${loc.lon}&radius_km=${radiusKm}` : "/api/mesa");
     if (r.ok) setTables(await r.json());
     setLoading(false);
     setRefreshing(false);
@@ -91,7 +92,7 @@ export default function MesaScreen() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const mapHtml = useMemo(() => buildMesaMapHtml(loc.lat, loc.lon, radiusKm, tables), [loc, radiusKm, tables]);
+  const mapHtml = useMemo(() => buildMesaMapHtml((loc || ISLAND).lat, (loc || ISLAND).lon, radiusKm, tables, !!loc), [loc, radiusKm, tables]);
   const openTable = (id: string) => router.push({ pathname: "/mesa/[id]", params: { id } });
 
   return (
@@ -114,7 +115,7 @@ export default function MesaScreen() {
         </View>
       </View>
 
-      {view === "map" && (
+      {view === "map" && loc && (
         <View style={styles.stepperRow}>
           <Pressable
             onPress={() => setRadiusKm((v) => Math.max(50, v - 50))}
@@ -124,17 +125,17 @@ export default function MesaScreen() {
           >
             <Ionicons name="remove" size={22} color={radiusKm <= 50 ? colors.muted : BORDEAUX} />
           </Pressable>
-          <Pressable onPress={() => setRadiusKm(100)} style={styles.stepValue} testID="mesa-radius-value">
+          <Pressable onPress={() => setRadiusKm(ISLAND_KM)} style={styles.stepValue} testID="mesa-radius-value">
             <Ionicons name="location" size={15} color={BORDEAUX} />
-            <Text style={styles.stepValueText}>{radiusKm} km</Text>
+            <Text style={styles.stepValueText}>{radiusKm >= ISLAND_KM ? t(lang, "home_island") : `${radiusKm} km`}</Text>
           </Pressable>
           <Pressable
-            onPress={() => setRadiusKm((v) => Math.min(500, v + 50))}
-            disabled={radiusKm >= 500}
-            style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]}
+            onPress={() => setRadiusKm((v) => Math.min(ISLAND_KM, v + 50))}
+            disabled={radiusKm >= ISLAND_KM}
+            style={[styles.stepBtn, radiusKm >= ISLAND_KM && styles.stepBtnDisabled]}
             testID="mesa-radius-plus"
           >
-            <Ionicons name="add" size={22} color={radiusKm >= 500 ? colors.muted : BORDEAUX} />
+            <Ionicons name="add" size={22} color={radiusKm >= ISLAND_KM ? colors.muted : BORDEAUX} />
           </Pressable>
         </View>
       )}

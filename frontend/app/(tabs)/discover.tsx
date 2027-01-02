@@ -19,7 +19,7 @@ import { useAuth } from "@/src/auth";
 import { openOut } from "@/src/open-out";
 import { findTrails, trailFacts, Trail } from "@/src/sentieri";
 import { useDropDeleted } from "@/src/deletedEvents";
-import { hasTime, lastDay, romeDay, ROME } from "@/src/eventTime";
+import { hasTime, lastDay, romeDay, ROME, priceText } from "@/src/eventTime";
 import { guessTowns } from "@/src/town-guess";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 import { DropPanel, DropRow, anchorOf, type Anchor } from "@/src/components/DropMenu";
@@ -749,7 +749,7 @@ function Tags({ event, moods, lang }: { event: EventT; moods: Mood[]; lang: Lang
     <View style={styles.tags} pointerEvents="none">
       {mood && <View style={[styles.tag, { backgroundColor: "#FFFFFF" }]}><Text style={[styles.tagText, { color: moodColor(mood.id) }]}>{localizedMood(lang, mood)}</Text></View>}
       {event.is_free ? <View style={[styles.tag, { backgroundColor: LUCE }]}><Text style={[styles.tagText, { color: INK }]}>{t(lang, "free")}</Text></View>
-        : event.price ? <View style={[styles.tag, { backgroundColor: LUCE }]}><Text style={[styles.tagText, { color: INK }]}>€ {event.price}</Text></View> : null}
+        : event.price ? <View style={[styles.tag, { backgroundColor: LUCE }]}><Text style={[styles.tagText, { color: INK }]}>{priceText(event.price, lang)}</Text></View> : null}
     </View>
   );
 }
@@ -783,7 +783,7 @@ function GridCard({ event, moods, lang, size, onPress }: { event: EventT; moods:
   const mood = moods.find((m) => m.id === event.mood_ids?.[0]);
   return (
     <EventCard id={event.id} title={localizedTitle(lang, event)} start={event.start_datetime} end={event.end_datetime} place={event.location_name} lang={lang}
-      tag={[mood && localizedMood(lang, mood), event.is_free ? t(lang, "free") : event.price ? `€ ${event.price}` : ""].filter(Boolean).join(" · ")} tagColor={mood && moodColor(mood.id)}
+      tag={[mood && localizedMood(lang, mood), event.is_free ? t(lang, "free") : event.price ? priceText(event.price, lang) : ""].filter(Boolean).join(" · ")} tagColor={mood && moodColor(mood.id)}
       note={isAutoTranslated(lang, event) ? t(lang, "auto_translated") : undefined}
       onPress={onPress} style={{ width: size, marginBottom: 14 }} testID={`event-grid-${event.id}`} />
   );

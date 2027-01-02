@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BORDEAUX, INK, TITLE, LIME, accentFont } from "@/src/theme";
+import { useNeedsLogin } from "@/src/needs-login";
 import { localeOf, ROME } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
@@ -17,7 +18,7 @@ type Mesa = {
 
 export default function MyTablesScreen() {
   const router = useRouter();
-  const { lang, apiFetch } = useAuth();
+  const { lang, apiFetch, user } = useAuth();
   const [hosting, setHosting] = useState<Mesa[]>([]);
   const [attending, setAttending] = useState<Mesa[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +35,7 @@ export default function MyTablesScreen() {
     setRefreshing(false);
   }, [apiFetch]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => { if (user) load(); }, [user, load]));
 
   const fmt = (iso: string) =>
     new Date(iso).toLocaleString(localeOf(lang),
@@ -58,6 +59,9 @@ export default function MyTablesScreen() {
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </Pressable>
   );
+
+  const gate = useNeedsLogin("/my-tables");
+  if (gate) return gate;
 
   const empty = !loading && hosting.length === 0 && attending.length === 0;
 
