@@ -7,6 +7,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { pickFromGallery } from "@/src/image-picker";
 import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import EventSender from "@/src/components/EventSender";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
 const API = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -692,6 +693,7 @@ export default function AdminScreen() {
                     <Text style={styles.modLinkText} numberOfLines={2}>Controlla il link: {item.ticket_link}</Text>
                   </Pressable>
                 ) : null}
+                <EventSender sender={item.sender} title={item.title_it} />
                 <View style={styles.moodRow}>
                   {(item.mood_ids || []).map((mid: string) => (
                     <View key={mid} style={[styles.moodDot, { backgroundColor: moodColor(mid) }]} />

@@ -102,3 +102,39 @@ def test_events_taken_by_the_old_check_come_back(memory_db):
         await server.return_member_events()
         assert [e["id"] async for e in memory_db.events.find({"status": "pending"})] == ["member"]
     run(steps)
+
+
+def test_contacts_are_only_for_admins(memory_db):
+    async def steps(c):
+        member, u = await join(c, memory_db)
+        boss, _ = await join(c, memory_db, "boss@example.com", admin=True)
+        sent = await c.post("/events", json={**EVENT, "contact_email": "Festa@Example.com", "contact_whatsapp": "333 123 4567"}, headers=member)
+        eid = sent.json()["id"]
+        waiting = (await c.get("/admin/events/pending", headers=boss)).json()[0]
+        assert waiting["sender"] == {"name": "Maria Rossi", "email": "festa@example.com", "whatsapp": "+393331234567"}
+        await c.post(f"/admin/events/{eid}/moderate", json={"action": "approve"}, headers=boss)
+        assert (await c.get(f"/admin/events/{eid}/sender", headers=boss)).json()["whatsapp"] == "+393331234567"
+        assert (await c.get(f"/admin/events/{eid}/sender", headers=member)).status_code == 403
+        assert (await c.get(f"/admin/events/{eid}/sender")).status_code in (401, 403)
+        public = sent.text + (await c.get(f"/events/{eid}")).text + (await c.get("/events")).text + str(await memory_db.events.find_one({"id": eid}))
+        assert "festa@example" not in public.lower() and "3331234567" not in public
+        assert (await c.delete("/auth/me", headers=member)).status_code == 200
+        assert await memory_db.event_contacts.count_documents({}) == 0
+    run(steps)
+
+
+def test_contacts_missing_or_wrong(memory_db):
+    async def steps(c):
+        member, _ = await join(c, memory_db)
+        boss, _ = await join(c, memory_db, "boss@example.com", admin=True)
+        for bad in ({"contact_email": "non-una-mail"}, {"contact_whatsapp": "chiamami"}):
+            assert (await c.post("/events", json={**EVENT, **bad}, headers=member)).status_code == 422
+        eid = (await c.post("/events", json=EVENT, headers=member)).json()["id"]   # an app still open from before: the email of the account
+        assert (await c.get(f"/admin/events/{eid}/sender", headers=boss)).json()["email"] == "maria@example.com"
+        late = START + timedelta(days=10)
+        await c.patch(f"/admin/events/{eid}", json={"start_datetime": late.isoformat()}, headers=boss)
+        kept = await memory_db.event_contacts.find_one({"event_id": eid})
+        assert abs(kept["delete_at"].replace(tzinfo=timezone.utc) - late - timedelta(days=30)) < timedelta(minutes=1)
+        await c.delete(f"/admin/events/{eid}", headers=boss)
+        assert await memory_db.event_contacts.count_documents({}) == 0
+    run(steps)

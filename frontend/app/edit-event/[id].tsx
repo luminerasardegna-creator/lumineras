@@ -10,6 +10,7 @@ import { colors, spacing, radius, font, moodColor, INK, titleFont, LIME } from "
 import { useAuth } from "@/src/auth";
 import { t, localizedMood, Lang } from "@/src/i18n";
 import EventWhen from "@/src/components/EventWhen";
+import EventSender, { Sender } from "@/src/components/EventSender";
 import { isoDay } from "@/src/components/MonthCalendar";
 import { When, startOf, endOf, presetOf } from "@/src/eventTime";
 import { placeName, tidyAddress } from "@/src/places";
@@ -42,6 +43,13 @@ export default function EditEventScreen() {
   const [price, setPrice] = useState("");
   const [ticketLink, setTicketLink] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [sender, setSender] = useState<Sender | null>(null);
+
+  useEffect(() => {
+    let gone = false;
+    apiFetch(`/api/admin/events/${id}/sender`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (!gone) setSender(d); }).catch(() => {});
+    return () => { gone = true; };
+  }, [id, apiFetch]);
 
   useEffect(() => {
     let gone = false;
@@ -166,6 +174,8 @@ export default function EditEventScreen() {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={80}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+
+          {sender && <View style={{ marginBottom: spacing.lg }}><EventSender sender={sender} title={title} /></View>}
 
           <Field label={t(lang, "field_title")}>
             <TextInput value={title} onChangeText={setTitle} style={styles.input} testID="edit-title" />

@@ -131,6 +131,21 @@ def _web_link(v: Optional[str]) -> Optional[str]:
     return v
 
 
+def _phone(v: Optional[str]) -> Optional[str]:
+    """WhatsApp number as people write it -> "+393331234567"; without a country code it is Italian."""
+    v = (v or "").strip()
+    if not v:
+        return None
+    digits = re.sub(r"[\s().\-/]", "", v)
+    if digits.startswith("00"):
+        digits = "+" + digits[2:]
+    if not digits.startswith("+"):
+        digits = "+39" + digits
+    if not re.match(r"^\+[1-9]\d{7,14}$", digits):
+        raise ValueError("Numero non valido")
+    return digits
+
+
 class EventIn(BaseModel):
     title_it: str = Field(min_length=2, max_length=200)
     description_it: str = Field(default="", max_length=5000)
@@ -146,11 +161,19 @@ class EventIn(BaseModel):
     image_url: Optional[str] = None
     mood_ids: List[str] = []
     time_preset: Optional[str] = None  # mattina, pomeriggio, aperitivo, sera, tutto_il_giorno
+    # How LUMI reaches who sends the event: kept apart from the event (db.event_contacts), only admins read them
+    contact_email: Optional[EmailStr] = None
+    contact_whatsapp: Optional[str] = Field(default=None, max_length=40)
 
     @field_validator("ticket_link", "image_url")
     @classmethod
     def _check_links(cls, v):
         return _web_link(v)
+
+    @field_validator("contact_whatsapp")
+    @classmethod
+    def _check_phone(cls, v):
+        return _phone(v)
 
 
 class EventOut(BaseModel):
@@ -191,6 +214,17 @@ class EventOut(BaseModel):
         """Events are shown with words only: photos and posters of other people, still in the database, never leave it."""
         self.image_url = None
         return self
+
+
+class EventSender(BaseModel):
+    name: str = ""
+    email: Optional[str] = None
+    whatsapp: Optional[str] = None
+
+
+class PendingEventOut(EventOut):
+    """Only for Moderazione."""
+    sender: Optional[EventSender] = None
 
 
 class POIOut(BaseModel):
@@ -727,6 +761,7 @@ async def delete_account(user: dict = Depends(get_current_user)):
     await db.itineraries.delete_many({"user_id": uid})
     await db.notifications.delete_many({"user_id": uid})
     await db.push_phones.delete_many({"user_id": uid})
+    await db.event_contacts.delete_many({"user_id": uid})
     await db.password_resets.delete_many({"user_id": uid})
     await db.content_reports.update_many({"reporter_id": uid}, {"$set": {"reporter_id": None}})
     await db.users.delete_one({"id": uid})
@@ -1131,6 +1166,28 @@ def _aware(d: Optional[datetime]) -> Optional[datetime]:
     return d.replace(tzinfo=ZoneInfo("Europe/Rome")) if d and d.tzinfo is None else d
 
 
+CONTACT_DAYS = 30   # written in the privacy page (sito/origine/privacy-*.html)
+
+
+def _contact_expiry(event: dict) -> datetime:
+    """The contacts of who sent an event are deleted this long after its end, by the database itself."""
+    return _aware(datetime.fromisoformat(event.get("end_datetime") or event["start_datetime"])) + timedelta(days=CONTACT_DAYS)
+
+
+async def _senders(events: list) -> dict:
+    """event id -> who sent it: the contacts left in the form or, for events sent before the form asked, the email of the account."""
+    ids = [e["id"] for e in events]
+    left = {c["event_id"]: c async for c in db.event_contacts.find({"event_id": {"$in": ids}}, {"_id": 0})}
+    people = {u["id"]: u async for u in db.users.find({"id": {"$in": [e["created_by"] for e in events if e.get("created_by")]}, "role": {"$ne": "admin"}},
+                                                     {"_id": 0, "id": 1, "name": 1, "email": 1})}
+    out = {}
+    for e in events:
+        c, u = left.get(e["id"]) or {}, people.get(e.get("created_by")) or {}
+        if c or u:
+            out[e["id"]] = EventSender(name=u.get("name") or "", email=c.get("email") or u.get("email"), whatsapp=c.get("whatsapp"))
+    return out
+
+
 async def _notify_admins_new_event(event: dict, sender: str):
     """Tell every admin that a member's event is waiting in Moderazione."""
     try:
@@ -1187,6 +1244,10 @@ async def create_event(body: EventIn, background: BackgroundTasks, user: dict = 
         doc["approved_by_hand"] = True
     await db.events.insert_one(dict(doc))
     background.add_task(translate_event_bg, eid, body.title_it, body.description_it)
+    if user.get("role") != "admin":
+        await db.event_contacts.insert_one({
+            "event_id": eid, "user_id": user["id"], "email": (body.contact_email or user["email"]).lower(), "whatsapp": body.contact_whatsapp,
+            "delete_at": _contact_expiry(doc)})
     if doc["status"] == "pending":
         background.add_task(_notify_admins_new_event, doc, user.get("name") or user.get("email") or "")
     return doc
@@ -1400,10 +1461,17 @@ async def admin_delete_poi(poi_id: str, _: dict = Depends(require_admin)):
 
 # --------------------- Admin ---------------------
 
-@api.get("/admin/events/pending", response_model=List[EventOut])
+@api.get("/admin/events/{event_id}/sender", response_model=Optional[EventSender])
+async def admin_event_sender(event_id: str, _: dict = Depends(require_admin)):
+    ev = await db.events.find_one({"id": event_id}, {"_id": 0, "id": 1, "created_by": 1})
+    return (await _senders([ev])).get(event_id) if ev else None
+
+
+@api.get("/admin/events/pending", response_model=List[PendingEventOut])
 async def admin_pending(_: dict = Depends(require_admin)):
     docs = await db.events.find({"status": "pending"}, {"_id": 0}).sort("created_at", -1).to_list(200)
-    return docs
+    senders = await _senders(docs)
+    return [{**d, "sender": senders.get(d["id"])} for d in docs]
 
 
 @api.patch("/admin/events/{event_id}", response_model=EventOut)
@@ -1444,6 +1512,8 @@ async def admin_edit_event(event_id: str, body: EventEdit, background: Backgroun
         await db.events.update_one({"id": event_id}, {"$set": updates})
 
     res = await db.events.find_one({"id": event_id}, {"_id": 0})
+    if "start_datetime" in updates or "end_datetime" in updates:
+        await db.event_contacts.update_one({"event_id": event_id}, {"$set": {"delete_at": _contact_expiry(res)}})
     if title_changed or desc_changed:
         background.add_task(translate_event_bg, event_id, res["title_it"], res.get("description_it", ""))
     return res
@@ -1500,7 +1570,9 @@ async def admin_no_link_events(_: dict = Depends(require_admin)):
 @api.delete("/admin/events/no-link")
 async def admin_delete_no_link_events(_: dict = Depends(require_admin)):
     """Bulk-delete every event in the 'no link' section."""
-    res = await db.events.delete_many({"status": "no_link"})
+    gone = await db.events.distinct("id", {"status": "no_link"})
+    res = await db.events.delete_many({"id": {"$in": gone}, "status": "no_link"})
+    await db.event_contacts.delete_many({"event_id": {"$in": gone}})
     return {"deleted": res.deleted_count}
 
 
@@ -1585,6 +1657,7 @@ async def admin_delete_event(event_id: str, _: dict = Depends(require_admin)):
         raise HTTPException(404, "Event not found")
     await remember_deleted(event)  # first, so that imports and deploys never bring it back
     await db.events.delete_one({"id": event_id})
+    await db.event_contacts.delete_many({"event_id": event_id})
     await _event_handled(event_id)
     return {"deleted": True}
 
@@ -4603,6 +4676,7 @@ async def on_startup():
     await seed_db()
     try:
         await db.password_resets.create_index("expires_at", expireAfterSeconds=0)
+        await db.event_contacts.create_index("delete_at", expireAfterSeconds=0)
         await db.event_clicks.create_index("at", expireAfterSeconds=KEEP_DAYS * 86400)
     except Exception as e:
         log.warning(f"password_resets index: {e}")

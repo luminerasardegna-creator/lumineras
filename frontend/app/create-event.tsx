@@ -13,6 +13,8 @@ import EventWhen from "@/src/components/EventWhen";
 import { isoDay } from "@/src/components/MonthCalendar";
 import { When, startOf, endOf, presetOf } from "@/src/eventTime";
 import { placeName, tidyAddress } from "@/src/places";
+import { openOut } from "@/src/open-out";
+import { privacyUrl } from "@/src/site-pages";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
 type Suggestion = { display_name: string; lat: number; lon: number };
@@ -32,6 +34,8 @@ export default function CreateEventScreen() {
   const [isFree, setIsFree] = useState(true);
   const [price, setPrice] = useState("");
   const [ticketLink, setTicketLink] = useState("");
+  const [mail, setMail] = useState<string | null>(null);   // null: not touched, the email of the account
+  const [whatsapp, setWhatsapp] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -56,10 +60,15 @@ export default function CreateEventScreen() {
     });
   };
 
+  const asksContact = user?.role !== "admin";
+  const contactMail = (mail ?? user?.email ?? "").trim();
+
   const submit = async () => {
     const start = startOf(when);
     const missing = title.trim().length < 2 ? "ev_miss_title" : !selectedLoc ? "ev_miss_place" : !start ? "ev_miss_time"
-      : selectedMoods.length === 0 ? "ev_miss_mood" : null;
+      : selectedMoods.length === 0 ? "ev_miss_mood"
+      : asksContact && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contactMail) ? "ev_bad_mail"
+      : asksContact && whatsapp.trim() && !/^\d{8,15}$/.test(whatsapp.replace(/[\s().\-/+]/g, "")) ? "ev_bad_wa" : null;
     if (missing || !selectedLoc || !start) {
       setMsg({ ok: false, text: t(lang, missing || "ev_miss_place") });
       return;
@@ -75,6 +84,7 @@ export default function CreateEventScreen() {
       is_free: isFree, price: isFree ? null : parseFloat(price.replace(",", ".")) || null,
       ticket_link: ticketLink.trim() || null,
       mood_ids: selectedMoods, time_preset: presetOf(when),
+      ...(asksContact ? { contact_email: contactMail, contact_whatsapp: whatsapp.trim() || null } : {}),
     };
     const r = await apiFetch("/api/events", { method: "POST", body: JSON.stringify(body) });
     setSubmitting(false);
@@ -86,7 +96,8 @@ export default function CreateEventScreen() {
       setTimeout(() => (router.canGoBack() ? router.back() : router.replace("/discover")), 2500);
     } else {
       const err = await r.json().catch(() => ({}));
-      setMsg({ ok: false, text: typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || "").includes("ticket_link") ? t(lang, "ev_bad_link") : t(lang, "pwd_error") });
+      setMsg({ ok: false, text: typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || "").includes("ticket_link") ? t(lang, "ev_bad_link")
+        : JSON.stringify(err.detail || "").includes("contact_email") ? t(lang, "ev_bad_mail") : JSON.stringify(err.detail || "").includes("contact_whatsapp") ? t(lang, "ev_bad_wa") : t(lang, "pwd_error") });
     }
   };
 
@@ -179,6 +190,22 @@ export default function CreateEventScreen() {
             <TextInput value={ticketLink} onChangeText={setTicketLink} style={styles.input} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="www..." placeholderTextColor={colors.muted} testID="input-ticket" />
           </Field>
 
+          {asksContact && (
+            <Field label={t(lang, "ev_contact")}>
+              <View style={{ gap: spacing.sm }}>
+                <View style={styles.searchWrap}>
+                  <Ionicons name="mail-outline" size={18} color={colors.muted} />
+                  <TextInput value={mail ?? user.email} onChangeText={setMail} style={styles.searchInput} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" accessibilityLabel={t(lang, "ev_contact_mail")} placeholder={t(lang, "ev_contact_mail")} placeholderTextColor={colors.muted} testID="input-contact-mail" />
+                </View>
+                <View style={styles.searchWrap}>
+                  <Ionicons name="logo-whatsapp" size={18} color={colors.muted} />
+                  <TextInput value={whatsapp} onChangeText={setWhatsapp} style={styles.searchInput} keyboardType="phone-pad" autoComplete="tel" maxLength={40} accessibilityLabel={t(lang, "ev_contact_wa")} placeholder={t(lang, "ev_contact_wa")} placeholderTextColor={colors.muted} testID="input-contact-wa" />
+                </View>
+                <Text style={styles.note}>{t(lang, "ev_contact_note")} <Text onPress={() => openOut(privacyUrl(lang))} style={styles.noteLink} accessibilityRole="link">{t(lang, "privacy_link")}</Text></Text>
+              </View>
+            </Field>
+          )}
+
           {msg && (
             <View style={[styles.toast, { backgroundColor: msg.ok ? colors.success : colors.error }]}>
               <Text style={styles.toastText}>{msg.text}</Text>
@@ -214,6 +241,8 @@ const styles = StyleSheet.create({
   input: { backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
   searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
   searchInput: { flex: 1, paddingVertical: 12, fontFamily: font(400), fontSize: 15, color: colors.onSurface },
+  note: { fontFamily: font(400), fontSize: 13, lineHeight: 19, color: colors.onSurfaceTertiary },
+  noteLink: { fontFamily: font(500), color: colors.brandPrimary, textDecorationLine: "underline" },
   suggestions: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, marginTop: spacing.sm, borderWidth: 1, borderColor: colors.border },
   suggestionRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   suggestionText: { fontFamily: font(400), fontSize: 13, color: colors.onSurface, flex: 1 },
