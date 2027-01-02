@@ -4,6 +4,7 @@
 
 - `testi.py`: i testi delle pagine Chi siamo, Feste, Pubblica, nelle cinque lingue.
 - `articoli.py` e `articoli/`: gli articoli, un file per lingua. Per un articolo nuovo: i cinque file .md, una voce in `ARTICOLI` e poi `python3 sito/copertine.py nome` (serve Chrome).
+- Sa Mesa: la pagina `/sa-mesa` (`articoli/sa-mesa/it.md`, `fai_mesa()` in `genera.py`) e i suoi articoli (`TAVOLE` in `articoli.py`), solo in italiano. Descrivono la web app: se Sa Mesa cambia, vanno aggiornati.
 - Trattini accesi sulla cartina della home: dati da `rete()` in `aziende.py`, disegno in `sito.js` e, per la web app, in `frontend/src/island/net.ts`. Le aziende con una proposta (`proposte.json`) o un evento in comune sono legate da puntini.
 - `kit_partner.py`: per ogni azienda prepara anteprima, post Instagram, email e WhatsApp. I banner «Partner di Lumi» sono in `img/partner/`.
 - `aziende.py`, `aziende.js`: le aziende (`/aziende` e una pagina ciascuna). I dati sono in `frontend/src/data/aziende.json`, gli stessi della web app.

@@ -36,7 +36,7 @@ Le stesse maschere tornano a febbraio: ecco [tutte le date del carnevale 2027](a
 
 ## Che cosa si mangia
 
-Fave con lardo, pistiddu, coccone e vino nuovo, spesso offerti a chi arriva. A Mamoiada si preparano i popassinos, il coccone con il miele e le caschettas.
+Fave con lardo, pistiddu, coccone e vino nuovo, spesso offerti a chi arriva, come in altre [feste dove si mangia tutti insieme](articolo:mangiare-insieme). A Mamoiada si preparano i popassinos, il coccone con il miele e le caschettas.
 
 ## Prima di partire
 
