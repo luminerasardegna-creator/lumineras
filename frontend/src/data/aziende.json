@@ -197,12 +197,12 @@
   {
     "id": "faidu-handmade",
     "name": "Faidu Handmade",
-    "kind": "Lavori a maglia, workshop e feste",
+    "kind": "Uncinetto, ferri e punch needle",
     "town": "Sorso",
-    "summary": "Lavori a maglia fatti a mano, workshop e feste a Sorso, vicino a Sassari: si impara in gruppo e si torna a casa con qualcosa creato da sé.",
+    "summary": "Uncinetto, ferri e punch needle a Sorso: workshop, feste e laboratori a Sassari e dintorni. Si torna a casa con qualcosa creato da sé.",
     "about": [
-      "Faidu Handmade lavora a maglia e insegna a farlo, con tecniche che permettono di finire un oggetto in poco tempo. Si comincia con il filo in mano e si torna a casa con una borsa.",
-      "I suoi workshop sono gruppi attorno a un tavolo: si impara, si chiacchiera, si fa merenda. Da poco ha creato anche laboratori di Natale su misura insieme al Comune."
+      "Faidu Handmade lavora con uncinetto, ferri e punch needle, e insegna a usarli. Si comincia con il filo in mano e si torna a casa con una borsa.",
+      "I suoi workshop sono gruppi attorno a un tavolo: si impara, si chiacchiera, si fa merenda. A Natale ha creato laboratori su misura con il Comune di Sassari. I prossimi saranno a Ossi e nei paesi vicini."
     ],
     "offers": [
       {
@@ -215,7 +215,7 @@
       },
       {
         "name": "Laboratori su misura",
-        "text": "Attività pensate per comuni, associazioni ed eventi, come quelle dell’ultimo Natale."
+        "text": "Attività pensate per comuni, associazioni ed eventi, come quelle di Natale con il Comune di Sassari."
       },
       {
         "name": "Buoni regalo",
@@ -229,7 +229,9 @@
         "lat": 40.799,
         "lon": 8.577,
         "base": true
-      }
+      },
+      {"name": "Sassari", "text": "I laboratori di Natale con il Comune", "lat": 40.7285, "lon": 8.5612, "area": true},
+      {"name": "Ossi e paesi vicini", "text": "I prossimi laboratori", "lat": 40.67486, "lon": 8.59171, "area": true}
     ],
     "towns": [
       [
@@ -257,8 +259,8 @@
       "artigianato"
     ],
     "grow": [
-      "Insegna a lavorare a maglia in modo semplice, e tiene vivo un sapere delle mani.",
-      "Crea laboratori su misura insieme al Comune.",
+      "Insegna uncinetto, ferri e punch needle in modo semplice, e tiene vivo un sapere delle mani.",
+      "Porta i laboratori a Sassari, a Ossi e nei paesi vicini.",
       "Fa incontrare le persone attorno a un tavolo, anche d’inverno."
     ]
   },
