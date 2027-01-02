@@ -107,6 +107,7 @@ export default function AuthScreen() {
 
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>{mode === "login" ? t(lang, "login") : t(lang, "register")}</Text>
+          {next === "/create-event" && <Text style={styles.why} testID="auth-why">{t(lang, "auth_why_event")}</Text>}
 
           <View style={styles.segRow}>
             <Pressable onPress={() => setMode("login")} style={[styles.segBtn, mode === "login" && styles.segBtnActive]} testID="auth-mode-login">
@@ -193,8 +194,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   brand: { fontFamily: titleFont(), fontSize: 24, lineHeight: 30, color: INK },
-  scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  scroll: { padding: spacing.lg, paddingBottom: spacing.xxl, width: "100%", maxWidth: 480, alignSelf: "center" },
   title: { fontFamily: titleFont(700), fontSize: 31, lineHeight: 35, color: colors.onSurface, marginBottom: spacing.lg },
+  why: { fontFamily: font(400), fontSize: 16, lineHeight: 23, color: colors.onSurface, marginTop: -spacing.sm, marginBottom: spacing.lg },
   segRow: { flexDirection: "row", backgroundColor: colors.surfaceTertiary, borderRadius: radius.pill, padding: 4, marginBottom: spacing.xl },
   segBtn: { flex: 1, paddingVertical: 10, borderRadius: radius.pill, alignItems: "center" },
   segBtnActive: { backgroundColor: colors.surfaceSecondary },

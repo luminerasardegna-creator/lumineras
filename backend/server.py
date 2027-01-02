@@ -49,7 +49,8 @@ from mailer import MAIL_ENABLED, send_lead_email, send_reset_email, send_mesa_em
 from analytics import router as visits_router, init_visits, _BOT, KEEP_DAYS
 from screenshots import router as screenshots_router, show_hidden_cards, tidy_first_uploads
 from recap import router as recap_router
-from seo import router as seo_router
+from seo import router as seo_router, weekend_of
+from twins import one_card_each
 import luoghi
 from push import page_of, push_keys, push_later, push_now, save_phone, allowed_endpoint
 from ai import _gemini_ask, _extract_json, _upcoming_events_near, _events_brief, _LANG_NAME
@@ -831,7 +832,7 @@ async def list_events(
     lon: Optional[float] = None,
     radius_km: float = 50,
     mood_id: Optional[str] = None,
-    when: Optional[str] = Query(None, description="today, tonight, tomorrow, week, all"),
+    when: Optional[str] = Query(None, description="today, tonight, tomorrow, weekend, week, all"),
     status_filter: str = "approved",
     category: Optional[str] = Query(None, description="'ticket' -> only ticketing events; default excludes them"),
     city: Optional[str] = Query(None, description="filter by city name (matches location/address)"),
@@ -913,6 +914,11 @@ async def list_events(
     elif when == "tomorrow":
         local = (now.astimezone(tz) + timedelta(days=1)).replace(hour=0, minute=0, second=0)
         window = (local.astimezone(timezone.utc), local.replace(hour=23, minute=59, second=59).astimezone(timezone.utc))
+    elif when == "weekend":
+        # the same days of the page of the site: from Friday to Sunday, from now on once it has begun
+        first, last = weekend_of(now.astimezone(tz).date())
+        window = (max(now, datetime(first.year, first.month, first.day, tzinfo=tz).astimezone(timezone.utc)),
+                  datetime(last.year, last.month, last.day, 23, 59, 59, tzinfo=tz).astimezone(timezone.utc))
     elif when == "week":
         window = (now, now + timedelta(days=7))
     else:
@@ -922,6 +928,8 @@ async def list_events(
         q["$and"] = q.get("$and", []) + cond["$and"]
 
     docs = await db.events.find(q, {"_id": 0}).sort("start_datetime", 1).to_list(3000)  # with 500 the events of the next months were cut off
+    if status_filter == "approved":
+        docs = one_card_each(docs, now.isoformat())
 
     results = []
     for d in docs:
@@ -4609,26 +4617,35 @@ async def seed_referenced_events():
     log.info(f"Seeded {len(refs)} referenced events")
 
 
-async def backfill_translations():
-    """Schedule background translation for events missing FR (or other) localized fields."""
-    try:
-        # Only upcoming published events, soonest first, a few per start:
-        # translating hundreds of past events used up the whole daily AI quota.
-        docs = await db.events.find(
-            {"status": "approved",
-             "start_datetime": {"$gte": datetime.now(timezone.utc).isoformat()},
-             "$or": [
-                {"title_fr": {"$exists": False}}, {"title_fr": None},
-                {"title_es": {"$exists": False}}, {"title_es": None},
-            ]},
-            {"_id": 0, "id": 1, "title_it": 1, "description_it": 1},
-        ).sort("start_datetime", 1).to_list(40)
-        for d in docs:
-            asyncio.create_task(translate_event_bg(d["id"], d.get("title_it", ""), d.get("description_it", "")))
-        if docs:
-            log.info(f"Backfill: scheduled translation for {len(docs)} events")
-    except Exception as e:
-        log.warning(f"backfill_translations error: {e}")
+TRANSLATE_PER_DAY = int(os.environ.get("TRANSLATE_PER_DAY", "60"))   # one AI call each; 0 = only when somebody opens the event
+
+
+async def translate_coming_week():
+    """Translates the events of the next seven days, soonest first, a few a day: who reads Lumi in another language finds
+    them already in the lists. It stops for the day when the AI does not answer (quota finished)."""
+    await asyncio.sleep(120)   # let the server start
+    while TRANSLATE_PER_DAY and AI_ENABLED:
+        try:
+            now = datetime.now(timezone.utc)
+            day = now.astimezone(ZoneInfo("Europe/Rome")).date().isoformat()
+            state = await db.settings.find_one({"id": "translate_week"}) or {}
+            done = state.get("n", 0) if state.get("day") == day else 0
+            docs = await db.events.find(
+                {"status": "approved", "source_name": {"$not": {"$regex": r"^(BoxOffice|Orientare)"}},
+                 "start_datetime": {"$gte": now.isoformat(), "$lte": (now + timedelta(days=7)).isoformat()}, "title_en": {"$in": [None, ""]}},
+                {"_id": 0, "id": 1}).sort("start_datetime", 1).to_list(max(0, TRANSLATE_PER_DAY - done)) if done < TRANSLATE_PER_DAY else []
+            failed = 0
+            for d in docs:
+                done += 1
+                await db.settings.update_one({"id": "translate_week"}, {"$set": {"day": day, "n": done}}, upsert=True)
+                failed = 0 if await translate_event_all(d["id"]) else failed + 1
+                if failed >= 3:
+                    log.warning("translate_coming_week: the AI does not answer, stopping for now")
+                    break
+                await asyncio.sleep(15)
+        except Exception as e:
+            log.warning(f"translate_coming_week error: {e}")
+        await asyncio.sleep(6 * 3600)
 
 
 async def retag_cinema_events():
@@ -4681,7 +4698,7 @@ async def on_startup():
     from scraping import _find_duplicate as _dup
     await remove_test_cards_once()
     asyncio.create_task(seed_manual_events(db, _dup))
-    await backfill_translations()
+    asyncio.create_task(translate_coming_week())
     try:
         log.info(f"screenshot events published again: {await show_hidden_cards()}")
         log.info(f"first uploads tidied: {await tidy_first_uploads()}")

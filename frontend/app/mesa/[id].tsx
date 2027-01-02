@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import * as Calendar from "expo-calendar";
 import { colors, spacing, radius, font, oswald, BORDEAUX, BRAND_GREEN, INK, LUCE, TITLE, titleFont, WINE, LIME, accentFont } from "@/src/theme";
 import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
+import { localeOf, ROME } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import MesaShareCard from "@/src/components/MesaShareCard";
@@ -251,7 +252,7 @@ export default function MesaDetail() {
   if (!mesa) return <View style={styles.center}><Text style={styles.meta}>Tavolo non trovato</Text></View>;
 
   const dt = new Date(mesa.datetime);
-  const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
+  const LOCALE = localeOf(lang);
   const leaveUntil = new Date(dt.getTime() - LEAVE_HOURS * 60 * 60 * 1000);
   const canLeave = Date.now() < leaveUntil.getTime();
   // in the private tab the organiser always answers one person: picks the message first
@@ -279,7 +280,7 @@ export default function MesaDetail() {
         </View>
 
         <View style={styles.infoCard}>
-          <Row icon="calendar-outline" text={dt.toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} />
+          <Row icon="calendar-outline" text={dt.toLocaleString(localeOf(lang), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", ...ROME })} />
           <Row icon="person-outline" text={`${t(lang, "mesa_host")}: ${mesa.host_name}`} />
           <Row icon="people-outline" text={`${mesa.seats_taken}/${mesa.seats_total} ${t(lang, "mesa_seats")}`} />
           <Pressable onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${mesa.restaurant_lat}&mlon=${mesa.restaurant_lon}#map=17/${mesa.restaurant_lat}/${mesa.restaurant_lon}`)} testID="mesa-map-link">
@@ -459,7 +460,7 @@ export default function MesaDetail() {
         ) : isAttending ? (
           canLeave ? (
             <View style={{ gap: 6 }}>
-              <Text style={styles.leaveHint}>{t(lang, "mesa_leave_until")} {leaveUntil.toLocaleString(LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</Text>
+              <Text style={styles.leaveHint}>{t(lang, "mesa_leave_until")} {leaveUntil.toLocaleString(LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", ...ROME })}</Text>
               <Pressable onPress={() => act("leave")} disabled={acting} style={[styles.leaveBtn, acting && { opacity: 0.6 }]} testID="mesa-leave-btn">
                 {acting ? <ActivityIndicator color={colors.error} /> : <Text style={styles.leaveText}>{t(lang, "mesa_leave")}</Text>}
               </Pressable>

@@ -60,7 +60,7 @@ def pulisci(html: str) -> str:
     html = re.sub(r"<script>addEventListener\('click',async e=>.*?</script>\n?", "", html, flags=re.S)
     html = html.replace('<script src="foto.js"></script>\n', "")
     html = re.sub(r'(href|src)="(stile\.css|sito\.js|ricerca\.js|img/|data/)', r'\1="/\2', html)
-    html = html.replace("?v=5", "?v=20")
+    html = html.replace("?v=5", "?v=21")
     html = re.sub(r"(/img/app-\w+\.webp)", r"\1?v=8", html)  # le immagini restano un giorno in memoria: cambiare il numero quando cambiano
     for k in LANGS:
         html = html.replace(f'href="{"index" if k == "it" else k}.html"', f'href="{home(k)}"').replace(f'href="privacy-{k}.html"', f'href="{root(k)}/privacy.html"').replace(f'href="regole-{k}.html"', f'href="{root(k)}/regole.html"')
@@ -197,6 +197,24 @@ def fai_link():
     scrivi("/link", layout("it", "Lumi, eventi in Sardegna: i link", "Eventi del weekend, zone, calendario completo e segnalazione gratuita: da qui parti per tutto Lumi.", "/link", {}, corpo, robots="noindex,follow"))
 
 
+NON_TROVATA = {"it": ("Questa pagina non c’è", "L’indirizzo è sbagliato, oppure la pagina è stata spostata. Cerca un evento o un paese, o guarda che cosa c’è questo weekend.", "Questo weekend"),
+               "en": ("This page isn’t here", "The address is wrong, or the page has moved. Search for an event or a town, or see what’s on this weekend.", "This weekend"),
+               "de": ("Diese Seite gibt es nicht", "Die Adresse ist falsch oder die Seite wurde verschoben. Suche eine Veranstaltung oder einen Ort, oder sieh dir das Wochenende an.", "Dieses Wochenende"),
+               "fr": ("Cette page n’existe pas", "L’adresse est erronée ou la page a été déplacée. Cherchez un événement ou une commune, ou regardez ce week-end.", "Ce week-end"),
+               "es": ("Esta página no existe", "La dirección es incorrecta o la página se ha movido. Busca un evento o un pueblo, o mira qué hay este fin de semana.", "Este fin de semana")}
+
+
+def fai_404(lang: str):
+    """404.html: Vercel la mostra per ogni indirizzo che non esiste. Da /en/, /de/... porta a quella nella lingua giusta."""
+    w, (titolo, testo_, weekend) = T[lang], NON_TROVATA[lang]
+    lingua = ("<script>{const l=location.pathname.match(/^\\/(en|de|fr|es)\\//);if(l&&!location.pathname.endsWith('/404.html'))location.replace('/'+l[1]+'/404.html')}</script>\n" if lang == "it" else "")
+    corpo = (f'{lingua}<h1>{e(titolo)}</h1>\n<p class="intro">{e(testo_)}</p>\n{search_box(lang)}<script src="/ricerca.js?v=3"></script>\n'
+             f'<section id="fine" hidden><h2>{e(weekend)}</h2><ul class="righe"></ul></section>\n<p class="tasti"><a class="tasto" href="{list_path(lang)}">{e(w["all"])}</a><a class="tasto chiaro" href="{home(lang)}">Lumi</a></p>\n'
+             "<script>{const {$,h,st,filtrati,quando,luogo,link,carica}=LUMI;LUMI.cambia=()=>{const c={...st};Object.assign(st,{q:'',cosa:'',dove:'',quando:'weekend',giorno:''});const l=filtrati().slice(0,6);Object.assign(st,c);"
+             "$('#fine').hidden=!l.length;$('#fine ul').replaceChildren(...l.map(e=>h('li',{},h('a',{href:link(e)},h('strong',{},e.t),h('span',{},h('time',{datetime:e.g1},quando(e)),' · '+luogo(e))))))};carica()}</script>")
+    scrivi(f"{root(lang)}/404.html", layout(lang, f"{titolo} | Lumi", testo_, f"{root(lang)}/404.html", {}, corpo, robots="noindex,follow"))
+
+
 # --------------------- articoli ---------------------
 
 def elenco(lang: str, tranne: str = "") -> str:
@@ -330,6 +348,7 @@ def main():
         fai_legale(k, "privacy")
         fai_legale(k, "regole")
         fai_fisse(k)
+        fai_404(k)
         fai_articoli(k)
     fai_luoghi()
     fai_aziende(scrivi)

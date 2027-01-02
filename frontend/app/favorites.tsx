@@ -5,6 +5,7 @@ import { EventDay } from "@/src/components/EventText";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, INK, TITLE, titleFont, LIME, accentFont } from "@/src/theme";
+import { localeOf, ROME } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
@@ -69,7 +70,7 @@ export default function FavoritesScreen() {
                     <View style={styles.mesaIcon}><Ionicons name="restaurant" size={20} color={colors.moodFood} /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle} numberOfLines={1}>{m.restaurant_name}</Text>
-                      <Text style={styles.rowMeta} numberOfLines={1}>{new Date(m.datetime).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {m.seats_taken}/{m.seats_total}</Text>
+                      <Text style={styles.rowMeta} numberOfLines={1}>{new Date(m.datetime).toLocaleString(localeOf(lang), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", ...ROME })} · {m.seats_taken}/{m.seats_total}</Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.muted} />
                   </Pressable>

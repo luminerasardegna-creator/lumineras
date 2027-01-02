@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Esta página no existe | Lumi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="La dirección es incorrecta o la página se ha movido. Busca un evento o un pueblo, o mira qué hay este fin de semana.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://luminerasardegna.it/es/404.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lumi">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Esta página no existe | Lumi">
+<meta property="og:description" content="La dirección es incorrecta o la página se ha movido. Busca un evento o un pueblo, o mira qué hay este fin de semana.">
+<meta property="og:url" content="https://luminerasardegna.it/es/404.html">
+<meta property="og:image" content="https://luminerasardegna.it/img/anteprima.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#5fa884">
+<link rel="icon" href="/img/icona.png">
+<script src="/visite.js?v=2" defer></script>
+<link rel="stylesheet" href="/pagine.css?v=13">
+
+</head>
+<body>
+<a class="salta" href="#testo">Ir al contenido</a>
+<div class="cima" role="banner">
+<a class="logo" href="/es/"><img src="/img/logo.webp" width="112" height="120" alt="Lumi"></a>
+<nav aria-label="Menú principal"><a href="/es/">Mapa</a><a href="/es/eventos">Eventos</a><a href="https://lumi.luminerasardegna.it/aziende?lang=es">Partners</a><a href="/es/#samesa">Sa Mesa</a><a href="/es/#manifesto">Manifiesto</a><details name="menu"><summary>Zonas</summary><div><a href="/es/eventos/provincia-sassari">Sassari y el noroeste</a><a href="/es/eventos/sur-cerdena">Cagliari y el sur</a><a href="/es/eventos/provincia-gallura">Olbia y Gallura</a><a href="/es/eventos/nuoro-barbagia-ogliastra">Nuoro, Barbagia y Ogliastra</a><a href="/es/eventos/provincia-oristano">Oristano y el oeste</a></div></details><details name="menu"><summary>Categorías</summary><div><a href="/es/eventos/fiestas-y-tradiciones">Fiestas y tradiciones</a><a href="/es/eventos/exposiciones-y-cultura">Exposiciones y cultura</a><a href="/es/eventos/noches-y-conciertos">Noches y conciertos</a><a href="/es/eventos/comida-y-vino">Comida y vino</a><a href="/es/eventos/ninos-y-familias">Niños y familias</a><a href="/es/eventos/deporte-y-excursiones">Deporte y excursiones</a></div></details></nav>
+<a class="piu" href="https://lumi.luminerasardegna.it/create-event?lang=es" aria-label="Comunica un evento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg><span>Comunica un evento</span></a>
+<a class="apri" href="https://lumi.luminerasardegna.it/?lang=es">Abrir Lumi WebApp</a>
+</div>
+<main id="testo">
+<h1>Esta página no existe</h1>
+<p class="intro">La dirección es incorrecta o la página se ha movido. Busca un evento o un pueblo, o mira qué hay este fin de semana.</p>
+<form class="ricerca" role="search" action="/es/eventos">
+<div class="campo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input name="q" type="search" placeholder="Evento o pueblo" aria-label="Buscar un pueblo o un evento" list="paesi" autocomplete="off" enterkeyhint="search"><button>Buscar</button></div>
+<datalist id="paesi"></datalist>
+<div class="filtri3"><label><span>Qué</span><select name="cosa" aria-label="Qué"><option value="">Todo</option><option value="tradition">Tradiciones</option><option value="culture">Cultura e historia</option><option value="nightlife">Vida nocturna</option><option value="food">Gastronomía y vino</option><option value="kids">Niños y familias</option><option value="cinema">Cine</option><option value="wild">Naturaleza activa</option><option value="newyear">Nochevieja</option></select></label><label><span>Dónde</span><select name="dove" aria-label="Dónde"><option value="">Toda la isla</option></select></label><label><span>Cuándo</span><select name="quando" aria-label="Cuándo"><option value="oggi">Hoy</option><option value="weekend">Finde</option><option value="mese" selected>30 días</option><option value="tutto">Todo</option><option value="data">Elegir fecha</option></select></label><label class="giorno" hidden>¿Qué día? <input name="giorno" type="date" disabled></label></div>
+</form>
+<script id="testi-ricerca" type="application/json">{"forse": "Quizá buscabas: ", "loc": "es-ES", "umori": {"tradition": "Tradiciones", "culture": "Cultura e historia", "nightlife": "Vida nocturna", "food": "Gastronomía y vino", "kids": "Niños y familias", "cinema": "Cine", "wild": "Naturaleza activa", "newyear": "Nochevieja"}, "fino": "hasta el ", "oggi": "hoy", "uno": "evento", "piu": "eventos", "fin": {"oggi": "hoy", "weekend": "este finde", "mese": "en 30 días", "tutto": "próximos"}, "nessuno": "No hay eventos con estos filtros. Prueba un periodo más largo.", "carico": "Cargando los eventos…", "momento": "un momento…", "errore": "Los eventos no se han cargado. Los encuentras todos en Lumi.", "isola": "Cerdeña", "evento": "/es/evento/"}</script>
+<script src="/ricerca.js?v=3"></script>
+<section id="fine" hidden><h2>Este fin de semana</h2><ul class="righe"></ul></section>
+<p class="tasti"><a class="tasto" href="/es/eventos">Todos los eventos</a><a class="tasto chiaro" href="/es/">Lumi</a></p>
+<script>{const {$,h,st,filtrati,quando,luogo,link,carica}=LUMI;LUMI.cambia=()=>{const c={...st};Object.assign(st,{q:'',cosa:'',dove:'',quando:'weekend',giorno:''});const l=filtrati().slice(0,6);Object.assign(st,c);$('#fine').hidden=!l.length;$('#fine ul').replaceChildren(...l.map(e=>h('li',{},h('a',{href:link(e)},h('strong',{},e.t),h('span',{},h('time',{datetime:e.g1},quando(e)),' · '+luogo(e))))))};carica()}</script>
+</main>
+<footer>
+<p class="grande">Lumineras</p>
+<p class="motto">Lumi es el mapa de los eventos en Cerdeña. Gratis, en cinco idiomas, todo el año.</p>
+<nav class="gruppi" aria-label="Lumineras">
+<div><h2>Eventos</h2><ul><li><a href="/es/eventos">Todos los eventos</a></li><li><a href="/es/eventos/hoy">Hoy</a></li><li><a href="/es/eventos/fin-de-semana">Fin de semana</a></li><li><a href="/es/fiestas-en-cerdena">Fiestas del año</a></li></ul></div>
+<div><h2>Lumi</h2><ul><li><a href="/es/como-funciona">Cómo funciona Lumi</a></li><li><a href="https://lumi.luminerasardegna.it/aziende?lang=es">Partners</a></li><li><a href="/es/quienes-somos">Quiénes somos</a></li><li><a href="/es/articulos">Artículos</a></li><li><a href="/es/publicar-evento">Comunica un evento</a></li><li><a href="https://www.instagram.com/luminerasardegna/">Instagram</a></li></ul></div>
+<div><h2>Zonas</h2><ul><li><a href="/es/eventos/provincia-sassari">Sassari y el noroeste</a></li><li><a href="/es/eventos/sur-cerdena">Cagliari y el sur</a></li><li><a href="/es/eventos/provincia-gallura">Olbia y Gallura</a></li><li><a href="/es/eventos/nuoro-barbagia-ogliastra">Nuoro, Barbagia y Ogliastra</a></li><li><a href="/es/eventos/provincia-oristano">Oristano y el oeste</a></li></ul></div>
+<div><h2>Categorías</h2><ul><li><a href="/es/eventos/fiestas-y-tradiciones">Fiestas y tradiciones</a></li><li><a href="/es/eventos/exposiciones-y-cultura">Exposiciones y cultura</a></li><li><a href="/es/eventos/noches-y-conciertos">Noches y conciertos</a></li><li><a href="/es/eventos/comida-y-vino">Comida y vino</a></li><li><a href="/es/eventos/ninos-y-familias">Niños y familias</a></li><li><a href="/es/eventos/deporte-y-excursiones">Deporte y excursiones</a></li></ul></div>
+<div class="lingue"><h2>Idioma</h2><ul><li><a href="/eventi" hreflang="it" lang="it">Italiano</a></li><li><a href="/en/events" hreflang="en" lang="en">English</a></li><li><a href="/de/veranstaltungen" hreflang="de" lang="de">Deutsch</a></li><li><a href="/fr/evenements" hreflang="fr" lang="fr">Français</a></li><li><a href="/es/eventos" hreflang="es" lang="es" aria-current=true>Español</a></li></ul></div>
+</nav>
+<p class="note"><a href="/es/privacy.html">Privacy</a><a href="/es/regole.html">Normas</a></p>
+</footer>
+</body>
+</html>

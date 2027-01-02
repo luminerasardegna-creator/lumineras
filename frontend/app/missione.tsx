@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   backBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 20 },
-  content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl, alignItems: "center" },
+  content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl, alignItems: "center", width: "100%", maxWidth: 760, alignSelf: "center" },
   logo: { width: 150, height: 150, marginTop: spacing.xs },
   aboutTag: { fontFamily: displayFont(), fontSize: 20, letterSpacing: 4, color: BRAND_GREEN, textAlign: "center", marginTop: spacing.xs },
   tagline: { fontFamily: mottoFont(), fontSize: 16, lineHeight: 23, color: INK, textAlign: "center", marginTop: spacing.md },

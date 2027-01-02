@@ -2,7 +2,6 @@ import React, { useCallback, useState } from "react";
 import { View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator, TextInput, Alert, Modal, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME, HEAD_SOFT, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -79,7 +78,7 @@ export default function AdminPlacesScreen() {
     );
   }
 
-  const kindIcon = (k: string) => k === "museum" ? "bank" : k === "beach" ? "umbrella-beach" : k === "viewpoint" ? "binoculars" : k === "restaurant" ? "silverware-fork-knife" : "map-marker";
+  const kindIcon = (k: string) => k === "museum" ? "business-outline" : k === "beach" ? "umbrella-outline" : k === "viewpoint" ? "telescope-outline" : k === "restaurant" ? "restaurant-outline" : "location-outline";
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="admin-places-screen">
@@ -101,7 +100,7 @@ export default function AdminPlacesScreen() {
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40, gap: spacing.sm }}
           renderItem={({ item }) => (
             <View style={styles.card} testID={`place-${item.id}`}>
-              <View style={[styles.thumb, styles.thumbPlaceholder]}><MaterialCommunityIcons name={kindIcon(item.kind) as any} size={22} color={BRAND_GREEN} /></View>
+              <View style={[styles.thumb, styles.thumbPlaceholder]}><Ionicons name={kindIcon(item.kind) as any} size={22} color={BRAND_GREEN} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle} numberOfLines={1}>{item.name}</Text>
                 <Text style={styles.cardMeta} numberOfLines={1}>{item.kind}{item.city ? ` · ${item.city}` : ""}</Text>

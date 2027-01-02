@@ -2,7 +2,6 @@ import React, { useCallback, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME, mottoFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
@@ -56,7 +55,7 @@ export default function MuseumsScreen() {
               style={styles.card}
               testID={`museum-${p.id}`}
             >
-              <View style={styles.cardIcon}><MaterialCommunityIcons name="bank" size={22} color={BRAND_GREEN} /></View>
+              <View style={styles.cardIcon}><Ionicons name="business-outline" size={22} color={BRAND_GREEN} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle} numberOfLines={2}>{p.name}</Text>
                 {p.description ? <Text style={styles.cardDesc} numberOfLines={2}>{p.description}</Text> : null}
@@ -78,7 +77,7 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   subtitle: { fontFamily: mottoFont(), fontSize: 14, color: colors.onSurfaceTertiary, paddingHorizontal: spacing.lg, marginTop: spacing.md, marginBottom: spacing.sm },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  scroll: { paddingHorizontal: spacing.lg, paddingBottom: 40 },
+  scroll: { paddingHorizontal: spacing.lg, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
   cardIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: BRAND_GREEN + "18", alignItems: "center", justifyContent: "center" },
   cardThumb: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.surfaceTertiary },

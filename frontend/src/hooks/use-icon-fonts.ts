@@ -5,6 +5,7 @@
 // - Native dev/prod builds: autolinking bundles the fonts, so an empty map is
 //   passed and useFonts resolves to [true, null] immediately.
 // Font family keys must match each package's postScriptName/fontFileName.
+// Only Ionicons: a second set weighed 586 KB more at every first opening.
 // Usage: const [loaded, error] = useIconFonts();
 
 import Constants, { ExecutionEnvironment } from "expo-constants";
@@ -15,14 +16,11 @@ const ICON_VECTOR_VERSION = "14.0.0"; // must match @react-native-vector-icons/*
 
 const cdnMap = (): Record<string, string> => ({
   Ionicons: `https://cdn.jsdelivr.net/npm/@react-native-vector-icons/ionicons@${ICON_VECTOR_VERSION}/fonts/Ionicons.ttf`,
-  MaterialDesignIcons: `https://cdn.jsdelivr.net/npm/@react-native-vector-icons/material-design-icons@${ICON_VECTOR_VERSION}/fonts/MaterialDesignIcons.ttf`,
 });
 
 const localMap = (): Record<string, any> => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   Ionicons: require("@react-native-vector-icons/ionicons/fonts/Ionicons.ttf"),
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  MaterialDesignIcons: require("@react-native-vector-icons/material-design-icons/fonts/MaterialDesignIcons.ttf"),
 });
 
 const fontMap = (): Record<string, any> => {

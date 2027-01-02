@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
-  scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60 },
+  scroll: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60, width: "100%", maxWidth: 760, alignSelf: "center" },
   quick: { flexDirection: "row", gap: spacing.sm },
   quickBtn: { flex: 1, minHeight: 96, borderRadius: radius.lg, padding: spacing.md, justifyContent: "space-between" },
   quickText: { fontFamily: font(600), fontSize: 13.5, lineHeight: 17, color: "#fff" },

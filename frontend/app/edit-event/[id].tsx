@@ -12,7 +12,7 @@ import { t, localizedMood, Lang } from "@/src/i18n";
 import EventWhen from "@/src/components/EventWhen";
 import EventSender, { Sender } from "@/src/components/EventSender";
 import { isoDay } from "@/src/components/MonthCalendar";
-import { When, startOf, endOf, presetOf } from "@/src/eventTime";
+import { When, startOf, endOf, presetOf, romeDay, romeTime } from "@/src/eventTime";
 import { placeName, tidyAddress } from "@/src/places";
 
 type Mood = { id: string; name_it: string; name_en: string; name_de: string; slug: string };
@@ -70,12 +70,12 @@ export default function EditEventScreen() {
         setAddr(e.address_complete || "");
         setCoords({ lat: e.latitude, lon: e.longitude });
         const s = e.start_datetime ? new Date(e.start_datetime) : new Date();
-        const endDay = e.end_datetime ? isoDay(new Date(e.end_datetime)) : null;
+        const endDay = e.end_datetime ? romeDay(e.end_datetime) : null;
         const w: When = {
-          date: isoDay(s),
-          time: `${String(s.getHours()).padStart(2, "0")}:${String(s.getMinutes()).padStart(2, "0")}`,
+          date: romeDay(s),
+          time: romeTime(s),
           allDay: e.time_preset === "tutto_il_giorno",
-          endDate: endDay && endDay > isoDay(s) ? endDay : null,
+          endDate: endDay && endDay > romeDay(s) ? endDay : null,
         };
         setWhen(w);
         setLoadedWhen({ start: s.toISOString(), end: e.end_datetime || null, endDate: w.endDate, preset: e.time_preset || null, key: `${w.date}|${w.time}|${w.allDay}` });
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
-  scroll: { padding: spacing.lg, paddingBottom: 120 },
+  scroll: { padding: spacing.lg, paddingBottom: 120, width: "100%", maxWidth: 760, alignSelf: "center" },
   preview: { width: "100%", height: 160, borderRadius: radius.lg, backgroundColor: colors.surfaceTertiary, marginBottom: spacing.lg },
   uploadOverlay: { position: "absolute", left: 0, right: 0, top: 0, height: 160, borderRadius: radius.lg, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", gap: 6 },
   uploadText: { fontFamily: font(500), fontSize: 13, color: "#fff" },

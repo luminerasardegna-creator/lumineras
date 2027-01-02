@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   subtitle: { fontFamily: mottoFont(), fontSize: 13, color: HEAD_SOFT},
   aiBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: BRAND_GREEN, alignItems: "center", justifyContent: "center" },
-  scroll: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
+  scroll: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl, width: "100%", maxWidth: 760, alignSelf: "center" },
   bubble: { maxWidth: "85%", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.lg },
   aiBubble: { alignSelf: "flex-start", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderTopLeftRadius: 4 },
   userBubble: { alignSelf: "flex-end", backgroundColor: BRAND_GREEN, borderTopRightRadius: 4 },

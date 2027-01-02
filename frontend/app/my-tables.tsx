@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BORDEAUX, INK, TITLE, LIME, accentFont } from "@/src/theme";
+import { localeOf, ROME } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 
@@ -36,8 +37,8 @@ export default function MyTablesScreen() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT",
-      { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    new Date(iso).toLocaleString(localeOf(lang),
+      { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", ...ROME });
 
   const Card = ({ m }: { m: Mesa }) => (
     <Pressable onPress={() => router.push({ pathname: "/mesa/[id]", params: { id: m.id } })} style={[styles.card, m.is_past && { opacity: 0.55 }]} testID={`mytable-${m.id}`}>
@@ -111,7 +112,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  scroll: { padding: spacing.lg, paddingBottom: 40 },
+  scroll: { padding: spacing.lg, paddingBottom: 40, width: "100%", maxWidth: 760, alignSelf: "center" },
   sectionTitle: { fontFamily: accentFont(), fontSize: 20, lineHeight: 24, color: TITLE, marginTop: spacing.lg, marginBottom: spacing.sm },
   card: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
   cardIcon: { width: 42, height: 42, borderRadius: radius.md, backgroundColor: "#FBE1E8", alignItems: "center", justifyContent: "center" },

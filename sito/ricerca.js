@@ -34,6 +34,10 @@ const dentro=e=>{
   const [a,b]=st.quando==='data'&&st.giorno?[st.giorno,st.giorno]:FINESTRE[st.quando]||FINESTRE.mese;return e.g1<=b&&e.g2>=a;
 };
 const filtrati=()=>{const visti=new Set();return L.eventi.filter(dentro).sort((a,b)=>(a.g1<oggi)-(b.g1<oggi)).filter(e=>!visti.has(e.t)&&visti.add(e.t))};   // prima quelli che iniziano, poi quelli già in corso
+// "cagliri" -> Cagliari: paesi scritti quasi come la ricerca (stessa regola della web app, src/town-guess.ts)
+const errori=(a,b)=>{const d=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1]));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]};
+const forse=()=>{const q=piano(st.q).replace(/[^a-z]/g,'');return q.length<4?[]:[...new Set(L.eventi.map(e=>e.c).filter(Boolean))].map(c=>[c,errori(q,piano(c).replace(/[^a-z]/g,''))]).filter(x=>x[1]<=(q.length>6?2:1)).sort((a,b)=>a[1]-b[1]).slice(0,2).map(x=>x[0])};
 const conta=n=>!L.caricati?TX.momento:n+' '+(n===1?TX.uno:TX.piu)+' '+(st.quando==='data'&&st.giorno?breve(st.giorno):TX.fin[st.quando]||'');
 const indirizzo=()=>{const p=new URLSearchParams();for(const k in VUOTO)if(st[k]&&st[k]!==VUOTO[k])p.set(k,st[k]);const s=p.toString();return s?'?'+s:''};
 
@@ -87,11 +91,13 @@ const carica=()=>chiesti??=salvati().catch(()=>attesa(1500).then(salvati)).then(
 /* ---------- pagina Eventi: l'elenco trovato prende il posto del calendario ---------- */
 const box=$('#risultati');
 if(box){
-  const cal=$('#calendario'), titolo=$('h2',box), lista=$('ul',box), ancora=$('[data-altri]',box);let quanti=20,toccato=attivi();
+  const cal=$('#calendario'), titolo=$('h2',box), lista=$('ul',box), ancora=$('[data-altri]',box), consiglio=$('.forse',box);let quanti=20,toccato=attivi();
   const mostra=()=>{
     const si=attivi();box.hidden=!si;cal.hidden=si;if(!si)return;
     const l=filtrati();titolo.textContent=L.errore?TX.errore:!L.caricati?TX.carico:l.length?conta(l.length):TX.nessuno;
     lista.replaceChildren(...l.slice(0,quanti).map(e=>h('li',{},h('a',{href:link(e)},h('strong',{},e.t),h('span',{},h('time',{datetime:e.g1},quando(e)),' · '+luogo(e))))));
+    const f=L.caricati&&!l.length&&st.q?forse():[];consiglio.hidden=!f.length;
+    consiglio.replaceChildren(TX.forse,...f.map(c=>{const b=h('button',{type:'button',class:'tasto chiaro'},c);b.onclick=()=>{campo.value=c;scrivo();tocco()};return b}));
     ancora.hidden=l.length<=quanti;
   };
   L.cambia=()=>{if(attivi())carica();mostra()};

@@ -10,12 +10,13 @@ import { colors, spacing, radius, font, titleFont, moodColor, BRAND_GREEN, TITLE
 import { useAuth } from "@/src/auth";
 import { EventDay } from "@/src/components/EventText";
 import { useDropDeleted } from "@/src/deletedEvents";
-import { hasTime } from "@/src/eventTime";
+import { hasTime, localeOf, ROME } from "@/src/eventTime";
 import { BUSINESSES, TIES, Business, businessOf, closestPlace, eventsAround, lineOf } from "@/src/aziende";
 import { t, localizedTitle, localizedMood, Lang } from "@/src/i18n";
 import DropMenu from "@/src/components/DropMenu";
 
-const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180 };
+const ISLAND = { lat: 40.07, lon: 8.98 };   // the middle of Sardinia: until we know where you are, the map shows all of it
+const ISLAND_KM = 200;
 
 type EventT = {
   id: string; title_it: string; title_en?: string; title_de?: string; title_fr?: string; title_es?: string;
@@ -28,8 +29,9 @@ type PoiT = { id: string; name: string; kind: string; description?: string; lati
 export default function MapScreen() {
   const router = useRouter();
   const { lang, apiFetch } = useAuth();
-  const [center, setCenter] = useState(DEFAULT_LOC);
-  const [radiusKm, setRadiusKm] = useState(100);
+  const [center, setCenter] = useState(ISLAND);
+  const [radiusKm, setRadiusKm] = useState(ISLAND_KM);
+  const [placed, setPlaced] = useState(false);
   const [events, setEvents] = useState<EventT[]>([]);
   const [featured, setFeatured] = useState<EventT[]>([]);
   const [moods, setMoods] = useState<MoodT[]>([]);
@@ -67,6 +69,8 @@ export default function MapScreen() {
         if (status === "granted") {
           const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
           setCenter({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+          setRadiusKm(100);
+          setPlaced(true);
         }
       } catch { /* silent */ }
     })();
@@ -132,7 +136,7 @@ export default function MapScreen() {
     return museums.filter((m) => (m.name || "").toLowerCase().includes(qq));
   }, [showMuseums, museums, debouncedQ]);
 
-  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, others, top, shownMuseums, lang as Lang, showBiz ? BUSINESSES : [], azienda), [center, radiusKm, others, top, shownMuseums, lang, showBiz, azienda]);
+  const html = useMemo(() => buildMapHtml(center.lat, center.lon, radiusKm, others, top, shownMuseums, lang as Lang, showBiz ? BUSINESSES : [], azienda, placed), [center, radiusKm, placed, others, top, shownMuseums, lang, showBiz, azienda]);
   const bizEvents = useMemo(() => (biz ? nearestKind(biz, eventsAround(biz, [...top, ...others])).slice(0, 2) : []), [biz, top, others]);
 
   // a line of the map: "biz:<id>"; the empty map: "none"
@@ -158,7 +162,7 @@ export default function MapScreen() {
   };
 
   const dtStr = (iso: string) =>
-    new Date(iso).toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT", { day: "2-digit", month: "short", ...(hasTime(iso) ? { hour: "2-digit", minute: "2-digit" } as const : {}) });
+    new Date(iso).toLocaleString(localeOf(lang), { day: "2-digit", month: "short", ...ROME, ...(hasTime(iso) ? { hour: "2-digit", minute: "2-digit" } as const : {}) });
 
   const featuredCard = (e: EventT, width?: number) => (
     <Pressable key={e.id} onPress={() => openFeatured(e)} style={[styles.topCard, width ? { width } : null]} testID={`featured-${e.id}`}>
@@ -234,8 +238,8 @@ export default function MapScreen() {
           <Pressable onPress={() => setRadiusKm((v) => Math.max(50, v - 50))} disabled={radiusKm <= 50} style={[styles.stepBtn, radiusKm <= 50 && styles.stepBtnDisabled]} accessibilityLabel="- 50 km" testID="map-radius-minus">
             <Ionicons name="remove" size={22} color={radiusKm <= 50 ? "#7E9CC0" : INK} />
           </Pressable>
-          <Pressable onPress={() => setRadiusKm(100)} style={styles.stepValue} testID="map-radius-value">
-            <Text style={styles.stepValueText}>{radiusKm} km</Text>
+          <Pressable onPress={() => setRadiusKm(placed ? 100 : ISLAND_KM)} style={styles.stepValue} testID="map-radius-value">
+            <Text style={styles.stepValueText}>{!placed && radiusKm >= ISLAND_KM ? t(lang, "home_island") : `${radiusKm} km`}</Text>
           </Pressable>
           <Pressable onPress={() => setRadiusKm((v) => Math.min(500, v + 50))} disabled={radiusKm >= 500} style={[styles.stepBtn, radiusKm >= 500 && styles.stepBtnDisabled]} accessibilityLabel="+ 50 km" testID="map-radius-plus">
             <Ionicons name="add" size={22} color={radiusKm >= 500 ? "#7E9CC0" : INK} />
@@ -357,7 +361,7 @@ function nearestKind(b: Business, list: EventT[]) {
   return own.length ? own : list;
 }
 
-function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT[], featured: EventT[], museums: PoiT[], lang: Lang, businesses: Business[] = [], lit = ""): string {
+function buildMapHtml(lat: number, lon: number, radiusKm: number, events: EventT[], featured: EventT[], museums: PoiT[], lang: Lang, businesses: Business[] = [], lit = "", placed = true): string {
   const toMarker = (e: EventT) => ({
     id: e.id,
     lat: e.latitude,
@@ -398,13 +402,13 @@ html,body,#map{margin:0;padding:0;height:100%;width:100%;background:#E3ECDA;}
 <script>
 var map=L.map('map',{zoomControl:false}).setView([${lat},${lon}],10);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OSM'}).addTo(map);
-var circle=L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#0A6875',weight:1,fillColor:'#0A6875',fillOpacity:0.06}).addTo(map);
+var circle=L.circle([${lat},${lon}],{radius:${radiusKm*1000},color:'#0A6875',weight:1,fillColor:'#0A6875',fillOpacity:0.06});${placed ? "circle.addTo(map);" : "circle.addTo(map);map.removeLayer(circle);"}
 // the map stays on Sardinia: it opens on the part of the island inside the radius, and it cannot drift to Rome or Africa
 var isle=L.latLngBounds([38.84,8.1],[41.33,9.86]),seen=isle;
-if(circle.getBounds().intersects(isle)){var cb=circle.getBounds();seen=L.latLngBounds([Math.max(cb.getSouth(),38.84),Math.max(cb.getWest(),8.1)],[Math.min(cb.getNorth(),41.33),Math.min(cb.getEast(),9.86)]);}
+if(${placed}&&circle.getBounds().intersects(isle)){var cb=circle.getBounds();seen=L.latLngBounds([Math.max(cb.getSouth(),38.84),Math.max(cb.getWest(),8.1)],[Math.min(cb.getNorth(),41.33),Math.min(cb.getEast(),9.86)]);}
 map.setMinZoom(Math.max(6,map.getBoundsZoom(isle)));map.setMaxBounds(isle.pad(.3));
 map.fitBounds(seen,{padding:[14,14],animate:${!lit}});
-L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
+if(${placed})L.marker([${lat},${lon}],{icon:L.divIcon({className:'',html:'<div class="you"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map);
 var cluster=L.markerClusterGroup({maxClusterRadius:45,showCoverageOnHover:false});
 var data=${JSON.stringify(markers)};
 data.forEach(function(m){

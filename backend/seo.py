@@ -273,8 +273,23 @@ def row(ev: dict, lang: str, today: date, text: bool = False) -> str:
             f'<button class="gira" type="button" data-condividi="riga" data-copiato="{e(T[lang]["copied"])}" aria-label="{e(T[lang]["share"])}: {e(t)}" hidden>{SHARE_ICON}</button></li>')
 
 
-def rows(evs: list, lang: str, today: date) -> str:
-    return '<ul class="righe">' + "".join(row(x, lang, today) for x in evs) + "</ul>"
+FIRST_DAYS = 14
+FIRST = 6     # events shown of each list: the others open with a tap, and stay readable for the search engines
+
+
+def rows(evs: list, lang: str, today: date, text: bool = False) -> str:
+    def box(some):
+        return '<ul class="righe">' + "".join(row(x, lang, today, text) for x in some) + "</ul>"
+    if len(evs) <= FIRST + 1:
+        return box(evs)
+    return box(evs[:FIRST]) + f'<details class="altri"><summary>{e(T[lang]["others"].format(n=len(evs) - FIRST))}</summary>{box(evs[FIRST:])}</details>'
+
+
+def shortcuts(lang: str, today: date, path: str) -> str:
+    """Today, tomorrow, weekend: on top of the lists of the whole island."""
+    w = T[lang]
+    links = [(w["today"], list_path(lang, WHEN["today"][lang])), (w["tomorrow"], f"{list_path(lang)}?quando=data&giorno={today + timedelta(days=1)}"), (w["weekend"], list_path(lang, WHEN["weekend"][lang]))]
+    return f'<nav class="svelti" aria-label="{e(w["jump"])}">' + "".join(f'<a href="{e(p)}"{" aria-current=page" if p == path else ""}>{e(n)}</a>' for n, p in links) + "</nav>\n"
 
 
 def _chips(name: str, links: list) -> str:
@@ -315,15 +330,16 @@ def chosen(evs: list, lang: str, n: int = 3) -> str:
 
 
 def _by_day(evs: list, lang: str, today: date) -> str:
-    parts, day = [], None
+    days = {}
     for x in evs:
-        if x["first"] != day:
-            if day:
-                parts.append("</ul>")
-            day = x["first"]
-            parts.append(f'<h2 class="giorno">{e(day_text(day, lang, year=day.year != today.year))}</h2><ul class="righe">')
-        parts.append(row(x, lang, today))
-    return "".join(parts) + ("</ul>" if day else "")
+        days.setdefault(x["first"], []).append(x)
+    def head(d):   # the number of the day is written large
+        return re.sub(rf"\b{d.day}\b", f"<b>{d.day}</b>", e(day_text(d, lang, year=d.year != today.year)), count=1)
+    parts = [f'<section class="dia"><h2 class="giorno">{head(d)}</h2><div>{rows(mine, lang, today)}</div></section>\n' for d, mine in days.items()]
+    if len(parts) <= FIRST_DAYS + 2:
+        return "".join(parts)
+    later = sum(len(mine) for mine in list(days.values())[FIRST_DAYS:])
+    return "".join(parts[:FIRST_DAYS]) + f'<details class="altri giorni"><summary>{e(T[lang]["others"].format(n=later))}</summary>{"".join(parts[FIRST_DAYS:])}</details>'
 
 
 def _by_zone(evs: list, lang: str, today: date) -> str:
@@ -332,10 +348,10 @@ def _by_zone(evs: list, lang: str, today: date) -> str:
     for z, areas in ZONES.items():
         mine = [v for v in evs if v["town"] and COMUNI_POS[v["town"]][0] in areas]
         if mine:
-            out.append(f'<h2>{e(ZONE_TEXT[lang][z][4])}</h2><ul class="righe">' + "".join(row(v, lang, today, True) for v in mine)
-                       + f'</ul><p><a href="{list_path(lang, zone_part(z, lang))}">{e(x["wk_all"].format(x=ZONE_TEXT[lang][z][0]))}</a></p>')
+            out.append(f'<h2>{e(ZONE_TEXT[lang][z][4])}</h2>' + rows(mine, lang, today, True)
+                       + f'<p><a href="{list_path(lang, zone_part(z, lang))}">{e(x["wk_all"].format(x=ZONE_TEXT[lang][z][0]))}</a></p>')
     rest = [v for v in evs if not v["town"]]
-    return "".join(out) + (f'<h2>{e(x["wk_other"])}</h2><ul class="righe">' + "".join(row(v, lang, today, True) for v in rest) + "</ul>" if rest else "")
+    return "".join(out) + (f'<h2>{e(x["wk_other"])}</h2>' + rows(rest, lang, today, True) if rest else "")
 
 
 def list_page(evs: list, kind: str, value, lang: str, today: date) -> str:
@@ -357,11 +373,13 @@ def list_page(evs: list, kind: str, value, lang: str, today: date) -> str:
         top, description = f'<p class="intro">{e(x["wk_intro"].format(n=count))}{" " + x["wk_top"].format(x=some) if some else ""}</p>\n', x["wk_d"]
     elif kind == "all":
         some = chosen(coming, lang)
-        top += f'<p>{x["all_top"].format(x=some)}</p>\n' if some else ""
+        about = f'<p>{x["all_top"].format(x=some)}</p>\n' if some else ""
     elif kind in ("town", "area", "zone") and mine:
         top += f'<p>{e(x["now"].format(a=len(pick(mine, "today", None, today)), b=len(pick(mine, "weekend", None, today))))}</p>\n'
-    if zone:
-        top = "".join(f"<p{' class=intro' if not i else ''}>{words(p, lang)}</p>\n" for i, p in enumerate(ZONE_TEXT[lang][zone][5])) + top.replace(' class="intro"', "")
+    about = ""
+    if zone:    # the first lines on top, the rest of the presentation after the events
+        first, *rest = [f"<p>{words(p, lang)}</p>\n" for p in ZONE_TEXT[lang][zone][5]]
+        top, about = first.replace("<p>", '<p class="intro">', 1) + top.replace(' class="intro"', ""), "".join(rest)
         description = ZONE_TEXT[lang][zone][3]
     parts = [(_by_zone if kind == "weekend" else _by_day)(coming[:MAX_ROWS], lang, today)]
     if len(coming) > MAX_ROWS:
@@ -374,7 +392,9 @@ def list_page(evs: list, kind: str, value, lang: str, today: date) -> str:
             if len(some) >= MIN_INDEX:
                 parts.append(f'<h2>{e(ZONE_THEMES.get(lang, {}).get(zone, {}).get(k) or w["s_" + k] + ": " + ZONE_TEXT[lang][zone][0])}</h2>' + rows(some, lang, today))
     if kind == "all":
-        parts.append(f'<h2>{e(x["all_h2"])}</h2>' + "".join(f"<p>{words(p, lang)}</p>" for p in x["all_p"]))
+        parts.append(f'<h2>{e(x["all_h2"])}</h2>' + about + "".join(f"<p>{words(p, lang)}</p>" for p in x["all_p"]))
+    if zone and about:
+        parts.append(f'<h2>{e(ZONE_TEXT[lang][zone][0])}</h2>{about}')
     if kind == "weekend":
         parts.append(f'<h2>{e(x["wk_org"])}</h2><p>{e(x["wk_org_p"])}</p><p class="tasti"><a class="tasto" href="{fixed_path(lang, "publish")}">{e(x["wk_org_b"])}</a></p>')
     trail = [(w["home"], home(lang)), (w["events"], list_path(lang))] + ([(ZONE_TEXT[lang][zone][0] if zone else w["t_weekend"] if kind == "weekend" else h, path)] if kind != "all" else [])
@@ -383,6 +403,7 @@ def list_page(evs: list, kind: str, value, lang: str, today: date) -> str:
                  {"@type": "ListItem", "position": i, "name": title_of(x, lang)[0],
                   "url": SITE + event_path(lang if title_of(x, lang)[1] else "it", title_of(x, lang)[0], x["id"])} for i, x in enumerate((coming + ongoing)[:30], 1)]}}
     body = ('<p class="briciole">' + " / ".join(f'<a href="{e(p)}">{e(n)}</a>' for n, p in trail[:-1]) + f'</p>\n<h1>{e(h)}</h1>\n'
+            + (shortcuts(lang, today, path) if kind in ("all", "today", "weekend") else "")
             + (search_box(lang) + results_box(lang) + '<div id="calendario">\n' if kind == "all" else "") + f'{top}'
             f'<p class="nota">{e(w["updated"].format(d=day_text(today, lang, year=True, weekday=False)))}</p>\n' + "".join(parts) + explore(evs, lang, today) + ("</div>\n" if kind == "all" else "") + SHARE_JS)
     return layout(lang, f"{short} | Lumi", description, path, {k: list_path(k, part_for(kind, value, k)) for k in LANGS}, body,
@@ -480,6 +501,25 @@ def moved(ev: dict, evs: list, lang: str, today: date):
     return None
 
 
+def in_paragraphs(text: str) -> list:
+    """Long texts often arrive in one block: they are broken at their own lines, or every few sentences. Same rule in the web app (event/[id].tsx)."""
+    out = []
+    for p in filter(None, (x.strip() for x in re.split(r"\n+", text))):
+        if len(p) < 420:
+            out.append(p)
+            continue
+        new = [""]
+        for s in re.split(r"(?<=[a-zà-ú0-9»”\")][.!?…])\s+(?=[A-ZÀ-Ú«“\"])", p):
+            if len(new[-1]) > 260:
+                new.append(s)
+            else:
+                new[-1] = f"{new[-1]} {s}".strip()
+        if len(new) > 1 and len(new[-1]) < 90:
+            new[-2:] = [" ".join(new[-2:])]
+        out += new
+    return out
+
+
 def badge_box(ev: dict, lang: str, path: str) -> str:
     x = W[lang]
     code = f'<a href="{SITE}{path}"><img src="{SITE}/img/badge-{lang}.png" width="240" height="72" alt="{x["badge_alt"]}"></a>'
@@ -496,7 +536,7 @@ def event_page(ev: dict, evs: list, lang: str, today: date, twin: dict = None) -
     text_lang = lang if ev["texts"][lang] else "it"
     # texts found on other sites are only quoted, with the link to read them there
     shown = text if ev["own"] else _short(text, 300)
-    paragraphs = "".join(f"<p>{e(p.strip())}</p>" for p in re.split(r"\n+", shown) if p.strip())
+    paragraphs = "".join(f"<p>{e(p)}</p>" for p in in_paragraphs(shown))
     source = ev["source"] or ev["ticket"]
     if not ev["own"] and source and len(shown) < len(" ".join(text.split())):
         paragraphs += f'<p><a href="{e(source)}" rel="noopener">{e(w["more"])}</a></p>'
@@ -535,12 +575,11 @@ def event_page(ev: dict, evs: list, lang: str, today: date, twin: dict = None) -
     main = twin or ev
     canonical = event_path(lang, title_of(main, lang)[0], main["id"]) if title_of(main, lang)[1] else event_path("it", main["title"], main["id"])
     body = ('<p class="briciole">' + " / ".join(f'<a href="{e(p)}">{e(n)}</a>' for n, p in trail[:-1]) + "</p>\n"
-            + f'<article class="scheda">\n<div><h1{"" if translated else " lang=it"}>{e(full_title(ev, lang))}</h1>\n'
+            + f'<article class="scheda{"" if paragraphs else " sola"}">\n<h1{"" if translated else " lang=it"}>{e(full_title(ev, lang))}</h1>\n'
             + (f'<p class="finito">{e(x["again"].format(y=ev["last"].year) if "tradition" in ev["moods"] else w["over"])}</p>\n' if over else "")
-            + f'<h2 class="colpo">{e(x["glance"])}</h2>\n' + "<dl>" + "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in facts) + "</dl>\n"
-            + f'<p class="tasti">{buttons}</p>\n'
-            + (f'<h2>{e(x["what"])}</h2>\n<div{"" if text_lang == lang else " lang=it"}>{paragraphs}</div>\n' if paragraphs else "") + f'<p class="nota">{e(w["check"])}</p>\n'
-            + (f'<h2>{e(x["way"])}</h2>\n<p>{e(where_text(ev))}</p>\n<p class="tasti">{way}</p>\n' if way else "") + "</div>\n"
+            + f'<div class="dati"><h2 class="colpo">{e(x["glance"])}</h2>\n' + "<dl>" + "".join(f"<div><dt>{e(k)}</dt><dd>{v}</dd></div>" for k, v in facts) + "</dl>\n"
+            + f'<p class="tasti">{buttons}{way}</p>\n<p class="nota">{e(w["check"])}</p></div>\n'
+            + (f'<div class="testo"><h2>{e(x["what"])}</h2>\n<div{"" if text_lang == lang else " lang=it"}>{paragraphs}</div></div>\n' if paragraphs else "")
             + "</article>\n"
             + share_box(ev, lang, path, over) + (f"<h2>{e(more)}</h2>{rows(others, lang, today)}" if others else "") + (f'<h2>{e(w["more_days"])}</h2>{rows(days, lang, today)}' if days else "")
             + '<div class="scelte"><p>' + "".join(f'<a href="{e(p)}">{e(n)}</a>' for n, p in

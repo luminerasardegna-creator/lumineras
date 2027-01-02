@@ -9,6 +9,8 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, WINE, LIME, INK } from "@/src/theme";
 import { useAuth } from "@/src/auth";
+import { romeDate, romeDay, romeTime } from "@/src/eventTime";
+import { isoDay } from "@/src/components/MonthCalendar";
 import { t } from "@/src/i18n";
 
 type Rest = { id: string; name: string; latitude: number; longitude: number; address: string; distance_km: number; cuisine?: string };
@@ -54,12 +56,12 @@ export default function CreateMesaScreen() {
       setSeats(m.seats_total);
       setNote(m.note || "");
       setLocalFood(!!m.local_food);
-      const md = new Date(m.datetime);
+      const clock = romeTime(m.datetime), md = new Date(`${romeDay(m.datetime)}T12:00:00`);
       setDay(startOfDay(md));
       setMonth(new Date(md.getFullYear(), md.getMonth(), 1));
-      const hv = md.getHours() + md.getMinutes() / 60;
+      const hv = Number(clock.slice(0, 2)) + Number(clock.slice(3)) / 60;
       setHour(hv);
-      if (!TIME_SLOTS.includes(hv)) setCustomTime(`${String(md.getHours()).padStart(2, "0")}:${String(md.getMinutes()).padStart(2, "0")}`);
+      if (!TIME_SLOTS.includes(hv)) setCustomTime(clock);
     })();
   }, [editId, apiFetch]);
 
@@ -110,9 +112,8 @@ export default function CreateMesaScreen() {
   const save = async () => {
     if (!selected) { setMsg(t(lang, "mesa_pick_restaurant")); return; }
     setSaving(true); setMsg(null);
-    const d = new Date(day);
     const h = Math.floor(hour); const m = Math.round((hour % 1) * 60);
-    d.setHours(h, m, 0, 0);
+    const d = romeDate(isoDay(day), `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
     if (d.getTime() < Date.now()) { setSaving(false); setMsg(t(lang, "mesa_time_past")); return; }
     const body = {
       restaurant_name: selected.name,
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
   headerBar: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   closeBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   headerTitle: { fontFamily: titleFont(), fontSize: 23, lineHeight: 26, color: INK },
-  scroll: { padding: spacing.lg, paddingBottom: 120 },
+  scroll: { padding: spacing.lg, paddingBottom: 120, width: "100%", maxWidth: 760, alignSelf: "center" },
   label: { fontFamily: font(500), fontSize: 13, color: colors.onSurfaceTertiary, marginBottom: spacing.sm },
   restList: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 10 },

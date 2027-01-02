@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK },
   center: { alignItems: "center", justifyContent: "center", gap: spacing.md, paddingVertical: 60 },
-  scroll: { paddingHorizontal: spacing.lg, paddingBottom: 60 },
+  scroll: { paddingHorizontal: spacing.lg, paddingBottom: 60, width: "100%", maxWidth: 760, alignSelf: "center" },
   kicker: { fontFamily: font(600), fontSize: 13, color: BRAND_GREEN, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: spacing.sm },
   summary: { fontFamily: font(400), fontSize: 15, lineHeight: 22, color: colors.onSurfaceSecondary, backgroundColor: "#E9F0E2", borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.lg },
   dayHeader: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.md, marginTop: spacing.sm, backgroundColor: BRAND_GREEN + "15", alignSelf: "flex-start", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },

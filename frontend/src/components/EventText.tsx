@@ -22,7 +22,7 @@ function dayOf(start: string, end: string | null | undefined, lang: string) {
   return {
     until, number: Number(day(d).slice(8)),
     month: d.toLocaleDateString(loc, { month: "long", ...TZ }), short: d.toLocaleDateString(loc, { month: "short", ...TZ }).replace(".", ""),
-    time: !until && hasTime(start) ? a.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }) : "",
+    time: !until && hasTime(start) ? a.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", ...TZ }) : "",
   };
 }
 

@@ -8,6 +8,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import * as Location from "expo-location";
 import { colors, spacing, radius, font, titleFont, oswald, BORDEAUX, NIGHT, INK, LIME, LUCE, ON_DARK, monoFont, mottoFont } from "@/src/theme";
+import { localeOf, ROME } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t } from "@/src/i18n";
 import { venuePicture } from "@/src/venue";
@@ -191,7 +192,7 @@ export default function MesaScreen() {
                   <Text style={styles.cardTitle} numberOfLines={1}>{item.restaurant_name}</Text>
                   <View style={styles.metaRow}>
                     <Ionicons name="calendar-outline" size={13} color={colors.onSurfaceTertiary} />
-                    <Text style={styles.metaText}>{dt.toLocaleString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</Text>
+                    <Text style={styles.metaText}>{dt.toLocaleString(localeOf(lang), { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", ...ROME })}</Text>
                   </View>
                   <View style={styles.metaRow}>
                     <Ionicons name="person-outline" size={13} color={colors.onSurfaceTertiary} />

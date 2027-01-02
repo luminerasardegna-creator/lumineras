@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, TITLE, INK, LIME } from "@/src/theme";
 import { t } from "@/src/i18n";
@@ -61,7 +60,7 @@ export default function PoiScreen() {
   const audiences = REC_FOR[p.kind as string] || ["adults", "children", "schools", "teachers", "families"];
 
   const KindIcon = ({ size, color }: { size: number; color: string }) =>
-    isMuseum ? <MaterialCommunityIcons name="bank" size={size} color={color} /> : <Ionicons name={icon as any} size={size} color={color} />;
+    isMuseum ? <Ionicons name="business-outline" size={size} color={color} /> : <Ionicons name={icon as any} size={size} color={color} />;
 
   return (
     <SafeAreaView edges={["top"]} style={styles.container} testID="poi-screen">
@@ -149,7 +148,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: 10, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   headerTitle: { flex: 1, fontFamily: titleFont(700), fontSize: 23, lineHeight: 26, color: INK, textAlign: "center" },
-  scroll: { padding: spacing.lg, paddingBottom: 60 },
+  scroll: { padding: spacing.lg, paddingBottom: 60, width: "100%", maxWidth: 760, alignSelf: "center" },
   hero: { width: "100%", height: 200, borderRadius: radius.lg, backgroundColor: colors.surfaceTertiary },
   heroPlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: "#FBE1E8" },
   kindBadge: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: BRAND_GREEN, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill, marginTop: spacing.md },

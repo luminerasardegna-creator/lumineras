@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: TITLE },
   tabOn: { backgroundColor: TITLE },
   tabText: { fontFamily: font(600), fontSize: 13.5, color: TITLE },
-  list: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60, gap: spacing.md },
+  list: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: 60, gap: spacing.md, width: "100%", maxWidth: 760, alignSelf: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, overflow: "hidden", paddingRight: spacing.md },
   img: { width: 76, alignSelf: "stretch", borderRadius: 0 },
   date: { fontFamily: font(600), fontSize: 12, color: BRAND_GREEN, textTransform: "capitalize" },

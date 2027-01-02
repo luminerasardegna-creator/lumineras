@@ -5,6 +5,7 @@ import { EventDay } from "@/src/components/EventText";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, font, titleFont, BRAND_GREEN, INK, LIME } from "@/src/theme";
+import { hasTime, localeOf, romeDay, ROME } from "@/src/eventTime";
 import { useAuth } from "@/src/auth";
 import { t, localizedTitle, Lang } from "@/src/i18n";
 
@@ -29,19 +30,19 @@ export default function MyFavoritesScreen() {
   useFocusEffect(useCallback(() => { if (user) load(); else setLoading(false); }, [user, load]));
 
   const now = new Date();
-  const todayStr = now.toDateString();
-  const tomorrowStr = new Date(now.getTime() + 86400000).toDateString();
+  const todayStr = romeDay(now);
+  const tomorrowStr = romeDay(new Date(now.getTime() + 86400000));
   const upcoming = events.filter((e) => new Date(e.start_datetime).getTime() >= now.getTime() - 3 * 3600 * 1000);
   const past = events.filter((e) => new Date(e.start_datetime).getTime() < now.getTime() - 3 * 3600 * 1000);
 
   const badge = (e: any): { label: string; hot: boolean } | null => {
     const d = new Date(e.start_datetime);
-    if (d.toDateString() === todayStr) return { label: t(lang, "fav_today"), hot: true };
-    if (d.toDateString() === tomorrowStr) return { label: t(lang, "fav_tomorrow"), hot: true };
+    if (romeDay(d) === todayStr) return { label: t(lang, "fav_today"), hot: true };
+    if (romeDay(d) === tomorrowStr) return { label: t(lang, "fav_tomorrow"), hot: true };
     return null;
   };
 
-  const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
+  const LOCALE = localeOf(lang);
 
   const renderRow = (e: any, dim = false) => {
     const d = new Date(e.start_datetime);
@@ -58,7 +59,7 @@ export default function MyFavoritesScreen() {
           <Text style={styles.title} numberOfLines={2}>{localizedTitle(lang as Lang, e)}</Text>
           <View style={styles.metaRow}>
             <Ionicons name="calendar-outline" size={12} color={BRAND_GREEN} />
-            <Text style={styles.date}>{d.toLocaleDateString(LOCALE, { day: "2-digit", month: "short" })} · {d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}</Text>
+            <Text style={styles.date}>{d.toLocaleDateString(LOCALE, { day: "2-digit", month: "short", ...ROME })}{hasTime(e.start_datetime) ? ` · ${d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit", ...ROME })}` : ""}</Text>
           </View>
           <View style={styles.metaRow}>
             <Ionicons name="location-outline" size={12} color={colors.onSurfaceTertiary} />

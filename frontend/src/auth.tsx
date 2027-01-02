@@ -139,6 +139,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const asked = Platform.OS === "web" && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("lang") : null;
       if (isLang(asked)) { setLangState(asked); await storeSet(LANG_KEY, asked); }
       else if (isLang(l)) setLangState(l);
+      else if (Platform.OS === "web" && typeof navigator !== "undefined") {
+        // first visit: the language of the phone, like on the website (Sardinian reads Italian, any other language English)
+        const codes = (navigator.languages?.length ? navigator.languages : [navigator.language || "it"]).map((x) => x.slice(0, 2).toLowerCase());
+        const own = codes.map((c) => (c === "sc" ? "it" : c)).find(isLang);
+        setLangState(own || "en");
+      }
 
       // 0) Web: just back from Google
       if (googleReturn?.idToken) {

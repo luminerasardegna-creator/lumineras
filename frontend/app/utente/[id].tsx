@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingVertical: 14, backgroundColor: LIME, borderBottomWidth: 1, borderBottomColor: "#E691A8" },
   iconBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  scroll: { padding: spacing.lg },
+  scroll: { padding: spacing.lg, width: "100%", maxWidth: 760, alignSelf: "center" },
   card: { alignItems: "center", gap: spacing.sm, borderWidth: 1, borderColor: "#1F5697", borderRadius: radius.lg, padding: spacing.xl },
   name: { fontFamily: titleFont(700), fontSize: 19, color: TITLE, marginTop: spacing.sm },
   meta: { fontFamily: font(500), fontSize: 13, color: BRAND_GREEN },

@@ -3,12 +3,13 @@ import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, TextI
 import { openOut } from "@/src/open-out";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import MaterialCommunityIcons from "@react-native-vector-icons/material-design-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing, radius, font, titleFont, moodColor, TITLE, INK, LUCE, ON_DARK, monoFont, accentFont } from "@/src/theme";
 import { useAuth } from "@/src/auth";
 import { confirmDeleteEvent } from "@/src/deletedEvents";
-import { hasTime } from "@/src/eventTime";
+import { daysText, hasTime, lastDay, localeOf, romeDay, ROME } from "@/src/eventTime";
+import { addToCalendarWeb } from "@/src/webCalendar";
+import NotHere from "@/src/components/NotHere";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 import AdultAsk from "@/src/components/AdultAsk";
 import ReportSheet, { type Reported } from "@/src/components/ReportSheet";
@@ -106,13 +107,30 @@ export default function EventDetail() {
     return <View style={styles.center}><ActivityIndicator color={colors.brandPrimary} /></View>;
   }
   if (!event) {
-    return <View style={styles.center}><Text style={styles.errorText}>Event not found</Text></View>;
+    return <NotHere title={t(lang, "nf_event")} text={t(lang, "nf_event_sub")} />;
   }
 
   const start = new Date(event.start_datetime);
-  const dateLabel = start.toLocaleDateString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { weekday: "long", day: "numeric", month: "long" });
-  const timeLabel = !hasTime(event.start_datetime) ? "" : start.toLocaleTimeString(lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : "it-IT", { hour: "2-digit", minute: "2-digit" });
+  const dateLabel = daysText(event.start_datetime, event.end_datetime, lang);
+  const timeLabel = !hasTime(event.start_datetime) ? "" : start.toLocaleTimeString(localeOf(lang), { hour: "2-digit", minute: "2-digit", ...ROME });
   const when = timeLabel ? `${dateLabel} · ${timeLabel}` : dateLabel;
+
+  const first = romeDay(event.start_datetime), last = lastDay(event.start_datetime, event.end_datetime);
+  const addToCalendar = () => {
+    const end = event.end_datetime ? new Date(event.end_datetime) : null;
+    addToCalendarWeb({
+      title: localizedTitle(lang as Lang, event), start, end: end && end > start ? end : new Date(start.getTime() + 2 * 3600000),
+      allDay: last > first || !timeLabel ? [first, last] : undefined,
+      location: [event.location_name, event.address_complete].filter(Boolean).join(", "), details: `https://lumi.luminerasardegna.it/event/${event.id}`,
+    });
+  };
+  // 40.558, 8.318 means "position unknown": the directions then look for the place by its name
+  const known = typeof event.latitude === "number" && typeof event.longitude === "number" && !(Math.abs(event.latitude - 40.558) < 1e-6 && Math.abs(event.longitude - 8.318) < 1e-6);
+  const named = [event.location_name, /da verificare/.test(event.address_complete || "") ? "Sardegna" : event.address_complete].filter(Boolean).join(", ");
+  const hasPlace = known || !!event.location_name;
+  const takeMe = () => openOut(`https://www.google.com/maps/dir/?api=1&destination=${known ? `${event.latitude},${event.longitude}` : encodeURIComponent(named)}`);
+  const paragraphs = (x: string) => inParagraphs(x).map((p, i) => <Text key={i} style={[styles.desc, i > 0 && { marginTop: spacing.md }]}>{p}</Text>);
+  const site = event.ticket_link || event.source_url;
 
   const shareEvent = () => setShareOpen(true);
   const openLink = (url: string) => {
@@ -140,14 +158,13 @@ export default function EventDetail() {
                   <Ionicons name="trash-outline" size={20} color="#fff" />
                 </Pressable>
               )}
-              <Pressable onPress={shareEvent} style={styles.backBtn} testID="event-share-btn">
+              <Pressable onPress={shareEvent} style={styles.backBtn} accessibilityRole="button" accessibilityLabel={t(lang, "home_share")} testID="event-share-btn">
                 <Ionicons name="share-social-outline" size={20} color="#fff" />
               </Pressable>
-              {user && (
-                <Pressable onPress={() => toggleFavorite("event", event.id)} style={styles.backBtn} testID="event-fav-btn">
-                  <Ionicons name={isFavorite("event", event.id) ? "heart" : "heart-outline"} size={22} color={isFavorite("event", event.id) ? colors.brandPrimary : "#fff"} />
-                </Pressable>
-              )}
+              <Pressable onPress={() => (user ? toggleFavorite("event", event.id) : router.push({ pathname: "/auth", params: { next: `/event/${event.id}` } }))} style={styles.backBtn}
+                accessibilityRole="button" accessibilityLabel={t(lang, "save_event")} testID="event-fav-btn">
+                <Ionicons name={user && isFavorite("event", event.id) ? "heart" : "heart-outline"} size={22} color={user && isFavorite("event", event.id) ? LUCE : "#fff"} />
+              </Pressable>
             </View>
           </SafeAreaView>
           <View style={styles.heroBottom}>
@@ -171,6 +188,18 @@ export default function EventDetail() {
             <InfoItem icon="calendar-outline" primary={dateLabel} secondary={timeLabel} />
             <InfoItem icon="location-outline" primary={event.location_name} secondary={event.address_complete} />
           </View>
+          <View style={styles.doRow}>
+            {hasPlace && (
+              <Pressable onPress={takeMe} style={styles.doBtn} accessibilityRole="link" testID="event-take-me">
+                <Ionicons name="navigate-outline" size={18} color={INK} /><Text style={styles.doText}>{t(lang, "take_me")}</Text>
+              </Pressable>
+            )}
+            {Platform.OS === "web" && (
+              <Pressable onPress={addToCalendar} style={styles.doBtn} accessibilityRole="button" testID="event-calendar">
+                <Ionicons name="calendar-outline" size={18} color={INK} /><Text style={styles.doText}>{t(lang, "mesa_add_calendar")}</Text>
+              </Pressable>
+            )}
+          </View>
 
           {event.distance_km != null && (
             <View style={styles.distancePill}>
@@ -189,14 +218,14 @@ export default function EventDetail() {
           {localizedDesc(lang as Lang, event) ? (
             <>
               <Text style={styles.sectionTitle}>{t(lang as Lang, "field_desc")}</Text>
-              <Text style={styles.desc}>{localizedDesc(lang as Lang, event)}</Text>
+              {paragraphs(localizedDesc(lang as Lang, event))}
             </>
           ) : (
             <>
               <Text style={styles.sectionTitle}>{t(lang as Lang, "field_desc")}</Text>
               {aiDesc ? (
                 <>
-                  <Text style={styles.desc}>{aiDesc}</Text>
+                  {paragraphs(aiDesc)}
                   <View style={styles.aiTag}><Ionicons name="sparkles" size={11} color={colors.brandPrimary} /><Text style={styles.aiTagText}>{t(lang as Lang, "ai_badge")}</Text></View>
                 </>
               ) : (
@@ -216,7 +245,7 @@ export default function EventDetail() {
             >
               <Ionicons name="link-outline" size={16} color={colors.brandPrimary} />
               <Text style={styles.sourceText} numberOfLines={1}>
-                {lang === "de" ? "Quelle" : lang === "en" ? "Source" : "Fonte"}: {event.source_name}
+                {t(lang, "source")}: {event.source_name}
               </Text>
               <Ionicons name="open-outline" size={14} color={colors.brandPrimary} />
             </Pressable>
@@ -232,7 +261,7 @@ export default function EventDetail() {
                     <Pressable key={p.id} style={styles.poiCard} testID={`poi-${p.id}`} onPress={() => router.push({ pathname: "/poi/[id]", params: { id: String(p.id), name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", lat: String(p.latitude), lon: String(p.longitude) } })}>
                       <View style={[styles.poiImage, styles.poiImagePlaceholder]}>
                         {p.kind === "museum" ? (
-                          <MaterialCommunityIcons name="bank" size={30} color={colors.brandPrimary} />
+                          <Ionicons name="business-outline" size={30} color={colors.brandPrimary} />
                         ) : (
                           <Ionicons name={pIcon as any} size={30} color={colors.brandPrimary} />
                         )}
@@ -308,22 +337,16 @@ export default function EventDetail() {
         </View>
       </ScrollView>
 
-      <SafeAreaView edges={["bottom"]} style={styles.stickyBar}>
-        <View style={styles.stickyContent}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.stickyLabel}>{event.is_free ? t(lang, "free") : event.price ? `€ ${event.price}` : ""}</Text>
-            <Text style={styles.stickyTime}>{when}</Text>
+      {site ? (
+        <SafeAreaView edges={["bottom"]} style={styles.stickyBar}>
+          <View style={styles.stickyContent}>
+            {(event.is_free || event.price) ? <Text style={[styles.stickyLabel, { flex: 1 }]}>{event.is_free ? t(lang, "free") : `€ ${event.price}`}</Text> : null}
+            <Pressable onPress={() => openLink(site)} style={[styles.ctaBtn, !(event.is_free || event.price) && { flex: 1 }]} accessibilityRole="link" testID="event-cta-btn">
+              <Text style={styles.ctaText}>{t(lang, "event_site")}</Text>
+            </Pressable>
           </View>
-          <Pressable
-            onPress={() => { const u = event.ticket_link || event.source_url; if (u) openLink(u); }}
-            style={[styles.ctaBtn, !(event.ticket_link || event.source_url) && { opacity: 0.5 }]}
-            disabled={!(event.ticket_link || event.source_url)}
-            testID="event-cta-btn"
-          >
-            <Text style={styles.ctaText}>{t(lang, "get_tickets")}</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
+        </SafeAreaView>
+      ) : null}
       <AdultAsk visible={askAdult} onClose={() => setAskAdult(false)} onYes={() => { setAskAdult(false); generateDesc(true); }} />
       <ReportSheet what={reported} onClose={() => setReported(null)} />
       <ShareCardModal
@@ -342,11 +365,26 @@ export default function EventDetail() {
   );
 }
 
+/** Long texts arrive in one block: they are broken at the lines they have, or every three or four sentences. */
+function inParagraphs(x: string): string[] {
+  const own = x.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  return own.flatMap((p) => {
+    if (p.length < 420) return [p];
+    const out: string[] = [""];
+    for (const s of p.split(/(?<=[a-zà-ú0-9»”")][.!?…])\s+(?=[A-ZÀ-Ú«“"])/)) {
+      const now = out[out.length - 1];
+      if (now.length > 260) out.push(s); else out[out.length - 1] = now ? `${now} ${s}` : s;
+    }
+    if (out.length > 1 && out[out.length - 1].length < 90) out.splice(-2, 2, out.slice(-2).join(" "));
+    return out;
+  });
+}
+
 const InfoItem = ({ icon, primary, secondary }: { icon: any; primary: string; secondary?: string }) => (
   <View style={styles.infoItem}>
     <Ionicons name={icon} size={18} color={colors.brandPrimary} />
     <View style={{ flex: 1 }}>
-      <Text style={styles.infoPrimary} numberOfLines={1}>{primary}</Text>
+      <Text style={styles.infoPrimary}>{primary}</Text>
       {!!secondary && <Text style={styles.infoSecondary} numberOfLines={2}>{secondary}</Text>}
     </View>
   </View>
@@ -354,17 +392,19 @@ const InfoItem = ({ icon, primary, secondary }: { icon: any; primary: string; se
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
+  doRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  doBtn: { flexGrow: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, borderColor: INK, backgroundColor: "#FFFFFF" },
+  doText: { fontFamily: font(600), fontSize: 15, color: INK },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
-  errorText: { fontFamily: font(400), fontSize: 14, color: colors.onSurfaceTertiary },
-  hero: { backgroundColor: "#1F5697", minHeight: 230 },
+  hero: { backgroundColor: "#1F5697", minHeight: 190 },
   heroTop: { padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   backBtn: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
-  heroBottom: { flex: 1, justifyContent: "flex-end", paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md },
+  heroBottom: { flex: 1, justifyContent: "flex-end", paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md, width: "100%", maxWidth: 800, alignSelf: "center" },
   moodBadgeRow: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
   moodBadge: { backgroundColor: "#FFFFFF", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
   moodBadgeText: { color: "#fff", fontFamily: font(500), fontSize: 11 },
   heroTitle: { color: "#FFFFFF", fontFamily: titleFont(700), fontSize: 32, lineHeight: 38 },
-  body: { padding: spacing.lg, gap: spacing.md },
+  body: { padding: spacing.lg, gap: spacing.md, width: "100%", maxWidth: 800, alignSelf: "center" },
   infoRow: { gap: spacing.md },
   infoItem: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start", backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border },
   infoPrimary: { fontFamily: font(600), fontSize: 15, color: colors.onSurface },
@@ -410,9 +450,8 @@ const styles = StyleSheet.create({
   threadLoginBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, marginTop: spacing.sm, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.brandPrimary, backgroundColor: "#E9F0E2" },
   threadLoginText: { fontFamily: font(500), fontSize: 13, color: colors.brandPrimary },
   stickyBar: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: colors.border },
-  stickyContent: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  stickyContent: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, width: "100%", maxWidth: 800, alignSelf: "center" },
   stickyLabel: { fontFamily: titleFont(), fontSize: 19, lineHeight: 24, color: INK },
-  stickyTime: { fontFamily: monoFont(), fontSize: 13, color: INK, marginTop: 2 },
-  ctaBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.xl, paddingVertical: 14, borderRadius: radius.pill },
+  ctaBtn: { backgroundColor: colors.brandPrimary, paddingHorizontal: spacing.xl, paddingVertical: 14, borderRadius: radius.pill, alignItems: "center" },
   ctaText: { color: "#FFFFFF", fontFamily: font(600), fontSize: 15 },
 });

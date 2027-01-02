@@ -19,7 +19,8 @@ import { useAuth } from "@/src/auth";
 import { openOut } from "@/src/open-out";
 import { findTrails, trailFacts, Trail } from "@/src/sentieri";
 import { useDropDeleted } from "@/src/deletedEvents";
-import { hasTime } from "@/src/eventTime";
+import { hasTime, lastDay, romeDay, ROME } from "@/src/eventTime";
+import { guessTowns } from "@/src/town-guess";
 import { t, localizedTitle, localizedDesc, localizedMood, isAutoTranslated, Lang } from "@/src/i18n";
 import { DropPanel, DropRow, anchorOf, type Anchor } from "@/src/components/DropMenu";
 
@@ -42,13 +43,14 @@ const AREAS: Record<string, [number, number, number]> = {
 const locale = (lang: string) => (lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT");
 
 const DEFAULT_LOC = { lat: 40.5580, lon: 8.3180, label: "Alghero" }; // Sardinia default
-const WHEN_OPTIONS = ["when_all", "when_now", "when_today", "when_tonight", "when_tomorrow", "when_week"] as const;
+const WHEN_OPTIONS = ["when_today", "when_tonight", "when_tomorrow", "when_weekend", "when_week", "when_all"] as const;
+const USUAL = "when_week";   // what the home shows when nobody has chosen
 const WHEN_MAP: Record<string, string> = {
   when_all: "all",
-  when_now: "week",
   when_today: "today",
   when_tonight: "tonight",
   when_tomorrow: "tomorrow",
+  when_weekend: "weekend",
   when_week: "week",
 };
 
@@ -71,12 +73,14 @@ export default function DiscoverScreen() {
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<"cosa" | "dove" | "quando" | null>(null);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
-  const [whenKey, setWhenKey] = useState<string>("when_now");
+  const [whenKey, setWhenKey] = useState<string>(USUAL);
   const [allEvents, setEvents] = useState<EventT[]>([]);   // the whole island: the lights and the list come from here
   const [nearby, setNearby] = useState(true);              // the list keeps to 80 km around you, the lights do not
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loc, setLoc] = useState<{ lat: number; lon: number; label: string }>(DEFAULT_LOC);
+  // "none": we do not know where you are, so the list shows the whole island and no distances
+  const [place, setPlace] = useState<"none" | "asking" | "here" | "denied">("none");
   const [viewMode, setViewMode] = useState<"list" | "grid">("grid");
   const [city, setCity] = useState<string | null>(null);
   const [recos, setRecos] = useState<any[]>([]);
@@ -159,17 +163,19 @@ export default function DiscoverScreen() {
     (window as any).__lumiInstall = null;
     setInstallEvt(null);
   };
-  useEffect(() => {
-    (async () => {
-      try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status === "granted") {
-          const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-          setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: "" });
-        }
-      } catch { /* silent */ }
-    })();
+  const findMe = useCallback(async (ask: boolean) => {
+    try {
+      if (ask) setPlace("asking");
+      const { status } = ask ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
+      if (status !== "granted") { if (ask) setPlace("denied"); return; }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude, label: "" });
+      setNearby(true);
+      setPlace("here");
+    } catch { if (ask) setPlace("denied"); }
   }, []);
+  // who already said yes is placed at once; the others are asked only when they tap "Usa la mia posizione"
+  useEffect(() => { findMe(false); }, [findMe]);
 
   useEffect(() => {
     (async () => {
@@ -181,13 +187,11 @@ export default function DiscoverScreen() {
   const asked = useRef(0);
   const loadEvents = useCallback(async () => {
     const when = WHEN_MAP[whenKey] || "week";
-    const params = new URLSearchParams({
-      lat: String(loc.lat), lon: String(loc.lon),
-      radius_km: "500", when,
-    });
+    const here = place === "here";
+    const params = new URLSearchParams(here ? { lat: String(loc.lat), lon: String(loc.lon), radius_km: "500", when } : { when });
     if (selectedMoods.length) params.set("mood_id", selectedMoods.join(","));
     // New Year's Eve is on one date all over the island: no distance or "this week" limits
-    if (selectedMoods.includes(NEW_YEAR) && whenKey === "when_now") params.set("when", "all");
+    if (selectedMoods.includes(NEW_YEAR) && whenKey === USUAL) params.set("when", "all");
     if (city) params.set("city", city);
     if (debouncedQ) params.set("q", debouncedQ);
     if (selectedDate) params.set("date", selectedDate);
@@ -198,10 +202,10 @@ export default function DiscoverScreen() {
       if (r.ok) found = await r.json();
     } catch { /* offline: what is on screen stays */ }
     if (mine !== asked.current) return;   // the filters changed while waiting: a newer answer is coming
-    if (found) setEvents(found);
+    if (found) setEvents(here ? found : bySoonest(found));
     setLoading(false);
     setRefreshing(false);
-  }, [loc, whenKey, selectedMoods, city, debouncedQ, selectedDate, apiFetch]);
+  }, [loc, place === "here", whenKey, selectedMoods, city, debouncedQ, selectedDate, apiFetch]);
 
   // full-screen spinner only the first time: afterwards the list (and the search bar inside it)
   // stays on screen while new results load, otherwise typing lost focus at every letter
@@ -268,16 +272,16 @@ export default function DiscoverScreen() {
 
   const LOCALE = locale(lang);
   const fmtISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const todayISO = fmtISO(new Date());
+  const todayISO = romeDay(new Date());
   const openEvent = (id: string) => { setOpenLight(null); router.push({ pathname: "/event/[id]", params: { id } }); };
 
-  const filtersActive = selectedMoods.length > 0 || !!city || whenKey !== "when_now" || !!selectedDate;
-  const resetFilters = () => { setSelectedMoods([]); setCity(null); setWhenKey("when_now"); setSelectedDate(null); setActiveFilter(null); };
+  const filtersActive = selectedMoods.length > 0 || !!city || whenKey !== USUAL || !!selectedDate;
+  const resetFilters = () => { setSelectedMoods([]); setCity(null); setWhenKey(USUAL); setSelectedDate(null); setActiveFilter(null); };
   const toggleMood = (id: string) => setSelectedMoods((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
 
   // Same rule as always: 80 km around you, except when searching, for a town, for a day and for New Year's Eve
   const nearRule = !debouncedQ && !city && !selectedDate && !selectedMoods.includes(NEW_YEAR);
-  const events = useMemo(() => (nearRule && nearby ? allEvents.filter((e) => (e.distance_km ?? 0) <= NEAR_KM) : allEvents), [allEvents, nearRule, nearby]);
+  const events = useMemo(() => (nearRule && nearby && place === "here" ? allEvents.filter((e) => (e.distance_km ?? 0) <= NEAR_KM) : allEvents), [allEvents, nearRule, nearby, place]);
   const lights = useMemo(() => toLights<EventT>(allEvents), [allEvents]);
   const focus = useMemo(() => {
     if (!city) return null;
@@ -288,13 +292,14 @@ export default function DiscoverScreen() {
   const [weekLights, setWeekLights] = useState<Light<EventT>[]>([]);
   useEffect(() => { if (!filtersActive && !debouncedQ && lights.length) setWeekLights(lights); }, [lights]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const guesses = useMemo(() => (debouncedQ && !allEvents.length ? guessTowns(debouncedQ) : []), [debouncedQ, allEvents]);
   const plain = !filtersActive && !debouncedQ;
   const shownCount = plain && weekCount != null ? weekCount : allEvents.length;
   const many = shownCount === 1 ? t(lang, "home_event") : t(lang, "recap_events");
   const countLabel = selectedDate
     ? `${many} ${new Date(selectedDate + "T12:00:00").toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" })}`
     : debouncedQ || whenKey === "when_all" || selectedMoods.includes(NEW_YEAR) ? `${many} ${t(lang, "home_coming")}`
-    : whenKey === "when_now" || whenKey === "when_week" ? (shownCount === 1 ? `${many} ${t(lang, "events_this_week").split(" ").slice(1).join(" ")}` : t(lang, "events_this_week"))
+    : whenKey === USUAL ? (shownCount === 1 ? `${many} ${t(lang, "events_this_week").split(" ").slice(1).join(" ")}` : t(lang, "events_this_week"))
     : `${many} ${t(lang, whenKey).toLowerCase()}`;
 
   // days of the calendar shine more when they have more events; asked only when the calendar opens
@@ -306,7 +311,7 @@ export default function DiscoverScreen() {
       .then((l: EventT[] | null) => {
         if (!l) return;
         const n: Record<string, number> = {};
-        for (const e of l) { const d = fmtISO(new Date(e.start_datetime)); n[d] = (n[d] || 0) + 1; }
+        for (const e of l) { const d = romeDay(e.start_datetime); n[d] = (n[d] || 0) + 1; }
         setDayCounts(n);
       }).catch(() => { /* the calendar works without */ });
   }, [activeFilter, dayCounts, apiFetch]);
@@ -391,9 +396,9 @@ export default function DiscoverScreen() {
       {([
         ["cosa", selectedMoods.length > 0, moodLabel || (selectedMoods.length ? `${t(lang, "filter_what")} ${selectedMoods.length}` : t(lang, "filter_what"))],
         ["dove", !!city, city || t(lang, "filter_where")],
-        ["quando", !!selectedDate || whenKey !== "when_now", selectedDate
+        ["quando", !!selectedDate || whenKey !== USUAL, selectedDate
           ? new Date(selectedDate + "T12:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short" })
-          : whenKey !== "when_now" ? t(lang, whenKey) : t(lang, "filter_when")],
+          : whenKey !== USUAL ? t(lang, whenKey) : t(lang, "filter_when")],
       ] as ["cosa" | "dove" | "quando", boolean, string][]).map(([k, on, label]) => (
         <Pressable key={k} onPress={(e) => anchorOf(e, (a) => { setAnchor(a); setActiveFilter(k); })} style={[styles.filterBtn, on && styles.filterBtnOn]} testID={`filter-${k}${tag}`}>
           <Text style={[styles.filterLabel, on && { color: "#FFFFFF" }]} numberOfLines={1}>{label}</Text>
@@ -410,18 +415,18 @@ export default function DiscoverScreen() {
       <View style={{ height: Math.max(wide ? 460 : 350, winH - 300) }}>
         <LumiIsland lights={loading ? null : lights} focus={focus} replay={replay} reset={resetMap} label={t(lang, "home_map_label")} onZoomed={setZoomed}
           onSelect={(key) => key.startsWith("biz:") ? router.push({ pathname: "/azienda/[id]", params: { id: key.slice(4) } }) : setOpenLight(lights.find((l) => l.key === key) || null)} />
-        <Pressable style={[styles.brand, { maxWidth: Math.min(222, winW - 180) }]} onPress={() => { setCity(null); setReplay((n) => n + 1); }} accessibilityLabel="LUMI" testID="header-brand">
-          <Image source={LOGO_SMALL} style={styles.logo} contentFit="contain" testID="header-logo" />
+        <Pressable style={[styles.brand, { maxWidth: Math.min(222, winW - 180) }]} onPress={() => { setCity(null); setReplay((n) => n + 1); }} accessibilityRole="button" accessibilityLabel="LUMI" testID="header-brand">
+          <Image source={LOGO_SMALL} style={styles.logo} contentFit="contain" alt="LUMI" accessibilityLabel="LUMI" testID="header-logo" />
           <Text style={[styles.brandText, winW < 390 && { fontSize: 13.5, lineHeight: 17 }]} testID="header-tagline">{t(lang, "home_tagline")}</Text>
         </Pressable>
         <View style={styles.topBtns}>
-          <Pressable onPress={() => setLangOpen(true)} style={styles.topBtn} accessibilityLabel={t(lang, "language")} testID="header-lang-btn">
+          <Pressable onPress={() => setLangOpen(true)} style={styles.topBtn} accessibilityRole="button" accessibilityLabel={t(lang, "language")} testID="header-lang-btn">
             <Text style={styles.topBtnText}>{lang.toUpperCase()}</Text>
           </Pressable>
-          <Pressable onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")} style={styles.topBtn} accessibilityLabel="Instagram" testID="header-instagram-btn">
+          <Pressable onPress={() => Linking.openURL("https://www.instagram.com/luminerasardegna/")} style={styles.topBtn} accessibilityRole="button" accessibilityLabel="Instagram" testID="header-instagram-btn">
             <Ionicons name="logo-instagram" size={20} color={INK} />
           </Pressable>
-          <Pressable onPress={() => { refreshNotifications(); setMenuOpen(true); }} style={styles.topBtn} accessibilityLabel="Menu" testID="header-menu-btn">
+          <Pressable onPress={() => { refreshNotifications(); setMenuOpen(true); }} style={styles.topBtn} accessibilityRole="button" accessibilityLabel="Menu" testID="header-menu-btn">
             <Ionicons name="ellipsis-vertical" size={20} color={INK} />
             {user && unreadCount > 0 && <View style={styles.badgeDot} testID="notif-dot" />}
           </Pressable>
@@ -473,12 +478,12 @@ export default function DiscoverScreen() {
           {poiResults.map((p) => (
             <Pressable
               key={p.id}
-              onPress={() => router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null ? String(p.distance_km) : "", lat: String(p.latitude), lon: String(p.longitude) } })}
+              onPress={() => router.push({ pathname: "/poi/[id]", params: { id: p.id, name: p.name, kind: p.kind, description: p.description || "", source_name: p.source_name || "", source_url: p.source_url || "", distance_km: p.distance_km != null && place === "here" ? String(p.distance_km) : "", lat: String(p.latitude), lon: String(p.longitude) } })}
               style={[styles.miniCard, styles.placeCard, { backgroundColor: "#FFFFFF" }]}
               testID={`place-${p.id}`}
             >
               <Text style={styles.cardTitle} numberOfLines={3}>{p.name}</Text>
-              {p.distance_km != null ? <Text style={styles.meta}>{Number(p.distance_km).toFixed(1)} km</Text> : null}
+              {p.distance_km != null && place === "here" ? <Text style={styles.meta}>{Number(p.distance_km).toFixed(1)} km</Text> : null}
             </Pressable>
           ))}
         </ScrollView>
@@ -577,11 +582,22 @@ export default function DiscoverScreen() {
       <View style={styles.inner}>
         <View style={styles.listHead}>
           <TitleText style={[styles.h2, { flex: 1 }]} testID="featured-title">{t(lang, filtersActive || debouncedQ ? "home_lit" : "featured_events")}</TitleText>
-          <Pressable onPress={() => setViewMode((v) => (v === "grid" ? "list" : "grid"))} style={styles.viewBtn} accessibilityLabel={t(lang, viewMode === "grid" ? "view_list" : "home_island")} testID="view-toggle">
+          <Pressable onPress={() => setViewMode((v) => (v === "grid" ? "list" : "grid"))} style={styles.viewBtn} accessibilityRole="button" accessibilityLabel={t(lang, viewMode === "grid" ? "view_list" : "home_island")} testID="view-toggle">
             <Ionicons name={viewMode === "grid" ? "list" : "grid"} size={20} color={INK} />
           </Pressable>
         </View>
-        {nearRule && (
+        {nearRule && place !== "here" && (
+          <View style={styles.nearRow}>
+            <Text style={styles.nearText}>{t(lang, "home_island")}</Text>
+            {place === "denied" ? <Text style={[styles.nearText, { color: colors.onSurfaceTertiary }]}>{t(lang, "location_off")}</Text> : (
+              <Pressable onPress={() => findMe(true)} disabled={place === "asking"} style={styles.nearBtn} accessibilityRole="button" testID="use-location">
+                <Ionicons name="locate-outline" size={18} color={INK} />
+                <Text style={[styles.nearText, styles.nearLink]}>{t(lang, "use_location")}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+        {nearRule && place === "here" && (
           <Pressable onPress={() => setNearby((v) => !v)} style={styles.nearRow} testID="near-toggle">
             <Text style={styles.nearText}>{t(lang, nearby ? "home_radius" : "home_island")}</Text>
             <Text style={[styles.nearText, styles.nearLink]}>{t(lang, nearby ? "home_island" : "home_radius")}</Text>
@@ -650,7 +666,17 @@ export default function DiscoverScreen() {
         ListHeaderComponent={listHeader}
         ListEmptyComponent={loading
           ? <View style={styles.emptyWrap}><ActivityIndicator color={INK} /></View>
-          : <View style={styles.emptyWrap}><Text style={styles.emptyText}>{t(lang, "home_empty")}</Text></View>}
+          : <View style={styles.emptyWrap}>
+              <Text style={styles.emptyText}>{t(lang, "home_empty")}</Text>
+              {guesses.length > 0 && (
+                <View style={styles.guess} testID="search-guess">
+                  <Text style={styles.emptyText}>{t(lang, "maybe_town")}</Text>
+                  {guesses.map((g) => (
+                    <Pressable key={g} onPress={() => { setSearch(g); goTop(); }} style={styles.resetRow} accessibilityRole="button" testID={`guess-${g}`}><Text style={styles.resetText}>{g}</Text></Pressable>
+                  ))}
+                </View>
+              )}
+            </View>}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         scrollEventThrottle={32}
         onScroll={(e: any) => { const s = e.nativeEvent.contentOffset.y > heroH - 70; if (s !== stuck) setStuck(s); }}
@@ -666,7 +692,7 @@ export default function DiscoverScreen() {
       {stuck && (
         <View style={styles.stuck} testID="filters-stuck">
           <View style={[styles.inner, { flexDirection: "row", alignItems: "center", gap: 6 }]}>
-            <Pressable onPress={() => { goTop(); setTimeout(() => searchRef.current?.focus(), 450); }} style={styles.stuckSearch} accessibilityLabel={t(lang, "search_placeholder")} testID="stuck-search">
+            <Pressable onPress={() => { goTop(); setTimeout(() => searchRef.current?.focus(), 450); }} style={styles.stuckSearch} accessibilityRole="button" accessibilityLabel={t(lang, "search_placeholder")} testID="stuck-search">
               <Ionicons name="search" size={20} color={debouncedQ ? WINE : INK} />
             </Pressable>
             <View style={{ flex: 1 }}>{filterButtons("-stuck")}</View>
@@ -702,12 +728,19 @@ function CountUp({ value }: { value: number }) {
   return <Text style={styles.countN}>{n}</Text>;
 }
 
+/** Today first, then the next days; what has been on for days comes after the events of today. */
+function bySoonest(list: EventT[]): EventT[] {
+  const today = romeDay(new Date());
+  const key = (e: EventT) => (romeDay(e.start_datetime) < today ? `${today}~` : `${romeDay(e.start_datetime)}${e.start_datetime}`);
+  return list.map((e) => [key(e), e] as const).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((x) => x[1]);
+}
+
 function whenLabel(e: EventT, lang: string): string {
-  const d = (x: string) => new Date(x).toLocaleDateString(locale(lang), { weekday: "short", day: "numeric", month: "short" });
-  const start = new Date(e.start_datetime), now = new Date();
-  if (e.end_datetime && start.toDateString() !== now.toDateString() && start < now && new Date(e.end_datetime).toDateString() !== start.toDateString()) return `${t(lang as Lang, "home_until")} ${d(e.end_datetime)}`;
-  const day = start.toDateString() === now.toDateString() ? t(lang as Lang, "when_today").toLowerCase() : d(e.start_datetime);
-  return hasTime(e.start_datetime) ? `${day}, ${start.toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit" })}` : day;
+  const d = (x: string) => new Date(x).toLocaleDateString(locale(lang), { weekday: "short", day: "numeric", month: "short", ...ROME });
+  const first = romeDay(e.start_datetime), last = lastDay(e.start_datetime, e.end_datetime), today = romeDay(new Date());
+  if (last > first) return first < today ? `${t(lang as Lang, "home_until")} ${d(`${last}T12:00:00Z`)}` : `${d(e.start_datetime)} - ${d(`${last}T12:00:00Z`)}`;
+  const day = first === today ? t(lang as Lang, "when_today").toLowerCase() : d(e.start_datetime);
+  return hasTime(e.start_datetime) ? `${day}, ${new Date(e.start_datetime).toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit", ...ROME })}` : day;
 }
 
 function Tags({ event, moods, lang }: { event: EventT; moods: Mood[]; lang: Lang }) {
@@ -764,7 +797,7 @@ const styles = StyleSheet.create({
   brandText: { flexShrink: 1, fontFamily: mottoFont(), fontSize: 15, lineHeight: 19, color: INK },
   topBtns: { position: "absolute", right: 8, top: 8, flexDirection: "row", gap: 4 },
   topBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  addBtn: { position: "absolute", right: 8, top: 60, height: 46, flexDirection: "row", alignItems: "center", gap: 3, paddingLeft: 9, paddingRight: 14, borderRadius: 23, backgroundColor: "#E691A8", borderWidth: 1.5, borderColor: INK, boxShadow: "0px 3px 12px rgba(20,58,104,0.25)" },
+  addBtn: { position: "absolute", right: 8, top: 60, height: 46, flexDirection: "row", alignItems: "center", gap: 3, paddingLeft: 9, paddingRight: 14, borderRadius: 23, backgroundColor: "#FFFFFF" },
   addText: { fontFamily: font(600), fontSize: 14, lineHeight: 20, color: INK },
   topBtnText: { fontFamily: monoFont(), fontSize: 14, color: INK },
   badgeDot: { position: "absolute", top: 8, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: LUCE, borderWidth: 1, borderColor: INK },
@@ -805,6 +838,7 @@ const styles = StyleSheet.create({
   viewBtn: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: "#C9D3E0", alignItems: "center", justifyContent: "center" },
   nearRow: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, minHeight: 44, alignItems: "center" },
   nearText: { fontFamily: monoFont(), fontSize: 13.5, lineHeight: 20, color: INK },
+  nearBtn: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 },
   nearLink: { textDecorationLine: "underline" },
   resetRow: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 16, marginTop: 10, borderRadius: 22, borderWidth: 1, borderColor: INK },
   resetText: { fontFamily: monoFont(), fontSize: 14, color: INK },
@@ -837,6 +871,7 @@ const styles = StyleSheet.create({
   menuBadge: { minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
   menuBadgeText: { fontFamily: font(600), fontSize: 12, color: LUCE },
   emptyWrap: { alignItems: "center", justifyContent: "center", padding: spacing.xl },
+  guess: { alignItems: "center", marginTop: 18 },
   emptyText: { fontFamily: font(400), fontSize: 16, lineHeight: 24, color: colors.onSurfaceTertiary, textAlign: "center", maxWidth: 420 },
-  fab: { position: "absolute", right: 14, top: 70, zIndex: 5, width: 56, height: 56, borderRadius: 28, backgroundColor: "#E691A8", borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 16px rgba(20,58,104,0.22)", elevation: 6 },
+  fab: { position: "absolute", right: 14, bottom: 84, zIndex: 5, width: 56, height: 56, borderRadius: 28, backgroundColor: "#E691A8", borderWidth: 1.5, borderColor: INK, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 16px rgba(20,58,104,0.22)", elevation: 6 },
 });

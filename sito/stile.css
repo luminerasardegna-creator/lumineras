@@ -79,3 +79,6 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;marg
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
 
+
+@media(min-width:1000px){#cerca>div:first-child{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 6vw;align-items:start}#cerca>div:first-child h2{grid-row:1/3}#cerca>div:first-child p{margin-top:8px}#cerca>div:first-child p+p{margin-top:20px}
+#manifesto{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 6vw;align-items:end}#manifesto>p{margin:0 0 8px}#manifesto ul{grid-column:1/-1;margin-top:64px}}

@@ -205,3 +205,33 @@ def test_python_of_the_server():
     here = os.path.join(os.path.dirname(__file__), "..")
     code = "import sys\nfor f in sys.argv[1:]: compile(open(f, encoding='utf-8').read(), f, 'exec')"
     assert subprocess.run([py, "-c", code, *glob.glob(here + "/*.py")]).returncode == 0
+
+
+def test_lists_are_short_and_the_rest_opens_with_a_tap():
+    many = [{**EVS[0], "id": f"x{i}"} for i in range(20)]
+    html = seo.rows(many, "it", TODAY)
+    assert html.count("<li>") == 20 and "<summary>Mostra altri 14</summary>" in html
+    assert "<details" not in seo.rows(many[:7], "it", TODAY)
+
+
+def test_menu_has_the_five_of_the_home():
+    html = seo.list_page(EVS, "all", None, "de", TODAY)
+    assert [x in html for x in ('href="/de/"', 'href="/de/#samesa"', 'href="/de/#manifesto"')] == [True] * 3 and 'class="svelti"' in html
+
+
+def test_long_texts_are_broken_in_paragraphs():
+    one = "Questa è una frase lunga il giusto per provare. " * 20
+    got = seo.in_paragraphs(one)
+    assert len(got) > 2 and " ".join(got) == one.strip()
+    assert seo.in_paragraphs("Prima riga.\nSeconda riga.") == ["Prima riga.", "Seconda riga."]
+
+
+def test_twins_of_the_web_app():
+    from twins import one_card_each
+    def ev(i, title, place, start, text=""):
+        return {"id": i, "title_it": title, "location_name": place, "start_datetime": start, "description_it": text}
+    film = ev("a", "Dune Parte Tre", "Cinema Miramare", "2027-01-05T20:00:00+00:00", "trama")
+    got = one_card_each([film, ev("b", "Dune Parte Tre - Cinema Miramare Alghero", "Cinema Miramare", "2027-01-05T20:00:00+00:00"),
+                         ev("c", "Dune Parte Tre", "Cityplex Moderno Sassari", "2027-01-05T20:00:00+00:00"), ev("d", "Aquaman", "Cinema Miramare", "2027-01-05T20:00:00+00:00"),
+                         ev("e", "Dune Parte Tre", "Cinema Miramare", "2027-01-05T17:00:00+00:00")], "2027-01-02T10:00:00+00:00")
+    assert [x["id"] for x in got] == ["a", "c", "d", "e"]
