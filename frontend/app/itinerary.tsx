@@ -37,6 +37,7 @@ export default function ItineraryScreen() {
   const LOCALE = lang === "en" ? "en-GB" : lang === "de" ? "de-DE" : lang === "fr" ? "fr-FR" : lang === "es" ? "es-ES" : "it-IT";
   const [startDate, setStartDate] = useState(() => isoDay(new Date()));
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false); // the server did not answer: not the same as "nothing found"
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -77,6 +78,7 @@ export default function ItineraryScreen() {
     setWhereFocus(false);
     setLoading(true);
     setResult(null);
+    setFailed(false);
     setSaved(false);
     setSavedId(null);
     try {
@@ -85,9 +87,9 @@ export default function ItineraryScreen() {
         body: JSON.stringify({ lang, city: chosen, days, date: startDate, interests: likes.trim(), lat: loc?.lat, lon: loc?.lon }),
       });
       if (r.ok) setResult(await r.json());
-      else setResult({ summary: "", itinerary: [] });
+      else setFailed(true);
     } catch {
-      setResult({ summary: "", itinerary: [] });
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -207,9 +209,13 @@ export default function ItineraryScreen() {
           <Text style={styles.thinking}>{t(lang, "ai_thinking")}</Text>
         )}
 
+        {failed && !loading && (
+          <View style={styles.empty} accessibilityRole="alert"><Ionicons name="cloud-offline-outline" size={44} color={colors.muted} /><Text style={styles.emptyText}>{t(lang, "pwd_error")}</Text></View>
+        )}
+
         {result && (
           result.itinerary.length === 0 ? (
-            <View style={styles.empty}><Ionicons name="cloud-offline-outline" size={44} color={colors.muted} /><Text style={styles.emptyText}>{t(lang, "ai_no_result")}</Text></View>
+            <View style={styles.empty}><Ionicons name="map-outline" size={44} color={colors.muted} /><Text style={styles.emptyText}>{t(lang, "ai_no_result")}</Text></View>
           ) : (
             <View style={styles.resultWrap} testID="itinerary-result">
               {result.summary ? <Text style={styles.summary}>{result.summary}</Text> : null}

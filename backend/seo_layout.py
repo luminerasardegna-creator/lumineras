@@ -5,6 +5,7 @@ import json
 import re
 import unicodedata
 from html import escape
+from pathlib import Path
 
 from seo_zones import ZONE_TEXT, ZONES, zone_part
 
@@ -284,13 +285,16 @@ def results_box(lang: str) -> str:
     """Where sito/ricerca.js writes the events found."""
     x = SEARCH[lang]
     return (f'<section id="risultati" hidden>\n<div class="trovati"><h2 role="status"></h2><button type="button" data-azzera>{e(x["clear"])}</button></div>\n<ul class="righe"></ul>\n<p class="forse" hidden></p>\n'
-            f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=3" defer></script>\n')
+            f'<p><button class="tasto" type="button" data-altri hidden>{e(x["more"])}</button></p>\n</section>\n<script src="/ricerca.js?v=4" defer></script>\n')
 
 
 AZIENDE = ("Partner del territorio", "/aziende")   # among the categories of the menu and of the footer, Italian only: pages written by sito/aziende.py
 BUSINESS = {"it": "Partner", "en": "Partners", "de": "Partner", "fr": "Partenaires", "es": "Partners"}   # in every menu; the owner wants "Partner", not "Aziende" (2/1/2027)
 MAP = {"it": "Mappa", "en": "Map", "de": "Karte", "fr": "Carte", "es": "Mapa"}
 MANIFESTO = {"it": "Manifesto", "en": "Manifesto", "de": "Manifest", "fr": "Manifeste", "es": "Manifiesto"}
+ALL_ARTICLES = {"it": "Tutti gli articoli", "en": "All articles", "de": "Alle Artikel", "fr": "Tous les articles", "es": "Todos los artículos"}
+# language -> [title, address] of the articles for the footer. Written by sito/genera.py from sito/articoli.py: this server does not see that folder
+ARTICLES = json.loads((Path(__file__).parent / "articoli_menu.json").read_text(encoding="utf-8"))
 LUOGHI = ("Luoghi accesi", "/luoghi-accesi")   # in the menu and in the footer, Italian only until the translations are approved
 
 
@@ -300,24 +304,25 @@ def business_path(lang: str) -> str:
 
 
 def footer(lang: str, path: str, alternates: dict) -> str:
-    """The bottom of every page of the site, home included: links in groups with a heading. Its style is sito/fondo.css."""
+    """The bottom of every page of the site, home included: links in groups that open and close (asked by Lumi, 2/1/2027). Its style is sito/fondo.css."""
     w = T[lang]
 
-    def group(head: str, links: list, css: str = "") -> str:
+    def group(head: str, links: list) -> str:
         rows = "".join(f'<li><a href="{e(p)}"{" aria-current=page" if p == path else ""}>{e(n)}</a></li>' for n, p in links)
-        return f'<div{css}><h2>{e(head)}</h2><ul>{rows}</ul></div>\n'
+        return f'<details><summary><h2>{e(head)}</h2></summary><ul>{rows}</ul></details>\n'
 
     when = [(w["all"], list_path(lang)), (w["today"], list_path(lang, WHEN["today"][lang])), (w["weekend"], list_path(lang, WHEN["weekend"][lang])), (w["feasts"], fixed_path(lang, "feasts"))]
-    lumi = [(w["how"], fixed_path(lang, "how")), (w["about"], fixed_path(lang, "about")), (w["articles"], fixed_path(lang, "articles")), (w["submit"], fixed_path(lang, "publish")), ("Instagram", INSTAGRAM)]
+    lumi = [(w["how"], fixed_path(lang, "how")), (w["about"], fixed_path(lang, "about")), (w["submit"], fixed_path(lang, "publish")), ("Instagram", INSTAGRAM)]
     if LUOGHI and lang == "it":
-        lumi.insert(0, LUOGHI)
+        lumi.insert(2, LUOGHI)
     if lang != "it":   # in Italian it is among the categories
         lumi.insert(1, (BUSINESS[lang], f"{APP}/aziende?lang={lang}"))
+    articles = [(ALL_ARTICLES[lang], fixed_path(lang, "articles"))] + [tuple(a) for a in ARTICLES[lang]]
     zones = [(ZONE_TEXT[lang][z][0], list_path(lang, zone_part(z, lang))) for z in ZONES]
     themes = [(w["s_" + k], list_path(lang, s[lang])) for k, s in THEMES.items()] + ([AZIENDE] if AZIENDE and lang == "it" else [])
     langs = "".join(f'<li><a href="{e(alternates.get(k) or list_path(k))}" hreflang="{k}" lang="{k}"{" aria-current=true" if k == lang else ""}>{NAMES[k]}</a></li>' for k in LANGS)
     return (f'<footer>\n<p class="grande">Lumineras</p>\n<p class="motto">{e(w["foot"])}</p>\n<nav class="gruppi" aria-label="Lumineras">\n'
-            + group(w["events"], when) + group("Lumi", lumi) + group(w["zones"], zones) + group(w["kinds"], themes)
+            + group(w["events"], when) + group("Lumi", lumi) + group(w["articles"], articles) + group(w["zones"], zones) + group(w["kinds"], themes)
             + f'<div class="lingue"><h2>{e(w["language"])}</h2><ul>{langs}</ul></div>\n</nav>\n'
             + f'<p class="note"><a href="{root(lang)}/privacy.html">Privacy</a><a href="{root(lang)}/regole.html">{e(w["rules"])}</a></p>\n</footer>')
 
@@ -357,7 +362,7 @@ def layout(lang: str, title: str, description: str, path: str, alternates: dict,
 <meta name="theme-color" content="#5fa884">
 <link rel="icon" href="/img/icona.png">
 <script src="/visite.js?v=2" defer></script>
-<link rel="stylesheet" href="/pagine.css?v=14">
+<link rel="stylesheet" href="/pagine.css?v=15">
 {''.join(ld(d) for d in data)}
 </head>
 <body>

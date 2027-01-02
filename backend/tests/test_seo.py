@@ -235,3 +235,15 @@ def test_twins_of_the_web_app():
                          ev("c", "Dune Parte Tre", "Cityplex Moderno Sassari", "2027-01-05T20:00:00+00:00"), ev("d", "Aquaman", "Cinema Miramare", "2027-01-05T20:00:00+00:00"),
                          ev("e", "Dune Parte Tre", "Cinema Miramare", "2027-01-05T17:00:00+00:00")], "2027-01-02T10:00:00+00:00")
     assert [x["id"] for x in got] == ["a", "c", "d", "e"]
+
+
+def test_footer_groups_open_and_close():
+    """Events, Lumi, Articles, Areas, Categories: closed until someone opens them, in every language."""
+    import re
+    import seo_layout as L
+    for lang in L.LANGS:
+        html = L.footer(lang, L.home(lang), {})
+        w = L.T[lang]
+        assert re.findall(r"<details><summary><h2>(.*?)</h2></summary>", html) == [L.e(x) for x in (w["events"], "Lumi", w["articles"], w["zones"], w["kinds"])]
+        assert html.count(f'href="{L.fixed_path(lang, "articles")}"') == 1 and len(L.ARTICLES[lang]) >= 6
+        assert all(f'href="{p}"' in html for _, p in L.ARTICLES[lang])
